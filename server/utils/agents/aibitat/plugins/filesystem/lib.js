@@ -148,6 +148,8 @@ class FilesystemManager {
       const comparableDir = foldCase(normalizedDir);
 
       if (comparablePath === comparableDir) return true;
+      if (comparableDir.endsWith(path.sep))
+        return comparablePath.startsWith(comparableDir);
       return comparablePath.startsWith(comparableDir + path.sep);
     });
   }
