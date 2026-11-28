@@ -5,6 +5,7 @@ const { randomBytes } = require("crypto");
 const { StringDecoder } = require("string_decoder");
 const { createTwoFilesPatch } = require("diff");
 const { humanFileSize } = require("../../../../helpers");
+const { isPathWithinDirectory } = require("./path-utils");
 
 /**
  * Manages filesystem operations with security constraints.
@@ -147,10 +148,7 @@ class FilesystemManager {
       if (!normalizedDir) return false;
       const comparableDir = foldCase(normalizedDir);
 
-      if (comparablePath === comparableDir) return true;
-      if (comparableDir.endsWith(path.sep))
-        return comparablePath.startsWith(comparableDir);
-      return comparablePath.startsWith(comparableDir + path.sep);
+      return isPathWithinDirectory(comparablePath, comparableDir, path.sep);
     });
   }
 
