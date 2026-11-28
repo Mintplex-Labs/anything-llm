@@ -174,11 +174,23 @@ export default function GeneralEmbeddingPreference() {
     return false;
   }
 
+  // Blank, zero or invalid dimensions all mean the model default.
+  function embedderDimensionsChanged(formEl) {
+    const newDimensions = new FormData(formEl).get("EmbeddingOutputDimensions");
+    if (newDimensions === null) return false;
+    const dimensions = (value) => (Number(value) > 0 ? parseInt(value) : null);
+    return (
+      dimensions(settings?.EmbeddingOutputDimensions) !==
+      dimensions(newDimensions)
+    );
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (
       (selectedEmbedder !== settings?.EmbeddingEngine ||
-        embedderModelChanged(e.target)) &&
+        embedderModelChanged(e.target) ||
+        embedderDimensionsChanged(e.target)) &&
       hasChanges &&
       (hasEmbeddings || hasCachedEmbeddings)
     ) {
