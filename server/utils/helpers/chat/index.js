@@ -342,11 +342,16 @@ function cannonball({
   const tokenManager = tiktokenInstance || new TokenManager();
   const truncText = ellipsesStr || "\n\n--prompt truncated for brevity--\n\n";
   const initialInputSize = tokenManager.countFromString(input);
-  if (initialInputSize < targetTokenSize) return input;
+  if (initialInputSize <= targetTokenSize) return input;
 
   // if the delta is the token difference between where our prompt is in size
-  // and where we ideally need to land.
-  const delta = initialInputSize - targetTokenSize;
+  // and where we ideally need to land. The truncation marker itself costs
+  // tokens, so it is part of the delta — otherwise every truncation lands
+  // at target + marker instead of at the target.
+  const delta =
+    initialInputSize +
+    tokenManager.countFromString(truncText) -
+    targetTokenSize;
   const tokenChunks = tokenManager.tokensFromString(input);
   const middleIdx = Math.floor(tokenChunks.length / 2);
 
