@@ -45,6 +45,10 @@ class OpenRouterEmbedder {
             .create({
               model: this.model,
               input: chunk,
+              // The OpenAI SDK defaults to encoding_format=base64 and decodes the
+              // response unconditionally; pin float so a vendor that returns
+              // plain floats is not silently corrupted.
+              encoding_format: "float",
             })
             .then((result) => {
               chunksProcessed += chunk.length;

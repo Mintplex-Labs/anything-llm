@@ -43,6 +43,10 @@ class LiteLLMEmbedder {
             .create({
               model: this.model,
               input: chunk,
+              // LiteLLM fronts many backends; the SDK's implicit base64 request
+              // is rejected by some (e.g. Bedrock Titan, #4251) and mis-decoded
+              // by others. Pin float so the response is returned as-is.
+              encoding_format: "float",
             })
             .then((result) => {
               chunksProcessed += chunk.length;
