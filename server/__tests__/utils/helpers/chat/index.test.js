@@ -627,26 +627,6 @@ describe("messageStringCompressor", () => {
     ]);
   });
 
-  it("cannonballs a system prompt over its limit", async () => {
-    const promptArgs = {
-      systemPrompt: tokensOfText("SYSTEM_HEAD", 800) + " SYSTEM_TAIL",
-      userPrompt: "USER TURN 1: short",
-      contextTexts: [],
-      chatHistory: [],
-    };
-    const llm = makeLLM({
-      window: 100, // guaranteed overflow
-      limits: { history: 450, system: 300, user: 100_000 },
-    });
-
-    const result = await messageStringCompressor(llm, promptArgs, []);
-
-    expect(result).toContain(CANNONBALL_MARKER);
-    expect(result).toContain("SYSTEM_HEAD");
-    expect(result).toContain("SYSTEM_TAIL");
-    expect(result).toContain("user: USER TURN 1: short");
-  });
-
   it("returns a system prompt exactly at its limit untouched", async () => {
     const promptArgs = {
       systemPrompt: exactTokensText(300),
@@ -687,4 +667,24 @@ describe("messageStringCompressor", () => {
     const systemPart = result.split("\nuser: ")[0];
     expect(tm.countFromString(systemPart)).toBeLessThanOrEqual(300);
   });
+  it("cannonballs a system prompt over its limit", async () => {
+    const promptArgs = {
+      systemPrompt: tokensOfText("SYSTEM_HEAD", 800) + " SYSTEM_TAIL",
+      userPrompt: "USER TURN 1: short",
+      contextTexts: [],
+      chatHistory: [],
+    };
+    const llm = makeLLM({
+      window: 100, // guaranteed overflow
+      limits: { history: 450, system: 300, user: 100_000 },
+    });
+
+    const result = await messageStringCompressor(llm, promptArgs, []);
+
+    expect(result).toContain(CANNONBALL_MARKER);
+    expect(result).toContain("SYSTEM_HEAD");
+    expect(result).toContain("SYSTEM_TAIL");
+    expect(result).toContain("user: USER TURN 1: short");
+  });
+
 });
