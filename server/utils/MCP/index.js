@@ -239,7 +239,7 @@ class MCPCompatibilityLayer extends MCPHypervisor {
           tools,
           error: null,
           process: {
-            pid: mcp.transport?.process?.pid || null,
+            pid: mcp.transport?.pid ?? null,
           },
         });
       } catch (error) {

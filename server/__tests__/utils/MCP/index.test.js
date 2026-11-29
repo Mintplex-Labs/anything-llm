@@ -236,6 +236,60 @@ describe("MCPCompatibilityLayer.servers", () => {
     expect(dead.running).toBe(false);
     expect(dead.error).toBe("fetch failed");
   });
+
+  it("reports the child process pid for a stdio transport", async () => {
+    writeMCPConfig({});
+    mcpLayer = new MCPCompatibilityLayer();
+
+    // A running stdio transport exposes the spawned child process pid
+    // through a getter (StdioClientTransport#pid) - the only public way
+    // to read it, as the underlying process is kept in a private field.
+    mcpLayer.mcps = {
+      "stdio-server": {
+        ping: () => Promise.resolve(true),
+        listTools: () => Promise.resolve({ tools: [GOOD_TOOL] }),
+        transport: {
+          close: () => {},
+          get pid() {
+            return 4242;
+          },
+        },
+        close: () => {},
+      },
+    };
+    mcpLayer.mcpLoadingResults = {
+      "stdio-server": { status: "success", message: "connected" },
+    };
+
+    const servers = await mcpLayer.servers();
+
+    expect(servers).toHaveLength(1);
+    expect(servers[0].process).toEqual({ pid: 4242 });
+  });
+
+  it("reports a null pid for transports without a pid getter (http/sse)", async () => {
+    writeMCPConfig({});
+    mcpLayer = new MCPCompatibilityLayer();
+
+    // Streamable HTTP and SSE transports run no child process and have no
+    // pid getter, so the pid must fall back to null instead of throwing.
+    mcpLayer.mcps = {
+      "http-server": {
+        ping: () => Promise.resolve(true),
+        listTools: () => Promise.resolve({ tools: [GOOD_TOOL] }),
+        transport: { close: () => {} },
+        close: () => {},
+      },
+    };
+    mcpLayer.mcpLoadingResults = {
+      "http-server": { status: "success", message: "connected" },
+    };
+
+    const servers = await mcpLayer.servers();
+
+    expect(servers).toHaveLength(1);
+    expect(servers[0].process).toEqual({ pid: null });
+  });
 });
 
 describe("MCPCompatibilityLayer.returnMCPResult", () => {
