@@ -23,6 +23,14 @@ function tokensOfText(label, n) {
   return `${label} ${"alpha bravo charlie delta ".repeat(Math.ceil(n / 4))}`;
 }
 
+// Build a string of exactly `n` tokens (gpt-4o encoding) for boundary tests.
+function exactTokensText(n) {
+  let text = "word";
+  while (tm.countFromString(text) < n) text += " word";
+  while (tm.countFromString(text) > n) text = text.slice(0, -5);
+  return text;
+}
+
 // history records exactly as `recentChatHistory` produces them: oldest first.
 function makeHistoryRecord(n, { size = 40, sources = [] } = {}) {
   return {
@@ -714,6 +722,46 @@ describe("messageStringCompressor", () => {
 
     const result = await messageStringCompressor(llm, promptArgs, []);
     expect(result).toBe(llm.constructPrompt(promptArgs));
+  });
+  it("returns a system prompt exactly at its limit untouched", async () => {
+    const promptArgs = {
+      systemPrompt: exactTokensText(300),
+      userPrompt: "USER TURN 1: short",
+      contextTexts: [],
+      chatHistory: [],
+    };
+    const llm = makeLLM({
+      window: 100, // guaranteed overflow
+      limits: { history: 450, system: 300, user: 100_000 },
+    });
+
+    const result = await messageStringCompressor(llm, promptArgs, []);
+
+    // Nothing was removed, so no truncation marker belongs in the output.
+    expect(result).not.toContain(CANNONBALL_MARKER);
+    expect(result).toContain(promptArgs.systemPrompt);
+  });
+
+  it("cannonballs an over-limit system prompt to its budget", async () => {
+    const promptArgs = {
+      systemPrompt: tokensOfText("SYSTEM_HEAD", 800) + " SYSTEM_TAIL",
+      userPrompt: "USER TURN 1: short",
+      contextTexts: [],
+      chatHistory: [],
+    };
+    const llm = makeLLM({
+      window: 100, // guaranteed overflow
+      limits: { history: 450, system: 300, user: 100_000 },
+    });
+
+    const result = await messageStringCompressor(llm, promptArgs, []);
+
+    expect(result).toContain(CANNONBALL_MARKER);
+    // The constructed prompt is "<system>\nuser: <user prompt>"; the
+    // truncated system prompt is everything before the user line, and it
+    // must fit its budget — the truncation marker itself costs 9 tokens.
+    const systemPart = result.split("\nuser: ")[0];
+    expect(tm.countFromString(systemPart)).toBeLessThanOrEqual(300);
   });
 
   it("lets an oversized user prompt hijack the whole prompt", async () => {
