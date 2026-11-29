@@ -686,5 +686,4 @@ describe("messageStringCompressor", () => {
     expect(result).toContain("SYSTEM_TAIL");
     expect(result).toContain("user: USER TURN 1: short");
   });
-
 });
