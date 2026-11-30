@@ -135,12 +135,12 @@ class FlowExecutor {
           if (!Array.isArray(current)) return undefined;
           current = current[parseInt(cleanKey)];
         } else {
-          if (!(cleanKey in current)) return undefined;
+          if (!Object.hasOwn(current, cleanKey)) return undefined;
           current = current[cleanKey];
         }
       } else {
         // Handle dot notation
-        if (!(part in current)) return undefined;
+        if (!Object.hasOwn(current, part)) return undefined;
         current = current[part];
       }
 
