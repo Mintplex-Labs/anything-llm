@@ -47,6 +47,7 @@ import LemonadeLogo from "@/media/llmprovider/lemonade.png";
 import OMLXLogo from "@/media/llmprovider/omlx.png";
 import MinimaxLogo from "@/media/llmprovider/minimax.png";
 import CerebrasLogo from "@/media/llmprovider/cerebras.png";
+import SebAiLogo from "@/media/llmprovider/sebai.png";
 
 const LLM_PROVIDER_PRIVACY_MAP = {
   openai: {
@@ -272,6 +273,11 @@ const LLM_PROVIDER_PRIVACY_MAP = {
     policyUrl: "https://www.cerebras.ai/privacy-policy",
     logo: CerebrasLogo,
   },
+    sebai: {
+      name: "Seb AI",
+      policyUrl: "https://sebaioffical.lovable.app",
+      logo: SebAiLogo,
+        },
 };
 
 const VECTOR_DB_PROVIDER_PRIVACY_MAP = {
