@@ -16,7 +16,7 @@ describe("FlowExecutor: getValueFromPath", () => {
     expect(executor.getValueFromPath(obj, -1)).toBe("");
     expect(executor.getValueFromPath(obj, undefined)).toBe("");
     expect(executor.getValueFromPath(obj, [1, 2, 3])).toBe("");
-    expect(executor.getValueFromPath(obj, () => { })).toBe("");
+    expect(executor.getValueFromPath(obj, () => {})).toBe("");
   });
 
   it("should be able to resolve a value from a dot path at various levels", () => {
@@ -31,9 +31,9 @@ describe("FlowExecutor: getValueFromPath", () => {
             { id: 1, name: "answer2" },
             { id: 2, name: "answer3" },
             { id: 3, name: "answer4" },
-          ]
-        }
-      }
+          ],
+        },
+      },
     };
     expect(executor.getValueFromPath(obj, "a.prop")).toBe("top-prop");
     expect(executor.getValueFromPath(obj, "a.b.c")).toBe("answer");
@@ -42,9 +42,13 @@ describe("FlowExecutor: getValueFromPath", () => {
     expect(executor.getValueFromPath(obj, "a.b.arr[1]")).toBe(2);
     expect(executor.getValueFromPath(obj, "a.b.arr[2]")).toBe(3);
     expect(executor.getValueFromPath(obj, "a.b.subarr[0].id")).toBe(1);
-    expect(executor.getValueFromPath(obj, "a.b.subarr[0].name")).toBe("answer2");
+    expect(executor.getValueFromPath(obj, "a.b.subarr[0].name")).toBe(
+      "answer2"
+    );
     expect(executor.getValueFromPath(obj, "a.b.subarr[1].id")).toBe(2);
-    expect(executor.getValueFromPath(obj, "a.b.subarr[2].name")).toBe("answer4");
+    expect(executor.getValueFromPath(obj, "a.b.subarr[2].name")).toBe(
+      "answer4"
+    );
     expect(executor.getValueFromPath(obj, "a.b.subarr[2].id")).toBe(3);
   });
 
@@ -60,14 +64,20 @@ describe("FlowExecutor: getValueFromPath", () => {
 
   it("can return a stringified item if the path target is not an object or array", () => {
     const obj = { a: { b: { c: "answer", numbers: [1, 2, 3] } } };
-    expect(executor.getValueFromPath(obj, "a.b")).toEqual(JSON.stringify(obj.a.b));
-    expect(executor.getValueFromPath(obj, "a.b.numbers")).toEqual(JSON.stringify(obj.a.b.numbers));
+    expect(executor.getValueFromPath(obj, "a.b")).toEqual(
+      JSON.stringify(obj.a.b)
+    );
+    expect(executor.getValueFromPath(obj, "a.b.numbers")).toEqual(
+      JSON.stringify(obj.a.b.numbers)
+    );
     expect(executor.getValueFromPath(obj, "a.b.c")).toBe("answer");
   });
 
   it("can return a stringified object if the path target is an array", () => {
     const obj = { a: { b: [1, 2, 3] } };
-    expect(executor.getValueFromPath(obj, "a.b")).toEqual(JSON.stringify(obj.a.b));
+    expect(executor.getValueFromPath(obj, "a.b")).toEqual(
+      JSON.stringify(obj.a.b)
+    );
     expect(executor.getValueFromPath(obj, "a.b[0]")).toBe(1);
     expect(executor.getValueFromPath(obj, "a.b[1]")).toBe(2);
     expect(executor.getValueFromPath(obj, "a.b[2]")).toBe(3);
@@ -78,17 +88,32 @@ describe("FlowExecutor: getValueFromPath", () => {
       a: {
         items: [
           {
-            'my-long-key': [
+            "my-long-key": [
               { id: 1, name: "answer1" },
               { id: 2, name: "answer2" },
               { id: 3, name: "answer3" },
-            ]
+            ],
           },
         ],
-      }
+      },
     };
-    expect(executor.getValueFromPath(obj, "a.items[0]['my-long-key'][1].id")).toBe(2);
-    expect(executor.getValueFromPath(obj, "a.items[0]['my-long-key'][1].name")).toBe("answer2");
+    expect(
+      executor.getValueFromPath(obj, "a.items[0]['my-long-key'][1].id")
+    ).toBe(2);
+    expect(
+      executor.getValueFromPath(obj, "a.items[0]['my-long-key'][1].name")
+    ).toBe("answer2");
+  });
+
+  it("does not resolve prototype-chain properties on non-empty objects", () => {
+    const obj = { result: { value: "ok" } };
+    expect(executor.getValueFromPath(obj, "constructor")).toBeUndefined();
+    expect(executor.getValueFromPath(obj, "toString")).toBeUndefined();
+    expect(executor.getValueFromPath(obj, "hasOwnProperty")).toBeUndefined();
+    expect(
+      executor.getValueFromPath(obj, "result.constructor")
+    ).toBeUndefined();
+    expect(executor.getValueFromPath(obj, "result.toString")).toBeUndefined();
   });
 });
 
@@ -179,6 +204,14 @@ describe("FlowExecutor: replaceVariables", () => {
         body: '{"x":"${missing}","y":${missing}}',
       });
       expect(replaced.body).toBe('{"x":"${missing}","y":${missing}}');
+    });
+
+    it("leaves prototype-chain placeholders untouched instead of injecting built-in sources", () => {
+      const replaced = executor.replaceVariables({
+        bodyType: "text",
+        body: "Use ${constructor} and ${toString}",
+      });
+      expect(replaced.body).toBe("Use ${constructor} and ${toString}");
     });
 
     it("ignores escaped quotes when deciding if a placeholder is in a string", () => {

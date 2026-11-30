@@ -280,7 +280,7 @@ class MCPHypervisor {
    * @returns {Promise<{success: boolean, error: string | null}>}
    */
   async startMCPServer(name) {
-    if (this.mcps[name])
+    if (Object.hasOwn(this.mcps, name))
       return { success: false, error: `MCP server ${name} already running` };
     const config = this.mcpServerConfigs.find((s) => s.name === name);
     if (!config)
@@ -311,7 +311,7 @@ class MCPHypervisor {
       };
 
       // Clean up failed connection
-      if (this.mcps[name]) {
+      if (Object.hasOwn(this.mcps, name)) {
         this.mcps[name].close();
         delete this.mcps[name];
       }
@@ -325,7 +325,7 @@ class MCPHypervisor {
    * @returns {boolean} - True if the MCP server was pruned, false otherwise
    */
   pruneMCPServer(name) {
-    if (!name || !this.mcps[name]) return true;
+    if (!name || !Object.hasOwn(this.mcps, name)) return true;
 
     this.log(`Pruning MCP server: ${name}`);
     const mcp = this.mcps[name];
@@ -351,7 +351,7 @@ class MCPHypervisor {
     this.log(`Pruning ${Object.keys(this.mcps).length} MCP servers...`);
 
     for (const name of Object.keys(this.mcps)) {
-      if (!this.mcps[name]) continue;
+      if (!Object.hasOwn(this.mcps, name)) continue;
       const mcp = this.mcps[name];
       if (!mcp.transport) continue;
       const childProcess = mcp.transport._process;
@@ -625,7 +625,7 @@ class MCPHypervisor {
         };
 
         // Clean up failed connection
-        if (this.mcps[name]) {
+        if (Object.hasOwn(this.mcps, name)) {
           this.mcps[name].close();
           delete this.mcps[name];
         }

@@ -235,6 +235,19 @@ describe("Developer API /v1/mcp-servers", () => {
       expect(readConfig()).toHaveProperty("broken");
     });
 
+    it("reports the real start error for a failing server named constructor", async () => {
+      const res = await call("POST", "/v1/mcp-servers/new", {
+        body: {
+          name: "constructor",
+          config: { command: "definitely-not-a-real-binary-xyz", args: [] },
+        },
+      });
+      expect(res.status).toBe(200);
+      expect(res.json.success).toBe(true);
+      expect(res.json.running).toBe(false);
+      expect(res.json.startError).not.toMatch(/already running/);
+    });
+
     it("starts a reachable server and lists its tools", async () => {
       const sse = await startSSETestServer();
       try {
@@ -254,6 +267,37 @@ describe("Developer API /v1/mcp-servers", () => {
         expect(live.running).toBe(true);
         expect(live.config).toEqual({ url });
         expect(live.tools.map((t) => t.name)).toEqual(["tool-a", "tool-b"]);
+      } finally {
+        MCPHypervisor._instance?.pruneMCPServers();
+        await closeServer(sse);
+      }
+    });
+
+    it("starts a reachable server named like an Object built-in", async () => {
+      const sse = await startSSETestServer();
+      try {
+        const url = `http://localhost:${sse.address().port}`;
+        const created = await call("POST", "/v1/mcp-servers/new", {
+          body: { name: "constructor", config: { url } },
+        });
+        expect(created.status).toBe(200);
+        expect(created.json).toEqual({
+          success: true,
+          error: null,
+          running: true,
+          startError: null,
+        });
+        expect(Object.hasOwn(MCPHypervisor._instance.mcps, "constructor")).toBe(
+          true
+        );
+
+        const list = await call("GET", "/v1/mcp-servers");
+        const builtIn = list.json.servers.find((s) => s.name === "constructor");
+        expect(builtIn.running).toBe(true);
+
+        const deleted = await call("DELETE", "/v1/mcp-servers/constructor");
+        expect(deleted.json).toEqual({ success: true, error: null });
+        expect(readConfig()).toEqual({});
       } finally {
         MCPHypervisor._instance?.pruneMCPServers();
         await closeServer(sse);
@@ -659,6 +703,21 @@ describe("Developer API /v1/mcp-servers", () => {
         MCPHypervisor._instance?.pruneMCPServers();
         await closeServer(sse);
       }
+    });
+
+    it("boots past an invalid server named like an Object built-in", async () => {
+      writeConfig({
+        constructor: { type: "ws", url: "http://a" },
+        idle: { command: "node", ...NO_START },
+      });
+
+      const res = await call("GET", "/v1/mcp-servers");
+      expect(res.status).toBe(200);
+      const servers = Object.fromEntries(
+        res.json.servers.map((server) => [server.name, server])
+      );
+      expect(servers.constructor).toMatchObject({ running: false });
+      expect(servers.idle.error).toMatch(/autoStart/);
     });
 
     it("returns an empty list with no servers configured", async () => {
