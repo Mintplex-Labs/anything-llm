@@ -38,6 +38,7 @@ import LemonadeLogo from "@/media/llmprovider/lemonade.png";
 import OMLXLogo from "@/media/llmprovider/omlx.png";
 import MinimaxLogo from "@/media/llmprovider/minimax.png";
 import CerebrasLogo from "@/media/llmprovider/cerebras.png";
+import SebAiLogo from "@/media/llmprovider/sebai.png";
 
 import OpenAiOptions from "@/components/LLMSelection/OpenAiOptions";
 import GenericOpenAiOptions from "@/components/LLMSelection/GenericOpenAiOptions";
@@ -78,6 +79,7 @@ import { withEmbeddedLemonade } from "@/components/LLMSelection/EmbeddedLemonade
 import OMLXOptions from "@/components/LLMSelection/OMLXOptions";
 import MinimaxOptions from "@/components/LLMSelection/MinimaxOptions";
 import CerebrasLLMOptions from "@/components/LLMSelection/CerebrasLLMOptions";
+import SebAiLLMOptions from "@/components/LLMSelection/SebAiLLMOptions";
 
 import LLMItem from "@/components/LLMSelection/LLMItem";
 import System from "@/models/system";
@@ -361,6 +363,13 @@ const LLMS = [
     logo: CerebrasLogo,
     options: (settings) => <CerebrasLLMOptions settings={settings} />,
     description: "Run models at instant speed on Cerebras inference.",
+  },
+  {
+    name: "Seb AI",
+    value: "sebai",
+    logo: SebAiLogo,
+    options: (settings) => <SebAiLLMOptions settings={settings} />,
+    description: "Run Seb AI models, including S1, S2, Coder, and flagship S4.",
   },
 ];
 
