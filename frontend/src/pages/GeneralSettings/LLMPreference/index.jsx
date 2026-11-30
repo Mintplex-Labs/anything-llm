@@ -425,7 +425,6 @@ export const AVAILABLE_LLM_PROVIDERS = [
     description: "Run Seb AI models, including S1, S2, Coder, and flagship S4.",
     requiredConfig: ["SebAiApiKey"],
   },
-  },
   {
     name: "oMLX",
     value: "omlx",
