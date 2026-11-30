@@ -36,19 +36,24 @@ function telegramEndpoints(app) {
           null;
         const threadSlug = activeUser?.active_thread || null;
 
-        let thread = null;
-        let workspace = await Workspace.get({ slug: workspaceSlug });
+        let workspace = workspaceSlug
+          ? await Workspace.get({ slug: workspaceSlug })
+          : null;
         if (!workspace) {
           const available = await Workspace.where({}, 1);
           if (available.length) workspace = available[0];
         }
 
-        if (!threadSlug) {
-          const availableThreads = await WorkspaceThread.where({
-            workspace_id: workspace.id,
-          });
-          if (availableThreads.length) thread = availableThreads[0];
-        }
+        // Only look up a named thread when the user has selected one; a null
+        // active_thread means the workspace's Default thread (matching /status
+        // and handle-telegram-chat).
+        const thread =
+          threadSlug && workspace
+            ? await WorkspaceThread.get({
+                slug: threadSlug,
+                workspace_id: workspace.id,
+              })
+            : null;
 
         return response.status(200).json({
           config: {
