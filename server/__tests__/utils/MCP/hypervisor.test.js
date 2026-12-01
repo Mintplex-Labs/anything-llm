@@ -154,3 +154,99 @@ describe("MCPHypervisor server definition parsing & validation", () => {
     expect(results["bad-args"].message).toMatch(/args must be an array/);
   });
 });
+describe("MCPHypervisor transport onclose handling", () => {
+  let storageDir;
+  let hypervisor;
+
+  beforeEach(() => {
+    storageDir = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-onclose-"));
+    process.env.STORAGE_DIR = storageDir;
+    MCPHypervisor._instance = undefined;
+    jest.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    if (hypervisor) hypervisor.pruneMCPServers();
+    MCPHypervisor._instance = undefined;
+    hypervisor = undefined;
+    delete process.env.STORAGE_DIR;
+    fs.rmSync(storageDir, { recursive: true, force: true });
+    jest.restoreAllMocks();
+  });
+
+  function writeMCPConfig(servers) {
+    fs.mkdirSync(path.join(storageDir, "plugins"), { recursive: true });
+    fs.writeFileSync(
+      path.join(storageDir, "plugins", "anythingllm_mcp_servers.json"),
+      JSON.stringify({ mcpServers: servers }, null, 2)
+    );
+  }
+
+  it("forgets the client when the transport closes unexpectedly", async () => {
+    const sseServer = await startSSETestServer();
+    const port = sseServer.address().port;
+    let transport;
+
+    try {
+      writeMCPConfig({
+        crashy: { url: `http://localhost:${port}` },
+      });
+      hypervisor = new MCPHypervisor();
+      const started = await hypervisor.startMCPServer("crashy");
+      expect(started.success).toBe(true);
+      const client = hypervisor.mcps["crashy"];
+      expect(client).toBeDefined();
+      // Keep the transport reference - the SDK Client clears its own
+      // transport pointer once onclose fires.
+      transport = client.transport;
+
+      // Simulate the transport dying on its own (e.g. an OOM-killed stdio
+      // child process) by firing the handler the hypervisor registered.
+      transport.onclose();
+
+      // The dead client is forgotten so a toggle or the next boot can
+      // start the server again.
+      expect(hypervisor.mcps["crashy"]).toBeUndefined();
+      expect(hypervisor.mcpLoadingResults["crashy"].status).toBe("failed");
+      expect(
+        hypervisor.mcpLoadingResults["crashy"].manuallyStopped
+      ).toBeUndefined();
+    } finally {
+      // Close the real transport as well - firing its onclose handler alone
+      // does not tear down the SSE connection, and its EventSource would
+      // keep reconnecting to the closed server and hang the test run.
+      transport?.close?.();
+      if (typeof sseServer.closeAllConnections === "function")
+        sseServer.closeAllConnections();
+      sseServer.close();
+    }
+  });
+
+  it("keeps the manual stop state when pruning closes the transport", async () => {
+    const sseServer = await startSSETestServer();
+    const port = sseServer.address().port;
+
+    try {
+      writeMCPConfig({
+        manual: { url: `http://localhost:${port}` },
+      });
+      hypervisor = new MCPHypervisor();
+      const started = await hypervisor.startMCPServer("manual");
+      expect(started.success).toBe(true);
+
+      // The prune marks the stop as manual before closing the transport,
+      // so the onclose handler must not treat this close as a crash.
+      hypervisor.pruneMCPServer("manual");
+
+      expect(hypervisor.mcps["manual"]).toBeUndefined();
+      const result = hypervisor.mcpLoadingResults["manual"];
+      expect(result.status).toBe("failed");
+      expect(result.manuallyStopped).toBe(true);
+      expect(result.message).toMatch(/stopped manually/);
+    } finally {
+      if (typeof sseServer.closeAllConnections === "function")
+        sseServer.closeAllConnections();
+      sseServer.close();
+    }
+  });
+});
