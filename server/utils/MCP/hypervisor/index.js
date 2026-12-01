@@ -332,14 +332,16 @@ class MCPHypervisor {
     if (!mcp.transport) return true;
     const childProcess = mcp.transport._process;
     if (childProcess) childProcess.kill("SIGTERM");
-    mcp.transport.close();
-
-    delete this.mcps[name];
+    // Mark the stop as manual before closing the transport - its `onclose`
+    // handler must not treat this close as an unexpected shutdown.
     this.mcpLoadingResults[name] = {
       status: "failed",
       message: `Server was stopped manually by the administrator.`,
       manuallyStopped: true,
     };
+    mcp.transport.close();
+
+    delete this.mcps[name];
     return true;
   }
 
@@ -538,7 +540,23 @@ class MCPHypervisor {
     const transport = await this.#setupServerTransport(server, serverType);
 
     // Add connection event listeners
-    transport.onclose = () => this.log(`${name} - Transport closed`);
+    transport.onclose = () => {
+      this.log(`${name} - Transport closed`);
+      // The transport closed on its own (e.g. a crashed stdio child process).
+      // Forget the dead client so it can be restarted via a toggle or the
+      // next boot. A manual prune has already marked the stop as
+      // `manuallyStopped` before closing and left nothing to clean up.
+      if (
+        !Object.hasOwn(this.mcps, name) ||
+        this.mcpLoadingResults[name]?.manuallyStopped
+      )
+        return;
+      delete this.mcps[name];
+      this.mcpLoadingResults[name] = {
+        status: "failed",
+        message: `MCP server ${name} closed unexpectedly and can be started again.`,
+      };
+    };
     transport.onerror = (error) =>
       this.log(`${name} - Transport error:`, error);
     transport.onmessage = (message) =>

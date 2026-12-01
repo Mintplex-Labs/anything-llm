@@ -238,6 +238,126 @@ describe("MCPCompatibilityLayer.servers", () => {
   });
 });
 
+describe("MCPCompatibilityLayer.toggleServerStatus", () => {
+  let storageDir;
+  let mcpLayer;
+
+  beforeEach(() => {
+    storageDir = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-toggle-"));
+    process.env.STORAGE_DIR = storageDir;
+    MCPCompatibilityLayer._instance = undefined;
+    MCPHypervisor._instance = undefined;
+    jest.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    if (mcpLayer) mcpLayer.pruneMCPServers();
+    MCPCompatibilityLayer._instance = undefined;
+    MCPHypervisor._instance = undefined;
+    mcpLayer = undefined;
+    delete process.env.STORAGE_DIR;
+    fs.rmSync(storageDir, { recursive: true, force: true });
+    jest.restoreAllMocks();
+  });
+
+  function writeMCPConfig(servers) {
+    fs.mkdirSync(path.join(storageDir, "plugins"), { recursive: true });
+    fs.writeFileSync(
+      path.join(storageDir, "plugins", "anythingllm_mcp_servers.json"),
+      JSON.stringify({ mcpServers: servers }, null, 2)
+    );
+  }
+
+  it("restarts a crashed server instead of failing when its ping rejects", async () => {
+    writeMCPConfig({
+      "dead-server": { url: "http://localhost:1/mcp" },
+    });
+    mcpLayer = new MCPCompatibilityLayer();
+
+    // A crashed server: the client is still registered in `mcps` but its
+    // ping() rejects. The toggle must treat it as offline, prune the dead
+    // client and start it again - not surface the ping error.
+    mcpLayer.mcps = {
+      "dead-server": {
+        ping: () => Promise.reject(new Error("fetch failed")),
+        transport: { close: () => {} },
+        close: () => {},
+      },
+    };
+    mcpLayer.mcpLoadingResults = {
+      "dead-server": { status: "success", message: "connected" },
+    };
+    const startSpy = jest
+      .spyOn(mcpLayer, "startMCPServer")
+      .mockResolvedValue({ success: true, error: null });
+
+    const result = await mcpLayer.toggleServerStatus("dead-server");
+
+    expect(result).toEqual({ success: true, error: null });
+    expect(startSpy).toHaveBeenCalledWith("dead-server");
+    // The dead client was pruned before the restart attempt, so the start
+    // is not rejected as "already running".
+    expect(mcpLayer.mcps["dead-server"]).toBeUndefined();
+  });
+
+  it("stops an online server", async () => {
+    writeMCPConfig({
+      "alive-server": { url: "http://localhost:1/mcp" },
+    });
+    mcpLayer = new MCPCompatibilityLayer();
+
+    mcpLayer.mcps = {
+      "alive-server": {
+        ping: () => Promise.resolve(true),
+        transport: { close: () => {} },
+        close: () => {},
+      },
+    };
+    mcpLayer.mcpLoadingResults = {
+      "alive-server": { status: "success", message: "connected" },
+    };
+    const startSpy = jest.spyOn(mcpLayer, "startMCPServer");
+
+    const result = await mcpLayer.toggleServerStatus("alive-server");
+
+    expect(result).toEqual({ success: true, error: null });
+    expect(startSpy).not.toHaveBeenCalled();
+    expect(mcpLayer.mcps["alive-server"]).toBeUndefined();
+    expect(mcpLayer.mcpLoadingResults["alive-server"].manuallyStopped).toBe(
+      true
+    );
+  });
+
+  it("treats a ping -32601 answer as online and stops the server", async () => {
+    writeMCPConfig({
+      "no-ping-server": { url: "http://localhost:1/mcp" },
+    });
+    mcpLayer = new MCPCompatibilityLayer();
+
+    const pingNotImplemented = new Error(
+      "MCP error -32601: Unknown method: ping"
+    );
+    pingNotImplemented.code = -32601;
+    mcpLayer.mcps = {
+      "no-ping-server": {
+        ping: () => Promise.reject(pingNotImplemented),
+        transport: { close: () => {} },
+        close: () => {},
+      },
+    };
+    mcpLayer.mcpLoadingResults = {
+      "no-ping-server": { status: "success", message: "connected" },
+    };
+    const startSpy = jest.spyOn(mcpLayer, "startMCPServer");
+
+    const result = await mcpLayer.toggleServerStatus("no-ping-server");
+
+    expect(result).toEqual({ success: true, error: null });
+    expect(startSpy).not.toHaveBeenCalled();
+    expect(mcpLayer.mcps["no-ping-server"]).toBeUndefined();
+  });
+});
+
 describe("MCPCompatibilityLayer.returnMCPResult", () => {
   it("returns text content without wrapping it in the MCP envelope", () => {
     const raw = MCPCompatibilityLayer.returnMCPResult({
