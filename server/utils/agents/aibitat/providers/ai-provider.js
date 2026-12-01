@@ -486,6 +486,18 @@ class Provider {
           apiKey: process.env.CEREBRAS_API_KEY || null,
           ...config,
         });
+        
+            case "sebai":
+        return new ChatOpenAI({
+          configuration: {
+            baseURL: "https://sebaioffical.lovable.app/api/sebaiapi",
+            defaultHeaders: {
+              "X-API-Key": process.env.SEBAI_API_KEY,
+            },
+          },
+          apiKey: process.env.SEBAI_API_KEY || null,
+          ...config,
+        });
       // OSS Model Runners
       // case "anythingllm_ollama":
       //   return new ChatOllama({
