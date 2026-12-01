@@ -198,9 +198,7 @@ class BackgroundService {
 
   /**
    * Sync the document sync (live file sync) job based on current settings.
-   * Called when the experimental_live_file_sync toggle changes so that
-   * toggling the feature only adds/removes its own job instead of
-   * booting or stopping the entire background service.
+   * Called when the experimental_live_file_sync toggle changes.
    * @param {boolean} enabled - The desired state (should the sync job run?)
    */
   async syncDocumentSyncJob(enabled) {
