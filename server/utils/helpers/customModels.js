@@ -50,6 +50,7 @@ const SUPPORT_CUSTOM_MODELS = [
   "embedded_lemonade-all",
   "minimax",
   "cerebras",
+  "sebai",
   "omlx",
   "bedrock",
   "generic-openai",
@@ -205,6 +206,8 @@ async function getCustomModels(
       return await getMinimaxModels(apiKey);
     case "cerebras":
       return await getCerebrasModels();
+    case "sebai":
+      return await getSebAiModels();
     case "bedrock":
       return await getBedrockModels(apiKey, options);
     case "vertex":
@@ -1317,6 +1320,30 @@ async function getCerebrasModels() {
   } catch (e) {
     console.error(`Cerebras:getCerebrasModels`, e.message);
     return { models: [], error: "Could not fetch Cerebras Models" };
+  }
+}
+
+async function getSebAiModels() {
+  try {
+    const models = await fetch(
+      "https://sebaioffical.lovable.app/api/sebaiapi/models"
+    )
+      .then((response) => response.json())
+      .then(({ data = [] }) => {
+        return data.map((model) => ({
+          id: model.id,
+          name: model.name ?? model.id,
+          organization: model.owned_by ?? "Seb AI",
+        }));
+      })
+      .catch((error) => {
+        console.error(`SebAI:listModels`, error.message);
+        return [];
+      });
+    return { models, error: null };
+  } catch (e) {
+    console.error(`SebAI:getSebAiModels`, e.message);
+    return { models: [], error: "Could not fetch Seb AI Models" };
   }
 }
 
