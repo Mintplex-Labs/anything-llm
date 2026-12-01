@@ -1089,6 +1089,10 @@ const SystemSettings = {
       // Cerebras Keys
       CerebrasApiKey: !!process.env.CEREBRAS_API_KEY,
       CerebrasModelPref: process.env.CEREBRAS_MODEL_PREF,
+      
+      // Seb AI Keys
+      SebAiApiKey: !!process.env.SEBAI_API_KEY,
+      SebAiModelPref: process.env.SEBAI_MODEL_PREF,
 
       // Google Vertex AI Keys
       VertexAiLLMApiKey: !!process.env.VERTEX_AI_LLM_API_KEY,
