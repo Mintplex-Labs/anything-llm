@@ -200,7 +200,8 @@ model workspace_chats {
   users           users?   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
   @@index([workspaceId, thread_id, api_session_id])
-  @@index([user_id])
+  @@index([user_id, createdAt])
+  @@index([thread_id])
 }
 
 model workspace_agent_invocations {
@@ -277,7 +278,8 @@ model embed_chats {
   embed_config           embed_configs @relation(fields: [embed_id], references: [id], onDelete: Cascade)
   users                  users?        @relation(fields: [usersId], references: [id])
 
-  @@index([embed_id, session_id])
+  @@index([embed_id, session_id, createdAt])
+  @@index([embed_id, createdAt])
 }
 
 model event_logs {
