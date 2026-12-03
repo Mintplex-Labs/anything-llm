@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import ThreadItem from "./ThreadItem";
 import { useNavigate, useParams } from "react-router-dom";
 import useHoverMetaKey from "./hooks";
+import { PROMPT_INPUT_ID } from "@/components/WorkspaceChat/ChatContainer/PromptInput";
 export const THREAD_RENAME_EVENT = "renameThread";
 export const THREAD_FORK_EVENT = "forkToThread";
 
@@ -134,6 +135,12 @@ export default function ThreadContainer({
   const showVirtualThread =
     isVirtualThread || (!threadSlug && !defaultThreadHasChats);
 
+  // On a bare workspace route with an empty default thread, the virtual
+  // "*New Thread" is already the active, empty thread. Creating another real
+  // thread from here would only add an empty "Thread" entry.
+  const isOnEmptyNewThread =
+    !isVirtualThread && !threadSlug && !defaultThreadHasChats;
+
   return (
     <div
       ref={containerRef}
@@ -182,16 +189,23 @@ export default function ThreadContainer({
       />
       <NewThreadButton
         workspace={workspace}
+        isOnEmptyNewThread={isOnEmptyNewThread}
         onNewThread={(thread) => setThreads((prev) => [...prev, thread])}
       />
     </div>
   );
 }
 
-function NewThreadButton({ workspace, onNewThread }) {
+function NewThreadButton({ workspace, isOnEmptyNewThread, onNewThread }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const onClick = async () => {
+    // Already on an empty new thread: keep it and focus the prompt instead of
+    // creating another empty thread.
+    if (isOnEmptyNewThread) {
+      document.getElementById(PROMPT_INPUT_ID)?.focus();
+      return;
+    }
     setLoading(true);
     const { thread, error } = await Workspace.threads.new(workspace.slug);
     if (!!error) {
