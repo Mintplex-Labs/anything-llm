@@ -1,11 +1,21 @@
 const fs = require("fs");
 const path = require("path");
+const { fork } = require("child_process");
 const { v4 } = require("uuid");
 const defaultWhisper = "Xenova/whisper-small"; // Model Card: https://huggingface.co/Xenova/whisper-small
 const fileSize = {
   "Xenova/whisper-small": "250mb",
   "Xenova/whisper-large": "1.56GB",
 };
+
+const WORKER_PATH = path.resolve(__dirname, "localWhisperWorker.js");
+
+/**
+ * Transcriptions run one at a time: each one loads the whole model, so running
+ * several at once multiplies the peak memory.
+ * @type {Promise<unknown>}
+ */
+let transcriptionQueue = Promise.resolve();
 
 class LocalWhisper {
   constructor({ options }) {
@@ -159,7 +169,72 @@ class LocalWhisper {
     }
   }
 
-  async processFile(fullFilePath, filename) {
+  /**
+   * Transcribes the file in a separate process that exits afterwards.
+   *
+   * Loading the model and transcribing takes several GB (~2.5GB for
+   * whisper-small on a short clip), and the collector kept that memory for the
+   * life of the process: onnxruntime-node 1.14 does not free a loaded model
+   * (see the native embedder in the server). A child process returns all of it to the OS when it
+   * exits, and if it runs out of memory only the child dies, not the collector.
+   * @param {string} fullFilePath
+   * @param {string} filename
+   * @returns {Promise<{content: string|null, error: string|null}>}
+   */
+  processFile(fullFilePath, filename) {
+    const run = () => this.#transcribeInChildProcess(fullFilePath, filename);
+    const result = transcriptionQueue.then(run, run);
+    transcriptionQueue = result.catch(() => {});
+    return result;
+  }
+
+  #transcribeInChildProcess(fullFilePath, filename) {
+    return new Promise((resolve) => {
+      let result = null;
+      let settled = false;
+      const settle = (value) => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+
+      const child = fork(WORKER_PATH, [], { env: { ...process.env } });
+      child.on("message", (message) => (result = message));
+      child.on("error", (error) => {
+        this.#log(`Transcription process failed: ${error.message}`);
+        settle({ content: null, error: error.message });
+      });
+      child.on("exit", (code, signal) => {
+        if (result) return settle(result);
+        const reason = signal ? `signal ${signal}` : `code ${code}`;
+        this.#log(`Transcription process exited without a result (${reason}).`);
+        settle({
+          content: null,
+          error: `The local Whisper transcription process exited unexpectedly (${reason}). It may have run out of memory.`,
+        });
+      });
+      try {
+        child.send({
+          fullFilePath,
+          filename,
+          options: { WhisperModelPref: this.model },
+        });
+      } catch (error) {
+        // The IPC channel can already be closed if the child failed to start.
+        child.kill();
+        settle({ content: null, error: error.message });
+      }
+    });
+  }
+
+  /**
+   * Transcribes the file in the current process. Called by
+   * localWhisperWorker.js; use processFile() everywhere else.
+   * @param {string} fullFilePath
+   * @param {string} filename
+   * @returns {Promise<{content: string|null, error: string|null}>}
+   */
+  async transcribe(fullFilePath, filename) {
     try {
       const audioDataPromise = new Promise((resolve) =>
         this.#convertToWavAudioData(fullFilePath).then((audioData) =>
