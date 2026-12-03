@@ -26,7 +26,7 @@ jest.mock("../../../models/systemSettings", () => ({
 }));
 jest.mock("../../../models/apiKeys", () => ({
   ApiKey: {
-    get: jest.fn(async ({ secret }) =>
+    getBySecret: jest.fn(async (secret) =>
       secret === "valid-key" ? { id: 1, secret } : null
     ),
   },
