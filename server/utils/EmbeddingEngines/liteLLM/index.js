@@ -44,8 +44,9 @@ class LiteLLMEmbedder {
               model: this.model,
               input: chunk,
               // LiteLLM fronts many backends; the SDK's implicit base64 request
-              // is rejected by some (e.g. Bedrock Titan, #4251) and mis-decoded
-              // by others. Pin float so the response is returned as-is.
+              // is rejected by some and mis-decoded by others (Bedrock Titan v2
+              // was rejected in #4251 and now gets 0/1 binary embeddings).
+              // Pin float so the response is returned as-is.
               encoding_format: "float",
             })
             .then((result) => {
