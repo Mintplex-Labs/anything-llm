@@ -17,6 +17,7 @@ function run(authorization) {
   };
   const response = {
     locals: {},
+    set: jest.fn().mockReturnThis(),
     status: jest.fn().mockReturnThis(),
     json: jest.fn().mockReturnThis(),
   };
@@ -53,6 +54,7 @@ describe("validApiKey", () => {
     );
     const { response, next } = await run("Bearer maybe-valid");
     expect(response.status).toHaveBeenCalledWith(503);
+    expect(response.set).toHaveBeenCalledWith("Retry-After", "5");
     expect(response.json).toHaveBeenCalledWith({
       error: expect.stringContaining("try again"),
     });

@@ -22,7 +22,7 @@ async function validApiKey(request, response, next) {
     // is locked or timing out). Answer with a retryable status instead of
     // telling the client its key is invalid.
     console.error("Could not validate API key:", error.message);
-    response.status(503).json({
+    response.set("Retry-After", "5").status(503).json({
       error: "Could not validate the API key right now. Please try again.",
     });
     return;

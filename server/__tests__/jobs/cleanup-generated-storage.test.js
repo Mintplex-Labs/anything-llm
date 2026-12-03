@@ -63,9 +63,13 @@ jest.mock("../../utils/agents/aibitat/plugins/create-files/lib.js", () => ({
 }));
 
 let mockImagesDir;
+let mockUploadsDir;
 jest.mock("../../utils/files/index.js", () => ({
   get generatedImagesPath() {
     return mockImagesDir;
+  },
+  get directUploadsPath() {
+    return mockUploadsDir;
   },
   GENERATED_IMAGE_FILENAME_PATTERN: /^img-[a-f0-9-]{36}\.png$/i,
 }));
@@ -242,5 +246,56 @@ describe("cleanup-generated-images job", () => {
     await runJob(JOB);
 
     expect(fs.readdirSync(mockImagesDir).sort()).toEqual([KEPT, ORPHAN].sort());
+  });
+});
+
+describe("cleanup-orphan-documents job", () => {
+  const JOB = "../../jobs/cleanup-orphan-documents.js";
+  const parsedFile = (id, filename, location = null) => ({
+    id,
+    filename,
+    metadata: JSON.stringify(location ? { location } : {}),
+  });
+
+  beforeEach(() => {
+    mockUploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), "allm-uploads-"));
+  });
+  afterEach(() => {
+    fs.rmSync(mockUploadsDir, { recursive: true, force: true });
+  });
+
+  it("deletes only uploads that no parsed-file record points to", async () => {
+    touch(mockUploadsDir, "My-Report.pdf"); // matched via slugified filename
+    touch(mockUploadsDir, "export.mbox-msg-1.json"); // matched via metadata.location
+    touch(mockUploadsDir, "orphan.pdf");
+    mockPrisma.workspace_parsed_files = fakeTable([
+      parsedFile(1, "My Report.pdf"),
+      parsedFile(
+        2,
+        "export.mbox",
+        "/storage/direct-uploads/export.mbox-msg-1.json"
+      ),
+    ]);
+
+    await runJob(JOB);
+
+    expect(fs.readdirSync(mockUploadsDir).sort()).toEqual(
+      ["My-Report.pdf", "export.mbox-msg-1.json"].sort()
+    );
+  });
+
+  it("deletes nothing when the parsed-file records cannot be read", async () => {
+    touch(mockUploadsDir, "My-Report.pdf");
+    touch(mockUploadsDir, "orphan.pdf");
+    mockPrisma.workspace_parsed_files = fakeTable(
+      [parsedFile(1, "My Report.pdf")],
+      { failOnCall: 1 }
+    );
+
+    await runJob(JOB);
+
+    expect(fs.readdirSync(mockUploadsDir).sort()).toEqual(
+      ["My-Report.pdf", "orphan.pdf"].sort()
+    );
   });
 });
