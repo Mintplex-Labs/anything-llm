@@ -8,6 +8,7 @@ const {
   writeResponseChunk,
   clientAbortedHandler,
   extractReasoningContent,
+  mergeTrailingUsageChunk,
 } = require("../../helpers/chat/responses");
 const { v4: uuidv4 } = require("uuid");
 const { toValidNumber } = require("../../http");
@@ -327,7 +328,7 @@ class GenericOpenAiLLM {
       response.on("close", handleAbort);
 
       try {
-        for await (const chunk of stream) {
+        for await (const chunk of mergeTrailingUsageChunk(stream)) {
           const message = chunk?.choices?.[0];
           const token = message?.delta?.content;
           const reasoningToken = extractReasoningContent(message?.delta);
