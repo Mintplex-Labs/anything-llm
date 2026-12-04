@@ -1,5 +1,12 @@
 const { WorkspaceChats } = require("../../../../models/workspaceChats");
 const { WorkspaceThread } = require("../../../../models/workspaceThread");
+const { stripStoredAgentPrefix } = require("../../agentPrompt");
+
+function promptFromMessage(message, loopContent) {
+  return typeof message?.typedPrompt === "string"
+    ? message.typedPrompt
+    : loopContent;
+}
 
 /**
  * Plugin to save chat history to AnythingLLM DB.
@@ -23,15 +30,9 @@ const chatHistory = {
         aibitat.onMessage(async (message) => {
           if (message.from !== "USER") return;
 
-          /**
-           * If we don't have a tracked chat ID, we need to create a new one so we can upsert the response later.
-           * Normally, if this was a totally fresh chat from the user, we can assume that the message from the socket is
-           * the message we want to store for the prompt. However, if this is a regeneration of a previous message and that message
-           * called tools the history could include intermediate messages so need to search backwards to find the most recent user message
-           * as that is actually the prompt.
-           */
           if (!aibitat.trackedChatId) {
             let userMessage = message.content;
+            let rewritten = false;
             if (userMessage.startsWith("@agent:")) {
               const lastUserMsgIndex = aibitat._chats.findLastIndex(
                 (c) => c.from === "USER" && !c.content.startsWith("@agent:")
@@ -44,6 +45,7 @@ const chatHistory = {
               if (lastUserMsgIndex !== -1) {
                 userMessage = aibitat._chats[lastUserMsgIndex].content;
                 aibitat._chats = aibitat._chats.slice(0, lastUserMsgIndex + 1);
+                rewritten = true;
               }
             }
 
@@ -52,7 +54,9 @@ const chatHistory = {
               user: { id: aibitat.handlerProps.invocation.user_id || null },
               threadId: aibitat.handlerProps.invocation.thread_id || null,
               include: true,
-              prompt: userMessage,
+              prompt: rewritten
+                ? userMessage
+                : promptFromMessage(message, userMessage),
               response: { text: "" },
             });
             if (chat) {
@@ -78,12 +82,13 @@ const chatHistory = {
 
             // Extract attachments from user message if present
             const attachments = prev.attachments || [];
+            const prompt = promptFromMessage(prev, prev.content);
 
             // If we have a post-reply flow we should save the chat using this special flow
             // so that post save cleanup and other unique properties can be run as opposed to regular chat.
             if (aibitat.hasOwnProperty("_replySpecialAttributes")) {
               await this._storeSpecial(aibitat, {
-                prompt: prev.content,
+                prompt,
                 response: last.content,
                 attachments,
                 options: aibitat._replySpecialAttributes,
@@ -93,7 +98,7 @@ const chatHistory = {
             }
 
             await this._store(aibitat, {
-              prompt: prev.content,
+              prompt,
               response: last.content,
               attachments,
             });
@@ -192,7 +197,7 @@ const chatHistory = {
           thread,
           workspace,
           user: invocation.user_id ? { id: invocation.user_id } : null,
-          prompt,
+          prompt: stripStoredAgentPrefix(prompt),
           onRename: (updatedThread) => {
             aibitat.socket?.send("rename_thread", {
               slug: updatedThread.slug,

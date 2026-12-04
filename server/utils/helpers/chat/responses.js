@@ -2,6 +2,7 @@ const { v4: uuidv4 } = require("uuid");
 const moment = require("moment");
 const { isAbortError } = require("../abortSignals");
 const { safeJsonParse } = require("../../http");
+const { stripStoredAgentPrefix } = require("../../agents/agentPrompt");
 
 /**
  * Extract reasoning content from a message or delta, checking all known field names.
@@ -326,7 +327,7 @@ function convertToPromptHistory(history = []) {
     formattedHistory.push([
       {
         role: "user",
-        content: prompt,
+        content: stripStoredAgentPrefix(prompt),
         // if there are attachments, add them as a property to the user message so we can reuse them in chat history later if supported by the llm.
         ...(attachments.length > 0 ? { attachments } : {}),
       },

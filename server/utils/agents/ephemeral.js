@@ -19,6 +19,7 @@ const { AgentHandler } = require(".");
 const {
   WorkspaceAgentInvocation,
 } = require("../../models/workspaceAgentInvocation");
+const { agentLoopPrompt, stripStoredAgentPrefix } = require("./agentPrompt");
 
 /**
  * This is an instance and functional Agent handler, but it does not utilize
@@ -127,7 +128,7 @@ class EphemeralAgentHandler extends AgentHandler {
           {
             from: USER_AGENT.name,
             to: WORKSPACE_AGENT.name,
-            content: chatLog.prompt,
+            content: stripStoredAgentPrefix(chatLog.prompt),
             state: "success",
             ...(attachments.length > 0 ? { attachments } : {}),
           },
@@ -528,22 +529,6 @@ class EphemeralAgentHandler extends AgentHandler {
       });
   }
 
-  /**
-   * Strip the @agent command from the message if it exists.
-   * Prevents hallucination by the agent when the @agent command is used from the model thinking
-   * it is an agent or something itself.
-   * If the user sent nothing after the @agent command - assume its a greeting.
-   * @param {string} message - The message to strip the @agent command from.
-   * @returns {string} The message with the @agent command stripped.
-   */
-  #stripAgentCommand(message = "") {
-    const stripped = String(message)
-      .replace(/^@agent\s*/, "")
-      .trim();
-    if (!stripped) return "Hello!";
-    return stripped;
-  }
-
   async createAIbitat(
     args = {
       handler: null,
@@ -630,7 +615,7 @@ class EphemeralAgentHandler extends AgentHandler {
     return this.aibitat.start({
       from: USER_AGENT.name,
       to: this.channel ?? WORKSPACE_AGENT.name,
-      content: this.#stripAgentCommand(this.#prompt),
+      content: agentLoopPrompt(this.#prompt),
       attachments: this.#attachments,
     });
   }
