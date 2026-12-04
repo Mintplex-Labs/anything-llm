@@ -26,6 +26,36 @@ function clientAbortedHandler(resolve, fullText) {
 }
 
 /**
+ * With `stream_options: { include_usage: true }`, OpenAI-compatible servers
+ * report usage in one extra chunk that arrives AFTER the `finish_reason`
+ * chunk, with an empty `choices` array. The stream handlers stop reading at
+ * the first `finish_reason`, so they would never see it and fall back to
+ * estimating one token per visible chunk. This holds back only the
+ * `finish_reason` chunk and merges the trailing usage chunk into it before
+ * yielding, so real usage reaches the handler. Normal token chunks pass
+ * through without delay, and a stream without a usage chunk is unchanged.
+ * @param {AsyncIterable<object>} stream
+ */
+async function* mergeTrailingUsageChunk(stream) {
+  let held = null;
+  for await (const chunk of stream) {
+    if (held) {
+      const usageOnly =
+        (!chunk?.choices || chunk.choices.length === 0) && !!chunk?.usage;
+      yield usageOnly ? { ...held, usage: chunk.usage } : held;
+      held = null;
+      if (usageOnly) continue;
+    }
+    if (!!chunk?.choices?.[0]?.finish_reason && !chunk?.usage) {
+      held = chunk;
+      continue;
+    }
+    yield chunk;
+  }
+  if (held) yield held;
+}
+
+/**
  * Handles the default stream response for a chat.
  * @param {import("express").Response} response
  * @param {import('./LLMPerformanceMonitor').MonitoredStream} stream
@@ -64,7 +94,7 @@ function handleDefaultStreamResponseV2(response, stream, responseProps) {
 
     // Now handle the chunks from the streamed response and append to fullText.
     try {
-      for await (const chunk of stream) {
+      for await (const chunk of mergeTrailingUsageChunk(stream)) {
         const message = chunk?.choices?.[0];
         const token = message?.delta?.content;
 
@@ -412,4 +442,5 @@ module.exports = {
   formatChatHistory,
   safeJSONStringify,
   extractReasoningContent,
+  mergeTrailingUsageChunk,
 };
