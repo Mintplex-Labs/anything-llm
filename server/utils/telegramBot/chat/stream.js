@@ -19,21 +19,7 @@ const { editMessage, sendFormattedMessage } = require("../utils");
 const { sendVoiceResponse } = require("../utils/media");
 const { safeJsonParse } = require("../../http");
 const { handleAgentResponse } = require("./agent");
-
-/**
- * Check if the history is agentic by checking if any user messages start with "@agent"
- * so that "chat" mode workspaces can still carry on with agentic conversations
- * otherwise this is handled with "automatic" mode.
- * @param {'chat' | 'automatic' | 'query'} chatMode - The chat mode.
- * @param {{role: 'user' | 'assistant', content: string}[]} chatHistory - The chat history.
- * @returns {boolean} - True if the history is agentic, false otherwise.
- */
-function historyIsAgentic(chatMode, chatHistory) {
-  if (chatMode !== "chat") return false;
-  return chatHistory.some(
-    (message) => message.role === "user" && message.content.startsWith("@agent")
-  );
-}
+const { historyIsAgentic } = require("./historyIsAgentic");
 
 /**
  * Stream a response to Telegram by running the full RAG pipeline.
@@ -80,7 +66,7 @@ async function streamResponse({
   });
 
   if (
-    historyIsAgentic(chatMode, chatHistory) ||
+    historyIsAgentic(chatMode, rawHistory) ||
     (await AgentHandler.isAgentInvocation({
       message: updatedMessage,
       workspace,
