@@ -151,6 +151,34 @@ function fitsInDouble(numericText) {
   return digits.length <= 15;
 }
 
+function isPreservedCode(trimmed) {
+  if (!/^\d+(?:[.\-]\d+)*$/.test(trimmed)) return false;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return false;
+  const groups = trimmed.split(/[.\-]/);
+  if (groups.length >= 3) return true;
+  const digits = groups.join("");
+  if (digits.length >= 11) return true;
+  return groups[0].length > 1 && groups[0].startsWith("0");
+}
+
+function parseIsoDate(trimmed) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
 /**
  * Attempts to convert a string value to an appropriate type (number, date, boolean, or string).
  * @param {string} value - The string value to convert
@@ -166,6 +194,10 @@ function inferCellType(value) {
 
   if (lowerTrimmed === "true") return true;
   if (lowerTrimmed === "false") return false;
+
+  const isoDate = parseIsoDate(trimmed);
+  if (isoDate) return isoDate;
+  if (isPreservedCode(trimmed)) return value;
 
   if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
     if (!fitsInDouble(trimmed)) return value;
@@ -198,22 +230,6 @@ function inferCellType(value) {
     const num = parseFloat(trimmed) / 100;
     if (!isNaN(num) && isFinite(num)) {
       return num;
-    }
-  }
-
-  const datePatterns = [
-    /^\d{4}-\d{2}-\d{2}$/,
-    /^\d{2}\/\d{2}\/\d{4}$/,
-    /^\d{2}-\d{2}-\d{4}$/,
-    /^\d{4}\/\d{2}\/\d{2}$/,
-  ];
-
-  for (const pattern of datePatterns) {
-    if (pattern.test(trimmed)) {
-      const date = new Date(trimmed);
-      if (!isNaN(date.getTime())) {
-        return date;
-      }
     }
   }
 

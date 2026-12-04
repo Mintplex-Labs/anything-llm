@@ -190,7 +190,7 @@ describe("inferCellType", () => {
     ["42", 42],
     ["-0.5", -0.5],
     ["  42 ", 42],
-    ["007", 7],
+    ["1234567890", 1234567890],
     ["1,234", 1234],
     ["1,234,567.89", 1234567.89],
     ["-1,234", -1234],
@@ -202,13 +202,25 @@ describe("inferCellType", () => {
     ["¥1,000", 1000],
     ["50%", 0.5],
     ["12.5%", 0.125],
-    ["123456789012345", 123456789012345],
     ["$ 123,456,789,012,345", 123456789012345],
   ])("converts %j to the number %j", (input, expected) => {
     expect(inferCellType(input)).toBe(expected);
   });
 
   test.each([
+    "007",
+    "0007",
+    "00",
+    "0001.0001",
+    "0001.0001.000001",
+    "01234567890",
+    "12345678901",
+    "123456789012345",
+    "05/03/2024",
+    "13/03/2024",
+    "03/15/2024",
+    "03-15-2024",
+    "2024/03/15",
     "192.168.1.10",
     "2.10.1",
     "555.123.4567",
@@ -263,21 +275,22 @@ describe("inferCellType", () => {
     expect(result.toISOString()).toBe("2024-03-15T00:00:00.000Z");
   });
 
-  test.each(["2024/03/15", "03/15/2024", "03-15-2024"])(
-    "converts the date %j to local midnight",
-    (input) => {
-      const result = inferCellType(input);
-      expect(result).toBeInstanceOf(Date);
-      expect(result.getTime()).toBe(new Date(2024, 2, 15).getTime());
-    }
-  );
+  test("converts a leap-day ISO date to UTC midnight", () => {
+    const result = inferCellType("2024-02-29");
+    expect(result).toBeInstanceOf(Date);
+    expect(result.toISOString()).toBe("2024-02-29T00:00:00.000Z");
+  });
 
-  test.each(["2024-13-45", "99/99/9999", "2024-3-15", "15 March 2024"])(
-    "keeps the invalid or unrecognised date %j as text",
-    (input) => {
-      expect(inferCellType(input)).toBe(input);
-    }
-  );
+  test.each([
+    "2024-13-45",
+    "2024-02-31",
+    "2023-02-29",
+    "99/99/9999",
+    "2024-3-15",
+    "15 March 2024",
+  ])("keeps the invalid or unrecognised date %j as text", (input) => {
+    expect(inferCellType(input)).toBe(input);
+  });
 });
 
 describe("applyBranding", () => {
