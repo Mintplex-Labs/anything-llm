@@ -207,6 +207,12 @@ function temperatureParam(temperature) {
   return { temperature };
 }
 
+function parseStreamedToolArguments(raw) {
+  const text = typeof raw === "string" ? raw : "";
+  if (text.trim() === "") return {};
+  return JSON.parse(text);
+}
+
 /**
  * Stream a chat completion using native OpenAI-compatible tool calling.
  * Handles parallel tool calls by tracking each tool call by its streaming
@@ -370,14 +376,21 @@ async function tooledStream(
   const toolCallIndices = Object.keys(toolCallsByIndex).map(Number);
   if (toolCallIndices.length > 0) {
     const firstToolCall = toolCallsByIndex[Math.min(...toolCallIndices)];
-    result.functionCall = {
-      id: firstToolCall.id,
-      name: firstToolCall.name,
-      arguments: safeJsonParse(firstToolCall.arguments, {}),
-      ...(firstToolCall.extra_content
-        ? { extra_content: firstToolCall.extra_content }
-        : {}),
-    };
+    try {
+      result.functionCall = {
+        id: firstToolCall.id,
+        name: firstToolCall.name,
+        arguments: parseStreamedToolArguments(firstToolCall.arguments),
+        ...(firstToolCall.extra_content
+          ? { extra_content: firstToolCall.extra_content }
+          : {}),
+      };
+    } catch {
+      const notice = `Tool call \`${firstToolCall.name}\` arguments were not valid JSON, so it was not run.`;
+      result.textResponse = result.textResponse
+        ? `${result.textResponse}\n\n${notice}`
+        : notice;
+    }
   }
 
   let textResponse = result.textResponse;
