@@ -1,6 +1,4 @@
-// Runs one local Whisper transcription in its own process, so the memory the
-// model takes is returned to the OS when the process exits.
-// See LocalWhisper.processFile().
+// Child process for LocalWhisper.processFile(): runs one transcription and exits.
 require("../logger")();
 
 process.once("message", async ({ fullFilePath, filename, options }) => {

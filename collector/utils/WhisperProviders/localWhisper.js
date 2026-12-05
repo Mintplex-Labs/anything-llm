@@ -170,13 +170,9 @@ class LocalWhisper {
   }
 
   /**
-   * Transcribes the file in a separate process that exits afterwards.
-   *
-   * Loading the model and transcribing takes several GB (~2.5GB for
-   * whisper-small on a short clip), and the collector kept that memory for the
-   * life of the process: onnxruntime-node 1.14 does not free a loaded model
-   * (see the native embedder in the server). A child process returns all of it to the OS when it
-   * exits, and if it runs out of memory only the child dies, not the collector.
+   * Transcribes the file in a short-lived child process. onnxruntime-node does
+   * not free a loaded model, so the child's exit is what returns the model's
+   * memory to the OS, and running out of memory only kills the child.
    * @param {string} fullFilePath
    * @param {string} filename
    * @returns {Promise<{content: string|null, error: string|null}>}
@@ -198,7 +194,7 @@ class LocalWhisper {
         resolve(value);
       };
 
-      const child = fork(WORKER_PATH, [], { env: { ...process.env } });
+      const child = fork(WORKER_PATH);
       child.on("message", (message) => (result = message));
       child.on("error", (error) => {
         this.#log(`Transcription process failed: ${error.message}`);
@@ -220,7 +216,6 @@ class LocalWhisper {
           options: { WhisperModelPref: this.model },
         });
       } catch (error) {
-        // The IPC channel can already be closed if the child failed to start.
         child.kill();
         settle({ content: null, error: error.message });
       }
