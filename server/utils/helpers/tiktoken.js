@@ -20,7 +20,10 @@ class TokenManager {
   constructor(model = "gpt-3.5-turbo") {
     this.model = model;
     this.encoderName = this.#getEncodingFromModel(model);
-    this.encoder = TokenManager.#encoderFor(this.encoderName);
+  }
+
+  get encoder() {
+    return TokenManager.#encoderFor(this.encoderName);
   }
 
   static #encoderFor(encoderName) {
