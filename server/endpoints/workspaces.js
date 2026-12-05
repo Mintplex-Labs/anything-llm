@@ -786,6 +786,9 @@ function workspaceEndpoints(app) {
             response: JSON.stringify(chatResponse),
             user_id: user?.id,
             thread_id: newThread.id,
+            // Keep the original send time so the copies do not count as
+            // messages sent today against the daily message limit.
+            createdAt: chat.createdAt,
           };
         });
         await WorkspaceChats.bulkCreate(chatsData);
