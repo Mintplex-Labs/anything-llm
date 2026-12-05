@@ -1,16 +1,6 @@
 const { safeJsonParse } = require("../../http");
 const path = require("path");
 const fs = require("fs");
-const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
-const {
-  StdioClientTransport,
-} = require("@modelcontextprotocol/sdk/client/stdio.js");
-const {
-  SSEClientTransport,
-} = require("@modelcontextprotocol/sdk/client/sse.js");
-const {
-  StreamableHTTPClientTransport,
-} = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 const { patchShellEnvironmentPath } = require("../../helpers/shell");
 const { isCloud } = require("../../helpers/runtime");
 const {
@@ -48,7 +38,7 @@ class MCPHypervisor {
 
   /**
    * The MCP servers currently running.
-   * @type { { [key: string]: Client & {transport: {_process: import('child_process').ChildProcess}, aibitatToolIds: string[]} } }
+   * @type { { [key: string]: import("@modelcontextprotocol/sdk/client/index.js").Client & {transport: {_process: import('child_process').ChildProcess}, aibitatToolIds: string[]} } }
    */
   mcps = {};
   /**
@@ -477,12 +467,15 @@ class MCPHypervisor {
    * Setup the server transport by type and server definition
    * @param {Object} server - The server definition
    * @param {MCPServerTypes} type - The server type
-   * @returns {Promise<StdioClientTransport | StreamableHTTPClientTransport | SSEClientTransport>} - The server transport
+   * @returns {Promise<import("@modelcontextprotocol/sdk/shared/transport.js").Transport>} - The server transport
    */
   async #setupServerTransport(server, type) {
     // if not stdio then it is http or sse
     if (type !== "stdio") return this.createHttpTransport(server);
 
+    const {
+      StdioClientTransport,
+    } = require("@modelcontextprotocol/sdk/client/stdio.js");
     return new StdioClientTransport({
       command: server.command,
       args: server?.args ?? [],
@@ -493,7 +486,7 @@ class MCPHypervisor {
   /**
    * Create MCP client transport for http MCP server.
    * @param {Object} server - The server definition
-   * @returns {StreamableHTTPClientTransport | SSEClientTransport} - The server transport
+   * @returns {import("@modelcontextprotocol/sdk/shared/transport.js").Transport} - The server transport
    */
   createHttpTransport(server) {
     const url = new URL(server.url);
@@ -513,10 +506,18 @@ class MCPHypervisor {
     // If the server block has a type property then use that to determine the transport type
     switch (server.type) {
       case "streamable":
-      case "http":
+      case "http": {
+        const {
+          StreamableHTTPClientTransport,
+        } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
         return new StreamableHTTPClientTransport(url, options);
-      default:
+      }
+      default: {
+        const {
+          SSEClientTransport,
+        } = require("@modelcontextprotocol/sdk/client/sse.js");
         return new SSEClientTransport(url, options);
+      }
     }
   }
 
@@ -534,6 +535,7 @@ class MCPHypervisor {
 
     this.#validateServerDefinitionByType(name, server, serverType);
     this.log(`Attempting to start MCP server: ${name}`);
+    const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
     const mcp = new Client({ name: name, version: "1.0.0" });
     const transport = await this.#setupServerTransport(server, serverType);
 
