@@ -337,7 +337,14 @@ function apiOpenAICompatibleEndpoints(app) {
         embeddings.forEach((embedding, index) => {
           data.push({
             object: "embedding",
-            embedding,
+            // The OpenAI SDKs ask for base64 by default and decode the reply as
+            // little-endian float32 bytes.
+            embedding:
+              body?.encoding_format === "base64"
+                ? Buffer.from(new Float32Array(embedding).buffer).toString(
+                    "base64"
+                  )
+                : embedding,
             index,
           });
         });
