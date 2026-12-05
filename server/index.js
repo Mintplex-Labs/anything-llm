@@ -50,7 +50,9 @@ const { memoryEndpoints } = require("./endpoints/memory");
 const { httpLogger } = require("./middleware/httpLogger");
 const app = express();
 const apiRouter = express.Router();
-const FILE_LIMIT = "3GB";
+// body-parser buffers the body as one string, so this must stay under
+// V8's max string length (~512MB) or the parse can never succeed.
+const FILE_LIMIT = "500mb";
 const EMBED_BODY_LIMIT = "1mb";
 
 // Only log HTTP requests in development mode and if the ENABLE_HTTP_LOGGER environment variable is set to true
