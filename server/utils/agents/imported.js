@@ -208,7 +208,13 @@ class ImportedPlugin {
         );
         continue;
       }
-      callOpts[param] = definition.value || definition.default || null;
+      // The manifest keeps an argument's default under input.default, the
+      // value the settings form shows until the user saves a different one.
+      callOpts[param] =
+        definition.value ||
+        definition.input?.default ||
+        definition.default ||
+        null;
     }
     return callOpts;
   }
