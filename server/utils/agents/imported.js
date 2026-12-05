@@ -208,7 +208,11 @@ class ImportedPlugin {
         );
         continue;
       }
-      callOpts[param] = definition.value || definition.default || null;
+      callOpts[param] =
+        definition.value ||
+        definition.input?.default ||
+        definition.default ||
+        null;
     }
     return callOpts;
   }
