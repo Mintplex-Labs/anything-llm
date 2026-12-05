@@ -1326,8 +1326,6 @@ async function renderDeck(
   { title, subtitle = "", author = "", image = null, credit = "", slides },
   theme
 ) {
-  // Required here rather than at the top: the agent plugins are loaded at boot,
-  // and pptxgenjs is only needed when a presentation is created.
   const PptxGenJS = require("pptxgenjs");
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";

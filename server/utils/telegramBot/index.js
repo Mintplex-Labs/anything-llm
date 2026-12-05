@@ -111,8 +111,6 @@ class TelegramBotService {
 
     // Clear pending updates on startup, keeping only the last message per chat
     // This prevents processing a backlog of messages when the bot restarts.
-    // Required here rather than at the top: the package is only needed once a
-    // bot is configured.
     const TelegramBot = require("node-telegram-bot-api");
     this.#bot = new TelegramBot(config.bot_token, { polling: false });
     const lastMessages = await this.#clearPendingUpdates();

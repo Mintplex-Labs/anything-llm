@@ -535,8 +535,6 @@ class MCPHypervisor {
 
     this.#validateServerDefinitionByType(name, server, serverType);
     this.log(`Attempting to start MCP server: ${name}`);
-    // The SDK is required here rather than at the top so that instances
-    // without MCP servers do not load it at boot.
     const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
     const mcp = new Client({ name: name, version: "1.0.0" });
     const transport = await this.#setupServerTransport(server, serverType);
