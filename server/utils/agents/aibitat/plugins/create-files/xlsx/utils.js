@@ -169,6 +169,8 @@ function inferCellType(value) {
 
   if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
     if (!fitsInDouble(trimmed)) return value;
+    // Zip codes, IDs and codes like 007 would lose their leading zeros.
+    if (/^-?0\d/.test(trimmed)) return value;
     const num = parseFloat(trimmed);
     if (!isNaN(num) && isFinite(num)) {
       return num;
@@ -201,23 +203,49 @@ function inferCellType(value) {
     }
   }
 
-  const datePatterns = [
-    /^\d{4}-\d{2}-\d{2}$/,
-    /^\d{2}\/\d{2}\/\d{4}$/,
-    /^\d{2}-\d{2}-\d{4}$/,
-    /^\d{4}\/\d{2}\/\d{2}$/,
-  ];
+  return parseDate(trimmed) ?? value;
+}
 
-  for (const pattern of datePatterns) {
-    if (pattern.test(trimmed)) {
-      const date = new Date(trimmed);
-      if (!isNaN(date.getTime())) {
-        return date;
-      }
-    }
-  }
+/**
+ * Parses YYYY-MM-DD (UTC midnight), YYYY/MM/DD, and NN/NN/YYYY or NN-NN-YYYY
+ * (local midnight). NN/NN/YYYY is read as MM/DD unless the first part can only
+ * be a day (13/03/2024). Days that do not exist on the calendar (2024-02-31)
+ * return null instead of rolling over into the next month.
+ * @param {string} text - A trimmed cell value.
+ * @returns {Date|null}
+ */
+function parseDate(text) {
+  let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (match) return calendarDate(+match[1], +match[2], +match[3], true);
 
-  return value;
+  match = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(text);
+  if (match) return calendarDate(+match[1], +match[2], +match[3]);
+
+  match = /^(\d{2})([/-])(\d{2})\2(\d{4})$/.exec(text);
+  if (!match) return null;
+  const [first, second, year] = [+match[1], +match[3], +match[4]];
+  return first > 12 && second <= 12
+    ? calendarDate(year, second, first)
+    : calendarDate(year, first, second);
+}
+
+/**
+ * @param {number} year
+ * @param {number} month - 1-12
+ * @param {number} day
+ * @param {boolean} [utc=false] - Build at UTC midnight instead of local midnight.
+ * @returns {Date|null} The date, or null if that day does not exist.
+ */
+function calendarDate(year, month, day, utc = false) {
+  const date = utc
+    ? new Date(Date.UTC(year, month - 1, day))
+    : new Date(year, month - 1, day);
+  const parts = utc
+    ? [date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()]
+    : [date.getFullYear(), date.getMonth(), date.getDate()];
+  return parts[0] === year && parts[1] === month - 1 && parts[2] === day
+    ? date
+    : null;
 }
 
 /**

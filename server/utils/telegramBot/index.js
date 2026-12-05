@@ -1,7 +1,6 @@
 // Suppress deprecated content-type warning when sending files via the Telegram bot API.
 // https://github.com/yagop/node-telegram-bot-api/blob/master/doc/usage.md#sending-files
 process.env.NTBA_FIX_350 = 1;
-const TelegramBot = require("node-telegram-bot-api");
 const {
   ExternalCommunicationConnector,
 } = require("../../models/externalCommunicationConnector");
@@ -71,7 +70,7 @@ class TelegramBotService {
     "524",
   ];
 
-  /** @type {TelegramBot|null} */
+  /** @type {import("node-telegram-bot-api")|null} */
   #bot = null;
   #config = null;
   #queue = new MessageQueue();
@@ -112,6 +111,7 @@ class TelegramBotService {
 
     // Clear pending updates on startup, keeping only the last message per chat
     // This prevents processing a backlog of messages when the bot restarts.
+    const TelegramBot = require("node-telegram-bot-api");
     this.#bot = new TelegramBot(config.bot_token, { polling: false });
     const lastMessages = await this.#clearPendingUpdates();
     this.#bot.startPolling();
@@ -796,6 +796,7 @@ class TelegramBotService {
    */
   static async verifyToken(token) {
     try {
+      const TelegramBot = require("node-telegram-bot-api");
       const bot = new TelegramBot(token, { polling: false });
       const me = await bot.getMe();
       return { valid: true, username: me.username, error: null };

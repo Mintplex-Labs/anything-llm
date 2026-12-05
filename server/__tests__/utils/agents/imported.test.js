@@ -128,3 +128,30 @@ describe("ImportedPlugin custom skill - requestToolApproval helper", () => {
     expect(result).toEqual({ approved: false, message: "real" });
   });
 });
+
+describe("ImportedPlugin custom skill - parseCallOptions", () => {
+  function withSetupArgs(setup_args) {
+    const plugin = makePlugin();
+    plugin.config.setup_args = setup_args;
+    return plugin;
+  }
+
+  it("passes a setup arg's input.default to the skill until a value is saved", () => {
+    const plugin = withSetupArgs({
+      SD_URL: {
+        type: "string",
+        required: false,
+        input: { type: "text", default: "http://127.0.0.1:7860" },
+      },
+      API_KEY: {
+        type: "string",
+        input: { type: "text", default: "unused" },
+        value: "saved-key",
+      },
+    });
+    expect(plugin.parseCallOptions()).toEqual({
+      SD_URL: "http://127.0.0.1:7860",
+      API_KEY: "saved-key",
+    });
+  });
+});

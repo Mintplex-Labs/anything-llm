@@ -1,6 +1,7 @@
 const { OpenAI: OpenAIApi } = require("openai");
 const {
   handleDefaultStreamResponseV2,
+  mergeTrailingUsageChunk,
 } = require("../../helpers/chat/responses");
 const { NativeEmbedder } = require("../../EmbeddingEngines/native");
 const {
@@ -22,37 +23,6 @@ const {
 const {
   temperatureParam,
 } = require("../../agents/aibitat/providers/helpers/tooled");
-
-/**
- * Bedrock's OpenAI-compatible stream reports usage in a final chunk that
- * arrives AFTER the `finish_reason` chunk, but the default stream handler
- * stops reading at the first `finish_reason` and would never see it -
- * leaving metrics to be estimated at one token per visible chunk, which
- * wildly undercounts reasoning models. This holds back only the
- * `finish_reason` chunk and merges the trailing usage chunk into it before
- * yielding, so real usage reaches the handler. Normal token chunks pass
- * through without delay.
- * @param {AsyncIterable<object>} stream
- */
-async function* mergeTrailingUsageChunk(stream) {
-  let held = null;
-  for await (const chunk of stream) {
-    if (held) {
-      const usageOnly =
-        (!chunk?.choices || chunk.choices.length === 0) && !!chunk?.usage;
-      if (usageOnly) held.usage = chunk.usage;
-      yield held;
-      held = null;
-      if (usageOnly) continue;
-    }
-    if (!!chunk?.choices?.[0]?.finish_reason && !chunk?.usage) {
-      held = chunk;
-      continue;
-    }
-    yield chunk;
-  }
-  if (held) yield held;
-}
 
 class AWSBedrockLLM {
   noSystemPromptModels = [
