@@ -786,6 +786,7 @@ function workspaceEndpoints(app) {
             response: JSON.stringify(chatResponse),
             user_id: user?.id,
             thread_id: newThread.id,
+            createdAt: chat.createdAt,
           };
         });
         await WorkspaceChats.bulkCreate(chatsData);
