@@ -1,13 +1,7 @@
 const { SystemSettings } = require("../../../../models/systemSettings");
 const { TokenManager } = require("../../../helpers/tiktoken");
 const { getAnythingLLMUserAgent } = require("../../../../endpoints/utils");
-// Created on first use, so loading the agent plugins at boot does not build a
-// tokenizer (~33MB of heap) before an agent searches the web.
-let tiktoken = null;
-function getTokenManager() {
-  if (!tiktoken) tiktoken = new TokenManager();
-  return tiktoken;
-}
+const tiktoken = new TokenManager();
 
 const webBrowsing = {
   name: "web-browsing",
@@ -22,7 +16,7 @@ const webBrowsing = {
           super: aibitat,
           name: this.name,
           countTokens: (string) =>
-            getTokenManager()
+            tiktoken
               .countFromString(string)
               .toString()
               .replace(/\B(?=(\d{3})+(?!\d))/g, ","),

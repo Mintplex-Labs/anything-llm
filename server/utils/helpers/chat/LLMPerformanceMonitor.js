@@ -82,19 +82,7 @@ function watchTokenLimit(streamOrResponse, onHit) {
 }
 
 class LLMPerformanceMonitor {
-  static #tokenManager = null;
-
-  /**
-   * Created on first use, so loading this module at boot does not build a
-   * tokenizer (~33MB of heap) before any chat needs one.
-   * @returns {TokenManager}
-   */
-  static get tokenManager() {
-    if (!LLMPerformanceMonitor.#tokenManager)
-      LLMPerformanceMonitor.#tokenManager = new TokenManager();
-    return LLMPerformanceMonitor.#tokenManager;
-  }
-
+  static tokenManager = new TokenManager();
   /**
    * Counts the tokens in the messages.
    * @param {Array<{content: string}>} messages - the messages sent to the LLM so we can calculate the prompt tokens since most providers do not return this on stream

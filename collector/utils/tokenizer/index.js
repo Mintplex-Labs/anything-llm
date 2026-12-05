@@ -16,15 +16,8 @@ class TikTokenTokenizer {
 
   #encoder = null;
 
-  /**
-   * Built on first use: the encoder takes ~33MB of heap and ~200ms to build,
-   * and inputs over MAX_KB_ESTIMATE (most documents) are only estimated, so
-   * the collector should not pay for it at boot.
-   */
   get encoder() {
     if (!this.#encoder) {
-      // Required here rather than at the top: loading js-tiktoken pulls in
-      // every rank table (~10MB of heap).
       const { getEncoding } = require("js-tiktoken");
       this.#encoder = getEncoding("cl100k_base");
       this.log("Initialized cl100k_base encoder.");
