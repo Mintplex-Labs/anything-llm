@@ -28,7 +28,8 @@ function clientAbortedHandler(resolve, fullText) {
 /**
  * With `stream_options: { include_usage: true }`, OpenAI-compatible servers
  * report usage in one extra chunk that arrives AFTER the `finish_reason`
- * chunk, with an empty `choices` array. The stream handlers stop reading at
+ * chunk with no content: an empty `choices` array, or (OpenRouter) a repeat
+ * of the `finish_reason` choice. The stream handlers stop reading at
  * the first `finish_reason`, so they would never see it and fall back to
  * estimating one token per visible chunk. This holds back only the
  * `finish_reason` chunk and merges the trailing usage chunk into it before
@@ -41,7 +42,11 @@ async function* mergeTrailingUsageChunk(stream) {
   for await (const chunk of stream) {
     if (held) {
       const usageOnly =
-        (!chunk?.choices || chunk.choices.length === 0) && !!chunk?.usage;
+        !!chunk?.usage &&
+        !(chunk?.choices || []).some(
+          (choice) =>
+            choice?.delta?.content || extractReasoningContent(choice?.delta)
+        );
       yield usageOnly ? { ...held, usage: chunk.usage } : held;
       held = null;
       if (usageOnly) continue;
