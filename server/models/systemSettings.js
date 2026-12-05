@@ -532,6 +532,7 @@ const SystemSettings = {
         process.env.IMAGE_GEN_MINIMAX_RESOLUTION || "1K",
       ImageGenerationMinimaxPromptEnhancement:
         process.env.IMAGE_GEN_MINIMAX_PROMPT_ENHANCEMENT || "false",
+      ImageGenerationGenMagicApiKey: !!process.env.IMAGE_GEN_GENMAGIC_API_KEY,
 
       // --------------------------------------------------------
       // VectorDB Provider Selection Settings & Configs

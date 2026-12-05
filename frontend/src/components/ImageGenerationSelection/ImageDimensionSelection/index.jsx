@@ -15,6 +15,7 @@ const PROVIDER_DIMENSIONS = {
     "21:9",
   ],
   "minimax-imggen": ["auto", "1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"],
+  "genmagic-imggen": ["auto", "1024x1024", "1024x1536", "1536x1024"],
 };
 const ASPECT_RATIO_PROVIDERS = ["gemini-imggen", "minimax-imggen"];
 const DEFAULT_DIMENSIONS = ["512x512", "1024x1024"];

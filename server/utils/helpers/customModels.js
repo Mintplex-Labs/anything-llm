@@ -66,6 +66,7 @@ const SUPPORT_CUSTOM_MODELS = [
   "llmman-imggen",
   "gemini-imggen",
   "minimax-imggen",
+  "genmagic-imggen",
   // Embedding Engines
   "native-embedder",
   "cohere-embedder",
@@ -148,6 +149,8 @@ async function getCustomModels(
       return await getOpenAiImageModels(apiKey);
     case "openrouter-imggen":
       return await getOpenRouterImageModels();
+    case "genmagic-imggen":
+      return await getGenMagicImageModels();
     case "ollama-imggen":
       return await getOllamaImageModels(basePath, apiKey);
     case "lemonade-imggen":
@@ -1762,6 +1765,31 @@ async function getOpenRouterImageModels() {
     )
     .catch((e) => {
       console.error(`OpenRouter:listImageModels`, e.message);
+      return [];
+    });
+  return { models, error: null };
+}
+
+/**
+ * Lists GenMagic image-capable models from the public catalog.
+ * @returns {Promise<{models: {id: string, name: string, organization: string}[], error: string|null}>}
+ */
+async function getGenMagicImageModels() {
+  const models = await fetch("https://genmagic.co/api/v1/models")
+    .then((res) => res.json())
+    .then(({ data = [] }) =>
+      data
+        .filter((model) => model?.category === "image")
+        .map((model) => ({
+          id: model.id,
+          name: model.name || model.id,
+          organization: model.id.includes("/")
+            ? model.id.split("/")[0]
+            : "genmagic",
+        }))
+    )
+    .catch((e) => {
+      console.error(`GenMagic:listImageModels`, e.message);
       return [];
     });
   return { models, error: null };
