@@ -399,6 +399,9 @@ function getImageGeneratorProvider() {
     case "minimax":
       const { MinimaxImageGenerator } = require("../ImageGenerators/minimax");
       return new MinimaxImageGenerator();
+    case "genmagic":
+      const { GenMagicImageGenerator } = require("../ImageGenerators/genmagic");
+      return new GenMagicImageGenerator();
     default:
       throw new Error(
         `No valid image generation provider was set. Got: ${provider}`

@@ -378,6 +378,10 @@ const KEY_MAPPING = {
     envKey: "IMAGE_GEN_MINIMAX_PROMPT_ENHANCEMENT",
     checks: [],
   },
+  ImageGenerationGenMagicApiKey: {
+    envKey: "IMAGE_GEN_GENMAGIC_API_KEY",
+    checks: [isNotEmpty],
+  },
 
   // Vector Database Selection Settings
   VectorDB: {
@@ -1368,6 +1372,7 @@ function supportedImageGenerationProvider(input = "") {
     "llmman",
     "gemini",
     "minimax",
+    "genmagic",
   ];
   return supported.includes(input)
     ? null

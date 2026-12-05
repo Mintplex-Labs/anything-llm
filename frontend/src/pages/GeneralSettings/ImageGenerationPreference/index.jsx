@@ -12,6 +12,7 @@ import LocalAiLogo from "@/media/llmprovider/localai.png";
 import LlmmanLogo from "@/media/llmprovider/llmman.png";
 import GeminiLogo from "@/media/llmprovider/gemini.png";
 import MinimaxLogo from "@/media/llmprovider/minimax.png";
+import GenMagicLogo from "@/media/llmprovider/genmagic.png";
 
 import PreLoader from "@/components/Preloader";
 import OpenAiOptions from "@/components/ImageGenerationSelection/OpenAiOptions";
@@ -22,6 +23,7 @@ import LocalAiOptions from "@/components/ImageGenerationSelection/LocalAiOptions
 import LlmmanOptions from "@/components/ImageGenerationSelection/LlmmanOptions";
 import GeminiOptions from "@/components/ImageGenerationSelection/GeminiOptions";
 import MinimaxOptions from "@/components/ImageGenerationSelection/MinimaxOptions";
+import GenMagicOptions from "@/components/ImageGenerationSelection/GenMagicOptions";
 import ImageGenerationItem from "@/components/ImageGenerationSelection/ImageGenerationItem";
 
 import CTAButton from "@/components/lib/CTAButton";
@@ -85,6 +87,14 @@ const PROVIDERS = [
     logo: MinimaxLogo,
     options: (settings) => <MinimaxOptions settings={settings} />,
     description: "Generate and edit images with MiniMax image models.",
+  },
+  {
+    name: "GenMagic",
+    value: "genmagic",
+    logo: GenMagicLogo,
+    options: (settings) => <GenMagicOptions settings={settings} />,
+    description:
+      "Generate and edit images across 60+ pay-as-you-go models on GenMagic.",
   },
 ];
 
