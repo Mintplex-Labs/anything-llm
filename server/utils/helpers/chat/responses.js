@@ -94,7 +94,7 @@ function handleDefaultStreamResponseV2(response, stream, responseProps) {
 
     // Now handle the chunks from the streamed response and append to fullText.
     try {
-      for await (const chunk of mergeTrailingUsageChunk(stream)) {
+      for await (const chunk of stream) {
         const message = chunk?.choices?.[0];
         const token = message?.delta?.content;
 

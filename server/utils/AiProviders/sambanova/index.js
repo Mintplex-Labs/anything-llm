@@ -8,7 +8,6 @@ const {
   writeResponseChunk,
   clientAbortedHandler,
   formatChatHistory,
-  mergeTrailingUsageChunk,
 } = require("../../helpers/chat/responses");
 const { MODEL_MAP } = require("../modelMap");
 const {
@@ -196,7 +195,7 @@ class SambaNovaLLM {
       response.on("close", handleAbort);
 
       try {
-        for await (const chunk of mergeTrailingUsageChunk(stream)) {
+        for await (const chunk of stream) {
           const message = chunk?.choices?.[0];
           const token = message?.delta?.content;
 

@@ -1,6 +1,7 @@
 const { OpenAI: OpenAIApi } = require("openai");
 const {
   handleDefaultStreamResponseV2,
+  mergeTrailingUsageChunk,
 } = require("../../helpers/chat/responses");
 const { NativeEmbedder } = require("../../EmbeddingEngines/native");
 const {
@@ -294,7 +295,7 @@ class AWSBedrockLLM {
       stream_options: { include_usage: true },
     });
     return await LLMPerformanceMonitor.measureStream({
-      func: stream,
+      func: mergeTrailingUsageChunk(stream),
       messages,
       modelTag: this.model,
       provider: this.className,
