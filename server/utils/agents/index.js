@@ -923,7 +923,9 @@ class AgentHandler {
       model: this.model ?? "gpt-5.6-luna",
       temperature: this.invocation.workspace?.openAiTemp,
       reasoningEffort: await this.#reasoningEffortForRoute(),
-      chats: await this.#chatHistory(20),
+      chats: await this.#chatHistory(
+        this.invocation.workspace?.openAiHistory ?? 20
+      ),
       handlerProps: {
         invocation: this.invocation,
         log: this.log,
