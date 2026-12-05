@@ -1,11 +1,8 @@
 const { getEncodingNameForModel, getEncoding } = require("js-tiktoken");
 
 /**
- * Encoders by encoding name (e.g. cl100k_base). Building one parses the whole
- * BPE rank table, which takes ~200ms of CPU and ~33MB of heap, and the result
- * only depends on the encoding, not on the model. Most model names (anything
- * js-tiktoken does not know, e.g. Ollama or Anthropic models) fall back to
- * cl100k_base, so every TokenManager shares one encoder per encoding.
+ * Encoders by encoding name, shared by every TokenManager. Building one takes
+ * ~200ms and ~33MB, and most models fall back to cl100k_base.
  * @type {Map<string, import("js-tiktoken").Tiktoken>}
  */
 const encoders = new Map();
