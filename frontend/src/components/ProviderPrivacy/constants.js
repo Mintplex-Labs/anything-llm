@@ -47,6 +47,7 @@ import LemonadeLogo from "@/media/llmprovider/lemonade.png";
 import OMLXLogo from "@/media/llmprovider/omlx.png";
 import MinimaxLogo from "@/media/llmprovider/minimax.png";
 import CerebrasLogo from "@/media/llmprovider/cerebras.png";
+import UncensoredLabsLogo from "@/media/llmprovider/uncensoredlabs.png";
 
 const LLM_PROVIDER_PRIVACY_MAP = {
   openai: {
@@ -271,6 +272,11 @@ const LLM_PROVIDER_PRIVACY_MAP = {
     name: "Cerebras",
     policyUrl: "https://www.cerebras.ai/privacy-policy",
     logo: CerebrasLogo,
+  },
+  uncensoredlabs: {
+    name: "UncensoredLabs",
+    policyUrl: "https://uncensoredlabs.dev/privacy",
+    logo: UncensoredLabsLogo,
   },
 };
 

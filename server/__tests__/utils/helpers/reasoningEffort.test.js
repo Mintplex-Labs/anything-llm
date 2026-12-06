@@ -426,6 +426,10 @@ describe("reasoningParams", () => {
     ["mistral", "off", "mistral-small-2603", { reasoning_effort: "none" }],
     ["mistral", "low", "mistral-large-4", { reasoning_effort: "low" }],
     ["mistral", "max", "zai-glm-5-3", { reasoning_effort: "max" }],
+    ["uncensoredlabs", "off", null, { reasoning_effort: "none" }],
+    ["uncensoredlabs", "low", null, { reasoning_effort: "low" }],
+    ["uncensoredlabs", "high", null, { reasoning_effort: "high" }],
+    ["uncensoredlabs", "max", null, { reasoning_effort: "max" }],
   ])("%s %s (%s) -> %j", (provider, effort, model, expected) => {
     expect(reasoningParams(provider, effort, model)).toEqual(expected);
   });

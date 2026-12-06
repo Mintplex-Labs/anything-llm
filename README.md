@@ -120,6 +120,7 @@ AnythingLLM supports multiple users as well where you can control the access and
 - [Lemonade by AMD](https://lemonade-server.ai)
 - [Minimax](https://platform.minimax.io)
 - [Cerebras (chat models)](https://www.cerebras.ai/)
+- [UncensoredLabs (chat models)](https://uncensoredlabs.dev/)
 - [oMLX](https://github.com/jundot/omlx)
 
 **Embedder models:**

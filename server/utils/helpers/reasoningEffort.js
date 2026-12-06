@@ -192,6 +192,10 @@ function reasoningParams(provider, effort = null, model = null) {
       // OpenAI's Chat Completions field - "none" turns reasoning off.
       // https://developers.openai.com/api/docs/guides/reasoning
       return { reasoning_effort: effort === "off" ? "none" : effort };
+    case "uncensoredlabs":
+      // UncensoredLabs accepts OpenAI-compatible reasoning_effort values
+      // ("none", "low", "high", "max"), advertised per model in /v1/models.
+      return { reasoning_effort: effort === "off" ? "none" : effort };
     case "deepseek":
       // https://api-docs.deepseek.com/guides/thinking_mode
       if (toggle)

@@ -49,6 +49,7 @@ const groupedProviders = [
   "openrouter",
   "ppio",
   "sambanova",
+  "uncensoredlabs",
 ];
 export default function useGetProviderModels(provider = null) {
   const [defaultModels, setDefaultModels] = useState([]);

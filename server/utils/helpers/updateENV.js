@@ -887,6 +887,16 @@ const KEY_MAPPING = {
     checks: [isNotEmpty],
   },
 
+  // UncensoredLabs Options
+  UncensoredLabsApiKey: {
+    envKey: "UNCENSOREDLABS_API_KEY",
+    checks: [isNotEmpty],
+  },
+  UncensoredLabsModelPref: {
+    envKey: "UNCENSOREDLABS_MODEL_PREF",
+    checks: [isNotEmpty],
+  },
+
   // Google Vertex AI Options
   VertexAiLLMApiKey: {
     envKey: "VERTEX_AI_LLM_API_KEY",
@@ -1286,6 +1296,7 @@ function supportedLLM(input = "") {
     ...require("../AiProviders/embeddedLemonade/config").supportedProviders(),
     "minimax",
     "cerebras",
+    "uncensoredlabs",
     "omlx",
     "anythingllm-router",
     "vertex",

@@ -305,6 +305,12 @@ class AgentHandler {
         if (!process.env.CEREBRAS_API_KEY)
           throw new Error("Cerebras API key must be provided to use agents.");
         break;
+      case "uncensoredlabs":
+        if (!process.env.UNCENSOREDLABS_API_KEY)
+          throw new Error(
+            "UncensoredLabs API key must be provided to use agents."
+          );
+        break;
       case "vertex":
         if (
           !process.env.VERTEX_AI_LLM_API_KEY ||
@@ -410,6 +416,11 @@ class AgentHandler {
         return process.env.MINIMAX_MODEL_PREF ?? "MiniMax-M2.7";
       case "cerebras":
         return process.env.CEREBRAS_MODEL_PREF ?? "gpt-oss-120b";
+      case "uncensoredlabs":
+        return (
+          process.env.UNCENSOREDLABS_MODEL_PREF ??
+          "deepseek-v4.1-flash-1017-abliterated"
+        );
       case "vertex":
         return process.env.VERTEX_AI_LLM_MODEL_PREF ?? "gemini-2.5-flash";
       default:

@@ -42,6 +42,7 @@ import SambaNovaLogo from "@/media/llmprovider/sambanova.png";
 import LemonadeLogo from "@/media/llmprovider/lemonade.png";
 import MinimaxLogo from "@/media/llmprovider/minimax.png";
 import CerebrasLogo from "@/media/llmprovider/cerebras.png";
+import UncensoredLabsLogo from "@/media/llmprovider/uncensoredlabs.png";
 import OMLXLogo from "@/media/llmprovider/omlx.png";
 
 import PreLoader from "@/components/Preloader";
@@ -84,6 +85,7 @@ import LemonadeOptions from "@/components/LLMSelection/LemonadeOptions";
 import { withEmbeddedLemonade } from "@/components/LLMSelection/EmbeddedLemonadeOptions";
 import MinimaxOptions from "@/components/LLMSelection/MinimaxOptions";
 import CerebrasLLMOptions from "@/components/LLMSelection/CerebrasLLMOptions";
+import UncensoredLabsOptions from "@/components/LLMSelection/UncensoredLabsOptions";
 
 import LLMItem from "@/components/LLMSelection/LLMItem";
 import CTAButton from "@/components/lib/CTAButton";
@@ -414,6 +416,15 @@ export const AVAILABLE_LLM_PROVIDERS = [
     options: (settings) => <CerebrasLLMOptions settings={settings} />,
     description: "Run models at instant speed on Cerebras inference.",
     requiredConfig: ["CerebrasApiKey"],
+  },
+  {
+    name: "UncensoredLabs",
+    value: "uncensoredlabs",
+    logo: UncensoredLabsLogo,
+    options: (settings) => <UncensoredLabsOptions settings={settings} />,
+    description:
+      "Run open-weight and abliterated LLMs via the UncensoredLabs API.",
+    requiredConfig: ["UncensoredLabsApiKey"],
   },
   {
     name: "oMLX",

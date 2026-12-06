@@ -486,6 +486,14 @@ class Provider {
           apiKey: process.env.CEREBRAS_API_KEY || null,
           ...config,
         });
+      case "uncensoredlabs":
+        return new ChatOpenAI({
+          configuration: {
+            baseURL: "https://uncensoredlabs.dev/v1",
+          },
+          apiKey: process.env.UNCENSOREDLABS_API_KEY ?? null,
+          ...config,
+        });
       // OSS Model Runners
       // case "anythingllm_ollama":
       //   return new ChatOllama({

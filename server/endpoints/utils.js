@@ -251,6 +251,9 @@ function getModelTag() {
     case "cerebras":
       model = process.env.CEREBRAS_MODEL_PREF;
       break;
+    case "uncensoredlabs":
+      model = process.env.UNCENSOREDLABS_MODEL_PREF;
+      break;
     case "omlx":
       model = process.env.OMLX_LLM_MODEL_PREF;
       break;

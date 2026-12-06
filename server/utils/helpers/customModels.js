@@ -50,6 +50,7 @@ const SUPPORT_CUSTOM_MODELS = [
   "embedded_lemonade-all",
   "minimax",
   "cerebras",
+  "uncensoredlabs",
   "omlx",
   "bedrock",
   "generic-openai",
@@ -205,6 +206,8 @@ async function getCustomModels(
       return await getMinimaxModels(apiKey);
     case "cerebras":
       return await getCerebrasModels();
+    case "uncensoredlabs":
+      return await getUncensoredLabsModels(apiKey);
     case "bedrock":
       return await getBedrockModels(apiKey, options);
     case "vertex":
@@ -1317,6 +1320,40 @@ async function getCerebrasModels() {
   } catch (e) {
     console.error(`Cerebras:getCerebrasModels`, e.message);
     return { models: [], error: "Could not fetch Cerebras Models" };
+  }
+}
+
+/**
+ * Fetch available models from UncensoredLabs' `/v1/models` endpoint, falling back
+ * to the known catalog if the endpoint is unreachable.
+ * @param {string|boolean|null} _apiKey
+ * @returns {Promise<{models: Array<{id: string, organization: string, name: string}>, error: string | null}>}
+ */
+async function getUncensoredLabsModels(_apiKey = null) {
+  const {
+    fetchUncensoredLabsModels,
+    DEFAULT_MODELS,
+  } = require("../AiProviders/uncensoredlabs");
+  const apiKey =
+    _apiKey === true
+      ? process.env.UNCENSOREDLABS_API_KEY
+      : unmaskedSecret(_apiKey) || process.env.UNCENSOREDLABS_API_KEY || null;
+
+  const formatModel = (model) => ({
+    id: model.id,
+    name: model.name || model.id,
+    organization: model.owned_by || "UncensoredLabs",
+  });
+
+  try {
+    const liveModels = await fetchUncensoredLabsModels(apiKey);
+    const models = (liveModels.length > 0 ? liveModels : DEFAULT_MODELS).map(
+      formatModel
+    );
+    return { models, error: null };
+  } catch (e) {
+    console.error(`UncensoredLabs:listModels`, e.message);
+    return { models: DEFAULT_MODELS.map(formatModel), error: null };
   }
 }
 

@@ -48,6 +48,7 @@ const ENABLED_PROVIDERS = [
   "omlx",
   "minimax",
   "cerebras",
+  "uncensoredlabs",
 ];
 const WARN_PERFORMANCE = [
   "lmstudio",

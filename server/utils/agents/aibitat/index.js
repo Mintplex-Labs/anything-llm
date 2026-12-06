@@ -1590,6 +1590,11 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
         return new Providers.MinimaxProvider({ model: config.model });
       case "cerebras":
         return new Providers.CerebrasProvider({ model: config.model });
+      case "uncensoredlabs":
+        return new Providers.UncensoredLabsProvider({
+          model: config.model,
+          reasoningEffort,
+        });
       case "vertex":
         return new Providers.VertexProvider({ model: config.model });
       default:

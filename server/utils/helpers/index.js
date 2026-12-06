@@ -290,6 +290,9 @@ function getLLMProviderConnector({ provider = null, model = null } = {}) {
     case "cerebras":
       const { CerebrasLLM } = require("../AiProviders/cerebras");
       return new CerebrasLLM(embedder, model);
+    case "uncensoredlabs":
+      const { UncensoredLabsLLM } = require("../AiProviders/uncensoredlabs");
+      return new UncensoredLabsLLM(embedder, model);
     case "vertex":
       const { VertexLLM } = require("../AiProviders/vertex");
       return new VertexLLM(embedder, model);
@@ -529,6 +532,9 @@ function getLLMProviderClass({ provider = null } = {}) {
     case "cerebras":
       const { CerebrasLLM } = require("../AiProviders/cerebras");
       return CerebrasLLM;
+    case "uncensoredlabs":
+      const { UncensoredLabsLLM } = require("../AiProviders/uncensoredlabs");
+      return UncensoredLabsLLM;
     case "vertex":
       const { VertexLLM } = require("../AiProviders/vertex");
       return VertexLLM;
@@ -623,6 +629,8 @@ function getBaseLLMProviderModel({ provider = null } = {}) {
       return process.env.MINIMAX_MODEL_PREF;
     case "cerebras":
       return process.env.CEREBRAS_MODEL_PREF;
+    case "uncensoredlabs":
+      return process.env.UNCENSOREDLABS_MODEL_PREF;
     case "vertex":
       return process.env.VERTEX_AI_LLM_MODEL_PREF;
     default:

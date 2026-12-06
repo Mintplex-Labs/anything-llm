@@ -1090,6 +1090,10 @@ const SystemSettings = {
       CerebrasApiKey: !!process.env.CEREBRAS_API_KEY,
       CerebrasModelPref: process.env.CEREBRAS_MODEL_PREF,
 
+      // UncensoredLabs Keys
+      UncensoredLabsApiKey: !!process.env.UNCENSOREDLABS_API_KEY,
+      UncensoredLabsModelPref: process.env.UNCENSOREDLABS_MODEL_PREF,
+
       // Google Vertex AI Keys
       VertexAiLLMApiKey: !!process.env.VERTEX_AI_LLM_API_KEY,
       VertexAiLLMProjectId: process.env.VERTEX_AI_LLM_PROJECT_ID,
