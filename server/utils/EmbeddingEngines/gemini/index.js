@@ -78,10 +78,6 @@ class GeminiEmbedder {
               model: this.model,
               input: chunk,
               dimensions: this.outputDimensions,
-              // The OpenAI SDK defaults to encoding_format=base64 and decodes the
-              // response unconditionally; pin float so plain float arrays from
-              // the compatibility endpoint are returned untouched.
-              encoding_format: "float",
             })
             .then((result) => {
               chunksProcessed += chunk.length;

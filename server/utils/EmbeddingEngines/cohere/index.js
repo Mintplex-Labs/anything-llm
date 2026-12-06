@@ -45,11 +45,6 @@ class CohereEmbedder {
             .create({
               model: this.model,
               input: chunk,
-              // The OpenAI SDK defaults to encoding_format=base64 and decodes the
-              // response unconditionally; providers that return plain floats then
-              // get silently corrupted into short/garbage vectors. Pin float.
-              // See #7318/#7319 and #5794 for the already-fixed sibling embedders.
-              encoding_format: "float",
             })
             .then((result) => {
               chunksProcessed += chunk.length;
