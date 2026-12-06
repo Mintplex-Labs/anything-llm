@@ -1242,6 +1242,13 @@ function systemEndpoints(app) {
     async (request, response) => {
       try {
         const { type = "jsonl", chatType = "workspace" } = request.query;
+        if (chatType === "embed" && multiUserMode(response)) {
+          const user = await userFromSession(request, response);
+          if (user?.role !== ROLES.admin) {
+            response.sendStatus(401).end();
+            return;
+          }
+        }
         const { contentType, data } = await exportChatsAsType(type, chatType);
         await EventLogs.logEvent(
           "exported_chats",
