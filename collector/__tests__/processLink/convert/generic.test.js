@@ -350,7 +350,7 @@ describe("scrapeGenericUrl", () => {
 
       expect(result).toBe(expected);
       expect(loadYouTubeTranscript).toHaveBeenCalledWith(
-        { url: youtube },
+        { url: youtube, metadata: {} },
         { parseOnly: true }
       );
       expect(fetchMock).not.toHaveBeenCalled();
@@ -359,7 +359,21 @@ describe("scrapeGenericUrl", () => {
       loadYouTubeTranscript.mockClear();
       await scrapeGenericUrl({ link: youtube, saveAsDocument: true });
       expect(loadYouTubeTranscript).toHaveBeenCalledWith(
-        { url: youtube },
+        { url: youtube, metadata: {} },
+        { parseOnly: false }
+      );
+    });
+
+    it("passes the caller's metadata on to the transcript loader", async () => {
+      mockFetch();
+      const youtube = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+      const metadata = { title: "Onboarding talk", docAuthor: "HR" };
+      loadYouTubeTranscript.mockResolvedValue({ success: true });
+
+      await scrapeGenericUrl({ link: youtube, metadata });
+
+      expect(loadYouTubeTranscript).toHaveBeenCalledWith(
+        { url: youtube, metadata },
         { parseOnly: false }
       );
     });

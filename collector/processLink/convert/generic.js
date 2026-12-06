@@ -53,7 +53,7 @@ async function scrapeGenericUrl({
     });
   else if (processVia === "youtube")
     return await loadYouTubeTranscript(
-      { url: link },
+      { url: link, metadata },
       { parseOnly: saveAsDocument === false }
     );
 
