@@ -44,9 +44,7 @@ function telegramEndpoints(app) {
           if (available.length) workspace = available[0];
         }
 
-        // Only look up a named thread when the user has selected one; a null
-        // active_thread means the workspace's Default thread (matching /status
-        // and handle-telegram-chat).
+        // A null active_thread is the workspace's Default thread.
         const thread =
           threadSlug && workspace
             ? await WorkspaceThread.get({
