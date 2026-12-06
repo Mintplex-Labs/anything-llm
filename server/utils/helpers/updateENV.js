@@ -1617,6 +1617,9 @@ async function logChangesToEventLog(newValues = {}, userId = null) {
 }
 
 function dumpENV() {
+  // Tests set STORAGE_DIR and keys to temp values; writing them to server/.env
+  // would leak into the dev server, since Prisma loads that file on startup.
+  if (process.env.JEST_WORKER_ID) return true;
   const fs = require("fs");
   const path = require("path");
 
