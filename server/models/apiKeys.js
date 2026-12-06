@@ -38,6 +38,17 @@ const ApiKey = {
     }
   },
 
+  /**
+   * Looks up an API key by its secret. Database errors are thrown so callers
+   * can tell a missing key from a failed lookup.
+   * @param {string} secret
+   * @returns {Promise<object|null>} the api_keys row, or null if no key has this secret.
+   */
+  getBySecret: async function (secret) {
+    if (typeof secret !== "string" || !secret) return null;
+    return await prisma.api_keys.findFirst({ where: { secret } });
+  },
+
   count: async function (clause = {}) {
     try {
       const count = await prisma.api_keys.count({ where: clause });
