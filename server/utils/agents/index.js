@@ -387,7 +387,7 @@ class AgentHandler {
       case "gemini":
         return process.env.GEMINI_LLM_MODEL_PREF ?? "gemini-3.1-flash-lite";
       case "cometapi":
-        return process.env.COMETAPI_LLM_MODEL_PREF ?? "gpt-5-mini";
+        return process.env.COMETAPI_LLM_MODEL_PREF ?? "gpt-6.1-terra";
       case "foundry":
         return process.env.FOUNDRY_MODEL_PREF ?? null;
       case "giteeai":
