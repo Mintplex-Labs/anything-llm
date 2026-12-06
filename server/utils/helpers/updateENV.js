@@ -279,6 +279,7 @@ const KEY_MAPPING = {
   EmbeddingOutputDimensions: {
     envKey: "EMBEDDING_OUTPUT_DIMENSIONS",
     checks: [],
+    postUpdate: [handleEmbeddingDimensionsReset],
   },
   OllamaEmbeddingBatchSize: {
     envKey: "OLLAMA_EMBEDDING_BATCH_SIZE",
@@ -1444,6 +1445,22 @@ async function handleVectorStoreReset(key, prevValue, nextValue) {
     return await resetAllVectorStores({ vectorDbKey: process.env.VECTOR_DB });
   }
   return false;
+}
+
+/**
+ * Resets the vector stores when the embedder output dimensions change, since
+ * existing vectors and the vector cache keep the old dimensions.
+ * Blank, zero or invalid values all mean the model default (see the Gemini and
+ * LocalAI embedders), so switching between them is not a change.
+ */
+async function handleEmbeddingDimensionsReset(key, prevValue, nextValue) {
+  const dimensions = (value) =>
+    !!value && !isNaN(value) && value > 0 ? parseInt(value) : null;
+  if (dimensions(prevValue) === dimensions(nextValue)) return false;
+  console.log(
+    `${key} changed from ${prevValue} to ${nextValue} - resetting ${process.env.VECTOR_DB} namespaces`
+  );
+  return await resetAllVectorStores({ vectorDbKey: process.env.VECTOR_DB });
 }
 
 /**
