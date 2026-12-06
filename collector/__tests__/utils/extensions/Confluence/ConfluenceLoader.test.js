@@ -72,6 +72,49 @@ describe("ConfluencePagesLoader", () => {
     );
   });
 
+  test("keeps the text of a noformat macro as a fenced block", () => {
+    const loader = new ConfluencePagesLoader({
+      baseUrl: "https://example.com",
+      spaceKey: "SP",
+      cloud: false,
+    });
+    const text = "$ yarn setup\n    Done in <4s>";
+    const document = loader.createDocumentFromPage({
+      id: "123",
+      body: {
+        storage: {
+          value: `<p>Before</p><ac:structured-macro ac:name="noformat" ac:schema-version="1"><ac:parameter ac:name="nopanel">true</ac:parameter><ac:plain-text-body><![CDATA[${text}]]></ac:plain-text-body></ac:structured-macro><p>After</p>`,
+        },
+      },
+    });
+
+    expect(document.pageContent).toBe(
+      `Before\n\n\`\`\`\n${text}\n\`\`\`\n\nAfter`
+    );
+  });
+
+  test.each([
+    '<ac:structured-macro ac:name="noformat" ac:schema-version="1" />',
+    '<ac:structured-macro ac:name="noformat"></ac:structured-macro>',
+    '<ac:structured-macro ac:name="code"></ac:structured-macro>',
+  ])("keeps the text between an empty macro and a later one: %s", (empty) => {
+    const loader = new ConfluencePagesLoader({
+      baseUrl: "https://example.com",
+      spaceKey: "SP",
+      cloud: false,
+    });
+    const document = loader.createDocumentFromPage({
+      id: "123",
+      body: {
+        storage: {
+          value: `${empty}<p>Between</p><ac:structured-macro ac:name="code"><ac:parameter ac:name="language">js</ac:parameter><ac:plain-text-body><![CDATA[let x = 1;]]></ac:plain-text-body></ac:structured-macro>`,
+        },
+      },
+    });
+
+    expect(document.pageContent).toBe("Between\n\n```js\nlet x = 1;\n```");
+  });
+
   test("load rejects with the HTTP status instead of resolving to no pages", async () => {
     jest
       .spyOn(global, "fetch")

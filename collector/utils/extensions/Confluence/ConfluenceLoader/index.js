@@ -102,8 +102,9 @@ class ConfluencePagesLoader {
   createDocumentFromPage(page) {
     const codeBlocks = [];
     const extractCodeBlocks = (content) => {
+      // A macro saved without a body must not match through to the body of a later macro.
       const codeBlockRegex =
-        /<ac:structured-macro[^>]*\sac:name="code"[^>]*>[\s\S]*?<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>[\s\S]*?<\/ac:structured-macro>/g;
+        /<ac:structured-macro[^>]*\sac:name="(?:code|noformat)"[^>]*(?<!\/)>(?:(?!<\/ac:structured-macro>)[\s\S])*?<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>[\s\S]*?<\/ac:structured-macro>/g;
       const languageRegex =
         /<ac:parameter ac:name="language">(.*?)<\/ac:parameter>/;
 
