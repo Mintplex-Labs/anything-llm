@@ -129,11 +129,15 @@ class FlowExecutor {
       // Handle bracket notation
       if (part.startsWith("[") && part.endsWith("]")) {
         const key = part.slice(1, -1);
-        const cleanKey = key.replace(/^['"]|['"]$/g, "");
+        const isQuoted =
+          key.length >= 2 &&
+          ((key.startsWith("'") && key.endsWith("'")) ||
+            (key.startsWith('"') && key.endsWith('"')));
+        const cleanKey = isQuoted ? key.slice(1, -1) : key;
 
-        if (!isNaN(cleanKey)) {
-          if (!Array.isArray(current)) return undefined;
-          current = current[parseInt(cleanKey)];
+        if (Array.isArray(current)) {
+          if (!/^\d+$/.test(cleanKey)) return undefined;
+          current = current[Number.parseInt(cleanKey, 10)];
         } else {
           if (!(cleanKey in current)) return undefined;
           current = current[cleanKey];

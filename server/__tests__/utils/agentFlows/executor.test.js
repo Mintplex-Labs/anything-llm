@@ -90,6 +90,27 @@ describe("FlowExecutor: getValueFromPath", () => {
     expect(executor.getValueFromPath(obj, "a.items[0]['my-long-key'][1].id")).toBe(2);
     expect(executor.getValueFromPath(obj, "a.items[0]['my-long-key'][1].name")).toBe("answer2");
   });
+
+  it("can resolve numeric string keys on objects via bracket notation", () => {
+    const obj = {
+      users: { "12345": { name: "Alice" } },
+      responses: { "200": "ok" },
+      stats: { "2026": { revenue: 42 } },
+      "": "empty-key",
+      arr: ["first", "second"],
+    };
+
+    expect(executor.getValueFromPath(obj, 'users["12345"].name')).toBe("Alice");
+    expect(executor.getValueFromPath(obj, "users['12345'].name")).toBe("Alice");
+    expect(executor.getValueFromPath(obj, "users[12345].name")).toBe("Alice");
+    expect(executor.getValueFromPath(obj, 'responses["200"]')).toBe("ok");
+    expect(executor.getValueFromPath(obj, "stats['2026'].revenue")).toBe(42);
+    expect(executor.getValueFromPath(obj, '[""]')).toBe("empty-key");
+    expect(executor.getValueFromPath(obj, 'users["99999"]')).toBeUndefined();
+    expect(executor.getValueFromPath(obj, 'arr["foo"]')).toBeUndefined();
+    expect(executor.getValueFromPath(obj, "arr[-1]")).toBeUndefined();
+    expect(executor.getValueFromPath(obj, 'arr["1"]')).toBe("second");
+  });
 });
 
 describe("FlowExecutor: replaceVariables", () => {
@@ -118,6 +139,16 @@ describe("FlowExecutor: replaceVariables", () => {
   it("stringifies object variables outside of json bodies", () => {
     const replaced = executor.replaceVariables({ instruction: "Use ${obj}" });
     expect(replaced.instruction).toBe('Use {"a":1}');
+  });
+
+  it("replaces bracketed numeric object keys inside json body templates", () => {
+    const localExecutor = new FlowExecutor();
+    localExecutor.variables = { responses: { "200": "ok" } };
+    const replaced = localExecutor.replaceVariables({
+      bodyType: "json",
+      body: '{"status":"${responses["200"]}"}',
+    });
+    expect(JSON.parse(replaced.body)).toEqual({ status: "ok" });
   });
 
   it("does not escape values for non-json body types", () => {
