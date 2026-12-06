@@ -30,60 +30,64 @@ async function searchWorkspaceAndThreads(searchTerm, user = null) {
     threads: new Set(),
   };
 
-  async function searchWorkspaces() {
-    const workspaces = !!user
-      ? await Workspace.whereWithUser(user)
-      : await Workspace.where();
+  const threadInclude = {
+    workspace: { select: { slug: true, name: true } },
+  };
 
-    for (const workspace of workspaces) {
-      const wsName = workspace.name.toLowerCase();
-      if (
-        wsName.startsWith(searchTerm) ||
-        wsName.includes(searchTerm) ||
-        wsName.endsWith(searchTerm) ||
-        fastLevenshtein.get(wsName, searchTerm) <= FAST_LEVENSHTEIN_DISTANCE
-      )
-        results.workspaces.add(
-          JSON.stringify({ slug: workspace.slug, name: workspace.name })
-        );
+  let accessibleWorkspaces = [];
+  let candidateThreads = [];
+  if (user) {
+    accessibleWorkspaces = await Workspace.whereWithUser(user);
+    if (accessibleWorkspaces.length > 0) {
+      candidateThreads = await WorkspaceThread.where(
+        {
+          user_id: user.id,
+          workspace_id: { in: accessibleWorkspaces.map((ws) => ws.id) },
+        },
+        undefined,
+        undefined,
+        threadInclude
+      );
     }
+  } else {
+    [accessibleWorkspaces, candidateThreads] = await Promise.all([
+      Workspace.where(),
+      WorkspaceThread.where(undefined, undefined, undefined, threadInclude),
+    ]);
   }
 
-  async function searchThreads() {
-    const threads = !!user
-      ? await WorkspaceThread.where(
-          { user_id: user.id },
-          undefined,
-          undefined,
-          { workspace: { select: { slug: true, name: true } } }
-        )
-      : await WorkspaceThread.where(undefined, undefined, undefined, {
-          workspace: { select: { slug: true, name: true } },
-        });
-
-    for (const thread of threads) {
-      const threadName = thread.name.toLowerCase();
-      if (
-        threadName.startsWith(searchTerm) ||
-        threadName.includes(searchTerm) ||
-        threadName.endsWith(searchTerm) ||
-        fastLevenshtein.get(threadName, searchTerm) <= FAST_LEVENSHTEIN_DISTANCE
-      )
-        results.threads.add(
-          JSON.stringify({
-            slug: thread.slug,
-            name: thread.name,
-            workspace: {
-              slug: thread.workspace.slug,
-              name: thread.workspace.name,
-            },
-          })
-        );
-    }
+  for (const workspace of accessibleWorkspaces) {
+    const wsName = workspace.name.toLowerCase();
+    if (
+      wsName.startsWith(searchTerm) ||
+      wsName.includes(searchTerm) ||
+      wsName.endsWith(searchTerm) ||
+      fastLevenshtein.get(wsName, searchTerm) <= FAST_LEVENSHTEIN_DISTANCE
+    )
+      results.workspaces.add(
+        JSON.stringify({ slug: workspace.slug, name: workspace.name })
+      );
   }
 
-  // Run both searches in parallel - this modifies the results set in place.
-  await Promise.all([searchWorkspaces(), searchThreads()]);
+  for (const thread of candidateThreads) {
+    const threadName = thread.name.toLowerCase();
+    if (
+      threadName.startsWith(searchTerm) ||
+      threadName.includes(searchTerm) ||
+      threadName.endsWith(searchTerm) ||
+      fastLevenshtein.get(threadName, searchTerm) <= FAST_LEVENSHTEIN_DISTANCE
+    )
+      results.threads.add(
+        JSON.stringify({
+          slug: thread.slug,
+          name: thread.name,
+          workspace: {
+            slug: thread.workspace.slug,
+            name: thread.workspace.name,
+          },
+        })
+      );
+  }
 
   // Parse the results back into objects.
   const workspaces = Array.from(results.workspaces).map(JSON.parse);
