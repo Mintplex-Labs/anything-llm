@@ -270,16 +270,13 @@ class MCPCompatibilityLayer extends MCPHypervisor {
         error: `MCP server ${name} not found in config file.`,
       };
     const mcp = this.mcps[name];
-    // A crashed server (e.g. a dead stdio child process) makes ping() reject.
-    // Treat that the same way `servers()` does - as offline - so the toggle
-    // can still stop or restart the server instead of surfacing the error.
+    // A crashed server's ping() rejects; treat it as offline, like servers() does.
     let online = false;
     if (mcp) {
       try {
         online = await isMCPServerReachable(mcp);
       } catch (error) {
         this.log(`Failed to ping MCP server ${name} during toggle:`, error);
-        online = false;
       }
     }
 
@@ -290,8 +287,7 @@ class MCPCompatibilityLayer extends MCPHypervisor {
         error: killed ? null : `Failed to kill MCP server: ${name}`,
       };
     } else {
-      // A crash may have left a dead client behind in `mcps` - prune it so
-      // the restart is not rejected as "already running".
+      // Drop a dead client so the restart isn't refused as "already running".
       this.pruneMCPServer(name);
       const startupResult = await this.startMCPServer(name);
       return { success: startupResult.success, error: startupResult.error };
