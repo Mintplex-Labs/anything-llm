@@ -48,9 +48,6 @@ async function batchDeleteFiles(filesToDelete, batchSize = 500) {
 (async () => {
   try {
     const filesToDelete = [];
-    // Read the records with a query that throws on database errors.
-    // WorkspaceParsedFiles.where returns [] on error, which made every upload
-    // look orphaned and deleted all of them.
     const knownFiles = new Set();
     for await (const file of scanById(prisma.workspace_parsed_files, {
       select: { filename: true, metadata: true },

@@ -19,7 +19,6 @@ const MIN_AGE_MS = 60 * 60 * 1000;
     if (files.length === 0) return;
 
     const now = Date.now();
-    // Throws if the references cannot be read completely; nothing is deleted then.
     const activeFileRefs = await referencedStorageFilenames();
     const filesToDelete = [];
     for (const filename of files) {

@@ -28,8 +28,7 @@ const MIN_AGE_MS = 60 * 60 * 1000;
       );
     if (candidates.length === 0) return;
 
-    // Throws if the references cannot be read completely; nothing is deleted then.
-    // The `img-` filter narrows the scan to rows that can hold an image reference.
+    // Only rows containing `img-` can reference a generated image.
     const referenced = await referencedStorageFilenames({
       contains: "img-",
       accept: (name) => GENERATED_IMAGE_FILENAME_PATTERN.test(name),

@@ -39,9 +39,8 @@ const ApiKey = {
   },
 
   /**
-   * Looks up an API key by its secret. Unlike get(), database errors are
-   * thrown, so callers can tell "this key does not exist" apart from "the key
-   * could not be checked".
+   * Looks up an API key by its secret. Database errors are thrown so callers
+   * can tell a missing key from a failed lookup.
    * @param {string} secret
    * @returns {Promise<object|null>} the api_keys row, or null if no key has this secret.
    */
