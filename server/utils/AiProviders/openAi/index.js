@@ -62,10 +62,10 @@ class OpenAiLLM {
     return "streamGetChatCompletion" in this;
   }
 
-  // Fine-tune ids are `ft:<base model>:<org>:<suffix>:<id>`, while the model
-  // map is keyed by the base model.
   static promptWindowLimit(modelName) {
     const model = String(modelName ?? "");
+    // Custom fine-tunes (ft:<base model>:<org>:<suffix>:<id>) use their base model's window.
+    // Dev note: OpenAI is winding down its fine-tuning platform (closed to new users May 2026).
     const baseModel = model.startsWith("ft:") ? model.split(":")[1] : model;
     return MODEL_MAP.get("openai", baseModel) ?? 4_096;
   }
