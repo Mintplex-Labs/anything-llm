@@ -144,7 +144,7 @@ class OpenAiLLM {
    * @returns {boolean}
    */
   static modelSupportsTemperature(modelName = "") {
-    // OpenAI reasoning model families do not support temperature.
+    // For models that don't support temperature
     const NO_TEMP_MODELS = ["o", "gpt-5", "gpt-6"];
     return !NO_TEMP_MODELS.some((prefix) => modelName.startsWith(prefix));
   }
