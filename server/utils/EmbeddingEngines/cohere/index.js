@@ -20,10 +20,8 @@ class CohereEmbedder {
   }
 
   /**
-   * Embed a list of strings with Cohere's Embed API.
-   * Cohere embeds search queries and stored documents differently, so each
-   * request names its `input_type`. The OpenAI-compatible endpoint does not
-   * accept `input_type`, which is why embeddings use the native API.
+   * The OpenAI-compatible endpoint does not accept `input_type` and embeds
+   * everything as search_document, so we call the native Embed API.
    * https://docs.cohere.com/reference/embed
    * @param {string[]} texts
    * @param {"search_query"|"search_document"} inputType
