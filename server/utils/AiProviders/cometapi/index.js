@@ -39,7 +39,7 @@ class CometApiLLM {
       },
     });
     this.model =
-      modelPreference || process.env.COMETAPI_LLM_MODEL_PREF || "gpt-5-mini";
+      modelPreference || process.env.COMETAPI_LLM_MODEL_PREF || "gpt-5.6-luna";
 
     if (!fs.existsSync(cacheFolder))
       fs.mkdirSync(cacheFolder, { recursive: true });
