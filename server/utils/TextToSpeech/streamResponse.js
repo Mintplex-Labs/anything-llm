@@ -1,5 +1,3 @@
-const { pcmToWav } = require("./audioFormat");
-
 /**
  * Stream a provider's audio to the client as raw PCM while it is generated,
  * so playback can start before the whole reply has been spoken.
@@ -7,11 +5,12 @@ const { pcmToWav } = require("./audioFormat");
  * @param {{ttsStream: Function, sampleRate: number}} provider
  * @param {string} text
  * @param {import("express").Response} response
- * @returns {Promise<Buffer|null>} the full audio as WAV, or null if it did not finish
+ * @param {(pcm: Buffer) => void} [onChunk] - also receives each piece of audio
+ * @returns {Promise<boolean>} true if all of the audio was sent
  */
-async function streamTTSResponse(provider, text, response) {
+async function streamTTSResponse(provider, text, response, onChunk = null) {
   const controller = new AbortController();
-  const chunks = [];
+  let sent = false;
   const onClose = () => {
     if (!response.writableFinished) controller.abort();
   };
@@ -26,27 +25,28 @@ async function streamTTSResponse(provider, text, response) {
             "Content-Type": `audio/pcm;rate=${provider.sampleRate}`,
             "Cache-Control": "no-cache",
           });
-        chunks.push(pcm);
+        sent = true;
         response.write(pcm);
+        onChunk?.(pcm);
       },
     });
   } catch (error) {
-    if (controller.signal.aborted) return null;
+    if (controller.signal.aborted) return false;
     console.error("Error streaming the TTS response:", error);
     if (!response.headersSent)
       response.status(500).json({ message: "TTS could not be completed" });
     else response.end();
-    return null;
+    return false;
   } finally {
     response.off("close", onClose);
   }
 
-  if (!chunks.length) {
+  if (!sent) {
     response.sendStatus(204).end();
-    return null;
+    return false;
   }
   response.end();
-  return pcmToWav(Buffer.concat(chunks), provider.sampleRate);
+  return true;
 }
 
 module.exports = { streamTTSResponse };

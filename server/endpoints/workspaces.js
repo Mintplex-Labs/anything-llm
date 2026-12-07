@@ -34,6 +34,7 @@ const { validWorkspaceSlug } = require("../utils/middleware/validWorkspace");
 const { convertToChatHistory } = require("../utils/helpers/chat/responses");
 const { CollectorApi } = require("../utils/collectorApi");
 const { getTTSProvider } = require("../utils/TextToSpeech");
+const { TTSAudioCache } = require("../utils/TextToSpeech/audioCache");
 const { getAudioFileInfo } = require("../utils/TextToSpeech/audioFormat");
 const { messageToSpeech } = require("../utils/TextToSpeech/messageToSpeech");
 const { streamTTSResponse } = require("../utils/TextToSpeech/streamResponse");
@@ -50,7 +51,6 @@ const {
 
 function workspaceEndpoints(app) {
   if (!app) return;
-  const responseCache = new Map();
 
   app.post(
     "/workspace/new",
@@ -696,7 +696,6 @@ function workspaceEndpoints(app) {
         const { chatId } = request.params;
         const workspace = response.locals.workspace;
         const user = await userFromSession(request, response);
-        const cacheKey = `${workspace.slug}:${chatId}`;
         const wsChat = await WorkspaceChats.get({
           id: Number(chatId),
           workspaceId: workspace.id,
@@ -704,38 +703,60 @@ function workspaceEndpoints(app) {
         });
 
         if (!wsChat) return response.sendStatus(404);
-        const cachedResponse = responseCache.get(cacheKey);
-        if (cachedResponse) {
-          response.writeHead(200, {
-            "Content-Type": cachedResponse.mime || "audio/mpeg",
-          });
-          response.end(cachedResponse.buffer);
-          return;
-        }
 
-        const text = messageToSpeech(
-          safeJsonParse(wsChat.response, null)?.text
-        );
+        const chatResponse = safeJsonParse(wsChat.response, null);
+        const text = messageToSpeech(chatResponse?.text);
         if (!text) return response.sendStatus(204).end();
 
         const TTSProvider = getTTSProvider();
-        if (typeof TTSProvider.ttsStream === "function") {
-          const wav = await streamTTSResponse(TTSProvider, text, response);
-          if (wav)
-            responseCache.set(cacheKey, { buffer: wav, mime: "audio/wav" });
-          return;
+        const cacheKey = TTSAudioCache.key(TTSProvider, text);
+        let audio = TTSAudioCache.get(chatResponse.ttsAudio, cacheKey);
+        if (!audio) {
+          // Caching is best effort: the audio is still played when it cannot be saved.
+          const cacheAudio = (buffer) =>
+            TTSAudioCache.set(cacheKey, buffer)
+              .then(async (ttsAudio) => {
+                await WorkspaceChats.setTTSAudio(wsChat.id, ttsAudio);
+                return TTSAudioCache.get(ttsAudio, cacheKey);
+              })
+              .catch((e) => {
+                console.error("Error caching the TTS audio:", e.message);
+                return null;
+              });
+
+          if (typeof TTSProvider.ttsStream === "function") {
+            const writer = TTSAudioCache.wavWriter(
+              cacheKey,
+              TTSProvider.sampleRate
+            );
+            const finished = await streamTTSResponse(
+              TTSProvider,
+              text,
+              response,
+              writer.write
+            );
+            if (!finished) return await writer.discard();
+            const ttsAudio = await writer.save();
+            if (ttsAudio) await WorkspaceChats.setTTSAudio(wsChat.id, ttsAudio);
+            return;
+          }
+
+          const buffer = await TTSProvider.ttsBuffer(text);
+          if (buffer === null) return response.sendStatus(204).end();
+          audio = await cacheAudio(buffer);
+          if (!audio) {
+            response.writeHead(200, {
+              "Content-Type": getAudioFileInfo(buffer).mime,
+            });
+            return response.end(buffer);
+          }
         }
 
-        const buffer = await TTSProvider.ttsBuffer(text);
-        if (buffer === null) return response.sendStatus(204).end();
-
-        const { mime } = getAudioFileInfo(buffer);
-        responseCache.set(cacheKey, { buffer, mime });
-        response.writeHead(200, {
-          "Content-Type": mime,
+        // Storage can sit under a dot folder, which sendFile rejects by default.
+        return response.sendFile(audio.filepath, {
+          dotfiles: "allow",
+          headers: { "Content-Type": audio.mime },
         });
-        response.end(buffer);
-        return;
       } catch (error) {
         console.error("Error processing the TTS request:", error);
         response.status(500).json({ message: "TTS could not be completed" });
