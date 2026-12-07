@@ -1,4 +1,4 @@
-const WebSocket = require("ws");
+const { pcmToWav } = require("../audioFormat");
 
 const MODEL = "gpt-realtime-2.1-mini";
 const SAMPLE_RATE = 24000;
@@ -26,6 +26,7 @@ class OpenAiTTS {
     if (!process.env.TTS_OPEN_AI_KEY)
       throw new Error("No OpenAI API key was set.");
     this.apiKey = process.env.TTS_OPEN_AI_KEY;
+    this.sampleRate = SAMPLE_RATE;
 
     const voice = process.env.TTS_OPEN_AI_VOICE_MODEL;
     this.voice = VOICES.includes(voice) ? voice : DEFAULT_VOICE;
@@ -40,58 +41,41 @@ class OpenAiTTS {
   }
 
   /**
-   * Wrap raw 16-bit mono PCM in a WAV header so it can be played back.
-   * @param {Buffer} pcm
-   * @returns {Buffer}
-   */
-  #toWav(pcm) {
-    const header = Buffer.alloc(44);
-    header.write("RIFF", 0);
-    header.writeUInt32LE(36 + pcm.length, 4);
-    header.write("WAVEfmt ", 8);
-    header.writeUInt32LE(16, 16);
-    header.writeUInt16LE(1, 20);
-    header.writeUInt16LE(1, 22);
-    header.writeUInt32LE(SAMPLE_RATE, 24);
-    header.writeUInt32LE(SAMPLE_RATE * 2, 28);
-    header.writeUInt16LE(2, 32);
-    header.writeUInt16LE(16, 34);
-    header.write("data", 36);
-    header.writeUInt32LE(pcm.length, 40);
-    return Buffer.concat([header, pcm]);
-  }
-
-  /**
-   * Have the model read the text aloud and collect the audio it streams back.
+   * Have the model read the text aloud, passing each piece of audio to
+   * onChunk as it arrives.
    * @param {string} textInput
-   * @returns {Promise<Buffer>} raw 24kHz 16-bit mono PCM
+   * @param {Object} options
+   * @param {(pcm: Buffer) => void} options.onChunk - raw 24kHz 16-bit mono PCM
+   * @param {AbortSignal} [options.signal] - stops the request when aborted
+   * @returns {Promise<void>} resolves once all of the audio has arrived
    */
-  #speak(textInput) {
+  ttsStream(textInput, { onChunk, signal } = {}) {
     return new Promise((resolve, reject) => {
-      const chunks = [];
       let settled = false;
       const ws = new WebSocket(
         `wss://api.openai.com/v1/realtime?model=${MODEL}`,
-        {
-          headers: { Authorization: `Bearer ${this.apiKey}` },
-        }
+        { headers: { Authorization: `Bearer ${this.apiKey}` } }
       );
       const send = (event) => ws.send(JSON.stringify(event));
       const finish = (error) => {
         if (settled) return;
         settled = true;
         clearTimeout(timer);
-        ws.terminate();
+        signal?.removeEventListener("abort", onAbort);
+        ws.close();
         if (error) reject(error);
-        else resolve(Buffer.concat(chunks));
+        else resolve();
       };
+      const onAbort = () => finish(new Error("Aborted."));
       const timer = setTimeout(
         () => finish(new Error("Timed out waiting for audio.")),
         TIMEOUT_MS
       );
+      if (signal?.aborted) return onAbort();
+      signal?.addEventListener("abort", onAbort);
 
-      ws.on("message", (raw) => {
-        const event = JSON.parse(raw.toString());
+      ws.addEventListener("message", ({ data }) => {
+        const event = JSON.parse(data);
         switch (event.type) {
           case "session.created":
             send({
@@ -119,7 +103,7 @@ class OpenAiTTS {
             send({ type: "response.create" });
             break;
           case "response.output_audio.delta":
-            chunks.push(Buffer.from(event.delta, "base64"));
+            if (!settled) onChunk?.(Buffer.from(event.delta, "base64"));
             break;
           case "response.done":
             if (event.response?.status !== "completed")
@@ -134,15 +118,10 @@ class OpenAiTTS {
             break;
         }
       });
-      ws.on("unexpected-response", (_req, res) => {
-        let body = "";
-        res.on("data", (data) => (body += data));
-        res.on("end", () =>
-          finish(new Error(`HTTP ${res.statusCode}: ${body}`))
-        );
-      });
-      ws.on("error", (error) => finish(error));
-      ws.on("close", () =>
+      ws.addEventListener("error", (event) =>
+        finish(event.error ?? new Error("Connection failed."))
+      );
+      ws.addEventListener("close", () =>
         finish(new Error("Connection closed before the audio was done."))
       );
     });
@@ -150,9 +129,10 @@ class OpenAiTTS {
 
   async ttsBuffer(textInput) {
     try {
-      const pcm = await this.#speak(textInput);
-      if (!pcm.length) return null;
-      return this.#toWav(pcm);
+      const chunks = [];
+      await this.ttsStream(textInput, { onChunk: (pcm) => chunks.push(pcm) });
+      if (!chunks.length) return null;
+      return pcmToWav(Buffer.concat(chunks), SAMPLE_RATE);
     } catch (e) {
       console.error(e);
     }

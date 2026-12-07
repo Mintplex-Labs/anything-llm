@@ -36,6 +36,7 @@ const { CollectorApi } = require("../utils/collectorApi");
 const { getTTSProvider } = require("../utils/TextToSpeech");
 const { getAudioFileInfo } = require("../utils/TextToSpeech/audioFormat");
 const { messageToSpeech } = require("../utils/TextToSpeech/messageToSpeech");
+const { streamTTSResponse } = require("../utils/TextToSpeech/streamResponse");
 const { WorkspaceThread } = require("../models/workspaceThread");
 
 const truncate = require("truncate");
@@ -718,6 +719,13 @@ function workspaceEndpoints(app) {
         if (!text) return response.sendStatus(204).end();
 
         const TTSProvider = getTTSProvider();
+        if (typeof TTSProvider.ttsStream === "function") {
+          const wav = await streamTTSResponse(TTSProvider, text, response);
+          if (wav)
+            responseCache.set(cacheKey, { buffer: wav, mime: "audio/wav" });
+          return;
+        }
+
         const buffer = await TTSProvider.ttsBuffer(text);
         if (buffer === null) return response.sendStatus(204).end();
 
