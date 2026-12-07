@@ -145,7 +145,7 @@ class OpenAiLLM {
    */
   static modelSupportsTemperature(modelName = "") {
     // For models that don't support temperature
-    const NO_TEMP_MODELS = ["o", "gpt-5"];
+    const NO_TEMP_MODELS = ["o", "gpt-5", "gpt-6"];
     return !NO_TEMP_MODELS.some((prefix) => modelName.startsWith(prefix));
   }
 
