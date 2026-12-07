@@ -1307,6 +1307,7 @@ const TRANSLATIONS = {
       sender: "بھیجنے والا",
       message: "پیغام",
       response: "جواب",
+      feedback: "فیڈ بیک",
       at: "بھیجنے کا وقت",
     },
   },
