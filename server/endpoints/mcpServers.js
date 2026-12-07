@@ -35,9 +35,16 @@ function mcpServersEndpoints(app) {
   app.get(
     "/mcp-servers/list",
     [validatedRequest, flexUserRoleValid([ROLES.admin])],
-    async (_request, response) => {
+    async (request, response) => {
       try {
-        const servers = await new MCPCompatibilityLayer().servers();
+        const workspaceSlug =
+          typeof request.query?.workspaceSlug === "string" &&
+          request.query.workspaceSlug.length > 0
+            ? request.query.workspaceSlug
+            : null;
+        const servers = await new MCPCompatibilityLayer().servers(
+          workspaceSlug
+        );
         return response.status(200).json({
           success: true,
           servers,
@@ -118,6 +125,32 @@ function mcpServersEndpoints(app) {
           success: false,
           error: error.message,
           suppressedTools: [],
+        });
+      }
+    }
+  );
+
+  app.post(
+    "/mcp-servers/set-workspaces",
+    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    async (request, response) => {
+      try {
+        const { serverName, workspaces } = reqBody(request);
+        const result = new MCPCompatibilityLayer().setAllowedWorkspaces(
+          serverName,
+          workspaces
+        );
+        return response.status(200).json({
+          success: result.success,
+          error: result.error,
+          workspaces: result.workspaces,
+        });
+      } catch (error) {
+        console.error("Error updating MCP server workspaces:", error);
+        return response.status(500).json({
+          success: false,
+          error: error.message,
+          workspaces: null,
         });
       }
     }

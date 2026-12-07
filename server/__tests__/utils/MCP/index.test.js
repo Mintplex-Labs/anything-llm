@@ -548,3 +548,137 @@ server.connect(new StdioServerTransport());`
     TIMEOUT
   );
 });
+
+describe("MCPCompatibilityLayer workspace scoping (issue #7164)", () => {
+  let storageDir;
+  let mcpLayer;
+
+  beforeEach(() => {
+    storageDir = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-ws-"));
+    process.env.STORAGE_DIR = storageDir;
+    MCPCompatibilityLayer._instance = undefined;
+    MCPHypervisor._instance = undefined;
+    jest.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    if (mcpLayer) mcpLayer.pruneMCPServers();
+    MCPCompatibilityLayer._instance = undefined;
+    MCPHypervisor._instance = undefined;
+    mcpLayer = undefined;
+    delete process.env.STORAGE_DIR;
+    fs.rmSync(storageDir, { recursive: true, force: true });
+    jest.restoreAllMocks();
+  });
+
+  function writeMCPConfig(servers) {
+    fs.mkdirSync(path.join(storageDir, "plugins"), { recursive: true });
+    fs.writeFileSync(
+      path.join(storageDir, "plugins", "anythingllm_mcp_servers.json"),
+      JSON.stringify({ mcpServers: servers }, null, 2)
+    );
+  }
+
+  it("enforces anythingllm.workspaces allow-list and fails closed when workspace is missing", async () => {
+    const sse = await startSSETestServer([GOOD_TOOL]);
+    try {
+      const url = `http://localhost:${sse.address().port}`;
+      writeMCPConfig({
+        "team-a-only": { url, anythingllm: { workspaces: ["team-a"] } },
+        "none-allowed": { url, anythingllm: { workspaces: [] } },
+        "shared-all": { url },
+      });
+
+      mcpLayer = new MCPCompatibilityLayer();
+      await mcpLayer.bootMCPServers();
+
+      expect(mcpLayer.isServerAllowedForWorkspace("shared-all", "team-a")).toBe(
+        true
+      );
+      expect(mcpLayer.isServerAllowedForWorkspace("shared-all", null)).toBe(
+        true
+      );
+      expect(
+        mcpLayer.isServerAllowedForWorkspace("team-a-only", "team-a")
+      ).toBe(true);
+      expect(
+        mcpLayer.isServerAllowedForWorkspace("team-a-only", "team-b")
+      ).toBe(false);
+      expect(mcpLayer.isServerAllowedForWorkspace("team-a-only", null)).toBe(
+        false
+      );
+      expect(
+        mcpLayer.isServerAllowedForWorkspace("none-allowed", "team-a")
+      ).toBe(false);
+
+      const allowedPlugins = await mcpLayer.convertServerToolsToPlugins(
+        "team-a-only",
+        { handlerProps: { invocation: { workspace: { slug: "team-a" } } } }
+      );
+      expect(allowedPlugins).toHaveLength(1);
+      expect(allowedPlugins[0].name).toBe("team-a-only-echo");
+
+      const blockedPlugins = await mcpLayer.convertServerToolsToPlugins(
+        "team-a-only",
+        { handlerProps: { invocation: { workspace: { slug: "team-b" } } } }
+      );
+      expect(blockedPlugins).toBeNull();
+
+      const missingWsPlugins = await mcpLayer.convertServerToolsToPlugins(
+        "team-a-only",
+        null
+      );
+      expect(missingWsPlugins).toBeNull();
+
+      const teamBServers = await mcpLayer.servers("team-b");
+      expect(teamBServers.map((s) => s.name)).toEqual(["shared-all"]);
+
+      const allServers = await mcpLayer.servers();
+      expect(allServers.map((s) => s.name).sort()).toEqual([
+        "none-allowed",
+        "shared-all",
+        "team-a-only",
+      ]);
+    } finally {
+      stopSSETestServer(sse);
+    }
+  });
+
+  it("updates workspaces and removes deleted workspace slugs without re-sharing restricted servers", () => {
+    writeMCPConfig({
+      "crm-team-a": {
+        url: "http://localhost:9999",
+        anythingllm: { workspaces: ["team-a"] },
+      },
+      shared: { url: "http://localhost:9999" },
+    });
+    mcpLayer = new MCPCompatibilityLayer();
+
+    const updated = mcpLayer.setAllowedWorkspaces("crm-team-a", [
+      "team-a",
+      "team-b",
+      "team-a",
+    ]);
+    expect(updated).toEqual({
+      success: true,
+      error: null,
+      workspaces: ["team-a", "team-b"],
+    });
+
+    expect(mcpLayer.removeWorkspaceFromAllServers("team-a")).toBe(true);
+    expect(mcpLayer.getAllowedWorkspaces("crm-team-a")).toEqual(["team-b"]);
+
+    // Removing the last workspace keeps an empty array (fail closed) rather than deleting the key
+    expect(mcpLayer.removeWorkspaceFromAllServers("team-b")).toBe(true);
+    expect(mcpLayer.getAllowedWorkspaces("crm-team-a")).toEqual([]);
+    expect(mcpLayer.getAllowedWorkspaces("shared")).toBeNull();
+
+    // Clearing with null restores shared access
+    expect(mcpLayer.setAllowedWorkspaces("crm-team-a", null)).toEqual({
+      success: true,
+      error: null,
+      workspaces: null,
+    });
+    expect(mcpLayer.getAllowedWorkspaces("crm-team-a")).toBeNull();
+  });
+});

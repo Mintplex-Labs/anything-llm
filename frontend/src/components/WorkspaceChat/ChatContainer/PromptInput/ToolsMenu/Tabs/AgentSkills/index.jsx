@@ -48,7 +48,7 @@ export default function AgentSkillsTab({
     isSubSkillEnabled,
     toggleSubSkill,
     disabledSubSkills,
-  } = useAgentSkillsState(defaultSkills);
+  } = useAgentSkillsState(defaultSkills, workspace?.slug ?? null);
 
   const configurableSkills = getConfigurableSkills(t, {
     fileSystemAgentAvailable,

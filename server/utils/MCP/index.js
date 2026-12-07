@@ -77,6 +77,15 @@ class MCPCompatibilityLayer extends MCPHypervisor {
     const mcp = this.mcps[name];
     if (!mcp) return null;
 
+    const workspaceSlug =
+      aibitat?.handlerProps?.invocation?.workspace?.slug ?? null;
+    if (!this.isServerAllowedForWorkspace(name, workspaceSlug)) {
+      this.log(
+        `MCP server ${name}: Not allowed for workspace ${workspaceSlug ?? "<none>"}, skipping`
+      );
+      return null;
+    }
+
     const identity = await resolveMCPIdentity(
       this.getForwardIdentityFields(name),
       aibitat
@@ -198,10 +207,15 @@ class MCPCompatibilityLayer extends MCPHypervisor {
    *   error: string|null
    * }[]>} - The active MCP servers
    */
-  async servers() {
+  async servers(workspaceSlug = null) {
     await this.bootMCPServers();
     const servers = [];
     for (const [name, result] of Object.entries(this.mcpLoadingResults)) {
+      if (
+        workspaceSlug &&
+        !this.isServerAllowedForWorkspace(name, workspaceSlug)
+      )
+        continue;
       const config = this.mcpServerConfigs.find((s) => s.name === name);
 
       if (result.status === "failed") {

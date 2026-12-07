@@ -388,9 +388,28 @@ const Workspace = {
 
   delete: async function (clause = {}) {
     try {
+      const targets = await prisma.workspaces.findMany({
+        where: clause,
+        select: { slug: true },
+      });
       await prisma.workspaces.delete({
         where: clause,
       });
+      if (targets.length > 0) {
+        try {
+          const MCPCompatibilityLayer = require("../utils/MCP");
+          const mcpLayer = new MCPCompatibilityLayer();
+          for (const target of targets) {
+            if (target?.slug)
+              mcpLayer.removeWorkspaceFromAllServers(target.slug);
+          }
+        } catch (cleanupError) {
+          console.error(
+            "Failed to clean up MCP server workspace allow-lists:",
+            cleanupError.message
+          );
+        }
+      }
       return true;
     } catch (error) {
       console.error(error.message);

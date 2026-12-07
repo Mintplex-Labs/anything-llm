@@ -238,6 +238,132 @@ class MCPHypervisor {
   }
 
   /**
+   * Get the workspace slug allow-list for an MCP server.
+   * Returns `null` when `anythingllm.workspaces` is unset (shared across all workspaces),
+   * or an array of allowed workspace slugs when restricted.
+   * @param {string} serverName - The name of the MCP server
+   * @returns {string[] | null}
+   */
+  getAllowedWorkspaces(serverName) {
+    const config = this.mcpServerConfigs.find((s) => s.name === serverName);
+    const workspaces = config?.server?.anythingllm?.workspaces;
+    return Array.isArray(workspaces) ? workspaces : null;
+  }
+
+  /**
+   * Check whether an MCP server is allowed for a given workspace slug.
+   * Shared servers (no `anythingllm.workspaces` array) are allowed everywhere.
+   * Restricted servers fail closed when `workspaceSlug` is missing or not in the allow-list.
+   * @param {string} serverName - The name of the MCP server
+   * @param {string | null | undefined} workspaceSlug - Target workspace slug
+   * @returns {boolean}
+   */
+  isServerAllowedForWorkspace(serverName, workspaceSlug) {
+    const allowed = this.getAllowedWorkspaces(serverName);
+    if (allowed === null) return true;
+    if (typeof workspaceSlug !== "string" || !workspaceSlug) return false;
+    return allowed.includes(workspaceSlug);
+  }
+
+  /**
+   * Set or clear the workspace allow-list for an MCP server.
+   * Pass `null` to make the server shared across all workspaces, or an array
+   * of workspace slugs to restrict it.
+   * @param {string} serverName - The name of the MCP server
+   * @param {string[] | null} workspaces - Allowed workspace slugs, or null for shared
+   * @returns {{success: boolean, error: string | null, workspaces: string[] | null}}
+   */
+  setAllowedWorkspaces(serverName, workspaces) {
+    if (workspaces !== null && !Array.isArray(workspaces)) {
+      return {
+        success: false,
+        error: "workspaces must be an array of workspace slugs or null.",
+        workspaces: null,
+      };
+    }
+
+    const servers = safeJsonParse(
+      fs.readFileSync(this.mcpServerJSONPath, "utf8"),
+      { mcpServers: {} }
+    );
+
+    if (!Object.prototype.hasOwnProperty.call(servers.mcpServers, serverName)) {
+      return {
+        success: false,
+        error: `MCP server ${serverName} not found in config file.`,
+        workspaces: null,
+      };
+    }
+
+    const server = servers.mcpServers[serverName];
+    if (!server.anythingllm) server.anythingllm = {};
+
+    let normalized = null;
+    if (workspaces === null) {
+      delete server.anythingllm.workspaces;
+    } else {
+      normalized = [
+        ...new Set(
+          workspaces.filter(
+            (slug) => typeof slug === "string" && slug.length > 0
+          )
+        ),
+      ];
+      server.anythingllm.workspaces = normalized;
+    }
+
+    servers.mcpServers[serverName] = server;
+    fs.writeFileSync(
+      this.mcpServerJSONPath,
+      JSON.stringify(servers, null, 2),
+      "utf8"
+    );
+
+    this.log(
+      `MCP server ${serverName} workspaces updated: ${
+        normalized === null ? "shared (all)" : JSON.stringify(normalized)
+      }`
+    );
+    return { success: true, error: null, workspaces: normalized };
+  }
+
+  /**
+   * Remove a deleted workspace slug from every restricted MCP server's allow-list
+   * so a future workspace reusing that slug cannot inherit stale access.
+   * @param {string} workspaceSlug - The deleted workspace slug
+   * @returns {boolean} True if any server config was modified
+   */
+  removeWorkspaceFromAllServers(workspaceSlug) {
+    if (typeof workspaceSlug !== "string" || !workspaceSlug) return false;
+    if (!fs.existsSync(this.mcpServerJSONPath)) return false;
+
+    const servers = safeJsonParse(
+      fs.readFileSync(this.mcpServerJSONPath, "utf8"),
+      { mcpServers: {} }
+    );
+
+    let modified = false;
+    for (const [name, server] of Object.entries(servers.mcpServers || {})) {
+      const list = server?.anythingllm?.workspaces;
+      if (!Array.isArray(list) || !list.includes(workspaceSlug)) continue;
+      server.anythingllm.workspaces = list.filter((s) => s !== workspaceSlug);
+      modified = true;
+      this.log(
+        `Removed deleted workspace "${workspaceSlug}" from MCP server ${name} allow-list`
+      );
+    }
+
+    if (modified) {
+      fs.writeFileSync(
+        this.mcpServerJSONPath,
+        JSON.stringify(servers, null, 2),
+        "utf8"
+      );
+    }
+    return modified;
+  }
+
+  /**
    * Get the tool call timeout for an MCP server in milliseconds.
    * Set per server via `anythingllm.timeout` (in seconds) in the MCP config file.
    * Falls back to 60 seconds when unset or not a positive number.

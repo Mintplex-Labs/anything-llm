@@ -12,7 +12,10 @@ import { toggleAgentSessionTool } from "@/utils/chat/agent";
  * Core hook for managing all agent skill state.
  * Handles fetching, toggling, and persisting skill preferences.
  */
-export default function useAgentSkillsState(defaultSkills) {
+export default function useAgentSkillsState(
+  defaultSkills,
+  workspaceSlug = null
+) {
   // Core skill state
   const [fileSystemAgentAvailable, setFileSystemAgentAvailable] =
     useState(false);
@@ -36,10 +39,10 @@ export default function useAgentSkillsState(defaultSkills) {
     fetchSkillSettings();
     System.isCustomSkillsAndMcpAvailable().then((available) => {
       setShowCustomSkillsAndMcp(available);
-      if (available) fetchMcpServers();
+      if (available) fetchMcpServers(workspaceSlug);
       else setMcpLoading(false);
     });
-  }, []);
+  }, [workspaceSlug]);
 
   async function fetchSkillSettings() {
     try {
@@ -80,9 +83,9 @@ export default function useAgentSkillsState(defaultSkills) {
     }
   }
 
-  async function fetchMcpServers() {
+  async function fetchMcpServers(slug = null) {
     try {
-      const { servers = [] } = await MCPServers.listServers();
+      const { servers = [] } = await MCPServers.listServers(slug);
       setMcpServers(servers);
     } catch (e) {
       console.error(e);
