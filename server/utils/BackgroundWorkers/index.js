@@ -42,6 +42,11 @@ class BackgroundService {
       timeout: "6m",
       interval: "9hr",
     },
+    {
+      name: "optimize-lancedb",
+      timeout: "10m",
+      interval: "12hr",
+    },
   ];
 
   #memoryJobs = [
