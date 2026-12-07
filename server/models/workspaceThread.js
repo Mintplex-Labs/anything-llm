@@ -40,7 +40,9 @@ const WorkspaceThread = {
           // Custom slugs keep the caller's casing on purpose. Thread lookups are
           // exact, case-sensitive matches, so API clients that address a thread
           // by the slug they supplied would fail to find it if we lowercased it.
-          slug: data.slug ? this.slugify(data.slug) : uuidv4(),
+          // A custom slug with no characters slugify keeps (CJK or Hebrew text,
+          // punctuation only) becomes "", which no route can address.
+          slug: (data.slug && this.slugify(data.slug)) || uuidv4(),
           user_id: userId ? Number(userId) : null,
           workspace_id: workspace.id,
         },
