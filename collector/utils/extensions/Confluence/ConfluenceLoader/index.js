@@ -102,8 +102,10 @@ class ConfluencePagesLoader {
   createDocumentFromPage(page) {
     const codeBlocks = [];
     const extractCodeBlocks = (content) => {
+      // Skips self-closing macros and stops at the macro's own closing tag, so an
+      // empty macro cannot capture the body of the next one.
       const codeBlockRegex =
-        /<ac:structured-macro[^>]*\sac:name="code"[^>]*>[\s\S]*?<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>[\s\S]*?<\/ac:structured-macro>/g;
+        /<ac:structured-macro[^>]*\sac:name="(?:code|noformat)"[^>]*(?<!\/)>(?:(?!<\/ac:structured-macro>)[\s\S])*?<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>[\s\S]*?<\/ac:structured-macro>/g;
       const languageRegex =
         /<ac:parameter ac:name="language">(.*?)<\/ac:parameter>/;
 
