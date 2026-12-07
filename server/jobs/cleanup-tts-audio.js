@@ -1,7 +1,8 @@
 const fs = require("fs");
 const path = require("path");
 const { log, conclude } = require("./helpers/index.js");
-const { WorkspaceChats } = require("../models/workspaceChats.js");
+const prisma = require("../utils/prisma");
+const { scanById } = require("./helpers/referenced-storage-files.js");
 const {
   ttsCachePath,
   TTS_AUDIO_FILENAME_PATTERN,
@@ -51,25 +52,18 @@ const MIN_AGE_MS = 60 * 60 * 1000;
 
 /**
  * Collects every TTS audio filename referenced by an active chat, one batch of
- * chats at a time so the full chat table is never held in memory.
- * @param {number} batchSize - chats fetched per query
+ * chats at a time so the full chat table is never held in memory. Throws if the
+ * database cannot be read completely, so nothing is deleted on a partial read.
  * @returns {Promise<Set<string>>}
  */
-async function referencedAudioFilenames(batchSize = 50) {
+async function referencedAudioFilenames() {
   const filenames = new Set();
-  let offset = 0;
-  while (true) {
-    const chats = await WorkspaceChats.where(
-      { include: true, response: { contains: '"ttsAudio"' } },
-      batchSize,
-      { id: "asc" },
-      offset
-    );
-    for (const chat of chats) {
-      const filename = safeJsonParse(chat.response, {})?.ttsAudio?.filename;
-      if (filename) filenames.add(filename);
-    }
-    if (chats.length < batchSize) return filenames;
-    offset += chats.length;
+  for await (const chat of scanById(prisma.workspace_chats, {
+    where: { include: true, response: { contains: '"ttsAudio"' } },
+    select: { response: true },
+  })) {
+    const filename = safeJsonParse(chat.response, {})?.ttsAudio?.filename;
+    if (typeof filename === "string" && filename) filenames.add(filename);
   }
+  return filenames;
 }

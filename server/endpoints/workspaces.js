@@ -35,6 +35,7 @@ const { convertToChatHistory } = require("../utils/helpers/chat/responses");
 const { CollectorApi } = require("../utils/collectorApi");
 const { getTTSProvider } = require("../utils/TextToSpeech");
 const { TTSAudioCache } = require("../utils/TextToSpeech/audioCache");
+const { getAudioFileInfo } = require("../utils/TextToSpeech/audioFormat");
 const { messageToSpeech } = require("../utils/TextToSpeech/messageToSpeech");
 const { streamTTSResponse } = require("../utils/TextToSpeech/streamResponse");
 const { WorkspaceThread } = require("../models/workspaceThread");
@@ -711,24 +712,33 @@ function workspaceEndpoints(app) {
         const cacheKey = TTSAudioCache.key(TTSProvider, text);
         let audio = TTSAudioCache.get(chatResponse.ttsAudio, cacheKey);
         if (!audio) {
+          // Caching is best effort: the audio is still played when it cannot be saved.
+          const cacheAudio = (buffer) =>
+            TTSAudioCache.set(cacheKey, buffer)
+              .then(async (ttsAudio) => {
+                await WorkspaceChats.setTTSAudio(wsChat.id, ttsAudio);
+                return TTSAudioCache.get(ttsAudio, cacheKey);
+              })
+              .catch((e) => {
+                console.error("Error caching the TTS audio:", e.message);
+                return null;
+              });
+
           if (typeof TTSProvider.ttsStream === "function") {
             const wav = await streamTTSResponse(TTSProvider, text, response);
-            if (wav)
-              await TTSAudioCache.set(cacheKey, wav)
-                .then((ttsAudio) =>
-                  WorkspaceChats.setTTSAudio(wsChat.id, ttsAudio)
-                )
-                .catch((e) =>
-                  console.error("Error caching the TTS audio:", e.message)
-                );
+            if (wav) await cacheAudio(wav);
             return;
           }
 
           const buffer = await TTSProvider.ttsBuffer(text);
           if (buffer === null) return response.sendStatus(204).end();
-          const ttsAudio = await TTSAudioCache.set(cacheKey, buffer);
-          await WorkspaceChats.setTTSAudio(wsChat.id, ttsAudio);
-          audio = TTSAudioCache.get(ttsAudio, cacheKey);
+          audio = await cacheAudio(buffer);
+          if (!audio) {
+            response.writeHead(200, {
+              "Content-Type": getAudioFileInfo(buffer).mime,
+            });
+            return response.end(buffer);
+          }
         }
 
         // Storage can sit under a dot folder, which sendFile rejects by default.
@@ -757,12 +767,12 @@ function workspaceEndpoints(app) {
         // Get threadId we are branching from if that request body is sent
         // and is a valid thread slug.
         const threadId = !!threadSlug
-          ? (
+          ? ((
               await WorkspaceThread.get({
                 slug: String(threadSlug),
                 workspace_id: workspace.id,
               })
-            )?.id ?? null
+            )?.id ?? null)
           : null;
         const chatsToFork = await WorkspaceChats.where(
           {

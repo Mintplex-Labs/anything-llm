@@ -50,7 +50,7 @@ class BackgroundService {
     {
       name: "cleanup-tts-audio",
       timeout: "7m",
-      interval: "12hr",
+      interval: "10hr",
     },
   ];
 
