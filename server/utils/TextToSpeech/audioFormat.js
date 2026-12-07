@@ -70,4 +70,15 @@ function pcmToWav(pcm, sampleRate) {
   return Buffer.concat([header, pcm]);
 }
 
-module.exports = { getAudioFileInfo, pcmToWav };
+/**
+ * @param {string} extension - With leading dot, e.g. ".wav".
+ * @returns {string} Mime type, MP3 when unknown.
+ */
+function mimeFromExtension(extension) {
+  const format = Object.values(AUDIO_FORMATS).find(
+    (format) => format.extension === extension
+  );
+  return (format ?? AUDIO_FORMATS.mp3).mime;
+}
+
+module.exports = { getAudioFileInfo, pcmToWav, mimeFromExtension };

@@ -127,6 +127,10 @@ class OpenAiTTS {
     });
   }
 
+  get cacheKey() {
+    return `openai:${MODEL}:${this.voice}`;
+  }
+
   async ttsBuffer(textInput) {
     try {
       const chunks = [];

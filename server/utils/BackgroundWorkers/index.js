@@ -47,6 +47,11 @@ class BackgroundService {
       timeout: "10m",
       interval: "12hr",
     },
+    {
+      name: "cleanup-tts-audio",
+      timeout: "7m",
+      interval: "12hr",
+    },
   ];
 
   #memoryJobs = [
