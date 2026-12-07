@@ -725,8 +725,19 @@ function workspaceEndpoints(app) {
               });
 
           if (typeof TTSProvider.ttsStream === "function") {
-            const wav = await streamTTSResponse(TTSProvider, text, response);
-            if (wav) await cacheAudio(wav);
+            const writer = TTSAudioCache.wavWriter(
+              cacheKey,
+              TTSProvider.sampleRate
+            );
+            const finished = await streamTTSResponse(
+              TTSProvider,
+              text,
+              response,
+              writer.write
+            );
+            if (!finished) return await writer.discard();
+            const ttsAudio = await writer.save();
+            if (ttsAudio) await WorkspaceChats.setTTSAudio(wsChat.id, ttsAudio);
             return;
           }
 

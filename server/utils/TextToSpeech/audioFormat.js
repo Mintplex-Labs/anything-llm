@@ -47,16 +47,18 @@ function getAudioFileInfo(buffer) {
   return AUDIO_FORMATS.mp3;
 }
 
+const WAV_HEADER_BYTES = 44;
+
 /**
- * Wrap raw 16-bit mono PCM in a WAV header so it can be played back.
- * @param {Buffer} pcm
+ * Build the WAV header for 16-bit mono PCM of the given byte length.
+ * @param {number} pcmLength
  * @param {number} sampleRate
  * @returns {Buffer}
  */
-function pcmToWav(pcm, sampleRate) {
-  const header = Buffer.alloc(44);
+function wavHeader(pcmLength, sampleRate) {
+  const header = Buffer.alloc(WAV_HEADER_BYTES);
   header.write("RIFF", 0);
-  header.writeUInt32LE(36 + pcm.length, 4);
+  header.writeUInt32LE(36 + pcmLength, 4);
   header.write("WAVEfmt ", 8);
   header.writeUInt32LE(16, 16);
   header.writeUInt16LE(1, 20);
@@ -66,8 +68,18 @@ function pcmToWav(pcm, sampleRate) {
   header.writeUInt16LE(2, 32);
   header.writeUInt16LE(16, 34);
   header.write("data", 36);
-  header.writeUInt32LE(pcm.length, 40);
-  return Buffer.concat([header, pcm]);
+  header.writeUInt32LE(pcmLength, 40);
+  return header;
+}
+
+/**
+ * Wrap raw 16-bit mono PCM in a WAV header so it can be played back.
+ * @param {Buffer} pcm
+ * @param {number} sampleRate
+ * @returns {Buffer}
+ */
+function pcmToWav(pcm, sampleRate) {
+  return Buffer.concat([wavHeader(pcm.length, sampleRate), pcm]);
 }
 
 /**
@@ -81,4 +93,10 @@ function mimeFromExtension(extension) {
   return (format ?? AUDIO_FORMATS.mp3).mime;
 }
 
-module.exports = { getAudioFileInfo, pcmToWav, mimeFromExtension };
+module.exports = {
+  WAV_HEADER_BYTES,
+  getAudioFileInfo,
+  wavHeader,
+  pcmToWav,
+  mimeFromExtension,
+};
