@@ -153,6 +153,29 @@ class AnthropicLLM {
   }
 
   /**
+   * Splits a message list into Anthropic's top-level `system` prompt and the
+   * conversation messages. Anthropic has no "system" role in `messages`, so
+   * system messages are pulled out by role rather than by position: callers
+   * such as the agent summarizer send a single user message with no system
+   * message at all, and treating that first message as the system prompt left
+   * `messages` empty, which the API rejects.
+   * @param {{role: string, content: string|object[]}[]} messages
+   * @returns {{system: string|undefined, messages: object[]}}
+   */
+  #splitSystemMessages(messages = []) {
+    const systemContent = messages
+      .filter((message) => message.role === "system")
+      .map((message) => message.content)
+      .filter((content) => typeof content === "string" && content.length > 0)
+      .join("\n\n");
+
+    return {
+      system: this.#buildSystemPrompt(systemContent) || undefined,
+      messages: messages.filter((message) => message.role !== "system"),
+    };
+  }
+
+  /**
    * Generates appropriate content array for a message + attachments.
    * @param {{userPrompt:string, attachments: import("../../helpers").Attachment[]}}
    * @returns {string|object[]}
@@ -222,7 +245,8 @@ class AnthropicLLM {
   async getChatCompletion(messages = null, { reasoningEffort = null } = {}) {
     await this.assertModelMaxTokens();
     try {
-      const systemContent = messages[0].content;
+      const { system, messages: chatMessages } =
+        this.#splitSystemMessages(messages);
       // We assemble the response from the streaming endpoint rather than the
       // non-streaming `messages.create`. The Anthropic SDK throws
       // (`_calculateNonstreamingTimeout`) for non-streaming requests whose
@@ -236,8 +260,8 @@ class AnthropicLLM {
           .stream({
             model: this.model,
             max_tokens: this.maxTokens,
-            system: this.#buildSystemPrompt(systemContent),
-            messages: messages.slice(1), // Pop off the system message
+            system,
+            messages: chatMessages,
             ...reasoningParams("anthropic", reasoningEffort, this.model),
           })
           .finalMessage()
@@ -277,13 +301,14 @@ class AnthropicLLM {
     { reasoningEffort = null } = {}
   ) {
     await this.assertModelMaxTokens();
-    const systemContent = messages[0].content;
+    const { system, messages: chatMessages } =
+      this.#splitSystemMessages(messages);
     const measuredStreamRequest = await LLMPerformanceMonitor.measureStream({
       func: this.anthropic.messages.stream({
         model: this.model,
         max_tokens: this.maxTokens,
-        system: this.#buildSystemPrompt(systemContent),
-        messages: messages.slice(1), // Pop off the system message
+        system,
+        messages: chatMessages,
         ...reasoningParams("anthropic", reasoningEffort, this.model),
       }),
       messages,
