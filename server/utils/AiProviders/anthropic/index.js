@@ -407,14 +407,29 @@ class AnthropicLLM {
     );
   }
 
+  /**
+   * Compresses the prompt to fit the context window.
+   * `constructPrompt` returns a message array with the context appended to the
+   * system message, so this uses the array compressor, which also truncates the
+   * retrieved context (pinned documents, search results) when it overflows.
+   * @param {Object} promptArgs
+   * @param {Object[]} rawHistory
+   * @returns {Promise<Object[]>}
+   */
   async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageStringCompressor } = require("../../helpers/chat");
-    const compressedPrompt = await messageStringCompressor(
+    const { messageArrayCompressor } = require("../../helpers/chat");
+    const messageArray = this.constructPrompt(promptArgs);
+    const compressed = await messageArrayCompressor(
       this,
-      promptArgs,
+      messageArray,
       rawHistory
     );
-    return compressedPrompt;
+
+    // An oversized user prompt is returned on its own, but the chat methods
+    // read the system prompt from the first message.
+    if (compressed[0]?.role !== "system")
+      compressed.unshift({ role: "system", content: "" });
+    return compressed;
   }
 
   // Simple wrapper for dynamic embedder & normalize interface for all LLM implementations
