@@ -387,7 +387,7 @@ class AgentHandler {
       case "gemini":
         return process.env.GEMINI_LLM_MODEL_PREF ?? "gemini-3.1-flash-lite";
       case "cometapi":
-        return process.env.COMETAPI_LLM_MODEL_PREF ?? "gpt-5-mini";
+        return process.env.COMETAPI_LLM_MODEL_PREF ?? "gpt-6.1-terra";
       case "foundry":
         return process.env.FOUNDRY_MODEL_PREF ?? null;
       case "giteeai":
@@ -923,7 +923,9 @@ class AgentHandler {
       model: this.model ?? "gpt-5.6-luna",
       temperature: this.invocation.workspace?.openAiTemp,
       reasoningEffort: await this.#reasoningEffortForRoute(),
-      chats: await this.#chatHistory(20),
+      chats: await this.#chatHistory(
+        this.invocation.workspace?.openAiHistory ?? 20
+      ),
       handlerProps: {
         invocation: this.invocation,
         log: this.log,

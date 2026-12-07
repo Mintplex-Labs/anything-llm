@@ -75,6 +75,32 @@ class LanceDb extends VectorDatabase {
     return count;
   }
 
+  /**
+   * Compacts every table and deletes versions older than an hour. Newer
+   * versions are kept for searches still reading them. A table that fails,
+   * e.g. on a delete during its compaction, is left for the next run.
+   * @returns {Promise<{optimized: number, skipped: number, bytesRemoved: number}>}
+   */
+  async optimizeTables() {
+    const { client } = await this.connect();
+    const cleanupOlderThan = new Date(Date.now() - 60 * 60 * 1000);
+    const result = { optimized: 0, skipped: 0, bytesRemoved: 0 };
+
+    for (const tableName of await client.tableNames()) {
+      try {
+        const table = await client.openTable(tableName);
+        const { prune } = await table.optimize({ cleanupOlderThan });
+        result.optimized++;
+        result.bytesRemoved += prune.bytesRemoved;
+      } catch (e) {
+        result.skipped++;
+        this.logger(`optimizeTables - skipped ${tableName}:`, e.message);
+      }
+    }
+
+    return result;
+  }
+
   async namespaceCount(_namespace = null) {
     const { client } = await this.connect();
     const exists = await this.namespaceExists(client, _namespace);
