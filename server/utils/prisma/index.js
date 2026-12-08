@@ -1,24 +1,37 @@
 const { PrismaClient } = require("@prisma/client");
-const { PrismaBetterSqlite3 } = require("@prisma/adapter-better-sqlite3");
-const { databaseUrl } = require("./datasource");
-const { serializeTransactions } = require("./serializedAdapter");
+const { PrismaPg } = require("@prisma/adapter-pg");
+const { postgresConfig } = require("./postgres");
 
 // npx prisma introspect
 // npx prisma generate
 // npx prisma migrate dev --name init -> ensures that db is in sync with schema
 // npx prisma migrate reset -> resets the db
 
+/**
+ * The Postgres driver adapter for DATABASE_URL. The pool config is resolved on first connect because
+ * working out whether the server accepts TLS (see ./postgres.js) needs a connection attempt.
+ * @returns {import("@prisma/driver-adapter-utils").SqlMigrationAwareDriverAdapterFactory}
+ */
+function postgresAdapter() {
+  let factory = null;
+  const resolve = async () => {
+    if (!factory) {
+      const { config, schema } = await postgresConfig();
+      factory = new PrismaPg(config, { schema });
+    }
+    return factory;
+  };
+  return {
+    provider: "postgres",
+    adapterName: "@prisma/adapter-pg",
+    connect: async () => (await resolve()).connect(),
+    connectToShadowDb: async () => (await resolve()).connectToShadowDb(),
+  };
+}
+
 const logLevels = ["error", "info", "warn"]; // add "query" to debug query logs
 const prisma = new PrismaClient({
-  // Existing databases store DateTime columns as unix epoch milliseconds, so new rows must too.
-  // The adapter default (iso8601) writes text, and SQLite sorts all integers before all text,
-  // which silently breaks date filters and ordering across old and new rows.
-  adapter: serializeTransactions(
-    new PrismaBetterSqlite3(
-      { url: databaseUrl() },
-      { timestampFormat: "unixepoch-ms" }
-    )
-  ),
+  adapter: postgresAdapter(),
   log: logLevels,
 });
 

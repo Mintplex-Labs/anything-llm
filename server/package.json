@@ -32,7 +32,7 @@
     "@mintplex-labs/mdpdf": "0.1.10",
     "@modelcontextprotocol/sdk": "^1.24.3",
     "@pinecone-database/pinecone": "^2.0.1",
-    "@prisma/adapter-better-sqlite3": "7.10.1",
+    "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@qdrant/js-client-rest": "1.18.0",
     "@vscode/ripgrep": "1.17.1",
@@ -100,8 +100,7 @@
   },
   "resolutions": {
     "**/graphql-request/form-data": "3.0.4",
-    "form-data": "4.0.4",
-    "better-sqlite3": "13.2.0"
+    "form-data": "4.0.4"
   },
   "devDependencies": {
     "@eslint/js": "9",
