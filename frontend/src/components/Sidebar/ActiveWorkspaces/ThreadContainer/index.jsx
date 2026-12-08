@@ -4,7 +4,8 @@ import showToast from "@/utils/toast";
 import { Plus, CircleNotch, Trash } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import ThreadItem from "./ThreadItem";
-import { useNavigate, useParams } from "react-router-dom";
+import { useMatch, useNavigate, useParams } from "react-router-dom";
+import { rememberedThread } from "@/utils/lastWorkspaceThread";
 import useHoverMetaKey from "./hooks";
 export const THREAD_RENAME_EVENT = "renameThread";
 export const THREAD_FORK_EVENT = "forkToThread";
@@ -14,7 +15,13 @@ export default function ThreadContainer({
   isVirtualThread = false,
 }) {
   const navigate = useNavigate();
-  const { threadSlug = null } = useParams();
+  const { threadSlug: routeThreadSlug = null } = useParams();
+  // Workspace settings has no thread in its route, so highlight the thread
+  // its back button returns to.
+  const isInWorkspaceSettings = !!useMatch("/workspace/:slug/settings/:tab");
+  const threadSlug = isInWorkspaceSettings
+    ? rememberedThread(workspace.slug)
+    : routeThreadSlug;
   const [threads, setThreads] = useState([]);
   const [defaultThreadHasChats, setDefaultThreadHasChats] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -87,7 +94,7 @@ export default function ThreadContainer({
 
     // Only redirect if current thread is being deleted. Use router navigation
     // so ActiveGenerationGuard can intercept if a response is generating.
-    if (slugs.includes(threadSlug)) {
+    if (slugs.includes(routeThreadSlug)) {
       navigate(paths.workspace.chat(workspace.slug));
     }
   };

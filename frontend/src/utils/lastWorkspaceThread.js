@@ -1,15 +1,24 @@
-import { LAST_WORKSPACE_THREAD_MAP } from "@/utils/constants";
+import { LAST_CHAT_LOCATION } from "@/utils/constants";
 import paths from "@/utils/paths";
 import { safeJsonParse } from "@/utils/request";
+import Workspace from "@/models/workspace";
 
-// Remembers, per browser tab, which thread was last open in each workspace so
-// leaving workspace settings returns there instead of the default thread.
+// Remembers, per browser tab, where the user last was in the chat UI so
+// leaving settings returns there instead of a default thread:
+// { workspace: slug of the workspace last open, or null for the home page,
+//   threads: { [workspaceSlug]: slug of the thread last open in it } }
 // sessionStorage keeps separate tabs from sending each other to their threads.
 
-function readMap() {
-  return (
-    safeJsonParse(sessionStorage.getItem(LAST_WORKSPACE_THREAD_MAP), {}) ?? {}
-  );
+function read() {
+  const stored = safeJsonParse(sessionStorage.getItem(LAST_CHAT_LOCATION));
+  return {
+    workspace: stored?.workspace ?? null,
+    threads: stored?.threads ?? {},
+  };
+}
+
+function write(location) {
+  sessionStorage.setItem(LAST_CHAT_LOCATION, JSON.stringify(location));
 }
 
 /**
@@ -19,10 +28,24 @@ function readMap() {
  * @param {string|null} threadSlug
  */
 export function rememberWorkspaceThread(workspaceSlug, threadSlug = null) {
-  const map = readMap();
-  if (threadSlug) map[workspaceSlug] = threadSlug;
-  else delete map[workspaceSlug];
-  sessionStorage.setItem(LAST_WORKSPACE_THREAD_MAP, JSON.stringify(map));
+  const location = read();
+  location.workspace = workspaceSlug;
+  if (threadSlug) location.threads[workspaceSlug] = threadSlug;
+  else delete location.threads[workspaceSlug];
+  write(location);
+}
+
+/** Record that the home page, not a workspace, is open. */
+export function rememberHomePage() {
+  write({ ...read(), workspace: null });
+}
+
+/**
+ * @param {string} workspaceSlug
+ * @returns {string|null} the thread last open in the workspace in this tab
+ */
+export function rememberedThread(workspaceSlug) {
+  return read().threads[workspaceSlug] ?? null;
 }
 
 /**
@@ -32,8 +55,24 @@ export function rememberWorkspaceThread(workspaceSlug, threadSlug = null) {
  * @returns {string}
  */
 export function workspaceReturnPath(workspaceSlug) {
-  const threadSlug = readMap()[workspaceSlug];
+  const threadSlug = rememberedThread(workspaceSlug);
   return threadSlug
     ? paths.workspace.thread(workspaceSlug, threadSlug)
     : paths.workspace.chat(workspaceSlug);
+}
+
+/**
+ * The path to go back to the chat UI from system settings: the workspace and
+ * thread last open in this tab, or the home page when that was last open or
+ * the workspace is gone.
+ * @returns {Promise<string>}
+ */
+export async function chatReturnPath() {
+  const { workspace } = read();
+  if (!workspace) return paths.home();
+  if (!(await Workspace.bySlug(workspace))) {
+    rememberHomePage();
+    return paths.home();
+  }
+  return workspaceReturnPath(workspace);
 }
