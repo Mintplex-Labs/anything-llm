@@ -308,18 +308,12 @@ async function openAiModels(apiKey = null) {
 }
 
 async function openAiSttModels(apiKey = null) {
+  // whisper-1, gpt-4o-transcribe and gpt-4o-mini-transcribe shut down on
+  // 2027-02-26 (https://developers.openai.com/api/docs/deprecations), so the
+  // offline fallback lists only gpt-transcribe, OpenAI's recommended
+  // replacement for /v1/audio/transcriptions.
   const fallback = [
-    { id: "whisper-1", name: "whisper-1", organization: "OpenAi" },
-    {
-      id: "gpt-4o-transcribe",
-      name: "gpt-4o-transcribe",
-      organization: "OpenAi",
-    },
-    {
-      id: "gpt-4o-mini-transcribe",
-      name: "gpt-4o-mini-transcribe",
-      organization: "OpenAi",
-    },
+    { id: "gpt-transcribe", name: "gpt-transcribe", organization: "OpenAi" },
   ];
 
   const { OpenAI: OpenAIApi } = require("openai");

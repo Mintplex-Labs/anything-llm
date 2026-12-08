@@ -8,7 +8,7 @@ class OpenAiWhisper {
     this.openai = new OpenAIApi({
       apiKey: options.openAiKey,
     });
-    this.model = "whisper-1";
+    this.model = "gpt-transcribe";
     this.temperature = 0;
     this.#log("Initialized.");
   }
