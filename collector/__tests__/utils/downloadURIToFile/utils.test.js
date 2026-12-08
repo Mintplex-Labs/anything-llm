@@ -2,7 +2,7 @@ process.env.STORAGE_DIR = "test-storage"; // needed for tests to run
 const {
   mimeToExtension,
   filenameFromURL,
-} = require("../../../utils/downloadURIToFile");
+} = require("../../../utils/downloadURIToFile/utils");
 
 const nameFor = (url, mimeType = null) =>
   filenameFromURL(new URL(url), mimeType);
@@ -96,8 +96,10 @@ describe("filenameFromURL", () => {
     });
 
     test("composes decomposed characters", () => {
+      // "e" + U+0301 (combining acute) becomes U+00E9 ("é").
+      const composedE = String.fromCodePoint(0xe9);
       expect(nameFor("https://example.com/Cafe%CC%81.pdf")).toBe(
-        "example.com-café.pdf"
+        `example.com-caf${composedE}.pdf`
       );
     });
   });
