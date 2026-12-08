@@ -277,5 +277,121 @@ describe('OpenAICompatibleChat', () => {
       );
       expect(choices.at(-1).finish_reason).toBe('stop');
     });
+
+    describe('a failing provider', () => {
+      // Reads the written frames the way the OpenAI Node SDK reads a stream.
+      async function readWithOpenAISDK() {
+        const { Stream } = require('openai/streaming');
+        const frames = mockResponse.write.mock.calls.map(([frame]) => frame);
+        const stream = Stream.fromSSEResponse(
+          new Response(frames.join('')),
+          new AbortController()
+        );
+        let text = '';
+        for await (const chunk of stream)
+          text += chunk.choices[0].delta.content ?? '';
+        return text;
+      }
+      const chat = () =>
+        OpenAICompatibleChat.streamChat({
+          workspace: mockWorkspace,
+          response: mockResponse,
+          prompt: 'Hello',
+          systemPrompt: 'You are a helpful assistant',
+        });
+      function streamFrom(chunks, error = null) {
+        const upstream = (async function* () {
+          yield* chunks;
+          if (error) throw error;
+        })();
+        upstream.endMeasurement = jest.fn();
+        return upstream;
+      }
+      const openAIChunks = [
+        { choices: [{ delta: { content: 'Hi ' }, finish_reason: null }] },
+        { choices: [{ delta: { content: 'there' }, finish_reason: 'stop' }] },
+      ];
+
+      test('reports an error thrown before the reply starts', async () => {
+        mockLLMConnector.streamGetChatCompletion.mockRejectedValue(
+          new Error('model "llama3.2" not found, try pulling it first')
+        );
+
+        await expect(chat()).rejects.toThrow('not found');
+        await expect(readWithOpenAISDK()).rejects.toThrow(
+          'model "llama3.2" not found, try pulling it first'
+        );
+        expect(WorkspaceChats.new).not.toHaveBeenCalled();
+      });
+
+      test('reports a thrown document search failure', async () => {
+        mockVectorDb.performSimilaritySearch.mockRejectedValue(
+          new Error('connect ECONNREFUSED 127.0.0.1:6333')
+        );
+
+        await expect(chat()).rejects.toThrow('ECONNREFUSED');
+        await expect(readWithOpenAISDK()).rejects.toThrow(
+          'connect ECONNREFUSED 127.0.0.1:6333'
+        );
+      });
+
+      test('reports an abort chunk sent midway', async () => {
+        mockLLMConnector.streamGetChatCompletion.mockResolvedValue(
+          streamFrom(openAIChunks.slice(0, 1), new Error('Connection error.'))
+        );
+        mockLLMConnector.handleStream.mockImplementation(handleDefaultStreamResponseV2);
+
+        await chat();
+        await expect(readWithOpenAISDK()).rejects.toThrow('Connection error.');
+      });
+
+      test('reports the error chunk Ollama sends midway', async () => {
+        process.env.OLLAMA_BASE_PATH = 'http://127.0.0.1:11434';
+        const { OllamaAILLM } = require('../../../utils/AiProviders/ollama');
+        jest.spyOn(OllamaAILLM.contextWindows, 'ensure').mockResolvedValue();
+        const ollama = new OllamaAILLM({}, 'llama3.2');
+        mockLLMConnector.streamGetChatCompletion.mockResolvedValue(
+          streamFrom(
+            [{ message: { content: 'Partial ' }, done: false }],
+            new Error('an error was encountered while running the model: unexpected EOF')
+          )
+        );
+        mockLLMConnector.handleStream.mockImplementation((...args) =>
+          ollama.handleStream(...args)
+        );
+
+        await chat();
+        await expect(readWithOpenAISDK()).rejects.toThrow(
+          'Ollama:streaming - could not stream chat. an error was encountered while running the model: unexpected EOF'
+        );
+      });
+
+      test('reports a provider with streaming turned off', async () => {
+        mockLLMConnector.streamingEnabled.mockReturnValue(false);
+
+        await chat();
+        await expect(readWithOpenAISDK()).rejects.toThrow(
+          'Streaming is not available for the connected LLM Provider'
+        );
+      });
+
+      test('keeps a complete reply when saving the chat returns no row', async () => {
+        WorkspaceChats.new.mockResolvedValue({ chat: null, message: 'database is locked' });
+        mockLLMConnector.streamGetChatCompletion.mockResolvedValue(streamFrom(openAIChunks));
+        mockLLMConnector.handleStream.mockImplementation(handleDefaultStreamResponseV2);
+
+        await expect(chat()).resolves.toBeUndefined();
+        await expect(readWithOpenAISDK()).resolves.toBe('Hi there');
+      });
+
+      test('still reads a stream that finishes normally', async () => {
+        mockLLMConnector.streamGetChatCompletion.mockResolvedValue(streamFrom(openAIChunks));
+        mockLLMConnector.handleStream.mockImplementation(handleDefaultStreamResponseV2);
+
+        await expect(chat()).resolves.toBeUndefined();
+        await expect(readWithOpenAISDK()).resolves.toBe('Hi there');
+        expect(WorkspaceChats.new).toHaveBeenCalled();
+      });
+    });
   });
 });

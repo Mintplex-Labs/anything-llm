@@ -266,7 +266,35 @@ async function chatSync({
   );
 }
 
-async function streamChat({
+/**
+ * The event OpenAI sends when a streamed completion fails. OpenAI clients
+ * raise it as an error; a chunk would end the reply empty without a reason.
+ * @param {string} [message]
+ */
+function streamError(message) {
+  return {
+    error: {
+      message: message || "The LLM provider failed to stream a response.",
+      type: "server_error",
+      param: null,
+    },
+  };
+}
+
+/**
+ * Streams the reply in OpenAI chunks. The status code was sent with the
+ * headers, so a thrown error is sent as an error event and then passed on.
+ */
+async function streamChat(params) {
+  try {
+    return await streamChatChunks(params);
+  } catch (e) {
+    writeResponseChunk(params.response, streamError(e.message));
+    throw e;
+  }
+}
+
+async function streamChatChunks({
   workspace,
   response,
   systemPrompt = null,
@@ -310,10 +338,15 @@ async function streamChat({
   responseInterceptor.on("data", (chunk) => {
     try {
       const originalData = JSON.parse(chunk.toString().replace(/^data: /, ""));
-      const modified = formatJSON(originalData, {
-        chunked: true,
-        model: workspace.slug,
-      }); // rewrite to OpenAI format
+      // A provider that fails mid-stream sends a chunk with the reason in
+      // `error` (an abort chunk, or a text chunk for Ollama and llmman).
+      const modified =
+        originalData.type === "abort" || originalData.error
+          ? streamError(originalData.error)
+          : formatJSON(originalData, {
+              chunked: true,
+              model: workspace.slug,
+            }); // rewrite to OpenAI format
       response.write(`data: ${JSON.stringify(modified)}\n\n`);
     } catch (e) {
       console.error(e);
@@ -400,20 +433,7 @@ async function streamChat({
 
   // Failed similarity search if it was run at all and failed.
   if (!!vectorSearchResults.message) {
-    writeResponseChunk(
-      response,
-      formatJSON(
-        {
-          id: uuid,
-          type: "abort",
-          textResponse: null,
-          sources: [],
-          close: true,
-          error: vectorSearchResults.message,
-        },
-        { chunked: true, model: workspace.slug, finish_reason: "abort" }
-      )
-    );
+    writeResponseChunk(response, streamError(vectorSearchResults.message));
     return;
   }
 
@@ -473,21 +493,7 @@ async function streamChat({
   if (!LLMConnector.streamingEnabled()) {
     writeResponseChunk(
       response,
-      formatJSON(
-        {
-          id: uuid,
-          type: "textResponse",
-          sources: [],
-          close: true,
-          error: "Streaming is not available for the connected LLM Provider",
-          textResponse: null,
-        },
-        {
-          chunked: true,
-          model: workspace.slug,
-          finish_reason: "streaming_disabled",
-        }
-      )
+      streamError("Streaming is not available for the connected LLM Provider")
     );
     return;
   }
@@ -528,7 +534,7 @@ async function streamChat({
           type: "finalizeResponseStream",
           close: true,
           error: false,
-          chatId: chat.id,
+          chatId: chat?.id,
           textResponse: "",
         },
         {
