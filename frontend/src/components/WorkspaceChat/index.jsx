@@ -23,6 +23,7 @@ import { PENDING_HOME_MESSAGE } from "@/utils/constants";
 import { PROMPT_INPUT_ID } from "./ChatContainer/PromptInput";
 import { movePromptInputDraft } from "@/hooks/usePromptInputStorage";
 import useDelayedFlag from "@/hooks/useDelayedFlag";
+import { rememberWorkspaceThread } from "@/utils/lastWorkspaceThread";
 
 export default function WorkspaceChat({ loading, workspace }) {
   useWatchForAutoPlayAssistantTTSResponse();
@@ -83,6 +84,15 @@ export default function WorkspaceChat({ loading, workspace }) {
 
       if (cancelled) return;
 
+      // The thread is gone (deleted elsewhere, or a stale link), so fall
+      // back to the workspace's default thread.
+      if (chatHistory === null) {
+        rememberWorkspaceThread(workspace.slug, null);
+        navigate(paths.workspace.chat(workspace.slug), { replace: true });
+        return;
+      }
+
+      rememberWorkspaceThread(workspace.slug, threadSlug);
       setLoaded({
         key: chatKey(workspace, threadSlug),
         workspace,

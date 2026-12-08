@@ -38,6 +38,7 @@ import {
   setSessionReasoningEffort,
 } from "@/utils/chat/reasoningEffort";
 import MemoriesSidebar from "@/components/WorkspaceChat/ChatContainer/MemoriesSidebar";
+import { rememberHomePage } from "@/utils/lastWorkspaceThread";
 
 async function getTargetWorkspace() {
   const lastVisited = safeJsonParse(
@@ -92,6 +93,7 @@ export default function Home() {
   }
 
   useEffect(() => {
+    rememberHomePage();
     async function init() {
       const ws = await getTargetWorkspace();
       if (ws) {

@@ -24,6 +24,7 @@ import WorkspaceAgentConfiguration from "./AgentConfig";
 import useUser from "@/hooks/useUser";
 import { useTranslation } from "react-i18next";
 import System from "@/models/system";
+import { workspaceReturnPath } from "@/utils/lastWorkspaceThread";
 
 const TABS = {
   "general-appearance": GeneralAppearance,
@@ -86,7 +87,7 @@ function ShowWorkspaceChat() {
       >
         <div className="flex gap-x-10 pt-6 pb-4 ml-16 mr-8 border-b-2 border-white light:border-theme-chat-input-border border-opacity-10">
           <Link
-            to={paths.workspace.chat(slug)}
+            to={workspaceReturnPath(slug)}
             className="absolute top-2 left-2 md:top-4 md:left-4 transition-all duration-300 p-2 rounded-full text-white bg-theme-sidebar-footer-icon hover:bg-theme-sidebar-footer-icon-hover z-10"
           >
             <ArrowUUpLeft className="h-5 w-5" weight="fill" />
