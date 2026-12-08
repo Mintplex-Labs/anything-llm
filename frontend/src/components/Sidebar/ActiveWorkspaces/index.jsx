@@ -14,6 +14,7 @@ import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import showToast from "@/utils/toast";
 import { LAST_VISITED_WORKSPACE } from "@/utils/constants";
 import { safeJsonParse } from "@/utils/request";
+import { workspaceReturnPath } from "@/utils/lastWorkspaceThread";
 
 export const REFETCH_WORKSPACES_EVENT = "refetchWorkspaces";
 
@@ -189,7 +190,7 @@ export default function ActiveWorkspaces() {
                                     e.stopPropagation();
                                     navigate(
                                       isInWorkspaceSettings
-                                        ? paths.workspace.chat(workspace.slug)
+                                        ? workspaceReturnPath(workspace.slug)
                                         : paths.workspace.settings.generalAppearance(
                                             workspace.slug
                                           )
