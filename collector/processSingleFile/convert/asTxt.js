@@ -59,6 +59,7 @@ async function asTxt({
 /**
  * Decodes a file's bytes as UTF-16 when it starts with a UTF-16 byte-order
  * mark, otherwise as UTF-8 when the bytes are valid UTF-8, otherwise as
+ * Korean EUC-KR when the bytes look like Korean text, otherwise as
  * Windows-1252.
  * @param {Buffer} buffer
  * @returns {string}
@@ -71,7 +72,40 @@ function decodeText(buffer) {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
   } catch {
-    return decodeWindows1252(buffer);
+    return decodeKorean(buffer) ?? decodeWindows1252(buffer);
+  }
+}
+
+const HANGUL_SYLLABLE = /[\uac00-\ud7a3]/;
+
+/**
+ * Text saved by Korean Windows (Notepad, Excel CSV export, HWP "save as
+ * text") is usually EUC-KR / CP949. Read as Windows-1252, every Hangul
+ * syllable becomes two Latin letters ("회의록" -> "È¸ÀÇ·Ï").
+ *
+ * Returns the decoded text only when every non-ASCII byte pair is in the
+ * KS X 1001 range (both bytes 0xA1-0xFE), where all 2,350 common Hangul
+ * syllables are. A Windows-1252 accented letter is almost always followed by
+ * ASCII, so Latin text falls through to Windows-1252. CP949-only extended
+ * syllables are left alone too: Node's "euc-kr" decoder does not map them.
+ * @param {Buffer} buffer
+ * @returns {string|null}
+ */
+function decodeKorean(buffer) {
+  let pairs = 0;
+  for (let i = 0; i < buffer.length; i++) {
+    if (buffer[i] < 0x80) continue;
+    if (!(buffer[i] >= 0xa1 && buffer[i] <= 0xfe)) return null;
+    if (!(buffer[i + 1] >= 0xa1 && buffer[i + 1] <= 0xfe)) return null;
+    pairs++;
+    i++;
+  }
+  if (pairs === 0) return null;
+  try {
+    const text = new TextDecoder("euc-kr", { fatal: true }).decode(buffer);
+    return HANGUL_SYLLABLE.test(text) ? text : null;
+  } catch {
+    return null;
   }
 }
 
@@ -96,3 +130,4 @@ function decodeWindows1252(buffer) {
 }
 
 module.exports = asTxt;
+module.exports.decodeText = decodeText;
