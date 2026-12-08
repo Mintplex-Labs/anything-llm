@@ -1,5 +1,6 @@
 const { v4 } = require("uuid");
 const fs = require("fs");
+const chardet = require("chardet");
 const { tokenizeString } = require("../../utils/tokenizer");
 const {
   createdDate,
@@ -58,8 +59,8 @@ async function asTxt({
 
 /**
  * Decodes a file's bytes as UTF-16 when it starts with a UTF-16 byte-order
- * mark, otherwise as UTF-8 when the bytes are valid UTF-8, otherwise as
- * Windows-1252.
+ * mark, otherwise as UTF-8 when the bytes are valid UTF-8, otherwise as the
+ * legacy encoding the bytes most likely use.
  * @param {Buffer} buffer
  * @returns {string}
  */
@@ -68,11 +69,122 @@ function decodeText(buffer) {
     return new TextDecoder("utf-16le").decode(buffer);
   if (buffer[0] === 0xfe && buffer[1] === 0xff)
     return new TextDecoder("utf-16be").decode(buffer);
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-  } catch {
-    return decodeWindows1252(buffer);
+  return decodeStrict("utf-8", buffer) ?? decodeLegacy(buffer);
+}
+
+// Detection reads at most this much of a file. More bytes do not change the
+// guess, and every detector scans all of what it is given.
+const DETECTION_SAMPLE_BYTES = 256 * 1024;
+
+// The detector's confidence (0-100) a multi-byte guess needs to be tried.
+const MULTIBYTE_CONFIDENCE = 30;
+
+// Non-ASCII bytes a file needs before its accented Latin letters are read as
+// anything but Windows-1252. With fewer, Western text cannot be told apart
+// from Central European, Baltic or Turkish text.
+const LATIN_EVIDENCE_BYTES = 8;
+
+const NON_ASCII_LETTER = /(?!\p{ASCII})\p{L}/gu;
+const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+const ASCII_LETTER = /[a-z]/gi;
+const HIRAGANA = /\p{Script=Hiragana}/u;
+const JAPANESE = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/gu;
+const CHINESE = /\p{Script=Han}/gu;
+const HANGUL_SYLLABLE = /[\uac00-\ud7a3]/g;
+
+// The script each multi-byte encoding's text is written in, in the order
+// equally likely guesses are tried. The same bytes are often valid in several
+// of these encodings, so a decoding only counts when it reads as its own
+// language. Korean comes first: its bytes also decode as Japanese and Chinese
+// characters, while theirs seldom decode to whole Hangul syllables.
+const MULTIBYTE_SCRIPTS = {
+  "EUC-KR": HANGUL_SYLLABLE,
+  Shift_JIS: JAPANESE,
+  "EUC-JP": JAPANESE,
+  GB18030: CHINESE,
+  Big5: CHINESE,
+};
+
+const SINGLE_BYTE = /^(ISO-8859-|windows-|KOI8-)/;
+const LATIN_1 = ["ISO-8859-1", "windows-1252"];
+
+/**
+ * Decodes bytes that are not Unicode: Korean, Japanese, Chinese, Cyrillic,
+ * Greek, Central European, Turkish, Hebrew, Arabic, Thai or Baltic text in
+ * the encoding its Windows locale saves in, and anything unrecognised as
+ * Windows-1252.
+ * @param {Buffer} buffer
+ * @returns {string}
+ */
+function decodeLegacy(buffer) {
+  const sample = buffer.subarray(0, DETECTION_SAMPLE_BYTES);
+  const guesses = chardet.analyse(sample);
+  const confidenceIn = (encoding) =>
+    guesses.find(({ name }) => name === encoding)?.confidence ?? 0;
+
+  const multiByte = Object.keys(MULTIBYTE_SCRIPTS)
+    .filter((name) => confidenceIn(name) >= MULTIBYTE_CONFIDENCE)
+    .sort((a, b) => confidenceIn(b) - confidenceIn(a));
+  for (const name of multiByte) {
+    const text = decodeStrict(name, buffer);
+    if (text !== null && scriptLetters(text, name).share >= 0.5) return text;
   }
+
+  // A few lines of Korean or Japanese are too little for the detector to
+  // rank, so they are recognised by what they decode to: nearly all Hangul
+  // syllables, or Japanese that includes hiragana, and not a stray character
+  // or two inside Latin text.
+  for (const name of ["EUC-KR", "Shift_JIS", "EUC-JP"]) {
+    const text = decodeStrict(name, buffer);
+    if (text === null) continue;
+    const { count, share } = scriptLetters(text, name);
+    const asciiLetters = text.match(ASCII_LETTER)?.length ?? 0;
+    if (share < 0.9 || count < 2 || count < asciiLetters) continue;
+    if (name === "EUC-KR" || HIRAGANA.test(text)) return text;
+  }
+
+  // Every single-byte encoding accepts almost any bytes, so Windows-1252 is
+  // kept whenever it is at least as likely as the best other guess.
+  const singleByte = guesses.filter(({ name }) => SINGLE_BYTE.test(name));
+  const latin1 = singleByte.find(({ name }) => LATIN_1.includes(name));
+  const fewNonAscii =
+    sample.filter((byte) => byte >= 0x80).length < LATIN_EVIDENCE_BYTES;
+  for (const { name, confidence } of singleByte) {
+    if (latin1 && latin1.confidence >= confidence) break;
+    const text = decodeStrict(name, buffer);
+    if (text === null) continue;
+    if (fewNonAscii && !NON_LATIN_LETTER.test(text)) continue;
+    return text;
+  }
+  return decodeWindows1252(buffer);
+}
+
+/**
+ * @param {string} encoding
+ * @param {Buffer} buffer
+ * @returns {string|null} null when the bytes are not valid in the encoding or
+ * this Node build cannot decode it.
+ */
+function decodeStrict(encoding, buffer) {
+  try {
+    return new TextDecoder(encoding, { fatal: true }).decode(buffer);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Counts the letters of a decoded text that are in the script its encoding is
+ * used for.
+ * @param {string} text
+ * @param {keyof MULTIBYTE_SCRIPTS} encoding
+ * @returns {{count: number, share: number}} share is count over all of the
+ * text's non-ASCII letters (0-1).
+ */
+function scriptLetters(text, encoding) {
+  const letters = text.match(NON_ASCII_LETTER)?.length ?? 0;
+  const count = text.match(MULTIBYTE_SCRIPTS[encoding])?.length ?? 0;
+  return { count, share: letters ? count / letters : 0 };
 }
 
 // Windows-1252 differs from Latin-1 only in 0x80-0x9F. Node's TextDecoder
