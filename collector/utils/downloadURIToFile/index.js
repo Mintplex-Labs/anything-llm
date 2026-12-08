@@ -8,6 +8,11 @@ const { default: slugify } = require("slugify");
 // Add a custom slugify extension for slashing to handle URLs with paths.
 slugify.extend({ "/": "-" });
 
+// Characters slugify drops from the decoded URL path. Letters, marks and digits
+// of any script are kept so non-Latin file names survive; characters Windows
+// forbids in file names (eg: ":", "*") are dropped.
+const PATH_SLUG_REMOVE = /[^\p{L}\p{M}\p{N}\s$_+~.()'!\-@]+/gu;
+
 /**
  * Maps a MIME type to the preferred file extension using ACCEPTED_MIMES.
  * Returns null if the MIME type is not recognized or if there are no possible extensions.
@@ -49,10 +54,9 @@ async function downloadURIToFile(url, maxTimeout = 10_000) {
       .finally(() => clearTimeout(timeout));
 
     const urlObj = new URL(url);
-    // Decode the path so spaces and non-Latin names do not become "percent20".
     const sluggedPath = slugify(decodePathname(urlObj.pathname), {
       lower: true,
-      remove: /[^\p{L}\p{M}\p{N}\s$_+~.()'!\-@]+/gu,
+      remove: PATH_SLUG_REMOVE,
     });
     let filename = `${urlObj.hostname}-${sluggedPath}`;
 
