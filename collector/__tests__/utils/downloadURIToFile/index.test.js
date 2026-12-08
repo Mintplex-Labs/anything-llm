@@ -1,6 +1,21 @@
+process.env.STORAGE_DIR = "test-storage"; // needed for tests to run
+const fs = require("fs");
 const path = require("path");
-const { SUPPORTED_FILETYPE_CONVERTERS } = require("../../../utils/constants");
-const { mimeToExtension } = require("../../../utils/downloadURIToFile");
+jest.mock("../../../utils/constants", () => ({
+  ...jest.requireActual("../../../utils/constants"),
+  WATCH_DIRECTORY: require("path").join(
+    require("os").tmpdir(),
+    "download-uri-to-file-test"
+  ),
+}));
+const {
+  SUPPORTED_FILETYPE_CONVERTERS,
+  WATCH_DIRECTORY,
+} = require("../../../utils/constants");
+const {
+  mimeToExtension,
+  downloadURIToFile,
+} = require("../../../utils/downloadURIToFile");
 
 /**
  * Simulates the filename-building logic from downloadURIToFile
@@ -92,5 +107,52 @@ describe("buildFilenameWithExtension", () => {
       "text/csv; charset=utf-8"
     );
     expect(result).toBe("api.example.com-export-data.csv");
+  });
+});
+
+describe("downloadURIToFile", () => {
+  beforeAll(() => fs.mkdirSync(WATCH_DIRECTORY, { recursive: true }));
+  afterAll(() => fs.rmSync(WATCH_DIRECTORY, { recursive: true, force: true }));
+  beforeEach(() => {
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    jest.spyOn(global, "fetch").mockImplementation(
+      async () =>
+        new Response("%PDF-1.4", {
+          headers: { "Content-Type": "application/pdf" },
+        })
+    );
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    [
+      "https://example.com/files/Annual%20Report%202024.pdf",
+      "example.com-files-annual-report-2024.pdf",
+    ],
+    [
+      "https://www.example.gov.cn/xxgk/%E5%85%B3%E4%BA%8E%E5%8D%B0%E5%8F%912024%E5%B9%B4%E5%B7%A5%E4%BD%9C%E8%A6%81%E7%82%B9%E7%9A%84%E9%80%9A%E7%9F%A5.pdf",
+      "www.example.gov.cn-xxgk-关于印发2024年工作要点的通知.pdf",
+    ],
+    [
+      "https://example.in/docs/%E0%A4%B5%E0%A4%BE%E0%A4%B0%E0%A5%8D%E0%A4%B7%E0%A4%BF%E0%A4%95%20%E0%A4%B0%E0%A4%BF%E0%A4%AA%E0%A5%8B%E0%A4%B0%E0%A5%8D%E0%A4%9F.pdf",
+      "example.in-docs-वार्षिक-रिपोर्ट.pdf",
+    ],
+    [
+      "https://example.com/files/Minutes%3A%20March.pdf",
+      "example.com-files-minutes-march.pdf",
+    ],
+    [
+      "https://www.irs.gov/pub/irs-pdf/p17.pdf",
+      "www.irs.gov-pub-irs-pdf-p17.pdf",
+    ],
+    ["https://arxiv.org/pdf/2307.10265", "arxiv.org-pdf-2307.10265.pdf"],
+    [
+      "https://example.com/deals/50%-off.pdf",
+      "example.com-deals-50percent-off.pdf",
+    ],
+  ])("saves %s as %s", async (url, expected) => {
+    const result = await downloadURIToFile(url);
+    expect(result.reason).toBeNull();
+    expect(path.basename(result.fileLocation)).toBe(expected);
   });
 });

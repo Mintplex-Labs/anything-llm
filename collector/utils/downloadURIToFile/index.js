@@ -2,7 +2,7 @@ const { WATCH_DIRECTORY, ACCEPTED_MIMES } = require("../constants");
 const fs = require("fs");
 const path = require("path");
 const { pipeline } = require("stream/promises");
-const { validURL } = require("../url");
+const { validURL, decodePathname } = require("../url");
 const { default: slugify } = require("slugify");
 
 // Add a custom slugify extension for slashing to handle URLs with paths.
@@ -49,7 +49,11 @@ async function downloadURIToFile(url, maxTimeout = 10_000) {
       .finally(() => clearTimeout(timeout));
 
     const urlObj = new URL(url);
-    const sluggedPath = slugify(urlObj.pathname, { lower: true });
+    // Decode the path so spaces and non-Latin names do not become "percent20".
+    const sluggedPath = slugify(decodePathname(urlObj.pathname), {
+      lower: true,
+      remove: /[^\p{L}\p{M}\p{N}\s$_+~.()'!\-@]+/gu,
+    });
     let filename = `${urlObj.hostname}-${sluggedPath}`;
 
     const existingExt = path.extname(filename).toLowerCase();
