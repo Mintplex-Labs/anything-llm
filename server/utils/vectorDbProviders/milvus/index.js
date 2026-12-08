@@ -70,10 +70,6 @@ class Milvus extends VectorDatabase {
   async namespaceCount(_namespace = null) {
     const { client } = await this.connect();
     const collectionName = this.normalize(_namespace);
-
-    // client.count() throws when the collection does not exist yet (eg: a new
-    // workspace with no documents). hasCollection() can't be used to check first
-    // since Milvus Lite reports missing collections as existing.
     const { collection_names } = await client.listCollections();
     if (!collection_names.includes(collectionName)) return 0;
 
