@@ -403,7 +403,7 @@ class FilesystemManager {
           const completeLines = buffer.slice(0, newLineIndex).split("\n");
           buffer = buffer.slice(newLineIndex + 1);
           for (const line of completeLines) {
-            lines.push(line);
+            lines.push(line.replace(/\r$/, ""));
             if (lines.length >= numLines) break;
           }
         }
