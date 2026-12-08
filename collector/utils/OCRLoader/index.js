@@ -64,12 +64,17 @@ class OCRLoader {
 
   /**
    * Loads a PDF file and returns an array of documents.
-   * This function is reserved to parsing for SCANNED documents - digital documents are not supported in this function
+   * Pages with native text can be skipped by page number.
    * @returns {Promise<{pageContent: string, metadata: object}[]>} An array of documents with page content and metadata.
    */
   async ocrPDF(
     filePath,
-    { maxExecutionTime = 300_000, batchSize = 10, maxWorkers = null } = {}
+    {
+      maxExecutionTime = 300_000,
+      batchSize = 10,
+      maxWorkers = null,
+      skipPages = new Set(),
+    } = {}
   ) {
     if (
       !filePath ||
@@ -85,7 +90,25 @@ class OCRLoader {
     const pdfjs = await import("pdf-parse/lib/pdf.js/v2.0.550/build/pdf.js");
     let buffer = fs.readFileSync(filePath);
 
-    const pdfDocument = await pdfjs.getDocument({ data: buffer });
+    const pdfDocument = await pdfjs.getDocument(new Uint8Array(buffer));
+    const totalPages = pdfDocument.numPages;
+    const imageOps = [
+      pdfjs.OPS.paintJpegXObject,
+      pdfjs.OPS.paintImageXObject,
+      pdfjs.OPS.paintInlineImageXObject,
+    ];
+
+    const deadline = Date.now() + maxExecutionTime;
+    let firstImagePage = 1;
+    for (; firstImagePage <= totalPages; firstImagePage++) {
+      if (skipPages.has(firstImagePage)) continue;
+      if (Date.now() > deadline) return [];
+      const page = await pdfDocument.getPage(firstImagePage);
+      const ops = await page.getOperatorList().catch(() => null);
+      page.cleanup();
+      if (ops?.fnArray.some((op) => imageOps.includes(op))) break;
+    }
+    if (firstImagePage > totalPages) return [];
 
     const documents = [];
     const meta = await pdfDocument.getMetadata().catch(() => null);
@@ -99,20 +122,13 @@ class OCRLoader {
       },
     };
 
-    const pdfSharp = new PDFSharp({
-      validOps: [
-        pdfjs.OPS.paintJpegXObject,
-        pdfjs.OPS.paintImageXObject,
-        pdfjs.OPS.paintInlineImageXObject,
-      ],
-    });
+    const pdfSharp = new PDFSharp({ validOps: imageOps });
     await pdfSharp.init();
 
     const { createWorker, OEM } = require("tesseract.js");
     const BATCH_SIZE = batchSize;
     const MAX_EXECUTION_TIME = maxExecutionTime;
     const NUM_WORKERS = maxWorkers ?? Math.min(os.cpus().length, 4);
-    const totalPages = pdfDocument.numPages;
     const workerPool = await Promise.all(
       Array(NUM_WORKERS)
         .fill(0)
@@ -124,6 +140,7 @@ class OCRLoader {
     );
 
     const startTime = Date.now();
+    let timeout;
     try {
       this.log("Bootstrapping OCR completed successfully!", {
         MAX_EXECUTION_TIME_MS: MAX_EXECUTION_TIME,
@@ -132,7 +149,7 @@ class OCRLoader {
         TOTAL_PAGES: totalPages,
       });
       const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => {
+        timeout = setTimeout(() => {
           reject(
             new Error(
               `OCR job took too long to complete (${
@@ -140,12 +157,12 @@ class OCRLoader {
               } seconds)`
             )
           );
-        }, MAX_EXECUTION_TIME);
+        }, deadline - Date.now());
       });
 
       const processPages = async () => {
         for (
-          let startPage = 1;
+          let startPage = firstImagePage;
           startPage <= totalPages;
           startPage += BATCH_SIZE
         ) {
@@ -153,7 +170,7 @@ class OCRLoader {
           const pageNumbers = Array.from(
             { length: endPage - startPage + 1 },
             (_, i) => startPage + i
-          );
+          ).filter((pageNumber) => !skipPages.has(pageNumber));
           this.log(`Working on pages ${startPage} - ${endPage}`);
 
           const pageQueue = [...pageNumbers];
@@ -200,6 +217,7 @@ class OCRLoader {
     } catch (e) {
       this.log(`Error: ${e.message}`, e.stack);
     } finally {
+      clearTimeout(timeout);
       global.Image = undefined;
       await Promise.all(workerPool.map((worker) => worker.terminate()));
     }

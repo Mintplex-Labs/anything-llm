@@ -32,16 +32,27 @@ async function asPdf({
 
   console.log(`-- Working ${filename} --`);
   const pageContent = [];
-  let docs = await pdfLoader.load();
+  const docs = (await pdfLoader.load()).filter(
+    (doc) => doc.pageContent?.length
+  );
 
-  // A scan can carry a text layer with no text in it, which gives empty pages.
-  if (!docs.some((doc) => doc.pageContent?.length)) {
+  if (!docs.length || docs.length < docs[0].metadata.pdf.totalPages) {
+    const skipPages = new Set(docs.map((doc) => doc.metadata.loc.pageNumber));
     console.log(
-      `[asPDF] No text content found for ${filename}. Will attempt OCR parse.`
+      `[asPDF] Will attempt OCR on pages without text in ${filename}.`
     );
-    docs = await new OCRLoader({
-      targetLanguages: options?.ocr?.langList,
-    }).ocrPDF(fullFilePath);
+    try {
+      const scannedPages = await new OCRLoader({
+        targetLanguages: options?.ocr?.langList,
+      }).ocrPDF(fullFilePath, { skipPages });
+      docs.push(...scannedPages);
+      docs.sort(
+        (a, b) => a.metadata.loc.pageNumber - b.metadata.loc.pageNumber
+      );
+    } catch (error) {
+      if (!docs.length) throw error;
+      console.warn(`[asPDF] OCR failed for ${filename}.`, error);
+    }
   }
 
   for (const doc of docs) {
