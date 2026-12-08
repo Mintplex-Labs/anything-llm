@@ -1,5 +1,48 @@
 /* eslint-env jest, node */
+const { execFileSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const OCRLoader = require("../../../utils/OCRLoader");
+
+test.each([
+  ["rejected fetch", "TypeError: fetch failed"],
+  ["HTTP 200 HTML", "initialization failed"],
+])("OCR returns null after %s", (mode, error) => {
+  const storage = fs.mkdtempSync(path.join(os.tmpdir(), "collector-ocr-"));
+  const preload = path.join(storage, "offline.cjs");
+  try {
+    fs.writeFileSync(
+      preload,
+      `if (require("node:worker_threads").isMainThread) {
+        const OCRLoader = require(${JSON.stringify(
+          require.resolve("../../../utils/OCRLoader")
+        )});
+        process.exitCode = 1;
+        new OCRLoader().ocrImage(__filename).then(text => {
+          process.exitCode = text === null ? 0 : 1;
+        });
+      } else {
+        global.fetch = async () => {
+          if (process.env.OCR_FETCH_MODE === "rejected fetch") throw new TypeError("fetch failed");
+          return new Response("<html>Blocked by proxy</html>", { status: 200 });
+        };
+      }`
+    );
+    const output = execFileSync(
+      process.execPath,
+      ["--require", preload, "-e", ""],
+      {
+        env: { ...process.env, STORAGE_DIR: storage, OCR_FETCH_MODE: mode },
+        encoding: "utf8",
+        timeout: 10_000,
+      }
+    );
+    expect(output).toContain(`Error: ${error}`);
+  } finally {
+    fs.rmSync(storage, { recursive: true, force: true });
+  }
+}, 12_000);
 
 describe("toSharpRawInput", () => {
   test("expands packed 1-bit DeviceGray so Sharp gets integer channels", () => {

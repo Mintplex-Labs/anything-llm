@@ -62,6 +62,24 @@ class OCRLoader {
     console.log(`\x1b[36m[OCRLoader]\x1b[0m ${text}`, ...args);
   }
 
+  async #startWorker() {
+    const { createWorker, OEM } = require("tesseract.js");
+    // Load languages after startup so download errors reject instead of throwing.
+    const worker = await createWorker([], OEM.LSTM_ONLY, {
+      cachePath: this.cacheDir,
+      errorHandler: () => {},
+    });
+    try {
+      await worker.reinitialize(this.language, OEM.LSTM_ONLY);
+      return worker;
+    } catch (error) {
+      // Tesseract can send a resolve message after initialization fails.
+      worker.worker.removeAllListeners("message");
+      await worker.terminate();
+      throw error instanceof Error ? error : new Error(error);
+    }
+  }
+
   /**
    * Loads a PDF file and returns an array of documents.
    * This function is reserved to parsing for SCANNED documents - digital documents are not supported in this function
@@ -108,7 +126,6 @@ class OCRLoader {
     });
     await pdfSharp.init();
 
-    const { createWorker, OEM } = require("tesseract.js");
     const BATCH_SIZE = batchSize;
     const MAX_EXECUTION_TIME = maxExecutionTime;
     const NUM_WORKERS = maxWorkers ?? Math.min(os.cpus().length, 4);
@@ -116,12 +133,12 @@ class OCRLoader {
     const workerPool = await Promise.all(
       Array(NUM_WORKERS)
         .fill(0)
-        .map(() =>
-          createWorker(this.language, OEM.LSTM_ONLY, {
-            cachePath: this.cacheDir,
-          })
-        )
-    );
+        .map(() => this.#startWorker())
+    ).catch((error) => {
+      this.log(`Error: ${error.message}`, error.stack);
+      return null;
+    });
+    if (!workerPool) return [];
 
     const startTime = Date.now();
     try {
@@ -235,10 +252,7 @@ class OCRLoader {
     try {
       this.log(`Starting OCR of ${documentTitle}`);
       const startTime = Date.now();
-      const { createWorker, OEM } = require("tesseract.js");
-      worker = await createWorker(this.language, OEM.LSTM_ONLY, {
-        cachePath: this.cacheDir,
-      });
+      worker = await this.#startWorker();
 
       // Race the timeout with the OCR
       const timeoutPromise = new Promise((_, reject) => {
@@ -268,9 +282,7 @@ class OCRLoader {
       this.log(`Error: ${e.message}`);
       return null;
     } finally {
-      //eslint-disable-next-line
-      if (!worker) return;
-      await worker.terminate();
+      if (worker) await worker.terminate();
     }
   }
 }
