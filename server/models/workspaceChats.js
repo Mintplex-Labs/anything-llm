@@ -246,14 +246,24 @@ const WorkspaceChats = {
 
     try {
       const results = await this.where(clause, limit, orderBy, offset);
+      const workspaces = await Workspace.where({
+        id: { in: [...new Set(results.map((res) => res.workspaceId))] },
+      });
+      const users = await User.where({
+        id: {
+          in: [...new Set(results.map((res) => res.user_id))].filter(Boolean),
+        },
+      });
+      const workspaceById = new Map(workspaces.map((ws) => [ws.id, ws]));
+      const userById = new Map(users.map((user) => [user.id, user]));
 
       for (const res of results) {
-        const workspace = await Workspace.get({ id: res.workspaceId });
+        const workspace = workspaceById.get(res.workspaceId);
         res.workspace = workspace
           ? { name: workspace.name, slug: workspace.slug }
           : { name: "deleted workspace", slug: null };
 
-        const user = res.user_id ? await User.get({ id: res.user_id }) : null;
+        const user = userById.get(res.user_id);
         res.user = user
           ? { username: user.username }
           : { username: res.api_session_id !== null ? "API" : null };
@@ -295,6 +305,39 @@ const WorkspaceChats = {
         data: {
           ...data,
           lastUpdatedAt: new Date(),
+        },
+      });
+      return true;
+    } catch (error) {
+      console.error(error.message);
+      return false;
+    }
+  },
+
+  /**
+   * Records the cached TTS audio file on the chat's response. The response is
+   * read fresh so an edit made while the audio was generating is kept, and
+   * lastUpdatedAt is left alone since the message itself did not change.
+   * @param {number} id
+   * @param {{key: string, filename: string}} ttsAudio
+   * @returns {Promise<boolean>}
+   */
+  setTTSAudio: async function (id = null, ttsAudio = {}) {
+    try {
+      const chat = await prisma.workspace_chats.findUnique({
+        where: { id: Number(id) },
+      });
+      if (!chat) return false;
+      await prisma.workspace_chats.update({
+        where: { id: chat.id },
+        data: {
+          response: JSON.stringify({
+            ...JSON.parse(chat.response),
+            ttsAudio: {
+              key: String(ttsAudio.key),
+              filename: String(ttsAudio.filename),
+            },
+          }),
         },
       });
       return true;

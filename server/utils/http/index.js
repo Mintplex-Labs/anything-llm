@@ -106,8 +106,11 @@ function isValidUrl(urlString = "") {
 }
 
 function toValidNumber(number = null, fallback = null) {
-  if (isNaN(Number(number))) return fallback;
-  return Number(number);
+  if (typeof number !== "number" && typeof number !== "string") return fallback;
+  if (typeof number === "string" && number.trim() === "") return fallback;
+  const parsed = Number(number);
+  if (!Number.isFinite(parsed)) return fallback;
+  return parsed;
 }
 
 /**

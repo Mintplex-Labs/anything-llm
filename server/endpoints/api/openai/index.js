@@ -10,7 +10,11 @@ const {
   OpenAICompatibleChat,
 } = require("../../../utils/chats/openaiCompatible");
 const { getModelTag } = require("../../utils");
-const { extractTextContent, extractAttachments } = require("./helpers");
+const {
+  extractTextContent,
+  extractAttachments,
+  formatHistoryMessage,
+} = require("./helpers");
 const { handleImageGenUpload } = require("../../../utils/files/multer");
 
 function apiOpenAICompatibleEndpoints(app) {
@@ -132,7 +136,9 @@ function apiOpenAICompatibleEndpoints(app) {
           extractTextContent(
             messages.find((chat) => chat.role === "system")?.content
           ) ?? null;
-        const history = messages.filter((chat) => chat.role !== "system") ?? [];
+        const history = messages
+          .filter((chat) => chat.role !== "system")
+          .map(formatHistoryMessage);
 
         if (!stream) {
           const chatResult = await OpenAICompatibleChat.chatSync({
@@ -337,7 +343,7 @@ function apiOpenAICompatibleEndpoints(app) {
         embeddings.forEach((embedding, index) => {
           data.push({
             object: "embedding",
-            embedding,
+            embedding: formatEmbedding(embedding, body?.encoding_format),
             index,
           });
         });
@@ -429,6 +435,17 @@ function apiOpenAICompatibleEndpoints(app) {
       }
     }
   );
+}
+
+/**
+ * Format an embedding vector for the requested OpenAI encoding_format.
+ * @param {number[]} embedding
+ * @param {"float"|"base64"} [encodingFormat="float"]
+ * @returns {number[]|string} float array, or base64 of its float32 bytes
+ */
+function formatEmbedding(embedding, encodingFormat = "float") {
+  if (encodingFormat !== "base64") return embedding;
+  return Buffer.from(new Float32Array(embedding).buffer).toString("base64");
 }
 
 module.exports = { apiOpenAICompatibleEndpoints };

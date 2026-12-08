@@ -279,6 +279,7 @@ const KEY_MAPPING = {
   EmbeddingOutputDimensions: {
     envKey: "EMBEDDING_OUTPUT_DIMENSIONS",
     checks: [],
+    postUpdate: [handleEmbeddingDimensionsReset],
   },
   OllamaEmbeddingBatchSize: {
     envKey: "OLLAMA_EMBEDDING_BATCH_SIZE",
@@ -1397,14 +1398,20 @@ async function validDockerizedUrl(input = "") {
     const { isPortInUse, getLocalHosts } = require("./portAvailabilityChecker");
     const localInterfaces = getLocalHosts();
     const url = new URL(input);
-    const hostname = url.hostname.toLowerCase();
+    const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
     const port = parseInt(url.port, 10);
 
     // If not a loopback, skip this check.
     if (!localInterfaces.includes(hostname)) return null;
     if (isNaN(port)) return "Invalid URL: Port is not specified or invalid";
 
-    const isPortAvailableFromDocker = await isPortInUse(port, hostname);
+    const hosts =
+      hostname === "localhost"
+        ? ["127.0.0.1", ...(localInterfaces.includes("::1") ? ["::1"] : [])]
+        : [hostname];
+    const isPortAvailableFromDocker = (
+      await Promise.all(hosts.map((host) => isPortInUse(port, host)))
+    ).every(Boolean);
     if (isPortAvailableFromDocker)
       return "Port is not running a reachable service on loopback address from inside the AnythingLLM container. Please use host.docker.internal (for linux use 172.17.0.1), a real machine ip, or domain to connect to your service.";
   } catch (error) {
@@ -1447,6 +1454,22 @@ async function handleVectorStoreReset(key, prevValue, nextValue) {
 }
 
 /**
+ * Resets the vector stores when the embedder output dimensions change, since
+ * existing vectors and the vector cache keep the old dimensions.
+ * Blank, zero or invalid values all mean the model default (see the Gemini and
+ * LocalAI embedders), so switching between them is not a change.
+ */
+async function handleEmbeddingDimensionsReset(key, prevValue, nextValue) {
+  const dimensions = (value) =>
+    !!value && !isNaN(value) && value > 0 ? parseInt(value) : null;
+  if (dimensions(prevValue) === dimensions(nextValue)) return false;
+  console.log(
+    `${key} changed from ${prevValue} to ${nextValue} - resetting ${process.env.VECTOR_DB} namespaces`
+  );
+  return await resetAllVectorStores({ vectorDbKey: process.env.VECTOR_DB });
+}
+
+/**
  * Downloads the embedding model in background if the user has selected a different model
  * - Only supported for the native embedder
  * - Must have the native embedder selected prior (otherwise will download on embed)
@@ -1468,8 +1491,14 @@ async function downloadEmbeddingModelIfRequired(key, prevValue, nextValue) {
  * @returns {string} - An error message if the connection string is invalid, otherwise null.
  */
 async function looksLikePostgresConnectionString(connectionString = null) {
-  if (!connectionString || !connectionString.startsWith("postgresql://"))
-    return "Invalid Postgres connection string. Must start with postgresql://";
+  // node-postgres accepts both URI schemes that libpq documents.
+  if (
+    !connectionString ||
+    !["postgresql://", "postgres://"].some((scheme) =>
+      connectionString.startsWith(scheme)
+    )
+  )
+    return "Invalid Postgres connection string. Must start with postgresql:// or postgres://";
   if (connectionString.includes(" "))
     return "Invalid Postgres connection string. Must not contain spaces.";
   return null;
@@ -1611,6 +1640,9 @@ async function logChangesToEventLog(newValues = {}, userId = null) {
 }
 
 function dumpENV() {
+  // Tests set STORAGE_DIR and keys to temp values; writing them to server/.env
+  // would leak into the dev server, since Prisma loads that file on startup.
+  if (process.env.JEST_WORKER_ID) return true;
   const fs = require("fs");
   const path = require("path");
 

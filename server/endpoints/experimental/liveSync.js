@@ -44,9 +44,9 @@ function liveSyncEndpoints(app) {
           await EventLogs.logEvent("experimental_feature_enabled", {
             feature: "live_file_sync",
           });
-          DocumentSyncQueue.bootWorkers();
+          await DocumentSyncQueue.bootWorkers();
         } else {
-          DocumentSyncQueue.killWorkers();
+          await DocumentSyncQueue.killWorkers();
         }
 
         response.status(200).json({ liveSyncEnabled: newStatus === "enabled" });

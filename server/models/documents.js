@@ -252,6 +252,7 @@ const Document = {
     const VectorDb = getVectorDbClass();
     if (removals.length === 0) return;
 
+    let removed = 0;
     for (const path of removals) {
       const document = await this.get({
         docpath: path,
@@ -270,19 +271,24 @@ const Document = {
         await prisma.document_vectors.deleteMany({
           where: { docId: document.docId },
         });
+        removed++;
       } catch (error) {
         console.error(error.message);
       }
     }
 
-    await EventLogs.logEvent(
-      "workspace_documents_removed",
-      {
-        workspaceName: workspace?.name || "Unknown Workspace",
-        numberOfDocuments: removals.length,
-      },
-      userId
-    );
+    // Only log when this workspace actually lost a document, so callers that
+    // try several workspaces don't write an event for each one.
+    if (removed > 0) {
+      await EventLogs.logEvent(
+        "workspace_documents_removed",
+        {
+          workspaceName: workspace?.name || "Unknown Workspace",
+          numberOfDocuments: removed,
+        },
+        userId
+      );
+    }
     return true;
   },
 

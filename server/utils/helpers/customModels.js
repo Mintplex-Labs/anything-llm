@@ -321,6 +321,7 @@ async function openAiModels(apiKey = null) {
 
 async function openAiSttModels(apiKey = null) {
   const fallback = [
+    { id: "gpt-transcribe", name: "gpt-transcribe", organization: "OpenAi" },
     { id: "whisper-1", name: "whisper-1", organization: "OpenAi" },
     {
       id: "gpt-4o-transcribe",
@@ -350,13 +351,14 @@ async function openAiSttModels(apiKey = null) {
   if (!allModels) return { models: fallback, error: null };
 
   // The /v1/models response has no category/type field, so we filter by id.
-  // Realtime variants use a separate WebSocket API and are not compatible
+  // Realtime and live variants use a separate streaming API and are not compatible
   // with the audio.transcriptions.create endpoint we use server-side.
   const models = allModels
     .filter(
       (m) =>
         (m.id.includes("whisper") || m.id.includes("transcribe")) &&
-        !m.id.includes("realtime")
+        !m.id.includes("realtime") &&
+        !m.id.includes("live")
     )
     .map((m) => ({ ...m, name: m.id, organization: "OpenAi" }));
 

@@ -334,3 +334,217 @@ describe("MCPCompatibilityLayer.returnMCPResult", () => {
     expect(MCPCompatibilityLayer.returnMCPResult(null)).toBe("null");
   });
 });
+
+describe("MCPCompatibilityLayer crashed server recovery", () => {
+  const TIMEOUT = 30_000;
+  let storageDir;
+  let mcpLayer;
+
+  beforeEach(() => {
+    storageDir = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-toggle-"));
+    process.env.STORAGE_DIR = storageDir;
+    MCPCompatibilityLayer._instance = undefined;
+    MCPHypervisor._instance = undefined;
+    jest.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(async () => {
+    // Wait for the servers to exit so their close events land inside this test.
+    const pids = Object.keys(mcpLayer?.mcps ?? {})
+      .map(pidOf)
+      .filter(Boolean);
+    if (mcpLayer) mcpLayer.pruneMCPServers();
+    for (const pid of pids) await waitFor(() => hasExited(pid));
+    if (pids.length) await new Promise((resolve) => setTimeout(resolve, 250));
+    MCPCompatibilityLayer._instance = undefined;
+    MCPHypervisor._instance = undefined;
+    mcpLayer = undefined;
+    delete process.env.STORAGE_DIR;
+    fs.rmSync(storageDir, { recursive: true, force: true });
+    jest.restoreAllMocks();
+  });
+
+  function writeMCPConfig(servers) {
+    fs.mkdirSync(path.join(storageDir, "plugins"), { recursive: true });
+    fs.writeFileSync(
+      path.join(storageDir, "plugins", "anythingllm_mcp_servers.json"),
+      JSON.stringify({ mcpServers: servers }, null, 2)
+    );
+  }
+
+  /** Writes a real stdio MCP server script and returns configs that run it. */
+  function stdioServers(...names) {
+    const script = path.join(storageDir, "stdio-server.js");
+    fs.writeFileSync(
+      script,
+      `const { McpServer } = require(${JSON.stringify(require.resolve("@modelcontextprotocol/sdk/server/mcp.js"))});
+const { StdioServerTransport } = require(${JSON.stringify(require.resolve("@modelcontextprotocol/sdk/server/stdio.js"))});
+const server = new McpServer({ name: "stdio-test", version: "1.0.0" });
+server.tool("echo", "Echoes", async () => ({ content: [{ type: "text", text: "ok" }] }));
+server.connect(new StdioServerTransport());`
+    );
+    return Object.fromEntries(
+      names.map((name) => [name, { command: process.execPath, args: [script] }])
+    );
+  }
+
+  async function waitFor(check, timeout = 10_000) {
+    const deadline = Date.now() + timeout;
+    while (!check()) {
+      if (Date.now() > deadline) throw new Error("waitFor timed out");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+  }
+
+  const pidOf = (name) => mcpLayer.mcps[name]?.transport?._process?.pid;
+  const hasExited = (pid) => {
+    try {
+      process.kill(pid, 0);
+      return false;
+    } catch {
+      return true;
+    }
+  };
+  /** A client left registered after its server died: every request rejects. */
+  const deadClient = (error = new Error("Not connected")) => ({
+    ping: () => Promise.reject(error),
+    transport: { close: () => {} },
+    close: () => {},
+  });
+
+  it("returns an error for a server that is not in the config", async () => {
+    writeMCPConfig({});
+    mcpLayer = new MCPCompatibilityLayer();
+
+    expect(await mcpLayer.toggleServerStatus("missing")).toEqual({
+      success: false,
+      error: "MCP server missing not found in config file.",
+    });
+  });
+
+  it(
+    "stops a running server",
+    async () => {
+      writeMCPConfig(stdioServers("alive"));
+      mcpLayer = new MCPCompatibilityLayer();
+      await mcpLayer.startMCPServer("alive");
+      const pid = pidOf("alive");
+
+      expect(await mcpLayer.toggleServerStatus("alive")).toEqual({
+        success: true,
+        error: null,
+      });
+      expect(mcpLayer.mcps["alive"]).toBeUndefined();
+      expect(mcpLayer.mcpLoadingResults["alive"].manuallyStopped).toBe(true);
+      await waitFor(() => hasExited(pid));
+    },
+    TIMEOUT
+  );
+
+  it(
+    "starts a stopped server",
+    async () => {
+      writeMCPConfig(stdioServers("stopped"));
+      mcpLayer = new MCPCompatibilityLayer();
+      await mcpLayer.startMCPServer("stopped");
+      mcpLayer.pruneMCPServer("stopped");
+
+      expect(await mcpLayer.toggleServerStatus("stopped")).toMatchObject({
+        success: true,
+      });
+      await expect(mcpLayer.mcps["stopped"].ping()).resolves.toBeDefined();
+      expect(mcpLayer.mcpLoadingResults["stopped"].status).toBe("success");
+    },
+    TIMEOUT
+  );
+
+  it(
+    "restarts a server whose process died",
+    async () => {
+      writeMCPConfig(stdioServers("crashy"));
+      mcpLayer = new MCPCompatibilityLayer();
+      await mcpLayer.startMCPServer("crashy");
+      process.kill(pidOf("crashy"), "SIGKILL");
+      await waitFor(() => !mcpLayer.mcps["crashy"]);
+
+      expect(await mcpLayer.toggleServerStatus("crashy")).toMatchObject({
+        success: true,
+      });
+      await expect(mcpLayer.mcps["crashy"].ping()).resolves.toBeDefined();
+      expect(mcpLayer.mcpLoadingResults["crashy"].status).toBe("success");
+    },
+    TIMEOUT
+  );
+
+  it(
+    "restarts a server whose dead client is still registered",
+    async () => {
+      writeMCPConfig(stdioServers("dead"));
+      mcpLayer = new MCPCompatibilityLayer();
+      mcpLayer.mcps = { dead: deadClient() };
+      mcpLayer.mcpLoadingResults = { dead: { status: "success" } };
+
+      expect(await mcpLayer.toggleServerStatus("dead")).toMatchObject({
+        success: true,
+      });
+      await expect(mcpLayer.mcps["dead"].ping()).resolves.toBeDefined();
+      expect(mcpLayer.mcpLoadingResults["dead"].status).toBe("success");
+    },
+    TIMEOUT
+  );
+
+  it(
+    "returns the startup error when restarting a dead server fails",
+    async () => {
+      writeMCPConfig({
+        broken: { command: process.execPath, args: ["-e", "process.exit(3)"] },
+      });
+      mcpLayer = new MCPCompatibilityLayer();
+      mcpLayer.mcps = { broken: deadClient(new Error("fetch failed")) };
+      mcpLayer.mcpLoadingResults = { broken: { status: "success" } };
+
+      const result = await mcpLayer.toggleServerStatus("broken");
+
+      expect(result.success).toBe(false);
+      expect(typeof result.error).toBe("string");
+      expect(mcpLayer.mcps["broken"]).toBeUndefined();
+      expect(mcpLayer.mcpLoadingResults["broken"].status).toBe("failed");
+    },
+    TIMEOUT
+  );
+
+  it("treats a -32601 ping answer as online and stops the server", async () => {
+    writeMCPConfig(stdioServers("no-ping"));
+    mcpLayer = new MCPCompatibilityLayer();
+    const pingNotImplemented = new Error("MCP error -32601: Unknown method");
+    pingNotImplemented.code = -32601;
+    mcpLayer.mcps = { "no-ping": deadClient(pingNotImplemented) };
+    const startSpy = jest.spyOn(mcpLayer, "startMCPServer");
+
+    expect(await mcpLayer.toggleServerStatus("no-ping")).toEqual({
+      success: true,
+      error: null,
+    });
+    expect(startSpy).not.toHaveBeenCalled();
+    expect(mcpLayer.mcps["no-ping"]).toBeUndefined();
+    expect(mcpLayer.mcpLoadingResults["no-ping"].manuallyStopped).toBe(true);
+  });
+
+  it(
+    "stops offering a crashed server's tools to agents",
+    async () => {
+      writeMCPConfig(stdioServers("crashy", "steady"));
+      mcpLayer = new MCPCompatibilityLayer();
+      expect((await mcpLayer.activeMCPServers()).sort()).toEqual([
+        "@@mcp_crashy",
+        "@@mcp_steady",
+      ]);
+
+      process.kill(pidOf("crashy"), "SIGKILL");
+      await waitFor(() => !mcpLayer.mcps["crashy"]);
+
+      expect(await mcpLayer.activeMCPServers()).toEqual(["@@mcp_steady"]);
+    },
+    TIMEOUT
+  );
+});

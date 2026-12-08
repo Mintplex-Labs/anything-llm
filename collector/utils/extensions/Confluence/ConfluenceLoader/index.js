@@ -2,7 +2,7 @@
  * This is a custom implementation of the Confluence langchain loader. There was an issue where
  * code blocks were not being extracted. This is a temporary fix until this issue is resolved.*/
 
-const { htmlToText } = require("html-to-text");
+const { storageFormatToText } = require("./utils");
 
 class ConfluencePagesLoader {
   constructor({
@@ -100,41 +100,13 @@ class ConfluencePagesLoader {
   }
 
   createDocumentFromPage(page) {
-    const codeBlocks = [];
-    const extractCodeBlocks = (content) => {
-      const codeBlockRegex =
-        /<ac:structured-macro[^>]*\sac:name="code"[^>]*>[\s\S]*?<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>[\s\S]*?<\/ac:structured-macro>/g;
-      const languageRegex =
-        /<ac:parameter ac:name="language">(.*?)<\/ac:parameter>/;
-
-      return content.replace(codeBlockRegex, (match) => {
-        const language = match.match(languageRegex)?.[1] || "";
-        const code =
-          match.match(
-            /<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>/
-          )?.[1] || "";
-        codeBlocks.push(`\`\`\`${language}\n${code.trim()}\n\`\`\``);
-        return `<p>ANYTHINGLLMCODEBLOCK${codeBlocks.length - 1}</p>`;
-      });
-    };
-
-    const contentWithCodeBlocks = extractCodeBlocks(page.body.storage.value);
-    const plainTextContent = htmlToText(contentWithCodeBlocks, {
-      wordwrap: false,
-      preserveNewlines: true,
-    });
-    const textWithPreservedStructure = plainTextContent
-      .replace(/\n{3,}/g, "\n\n")
-      .replace(
-        /ANYTHINGLLMCODEBLOCK(\d+)/g,
-        (marker, index) => codeBlocks[index] ?? marker
-      );
+    const pageContent = storageFormatToText(page.body.storage.value);
     const pageUrl = `${this.baseUrl}${this.cloud ? "/wiki" : ""}/spaces/${
       this.spaceKey
     }/pages/${page.id}`;
 
     return {
-      pageContent: textWithPreservedStructure,
+      pageContent,
       metadata: {
         id: page.id,
         status: page.status,
