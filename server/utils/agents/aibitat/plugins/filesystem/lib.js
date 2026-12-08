@@ -360,6 +360,9 @@ class FilesystemManager {
 
         if (position + size === fileSize && chunkLines.at(-1) === "")
           chunkLines.pop();
+        // A CRLF split by the chunk boundary leaves its \r on the last line.
+        if (position + size < fileSize && chunkLines.length > 0)
+          chunkLines.push(chunkLines.pop().replace(/\r$/, ""));
 
         for (
           let i = chunkLines.length - 1;
