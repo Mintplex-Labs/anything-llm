@@ -1,14 +1,12 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // Smaller query compiler: same speed for our queries with less memory and a faster start.
+  compilerBuild = "small"
 }
 
-// Uncomment the following lines and comment out the SQLite datasource block above to use PostgreSQL
-// Make sure to set the correct DATABASE_URL in your .env file
-// After swapping run `yarn prisma:setup` from the root directory to migrate the database
-//
+// PG image: the database URL comes from DATABASE_URL (see prisma.config.js and utils/prisma/index.js), not from here.
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 model api_keys {
