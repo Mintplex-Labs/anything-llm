@@ -249,8 +249,10 @@ class AgentHandler {
           throw new Error("Gemini API key must be provided to use agents.");
         break;
       case "moonshotai":
-        if (!process.env.MOONSHOT_AI_MODEL_PREF)
-          throw new Error("Moonshot AI model must be set to use agents.");
+        if (!process.env.MOONSHOT_AI_API_KEY)
+          throw new Error(
+            "Moonshot AI API key must be provided to use agents."
+          );
         break;
       case "cometapi":
         if (!process.env.COMETAPI_LLM_API_KEY)
@@ -371,7 +373,7 @@ class AgentHandler {
       case "litellm":
         return process.env.LITE_LLM_MODEL_PREF ?? null;
       case "moonshotai":
-        return process.env.MOONSHOT_AI_MODEL_PREF ?? "moonshot-v1-32k";
+        return process.env.MOONSHOT_AI_MODEL_PREF || "moonshot-v1-32k";
       case "apipie":
         return process.env.APIPIE_LLM_MODEL_PREF ?? null;
       case "xai":
