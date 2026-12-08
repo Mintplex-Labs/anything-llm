@@ -2,73 +2,7 @@
  * This is a custom implementation of the Confluence langchain loader. There was an issue where
  * code blocks were not being extracted. This is a temporary fix until this issue is resolved.*/
 
-const { htmlToText } = require("html-to-text");
-
-function isInsideAcParameter(elem) {
-  for (let parent = elem.parent; parent; parent = parent.parent) {
-    if (parent.name === "ac:parameter") return true;
-  }
-  return false;
-}
-
-function findElementByName(elem, name) {
-  if (!elem) return null;
-  if (elem.name === name) return elem;
-  for (const child of elem.children || []) {
-    const found = findElementByName(child, name);
-    if (found) return found;
-  }
-  return null;
-}
-
-function extractCdataOrText(elem) {
-  let text = "";
-  for (const child of elem.children || []) {
-    if ((child.type === "text" || child.type === "cdata") && child.data) {
-      text += child.data;
-    } else if (child.type === "comment" && typeof child.data === "string") {
-      // htmlparser2 may surface CDATA as a comment node "[CDATA[...]]".
-      const cdata = child.data.match(/^\[CDATA\[([\s\S]*)\]\]$/);
-      if (cdata) text += cdata[1];
-    } else if (child.children) {
-      // A self-closing <ri:page/> may be treated as an open element, so the
-      // link body can end up nested under it.
-      text += extractCdataOrText(child);
-    }
-  }
-  return text;
-}
-
-function formatConfluenceLink(elem, walk, builder) {
-  // Attachments-macro source-page links are settings, not page text.
-  if (isInsideAcParameter(elem)) return;
-
-  const richBody = findElementByName(elem, "ac:link-body");
-  if (richBody) {
-    walk(richBody.children || [], builder);
-    return;
-  }
-
-  const plainBody = findElementByName(elem, "ac:plain-text-link-body");
-  const plainText = plainBody ? extractCdataOrText(plainBody) : "";
-  if (plainText) {
-    builder.addInline(plainText);
-    return;
-  }
-
-  const attachment = findElementByName(elem, "ri:attachment");
-  const filename = attachment?.attribs?.["ri:filename"];
-  if (filename) {
-    builder.addInline(filename);
-    return;
-  }
-
-  const resource =
-    findElementByName(elem, "ri:page") ||
-    findElementByName(elem, "ri:blog-post");
-  const title = resource?.attribs?.["ri:content-title"];
-  if (title && title !== "@self") builder.addInline(title);
-}
+const { storageFormatToText } = require("./utils");
 
 class ConfluencePagesLoader {
   constructor({
@@ -166,47 +100,13 @@ class ConfluencePagesLoader {
   }
 
   createDocumentFromPage(page) {
-    const codeBlocks = [];
-    const extractCodeBlocks = (content) => {
-      // Skips self-closing macros and stops at the macro's own closing tag, so an
-      // empty macro cannot capture the body of the next one.
-      const codeBlockRegex =
-        /<ac:structured-macro[^>]*\sac:name="(?:code|noformat)"[^>]*(?<!\/)>(?:(?!<\/ac:structured-macro>)[\s\S])*?<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>[\s\S]*?<\/ac:structured-macro>/g;
-      const languageRegex =
-        /<ac:parameter ac:name="language">(.*?)<\/ac:parameter>/;
-
-      return content.replace(codeBlockRegex, (match) => {
-        const language = match.match(languageRegex)?.[1] || "";
-        const code =
-          match.match(
-            /<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>/
-          )?.[1] || "";
-        codeBlocks.push(`\`\`\`${language}\n${code.trim()}\n\`\`\``);
-        return `<p>ANYTHINGLLMCODEBLOCK${codeBlocks.length - 1}</p>`;
-      });
-    };
-
-    const contentWithCodeBlocks = extractCodeBlocks(page.body.storage.value);
-    const plainTextContent = htmlToText(contentWithCodeBlocks, {
-      wordwrap: false,
-      preserveNewlines: true,
-      formatters: {
-        confluenceLink: formatConfluenceLink,
-      },
-      selectors: [{ selector: "ac\\:link", format: "confluenceLink" }],
-    });
-    const textWithPreservedStructure = plainTextContent
-      .replace(/\n{3,}/g, "\n\n")
-      .replace(
-        /ANYTHINGLLMCODEBLOCK(\d+)/g,
-        (marker, index) => codeBlocks[index] ?? marker
-      );
+    const pageContent = storageFormatToText(page.body.storage.value);
     const pageUrl = `${this.baseUrl}${this.cloud ? "/wiki" : ""}/spaces/${
       this.spaceKey
     }/pages/${page.id}`;
 
     return {
-      pageContent: textWithPreservedStructure,
+      pageContent,
       metadata: {
         id: page.id,
         status: page.status,
