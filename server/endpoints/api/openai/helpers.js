@@ -45,17 +45,14 @@ function extractAttachments(content) {
 }
 
 /**
- * Shapes an earlier message of the request like stored chat history: its text
- * as a string and, for a user message, its images as attachments. Providers
- * build history messages from that shape, and some (ex: Ollama) reject content
- * that is not a string.
+ * Converts a content-part history message into stored chat history shape
+ * (string content + attachments), since some providers only accept string content.
  * @param {{role: string, content: string|Array}} message
  * @returns {{role: string, content: string, attachments?: import("../../../utils/helpers").Attachment[]}}
  */
 function formatHistoryMessage(message) {
   if (!Array.isArray(message?.content)) return message;
   const parts = message.content.filter(Boolean);
-  // Only user messages carry attachments in stored chat history.
   const attachments = message.role === "user" ? extractAttachments(parts) : [];
   return {
     ...message,
