@@ -10,7 +10,11 @@ const {
   OpenAICompatibleChat,
 } = require("../../../utils/chats/openaiCompatible");
 const { getModelTag } = require("../../utils");
-const { extractTextContent, extractAttachments } = require("./helpers");
+const {
+  extractTextContent,
+  extractAttachments,
+  formatHistoryMessage,
+} = require("./helpers");
 const { handleImageGenUpload } = require("../../../utils/files/multer");
 
 function apiOpenAICompatibleEndpoints(app) {
@@ -132,7 +136,9 @@ function apiOpenAICompatibleEndpoints(app) {
           extractTextContent(
             messages.find((chat) => chat.role === "system")?.content
           ) ?? null;
-        const history = messages.filter((chat) => chat.role !== "system") ?? [];
+        const history = messages
+          .filter((chat) => chat.role !== "system")
+          .map(formatHistoryMessage);
 
         if (!stream) {
           const chatResult = await OpenAICompatibleChat.chatSync({
