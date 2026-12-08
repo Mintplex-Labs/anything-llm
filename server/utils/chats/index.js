@@ -156,8 +156,12 @@ async function chatPrompt(workspace, user = null, opts = {}) {
 // points both in the full-text and possibly from RAG - result in bad results
 // even if the LLM was not even going to hallucinate.
 function sourceIdentifier(sourceDocument) {
-  if (!sourceDocument?.title || !sourceDocument?.published) return uuidv4();
-  return `title:${sourceDocument.title}-timestamp:${sourceDocument.published}`;
+  const { title, published, url } = sourceDocument ?? {};
+  if (!title || !published) return uuidv4();
+  // Same-name uploads can share a timestamp but have distinct stored URLs.
+  if (typeof url === "string" && url)
+    return JSON.stringify([title, published, url]);
+  return `title:${title}-timestamp:${published}`;
 }
 
 module.exports = {

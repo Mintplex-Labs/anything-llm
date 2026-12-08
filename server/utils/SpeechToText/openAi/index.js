@@ -5,7 +5,7 @@ class OpenAiSTT {
     this.openai = new OpenAIApi({
       apiKey: process.env.OPEN_AI_KEY,
     });
-    this.model = process.env.STT_OPEN_AI_MODEL ?? "whisper-1";
+    this.model = process.env.STT_OPEN_AI_MODEL ?? "gpt-transcribe";
   }
 
   /**

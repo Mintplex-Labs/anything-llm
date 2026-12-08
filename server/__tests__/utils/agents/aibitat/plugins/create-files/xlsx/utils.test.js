@@ -190,7 +190,8 @@ describe("inferCellType", () => {
     ["42", 42],
     ["-0.5", -0.5],
     ["  42 ", 42],
-    ["007", 7],
+    ["0", 0],
+    ["0.5", 0.5],
     ["1,234", 1234],
     ["1,234,567.89", 1234567.89],
     ["-1,234", -1234],
@@ -209,6 +210,13 @@ describe("inferCellType", () => {
   });
 
   test.each([
+    "007",
+    "00",
+    "-007",
+    "02134",
+    "0123.45",
+    "01234567890",
+    "0001.0001.000001",
     "192.168.1.10",
     "2.10.1",
     "555.123.4567",
@@ -271,6 +279,43 @@ describe("inferCellType", () => {
       expect(result.getTime()).toBe(new Date(2024, 2, 15).getTime());
     }
   );
+
+  test("reads an ambiguous slash date as MM/DD", () => {
+    expect(inferCellType("05/03/2024").getTime()).toBe(
+      new Date(2024, 4, 3).getTime()
+    );
+  });
+
+  test.each(["13/03/2024", "13-03-2024"])(
+    "reads %j as DD/MM when the first part can only be a day",
+    (input) => {
+      expect(inferCellType(input).getTime()).toBe(
+        new Date(2024, 2, 13).getTime()
+      );
+    }
+  );
+
+  test("converts a leap day", () => {
+    expect(inferCellType("2024-02-29").toISOString()).toBe(
+      "2024-02-29T00:00:00.000Z"
+    );
+    expect(inferCellType("02/29/2024").getTime()).toBe(
+      new Date(2024, 1, 29).getTime()
+    );
+  });
+
+  test.each([
+    "2024-02-31",
+    "2023-02-29",
+    "2024/02/31",
+    "02/31/2024",
+    "02-31-2024",
+    "31/02/2024",
+    "00/10/2024",
+    "2024-00-10",
+  ])("keeps the impossible date %j as text", (input) => {
+    expect(inferCellType(input)).toBe(input);
+  });
 
   test.each(["2024-13-45", "99/99/9999", "2024-3-15", "15 March 2024"])(
     "keeps the invalid or unrecognised date %j as text",

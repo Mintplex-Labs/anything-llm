@@ -94,11 +94,15 @@ async function fetchVideoTranscriptContent({ url }) {
  * Load the transcript content for a YouTube video as well as save it to the server documents
  * @param {Object} params - The parameters for the YouTube transcript
  * @param {string} params.url - The URL of the YouTube video
+ * @param {{title?: string, docAuthor?: string, description?: string, docSource?: string}} [params.metadata] - Document metadata from the caller; each field given is used instead of the video's own
  * @param {Object} options - The options for the YouTube transcript
  * @param {boolean} options.parseOnly - Whether to parse the transcript content only or save it to the server documents
  * @returns {Promise<TranscriptAsDocument | TranscriptAsContent>} - The transcript content for the YouTube video
  */
-async function loadYouTubeTranscript({ url }, options = { parseOnly: false }) {
+async function loadYouTubeTranscript(
+  { url, metadata: userMetadata },
+  options = { parseOnly: false }
+) {
   const transcriptResults = await fetchVideoTranscriptContent({ url });
   if (!transcriptResults.success) {
     return {
@@ -156,10 +160,10 @@ async function loadYouTubeTranscript({ url }, options = { parseOnly: false }) {
   const data = {
     id: uuid,
     url: url + ".youtube",
-    title: metadata.title || url,
-    docAuthor: metadata.author,
-    description: metadata.description,
-    docSource: url,
+    title: userMetadata?.title || metadata.title || url,
+    docAuthor: userMetadata?.docAuthor || metadata.author,
+    description: userMetadata?.description || metadata.description,
+    docSource: userMetadata?.docSource || url,
     chunkSource: `youtube://${url}`,
     published: new Date().toLocaleString(),
     wordCount: content.split(" ").length,
