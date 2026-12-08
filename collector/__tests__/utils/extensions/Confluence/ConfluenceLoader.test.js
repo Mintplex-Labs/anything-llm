@@ -115,6 +115,76 @@ describe("ConfluencePagesLoader", () => {
     expect(document.pageContent).toBe("Between\n\n```js\nlet x = 1;\n```");
   });
 
+  describe("ac:link storage format", () => {
+    const documentFromStorage = (value) => {
+      const loader = new ConfluencePagesLoader({
+        baseUrl: "https://example.com",
+        spaceKey: "SP",
+        cloud: false,
+      });
+      return loader.createDocumentFromPage({
+        id: "123",
+        body: { storage: { value } },
+      });
+    };
+
+    test("keeps the title of a Confluence page link as visible text", () => {
+      const document = documentFromStorage(
+        '<p>Read <ac:link><ri:page ri:content-title="Setup Guide" /></ac:link> first.</p>'
+      );
+      expect(document.pageContent).toBe("Read Setup Guide first.");
+    });
+
+    test("keeps the CDATA body of a Confluence page link as visible text", () => {
+      const document = documentFromStorage(
+        '<p>Read <ac:link><ri:page ri:content-title="Setup Guide" /><ac:plain-text-link-body><![CDATA[the setup guide]]></ac:plain-text-link-body></ac:link> first.</p>'
+      );
+      expect(document.pageContent).toBe("Read the setup guide first.");
+    });
+
+    test("keeps the filename of a Confluence attachment link as visible text", () => {
+      const document = documentFromStorage(
+        '<p>See <ac:link><ri:attachment ri:filename="specs.pdf" /></ac:link> for details.</p>'
+      );
+      expect(document.pageContent).toBe("See specs.pdf for details.");
+    });
+
+    test("does not print ri:content-title @self as link text", () => {
+      const document = documentFromStorage(
+        '<p>See <ac:link><ri:page ri:content-title="@self" /></ac:link> here.</p>'
+      );
+      expect(document.pageContent).toBe("See here.");
+    });
+
+    test("keeps a plain-text link body that is not wrapped in CDATA", () => {
+      const document = documentFromStorage(
+        '<p>Read <ac:link><ri:page ri:content-title="Setup Guide"></ri:page><ac:plain-text-link-body>the setup guide</ac:plain-text-link-body></ac:link> first.</p>'
+      );
+      expect(document.pageContent).toBe("Read the setup guide first.");
+    });
+
+    test("keeps a rich ac:link-body without doubling the page title", () => {
+      const document = documentFromStorage(
+        '<p>See <ac:link><ri:page ri:content-title="Setup Guide" /><ac:link-body><strong>bold setup</strong></ac:link-body></ac:link> here.</p>'
+      );
+      expect(document.pageContent).toBe("See bold setup here.");
+    });
+
+    test("does not inject page links nested in an attachments macro parameter", () => {
+      const document = documentFromStorage(
+        '<p>Files</p><ac:structured-macro ac:name="attachments"><ac:parameter ac:name="page"><ac:link><ri:page ri:content-title="Other Page" /></ac:link></ac:parameter></ac:structured-macro>'
+      );
+      expect(document.pageContent).toBe("Files");
+    });
+
+    test("keeps the title of a Confluence blog-post link as visible text", () => {
+      const document = documentFromStorage(
+        '<p>Read <ac:link><ri:blog-post ri:content-title="Release notes" /></ac:link> first.</p>'
+      );
+      expect(document.pageContent).toBe("Read Release notes first.");
+    });
+  });
+
   test("load rejects with the HTTP status instead of resolving to no pages", async () => {
     jest
       .spyOn(global, "fetch")
