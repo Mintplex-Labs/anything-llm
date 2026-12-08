@@ -5,6 +5,9 @@ const { resolveConfluenceBaseUrl } = require("../../../../utils/extensions/Confl
 const {
   ConfluencePagesLoader,
 } = require("../../../../utils/extensions/Confluence/ConfluenceLoader");
+const {
+  storageFormatToText,
+} = require("../../../../utils/extensions/Confluence/ConfluenceLoader/utils");
 
 describe("resolveConfluenceBaseUrl", () => {
   test("cloud: strips path and returns origin only", () => {
@@ -182,6 +185,119 @@ describe("ConfluencePagesLoader", () => {
         '<p>Read <ac:link><ri:blog-post ri:content-title="Release notes" /></ac:link> first.</p>'
       );
       expect(document.pageContent).toBe("Read Release notes first.");
+    });
+  });
+
+  describe("storage format to text", () => {
+    const macro = (name, inner) =>
+      `<ac:structured-macro ac:name="${name}">${inner}</ac:structured-macro>`;
+    const param = (name, value) =>
+      `<ac:parameter ac:name="${name}">${value}</ac:parameter>`;
+
+    test("prints a panel's title and body, not its settings", () => {
+      const text = storageFormatToText(
+        macro(
+          "info",
+          param("title", "Heads up") +
+            param("icon", "false") +
+            "<ac:rich-text-body><p>Body text</p></ac:rich-text-body>"
+        )
+      );
+      expect(text).toBe("Heads up\n\nBody text");
+    });
+
+    test("prints a status label without its colour", () => {
+      const text = storageFormatToText(
+        `<p>State: ${macro("status", param("colour", "Green") + param("title", "DONE"))}</p>`
+      );
+      expect(text).toBe("State: DONE");
+    });
+
+    test("prints a Jira issue key without the server name and id", () => {
+      const text = storageFormatToText(
+        `<p>See ${macro("jira", param("server", "System JIRA") + param("serverId", "1a2b3c4d-5e6f") + param("key", "PROJ-123"))}</p>`
+      );
+      expect(text).toBe("See PROJ-123");
+    });
+
+    test("prints nothing for macros that only have settings", () => {
+      const text = storageFormatToText(
+        macro("toc", param("maxLevel", "3") + param("style", "none")) +
+          `<p>${macro("anchor", param("", "install"))}Install</p>`
+      );
+      expect(text).toBe("Install");
+    });
+
+    test("prints one line per task with a checkbox", () => {
+      const task = (id, status, body) =>
+        `<ac:task><ac:task-id>${id}</ac:task-id><ac:task-status>${status}</ac:task-status><ac:task-body>${body}</ac:task-body></ac:task>`;
+      const text = storageFormatToText(
+        `<ac:task-list>${task(1, "incomplete", "Ship it")}${task(2, "complete", "Test it")}</ac:task-list>`
+      );
+      expect(text).toBe("[ ] Ship it\n[x] Test it");
+    });
+
+    test("prints a Cloud panel's content once, without its settings", () => {
+      const text = storageFormatToText(
+        '<ac:adf-extension><ac:adf-node type="panel"><ac:adf-attribute key="panel-type">note</ac:adf-attribute><ac:adf-content><p>Panel text</p></ac:adf-content></ac:adf-node><ac:adf-fallback><div class="panel"><p>Panel text</p></div></ac:adf-fallback></ac:adf-extension>'
+      );
+      expect(text).toBe("Panel text");
+    });
+
+    test("puts each Cloud decision on its own line", () => {
+      const item = (body) =>
+        `<ac:adf-node type="decision-item"><ac:adf-attribute key="state">DECIDED</ac:adf-attribute><ac:adf-content>${body}</ac:adf-content></ac:adf-node>`;
+      const text = storageFormatToText(
+        `<ac:adf-extension><ac:adf-node type="decision-list">${item("Use Postgres")}${item("Use Redis")}</ac:adf-node><ac:adf-fallback><ul><li>Use Postgres</li><li>Use Redis</li></ul></ac:adf-fallback></ac:adf-extension>`
+      );
+      expect(text).toBe("Use Postgres\n\nUse Redis");
+    });
+
+    test("leaves out template placeholder text", () => {
+      const text = storageFormatToText(
+        "<p>Summary <ac:placeholder>Type your summary here</ac:placeholder></p>"
+      );
+      expect(text).toBe("Summary");
+    });
+
+    test("keeps table cells apart and header case as written", () => {
+      const text = storageFormatToText(
+        "<table><tbody><tr><th>Name</th><th>Owner</th></tr><tr><td>API</td><td>Bob</td></tr></tbody></table>"
+      );
+      expect(text).toBe("Name   Owner\nAPI    Bob");
+    });
+
+    test("keeps a code block inside a table cell", () => {
+      const text = storageFormatToText(
+        `<table><tr><td>Run</td><td>${macro("code", param("language", "js") + "<ac:plain-text-body><![CDATA[let x = 1;]]></ac:plain-text-body>")}</td></tr></table>`
+      );
+      expect(text).toBe("Run   ```js\nlet x = 1;\n```");
+    });
+
+    test("prints the date of a time tag and the text after it", () => {
+      const text = storageFormatToText(
+        '<p>Due <time datetime="2024-05-01" /> please.</p>'
+      );
+      expect(text).toBe("Due 2024-05-01 please.");
+    });
+
+    test("prints an image's alt text", () => {
+      const text = storageFormatToText(
+        '<p><ac:image ac:alt="Architecture"><ri:attachment ri:filename="arch.png" /></ac:image></p>'
+      );
+      expect(text).toBe("Architecture");
+    });
+
+    test("prints the space key of a link to a space", () => {
+      const text = storageFormatToText(
+        '<p>Go to <ac:link><ri:space ri:space-key="ENG" /></ac:link></p>'
+      );
+      expect(text).toBe("Go to ENG");
+    });
+
+    test("keeps headings in the case they were written in", () => {
+      const text = storageFormatToText("<h1>Setup steps</h1><p>x</p>");
+      expect(text).toBe("Setup steps\n\nx");
     });
   });
 

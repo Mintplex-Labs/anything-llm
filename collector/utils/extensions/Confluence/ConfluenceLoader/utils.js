@@ -26,13 +26,6 @@ function extractCodeBlocks(content) {
   return { content: replaced, codeBlocks };
 }
 
-function isInsideAcParameter(elem) {
-  for (let parent = elem.parent; parent; parent = parent.parent) {
-    if (parent.name === "ac:parameter") return true;
-  }
-  return false;
-}
-
 function findElementByName(elem, name) {
   if (!elem) return null;
   if (elem.name === name) return elem;
@@ -66,9 +59,6 @@ function extractCdataOrText(elem) {
  * Confluence keeps in the link body or in the target's title/filename.
  */
 function formatConfluenceLink(elem, walk, builder) {
-  // Attachments-macro source-page links are settings, not page text.
-  if (isInsideAcParameter(elem)) return;
-
   const richBody = findElementByName(elem, "ac:link-body");
   if (richBody) {
     walk(richBody.children || [], builder);
@@ -93,12 +83,98 @@ function formatConfluenceLink(elem, walk, builder) {
     findElementByName(elem, "ri:page") ||
     findElementByName(elem, "ri:blog-post");
   const title = resource?.attribs?.["ri:content-title"];
-  if (title && title !== "@self") builder.addInline(title);
+  if (title && title !== "@self") {
+    builder.addInline(title);
+    return;
+  }
+
+  const space = findElementByName(elem, "ri:space");
+  const spaceKey = space?.attribs?.["ri:space-key"];
+  if (spaceKey) builder.addInline(spaceKey);
 }
 
 /**
+ * html-to-text formatter for <ac:parameter>. Macro parameters are settings
+ * (colours, ids, flags, source pages), so only the ones a reader sees on the
+ * page are printed: a macro's title and a Jira macro's issue key.
+ */
+function formatConfluenceParameter(elem, _walk, builder) {
+  const name = elem.attribs?.["ac:name"];
+  const macro = elem.parent?.attribs?.["ac:name"];
+  const isVisible = name === "title" || (name === "key" && macro === "jira");
+  if (isVisible) builder.addInline(extractCdataOrText(elem));
+}
+
+/**
+ * html-to-text formatter for <ac:task>: one line per task with a checkbox,
+ * without the task's id and raw status.
+ */
+function formatConfluenceTask(elem, walk, builder) {
+  const status = findElementByName(elem, "ac:task-status");
+  const body = findElementByName(elem, "ac:task-body");
+  const done = !!status && extractCdataOrText(status).trim() === "complete";
+  builder.openBlock({ leadingLineBreaks: 1 });
+  builder.addInline(done ? "[x] " : "[ ] ");
+  walk(body?.children || [], builder);
+  builder.closeBlock({ trailingLineBreaks: 1 });
+}
+
+/**
+ * html-to-text formatter for <time>: prints the date, which only exists in
+ * the datetime attribute. A self-closing <time/> is parsed as an open
+ * element, so the text after it is walked as its children.
+ */
+function formatConfluenceDate(elem, walk, builder) {
+  const date = elem.attribs?.datetime;
+  if (date) builder.addInline(date);
+  walk(elem.children || [], builder);
+}
+
+/**
+ * html-to-text formatter for <ac:image>: prints the alt text, then any
+ * caption inside the image.
+ */
+function formatConfluenceImage(elem, walk, builder) {
+  const alt = elem.attribs?.["ac:alt"];
+  if (alt) builder.addInline(alt);
+  walk(elem.children || [], builder);
+}
+
+const FORMATTERS = {
+  confluenceLink: formatConfluenceLink,
+  confluenceParameter: formatConfluenceParameter,
+  confluenceTask: formatConfluenceTask,
+  confluenceImage: formatConfluenceImage,
+  confluenceDate: formatConfluenceDate,
+};
+
+const SELECTORS = [
+  { selector: "ac\\:link", format: "confluenceLink" },
+  { selector: "ac\\:parameter", format: "confluenceParameter" },
+  { selector: "ac\\:task", format: "confluenceTask" },
+  { selector: "ac\\:image", format: "confluenceImage" },
+  { selector: "time", format: "confluenceDate" },
+  // Editor hint text of a template, never shown on the published page.
+  { selector: "ac\\:placeholder", format: "skip" },
+  // Confluence Cloud stores a node's settings and a second, legacy copy of
+  // its content next to the content itself.
+  { selector: "ac\\:adf-attribute", format: "skip" },
+  { selector: "ac\\:adf-fallback", format: "skip" },
+  { selector: "ac\\:adf-content", format: "block" },
+  {
+    selector: "table",
+    format: "dataTable",
+    options: { uppercaseHeaderCells: false, maxColumnWidth: 1000 },
+  },
+  ...["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
+    selector,
+    options: { uppercase: false },
+  })),
+];
+
+/**
  * Converts a page body in Confluence storage format to plain text, keeping
- * code blocks as fenced markdown and the visible text of page links.
+ * what a reader sees on the page and leaving out macro settings.
  * @param {string} storage - page.body.storage.value
  * @returns {string}
  */
@@ -107,8 +183,8 @@ function storageFormatToText(storage) {
   const plainText = htmlToText(content, {
     wordwrap: false,
     preserveNewlines: true,
-    formatters: { confluenceLink: formatConfluenceLink },
-    selectors: [{ selector: "ac\\:link", format: "confluenceLink" }],
+    formatters: FORMATTERS,
+    selectors: SELECTORS,
   });
   return plainText
     .replace(/\n{3,}/g, "\n\n")
