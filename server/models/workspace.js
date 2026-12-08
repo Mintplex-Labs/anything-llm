@@ -386,6 +386,43 @@ const Workspace = {
     }
   },
 
+  /**
+   * Get a workspace without loading its documents.
+   * @param {Object} clause
+   * @returns {Promise<Object|null>}
+   */
+  getWithoutDocuments: async function (clause = {}) {
+    try {
+      const workspace = await prisma.workspaces.findFirst({ where: clause });
+      if (!workspace) return null;
+      return {
+        ...workspace,
+        contextWindow: this._getContextWindow(workspace),
+        currentContextTokenCount: await this._getCurrentContextTokenCount(
+          workspace.id
+        ),
+      };
+    } catch (error) {
+      console.error(error.message);
+      return null;
+    }
+  },
+
+  /**
+   * Get a workspace the user has access to, without loading its documents or members.
+   * @param {Object} user
+   * @param {Object} clause
+   * @returns {Promise<Object|null>}
+   */
+  getWithUserWithoutDocuments: async function (user = null, clause = {}) {
+    if ([ROLES.admin, ROLES.manager].includes(user.role))
+      return this.getWithoutDocuments(clause);
+    return this.getWithoutDocuments({
+      ...clause,
+      workspace_users: { some: { user_id: user?.id } },
+    });
+  },
+
   delete: async function (clause = {}) {
     try {
       await prisma.workspaces.delete({
