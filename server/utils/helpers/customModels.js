@@ -321,6 +321,7 @@ async function openAiModels(apiKey = null) {
 
 async function openAiSttModels(apiKey = null) {
   const fallback = [
+    { id: "gpt-transcribe", name: "gpt-transcribe", organization: "OpenAi" },
     { id: "whisper-1", name: "whisper-1", organization: "OpenAi" },
     {
       id: "gpt-4o-transcribe",
