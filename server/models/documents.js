@@ -254,26 +254,27 @@ const Document = {
 
     let removed = 0;
     for (const path of removals) {
-      const document = await this.get({
+      const documents = await this.where({
         docpath: path,
         workspaceId: workspace.id,
       });
-      if (!document) continue;
-      await VectorDb.deleteDocumentFromNamespace(
-        workspace.slug,
-        document.docId
-      );
+      for (const document of documents) {
+        await VectorDb.deleteDocumentFromNamespace(
+          workspace.slug,
+          document.docId
+        );
 
-      try {
-        await prisma.workspace_documents.delete({
-          where: { id: document.id, workspaceId: workspace.id },
-        });
-        await prisma.document_vectors.deleteMany({
-          where: { docId: document.docId },
-        });
-        removed++;
-      } catch (error) {
-        console.error(error.message);
+        try {
+          await prisma.workspace_documents.delete({
+            where: { id: document.id, workspaceId: workspace.id },
+          });
+          await prisma.document_vectors.deleteMany({
+            where: { docId: document.docId },
+          });
+          removed++;
+        } catch (error) {
+          console.error(error.message);
+        }
       }
     }
 
