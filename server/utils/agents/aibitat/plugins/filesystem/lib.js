@@ -360,7 +360,8 @@ class FilesystemManager {
 
         if (position + size === fileSize && chunkLines.at(-1) === "")
           chunkLines.pop();
-        // A CRLF split by the chunk boundary leaves its \r on the last line.
+        // Before the end of the file, the last line ends right before a \n,
+        // so a trailing \r is the first half of a CRLF.
         if (position + size < fileSize && chunkLines.length > 0)
           chunkLines.push(chunkLines.pop().replace(/\r$/, ""));
 
