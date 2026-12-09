@@ -347,7 +347,6 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
         textResponse += content;
       }
 
-      // Ollama closes every stream with an empty chunk, which carries no token.
       if (!token) continue;
 
       eventHandler?.("reportStreamEvent", {
@@ -615,7 +614,6 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
             }
           }
 
-          // Ollama closes every stream with an empty chunk, which carries no token.
           if (!token) continue;
           completion.content += token;
           eventHandler?.("reportStreamEvent", {
