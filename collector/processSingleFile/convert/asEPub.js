@@ -1,6 +1,6 @@
 const { v4 } = require("uuid");
 const { EPub } = require("epub2");
-const { htmlToText } = require("html-to-text");
+const { compile } = require("html-to-text");
 const { tokenizeString } = require("../../utils/tokenizer");
 const {
   createdDate,
@@ -9,13 +9,20 @@ const {
 } = require("../../utils/files");
 const { default: slugify } = require("slugify");
 
+const chapterToText = compile({
+  selectors: ["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
+    selector,
+    options: { uppercase: false },
+  })),
+});
+
 async function readEPubText(fullFilePath) {
   const epub = await EPub.createAsync(fullFilePath);
   const chapters = await Promise.all(
     epub.flow.map(async (chapter) => {
       if (!chapter.id) return null;
       const html = await epub.getChapterRawAsync(chapter.id);
-      return html ? htmlToText(html) : null;
+      return html ? chapterToText(html) : null;
     })
   );
   return chapters.filter((chapter) => chapter !== null).join("\n\n");
