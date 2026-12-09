@@ -6,7 +6,7 @@ import EditUserModal from "./EditUserModal";
 import showToast from "@/utils/toast";
 import { useModal } from "@/hooks/useModal";
 import Modal from "@/components/lib/Modal";
-import { holdsAll, isAdmin, permissionsFor } from "@/utils/permissions";
+import { canGrant, isAdmin, permissionsFor } from "@/utils/permissions";
 
 /**
  * Admins can change any user. Anyone else can change a user who is not an
@@ -16,7 +16,7 @@ import { holdsAll, isAdmin, permissionsFor } from "@/utils/permissions";
 function canModifyUser(currUser, user) {
   if (isAdmin(currUser)) return true;
   if (user.role === "admin") return false;
-  return holdsAll(permissionsFor(currUser), permissionsFor(user));
+  return canGrant(permissionsFor(currUser), permissionsFor(user));
 }
 
 export default function UserRow({ currUser, user, roles = [] }) {

@@ -20,6 +20,8 @@ export const PERMISSIONS = Object.freeze({
   workspacesManage: "workspaces.manage",
   /** Choose which users belong to a workspace. */
   workspacesMembers: "workspaces.members",
+  /** Attach files to a chat. They are read for that chat and are not added to the workspace's documents. */
+  documentsAttach: "documents.attach",
   /** Upload, embed, organize and remove documents, and use data connectors. */
   documentsManage: "documents.manage",
   /** Create, edit, suspend and delete users. */
@@ -74,10 +76,16 @@ const ADMIN_TIER_PERMISSIONS = [
   PERMISSIONS.mobileManage,
 ];
 
-/** Everything a manager can do that a default user cannot. */
+/** Everything a manager can do. */
 const MANAGER_PERMISSIONS = ALL_PERMISSIONS.filter(
   (permission) => !ADMIN_TIER_PERMISSIONS.includes(permission)
 );
+
+/**
+ * What a default user can do beyond chatting. Every built-in role holds
+ * these. A custom role can be made without them.
+ */
+export const DEFAULT_PERMISSIONS = [PERMISSIONS.documentsAttach];
 
 /**
  * Only for a user object saved before the server started sending
@@ -86,7 +94,7 @@ const MANAGER_PERMISSIONS = ALL_PERMISSIONS.filter(
 const BUILT_IN_ROLE_PERMISSIONS = {
   admin: ALL_PERMISSIONS,
   manager: MANAGER_PERMISSIONS,
-  default: [],
+  default: DEFAULT_PERMISSIONS,
 };
 
 /**
@@ -113,17 +121,6 @@ export function userCan(user, ...permissions) {
 }
 
 /**
- * Whether the user holds any permission at all, so has something to manage.
- * With no user the app is in single-user mode, where everything is allowed.
- * @param {{role?: string, permissions?: string[]}|null} user
- * @returns {boolean}
- */
-export function hasAnyPermission(user) {
-  if (!user) return true;
-  return permissionsFor(user).length > 0;
-}
-
-/**
  * Whether the user may open the admin only pages. With no user the app is in
  * single-user mode, where everything is allowed.
  * @param {{role?: string}|null} user
@@ -135,18 +132,23 @@ export function isAdmin(user) {
 }
 
 /**
- * Whether one list of permissions holds everything in another.
+ * Whether someone holding `held` may give out, or change a user who holds,
+ * `wanted`: they must hold every one of those permissions themselves.
+ * What every default user holds is not counted, so someone who manages users
+ * can always create and change default users. The server enforces the same rule.
  * @param {string[]} held
  * @param {string[]} wanted
  * @returns {boolean}
  */
-export function holdsAll(held, wanted) {
-  return wanted.every((permission) => held.includes(permission));
+export function canGrant(held, wanted) {
+  return wanted
+    .filter((permission) => !DEFAULT_PERMISSIONS.includes(permission))
+    .every((permission) => held.includes(permission));
 }
 
 /** The roles that always exist. `admin` is not listed with permissions: it can do everything. */
 export const BUILT_IN_ROLES = [
-  { name: "default", label: "Default", permissions: [] },
+  { name: "default", label: "Default", permissions: DEFAULT_PERMISSIONS },
   { name: "manager", label: "Manager", permissions: MANAGER_PERMISSIONS },
   { name: "admin", label: "Administrator", permissions: ALL_PERMISSIONS },
 ];
@@ -160,7 +162,8 @@ export const PERMISSION_GROUPS = [
   {
     key: "workspace",
     title: "Workspaces and users",
-    description: "A manager holds all of these.",
+    description:
+      "A manager holds all of these. A default user only attaches files to chats.",
   },
   {
     key: "system",
@@ -199,10 +202,17 @@ export const PERMISSION_DETAILS = [
   },
   {
     group: "workspace",
-    permission: PERMISSIONS.documentsManage,
-    title: "Upload and manage documents",
+    permission: PERMISSIONS.documentsAttach,
+    title: "Attach files to chats",
     description:
-      "Upload, embed and remove documents and use data connectors. The document library is shared, so this role sees every uploaded document on the instance.",
+      "Attach files and images to a chat. They are read for that chat only and are not added to the workspace's documents. Default users have this.",
+  },
+  {
+    group: "workspace",
+    permission: PERMISSIONS.documentsManage,
+    title: "Manage workspace documents",
+    description:
+      "Upload and embed documents into a workspace's knowledge base, remove them and use data connectors. The document library is shared, so this role sees every uploaded document on the instance.",
   },
   {
     group: "workspace",

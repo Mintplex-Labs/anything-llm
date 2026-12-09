@@ -15,9 +15,10 @@
  *  - admin:   every permission, plus the admin only routes (`[ROLES.admin]`).
  *  - manager: `MANAGER_PERMISSIONS`, which is every permission that is not
  *             system administration.
- *  - default: none.
+ *  - default: `DEFAULT_PERMISSIONS`, which is attaching files to a chat.
  *
- * A custom role (models/role.js) holds the permissions an admin picked for it.
+ * A custom role (models/role.js) holds exactly the permissions an admin picked
+ * for it. With none it can only chat in the workspaces its users belong to.
  * Every permission here can be given to a custom role. The user model reads a
  * custom role's permissions from the database and puts them on the user as
  * `permissions`.
@@ -46,6 +47,8 @@ const PERMISSIONS = Object.freeze({
   workspacesManage: "workspaces.manage",
   /** Choose which users belong to a workspace. */
   workspacesMembers: "workspaces.members",
+  /** Attach files to a chat. They are read for that chat and are not added to the workspace's documents. */
+  documentsAttach: "documents.attach",
   /** Upload, embed, organize and remove documents, and use data connectors. */
   documentsManage: "documents.manage",
   /** Create, edit, suspend and delete users. */
@@ -100,16 +103,22 @@ const ADMIN_TIER_PERMISSIONS = Object.freeze([
   PERMISSIONS.mobileManage,
 ]);
 
-/** Everything a manager can do that a default user cannot. */
+/** Everything a manager can do. */
 const MANAGER_PERMISSIONS = Object.freeze(
   ALL_PERMISSIONS.filter((item) => !ADMIN_TIER_PERMISSIONS.includes(item))
 );
+
+/**
+ * What a default user can do beyond chatting. Every built-in role holds
+ * these. A custom role can be made without them.
+ */
+const DEFAULT_PERMISSIONS = Object.freeze([PERMISSIONS.documentsAttach]);
 
 /** What each built-in role holds. These lists are fixed. */
 const BUILT_IN_ROLE_PERMISSIONS = Object.freeze({
   admin: ALL_PERMISSIONS,
   manager: MANAGER_PERMISSIONS,
-  default: Object.freeze([]),
+  default: DEFAULT_PERMISSIONS,
 });
 
 /**
@@ -146,13 +155,18 @@ function permissionsFor(user) {
 }
 
 /**
- * Whether one list of permissions holds everything in another.
+ * Whether someone holding `held` may give out, or change a user who holds,
+ * `wanted`: they must hold every one of those permissions themselves.
+ * What every default user holds is not counted, so someone who manages users
+ * can always create and change default users.
  * @param {readonly string[]} held
  * @param {readonly string[]} wanted
  * @returns {boolean}
  */
-function holdsAll(held, wanted) {
-  return wanted.every((permission) => held.includes(permission));
+function canGrant(held, wanted) {
+  return wanted
+    .filter((permission) => !DEFAULT_PERMISSIONS.includes(permission))
+    .every((permission) => held.includes(permission));
 }
 
 /**
@@ -171,10 +185,11 @@ module.exports = {
   ALL_PERMISSIONS,
   MANAGER_PERMISSIONS,
   ADMIN_TIER_PERMISSIONS,
+  DEFAULT_PERMISSIONS,
   BUILT_IN_ROLE_PERMISSIONS,
   isPermission,
   isBuiltInRole,
-  holdsAll,
+  canGrant,
   permissionsFor,
   userCan,
 };

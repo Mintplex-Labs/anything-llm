@@ -173,7 +173,7 @@ describe("the permissions a user holds", () => {
   it("ignores a permissions list on a built-in role and unknown entries on a custom one", () => {
     expect(
       permissionsFor({ role: "default", permissions: ALL_PERMISSIONS })
-    ).toEqual([]);
+    ).toEqual([PERMISSIONS.documentsAttach]);
     expect(
       permissionsFor(custom("uploader", ["system.admin", "documents.manage"]))
     ).toEqual([PERMISSIONS.documentsManage]);
@@ -249,6 +249,14 @@ describe("who may give which role", () => {
       error: "Invalid condition for caller.",
     });
     expect(await valid(uploader, "default")).toBe(false);
+  });
+
+  it("does not count what every default user holds", async () => {
+    // `people` cannot attach files itself, yet it can still create and
+    // change default users, who can.
+    expect(permissionsFor(people)).not.toContain(PERMISSIONS.documentsAttach);
+    expect(await valid(people, "default")).toBe(true);
+    expect(validCanModify(people, basic).valid).toBe(true);
   });
 
   it("skips the check when the role is not being changed", async () => {

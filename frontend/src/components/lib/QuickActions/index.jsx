@@ -36,8 +36,7 @@ export default function QuickActions({
       <QuickActionButton
         label={t("main-page.quickActions.uploadDocument")}
         onClick={onUploadDocument}
-        // Any user can upload documents.
-        show={true}
+        show={userCan(user, PERMISSIONS.documentsAttach)}
       />
     </div>
   );

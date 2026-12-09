@@ -274,7 +274,14 @@ const router = createBrowserRouter([
           const { default: GeneralSecurity } = await import(
             "@/pages/GeneralSettings/Security"
           );
-          return { element: <PermissionRoute Component={GeneralSecurity} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={GeneralSecurity}
+                permission={PERMISSIONS.customizationManage}
+              />
+            ),
+          };
         },
       },
       {

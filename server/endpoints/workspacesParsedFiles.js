@@ -154,7 +154,7 @@ function workspaceParsedFilesEndpoints(app) {
     "/workspace/:slug/parse",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.all]),
+      flexPermissionValid(PERMISSIONS.documentsAttach),
       handleFileUpload,
       validWorkspaceSlug,
     ],

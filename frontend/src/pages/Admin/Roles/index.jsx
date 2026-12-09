@@ -23,7 +23,8 @@ const BUILT_IN_SUMMARIES = [
   },
   {
     label: "Default",
-    summary: "Can only send chats with workspaces they are added to.",
+    summary:
+      "Can only send chats, with file attachments, in workspaces they are added to.",
   },
 ];
 
@@ -57,9 +58,10 @@ export default function AdminRoles() {
             </div>
             <p className="text-xs leading-[18px] font-base text-theme-text-secondary">
               Every user has one role. The built-in roles cannot be changed. A
-              custom role is a default user plus the permissions you pick. Only
-              administrators can manage roles. Deleting a custom role moves its
-              users back to the default role.
+              custom role can chat in the workspaces its users are added to,
+              plus the permissions you pick. Only administrators can manage
+              roles. Deleting a custom role moves its users back to the default
+              role.
             </p>
           </div>
           <div className="w-full justify-end flex">

@@ -51,9 +51,7 @@ export default function RoleRow({ role, onChange }) {
           {role.label}
         </th>
         <td className="px-6 py-2">
-          {titles.length > 0
-            ? titles.join(", ")
-            : "No extra permissions. Same as the default role."}
+          {titles.length > 0 ? titles.join(", ") : "Chat only."}
         </td>
         <td className="px-6">{role.userCount}</td>
         <td className="px-6 flex items-center gap-x-6 h-full mt-2">

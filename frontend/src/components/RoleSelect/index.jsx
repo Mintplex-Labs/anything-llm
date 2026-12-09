@@ -4,7 +4,7 @@ import {
   BUILT_IN_ROLES,
   PERMISSIONS,
   PERMISSION_DETAILS,
-  holdsAll,
+  canGrant,
   isAdmin,
   permissionsFor,
 } from "@/utils/permissions";
@@ -35,7 +35,7 @@ export function useAssignableRoles(
   const held = permissionsFor(currentUser);
   const allowed = (role) => {
     if (isAdmin(currentUser)) return true;
-    return role.name !== "admin" && holdsAll(held, role.permissions);
+    return role.name !== "admin" && canGrant(held, role.permissions);
   };
   const [defaultRole, ...elevated] = BUILT_IN_ROLES.filter((role) =>
     builtIn.includes(role.name)

@@ -10,9 +10,10 @@ const {
 /**
  * Custom roles for multi-user mode.
  *
- * A custom role is a default user plus the permissions an admin picks from the
- * registry (utils/permissions). It can never hold more than a manager does.
- * The built-in roles (admin, manager, default) are fixed and are not stored.
+ * A custom role holds exactly the permissions an admin picks from the registry
+ * (utils/permissions). With none, its users can only chat in the workspaces
+ * they belong to. The built-in roles (admin, manager, default) are fixed and
+ * are not stored.
  *
  * `users.role` holds a role's `name`, which never changes once the role is
  * created. Deleting a role moves its users back to `default`.

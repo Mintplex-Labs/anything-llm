@@ -1,7 +1,7 @@
 const { User } = require("../../../models/user");
 const { Role } = require("../../../models/role");
 const { ROLES } = require("../../middleware/multiUserProtected");
-const { PERMISSIONS, permissionsFor, holdsAll } = require("../../permissions");
+const { PERMISSIONS, permissionsFor, canGrant } = require("../../permissions");
 
 // When a user is updating or creating a user in multi-user, we need to check if they
 // are allowed to do this and that the new or existing user will be at or below their permission level.
@@ -20,7 +20,7 @@ async function validRoleSelection(currentUser = {}, newUserParams = {}) {
     newUserParams.role === ROLES.admin
       ? null
       : await Role.permissionsOf(newUserParams.role);
-  if (wanted === null || !holdsAll(held, wanted))
+  if (wanted === null || !canGrant(held, wanted))
     return { valid: false, error: "Invalid role selection for user." };
   return { valid: true, error: null };
 }
@@ -55,7 +55,7 @@ function validCanModify(currentUser, existingUser) {
     return { valid: false, error: "Invalid condition for caller." };
   if (
     existingUser.role === ROLES.admin ||
-    !holdsAll(held, permissionsFor(existingUser))
+    !canGrant(held, permissionsFor(existingUser))
   )
     return { valid: false, error: "Cannot perform that action on user." };
   return { valid: true, error: null };

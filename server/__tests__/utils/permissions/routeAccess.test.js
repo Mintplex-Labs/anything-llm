@@ -137,23 +137,17 @@ describe("route access", () => {
     expect(actual).toEqual(EXPECTED);
   });
 
-  it("gives an unknown role the same access as default", async () => {
+  // A role that is not built-in and has no row holds no permission, not even
+  // the ones every default user holds, so it only gets routes open to all.
+  it("gives an unknown role or a user with no role only the routes open to every role", async () => {
     for (const [key, guards] of Object.entries(routes)) {
-      const unknown = await accessOf(guards, ["no-such-role"]);
-      const expected = EXPECTED[key].roles.includes("default")
-        ? ["no-such-role"]
-        : [];
-      expect([key, unknown.roles]).toEqual([key, expected]);
-    }
-  });
-
-  it("gives a user with no role the same access as default", async () => {
-    for (const [key, guards] of Object.entries(routes)) {
-      const passed = await allowed(guards, { multiUserMode: true, user: {} });
-      expect([key, passed]).toEqual([
-        key,
-        EXPECTED[key].roles.includes("default"),
-      ]);
+      const openToAll = guards.every(({ accessGuard }) =>
+        accessGuard.roles?.includes(ROLES.all)
+      );
+      for (const user of [{ role: "no-such-role" }, {}]) {
+        const passed = await allowed(guards, { multiUserMode: true, user });
+        expect([key, passed]).toEqual([key, openToAll]);
+      }
     }
   });
 
@@ -181,15 +175,15 @@ describe("route access", () => {
 });
 
 describe("permissions", () => {
-  it("gives admin every permission, manager all but system administration and default none", () => {
+  it("gives admin every permission, manager all but system administration and default only chat attachments", () => {
     expect(BUILT_IN_ROLE_PERMISSIONS).toEqual({
       admin: ALL_PERMISSIONS,
       manager: MANAGER_PERMISSIONS,
-      default: [],
+      default: ["documents.attach"],
     });
     expect(permissionsFor({ role: "admin" })).toEqual(ALL_PERMISSIONS);
     expect(permissionsFor({ role: "manager" })).toEqual(MANAGER_PERMISSIONS);
-    expect(permissionsFor({ role: "default" })).toEqual([]);
+    expect(permissionsFor({ role: "default" })).toEqual(["documents.attach"]);
   });
 
   // The manager's list is what managers could always do. It must not grow
@@ -200,6 +194,7 @@ describe("permissions", () => {
       "workspaces.create",
       "workspaces.manage",
       "workspaces.members",
+      "documents.attach",
       "documents.manage",
       "users.manage",
       "invites.manage",

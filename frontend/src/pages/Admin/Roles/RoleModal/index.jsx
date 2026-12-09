@@ -1,6 +1,10 @@
 import { useState } from "react";
 import Admin from "@/models/admin";
-import { PERMISSION_DETAILS, PERMISSION_GROUPS } from "@/utils/permissions";
+import {
+  DEFAULT_PERMISSIONS,
+  PERMISSION_DETAILS,
+  PERMISSION_GROUPS,
+} from "@/utils/permissions";
 import {
   ModalHeader,
   ModalBody,
@@ -21,7 +25,10 @@ import {
  */
 export default function RoleModal({ role = null, closeModal, onSaved }) {
   const [error, setError] = useState(null);
-  const [permissions, setPermissions] = useState(role?.permissions ?? []);
+  // A new role starts with what a default user can do.
+  const [permissions, setPermissions] = useState(
+    role?.permissions ?? DEFAULT_PERMISSIONS
+  );
 
   const toggle = (permission) =>
     setPermissions((prev) =>
