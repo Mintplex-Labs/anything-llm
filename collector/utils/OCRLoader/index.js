@@ -136,7 +136,11 @@ class OCRLoader {
     const pdfjs = await import("pdf-parse/lib/pdf.js/v2.0.550/build/pdf.js");
     let buffer = fs.readFileSync(filePath);
 
-    const pdfDocument = await pdfjs.getDocument({ data: buffer });
+    // Small files are read into a slice of Node's shared buffer pool, and this
+    // pdf.js version ignores the slice's offset, so pass it a standalone copy.
+    const pdfDocument = await pdfjs.getDocument({
+      data: new Uint8Array(buffer),
+    });
 
     const documents = [];
     const meta = await pdfDocument.getMetadata().catch(() => null);
