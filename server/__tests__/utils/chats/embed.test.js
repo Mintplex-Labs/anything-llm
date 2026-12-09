@@ -148,6 +148,47 @@ describe("streamChatWithForEmbed saving the chat", () => {
     expect(EmbedChats.new.mock.calls[0][0].response.text).toBe("An answer.");
   });
 
+  it.each([
+    [
+      0,
+      "I do not have enough information to answer that. Try another question.",
+    ],
+    [
+      1,
+      "There is no relevant information in this workspace to answer your query.",
+    ],
+  ])("logs a hidden query refusal with %i documents", async (count, text) => {
+    EmbedChats.forEmbedByUser.mockResolvedValueOnce([]);
+    getVectorDbClass.mockReturnValue({
+      hasNamespace: async () => count > 0,
+      namespaceCount: async () => count,
+      performSimilaritySearch: async () => ({ sources: [] }),
+    });
+    resolveProviderConnector.mockResolvedValueOnce({
+      connector: {},
+      prefetchedContext: { pinnedDocs: [] },
+    });
+    const response = fakeResponse();
+    await streamChatWithForEmbed(
+      response,
+      embedConfig({ chat_mode: "query" }),
+      "Where can I park?",
+      "session",
+      {}
+    );
+
+    expect(response.write).toHaveBeenCalledWith(expect.stringContaining(text));
+    expect(EmbedChats.new).toHaveBeenCalledWith(
+      expect.objectContaining({
+        embedId: 1,
+        sessionId: "session",
+        prompt: "Where can I park?",
+        response: { text, type: "query", sources: [], metrics: {} },
+        include: false,
+      })
+    );
+  });
+
   it("sends the saved chat id once the reply is stored", async () => {
     const response = await chatWithReply("An answer.");
     expect(EmbedChats.new.mock.calls[0][0].include).toBe(true);

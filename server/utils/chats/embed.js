@@ -89,6 +89,35 @@ async function streamChatWithForEmbed(
   activeReplies.add(reply);
   response.on("close", () => activeReplies.delete(reply));
 
+  const saveReply = (
+    text,
+    { sources = [], metrics = {}, include = reply.include } = {}
+  ) =>
+    EmbedChats.new({
+      embedId: embed.id,
+      prompt: message,
+      response: { text, type: chatMode, sources, metrics },
+      connection_information: {
+        ...response.locals.connection,
+        username: !!username ? String(username) : null,
+      },
+      sessionId,
+      include,
+    });
+
+  const refuse = async (defaultText) => {
+    const textResponse = embed.workspace?.queryRefusalResponse ?? defaultText;
+    await saveReply(textResponse, { include: false });
+    writeResponseChunk(response, {
+      id: uuid,
+      type: "textResponse",
+      textResponse,
+      sources: [],
+      close: true,
+      error: null,
+    });
+  };
+
   const VectorDb = getVectorDbClass();
 
   const hasVectorizedSpace = await VectorDb.hasNamespace(embed.workspace.slug);
@@ -97,17 +126,9 @@ async function streamChatWithForEmbed(
   // User is trying to query-mode chat a workspace that has no data in it - so
   // we should exit early as no information can be found under these conditions.
   if ((!hasVectorizedSpace || embeddingsCount === 0) && chatMode === "query") {
-    writeResponseChunk(response, {
-      id: uuid,
-      type: "textResponse",
-      textResponse:
-        embed.workspace?.queryRefusalResponse ??
-        "I do not have enough information to answer that. Try another question.",
-      sources: [],
-      close: true,
-      error: null,
-    });
-    return;
+    return refuse(
+      "I do not have enough information to answer that. Try another question."
+    );
   }
 
   let completeText;
@@ -190,17 +211,9 @@ async function streamChatWithForEmbed(
   // If in query mode and no sources are found in current search or backfilled from history, do not
   // let the LLM try to hallucinate a response or use general knowledge
   if (chatMode === "query" && contextTexts.length === 0) {
-    writeResponseChunk(response, {
-      id: uuid,
-      type: "textResponse",
-      textResponse:
-        embed.workspace?.queryRefusalResponse ??
-        "There is no relevant information in this workspace to answer your query.",
-      sources: [],
-      close: true,
-      error: null,
-    });
-    return;
+    return refuse(
+      "There is no relevant information in this workspace to answer your query."
+    );
   }
 
   // Compress message to ensure prompt passes token limit with room for response
@@ -255,19 +268,7 @@ async function streamChatWithForEmbed(
   }
 
   if (completeText?.length > 0) {
-    const { chat } = await EmbedChats.new({
-      embedId: embed.id,
-      prompt: message,
-      response: { text: completeText, type: chatMode, sources, metrics },
-      connection_information: response.locals.connection
-        ? {
-            ...response.locals.connection,
-            username: !!username ? String(username) : null,
-          }
-        : { username: !!username ? String(username) : null },
-      sessionId,
-      include: reply.include,
-    });
+    const { chat } = await saveReply(completeText, { sources, metrics });
     if (chat && reply.include)
       writeResponseChunk(response, {
         uuid,
