@@ -392,7 +392,7 @@ async function processList(
   log,
   instance = 0
 ) {
-  const { Paragraph } = docx;
+  const { Paragraph, TextRun } = docx;
   const paragraphs = [];
   // Direct <li> children only; jsdom's `:scope > li` also matches nested items.
   const items = Array.from(listElement.children).filter(
@@ -400,54 +400,74 @@ async function processList(
   );
 
   for (const li of items) {
-    const inlineChildren = [];
-    const nestedLists = [];
-
-    for (const child of li.childNodes) {
-      if (child.nodeType === 1) {
-        const tagName = child.tagName.toLowerCase();
-        if (tagName === "ul" || tagName === "ol") {
-          nestedLists.push({ element: child, ordered: tagName === "ol" });
-        } else {
-          const wrapper = li.ownerDocument.createElement("span");
-          wrapper.appendChild(child.cloneNode(true));
-          inlineChildren.push(
-            ...(await processInlineElements(wrapper, docx, {}, log))
-          );
-        }
-      } else if (child.nodeType === 3 && child.textContent) {
-        const wrapper = li.ownerDocument.createElement("span");
-        wrapper.textContent = child.textContent;
-        inlineChildren.push(
-          ...(await processInlineElements(wrapper, docx, {}, log))
-        );
-      }
-    }
-
-    if (inlineChildren.length > 0) {
+    // The item's bullet or number goes on its first paragraph that has content;
+    // later paragraphs and code lines line up with the item's text instead.
+    let marker = isOrdered
+      ? { numbering: { reference: "default-numbering", level, instance } }
+      : { bullet: { level } };
+    const addParagraph = (options) => {
       paragraphs.push(
         new Paragraph({
-          children: inlineChildren,
-          bullet: isOrdered ? undefined : { level },
-          numbering: isOrdered
-            ? { reference: "default-numbering", level, instance }
-            : undefined,
+          ...options,
+          ...(marker || { indent: { left: 720 * (level + 1) } }),
         })
       );
-    }
+      marker = null;
+    };
 
-    for (const nested of nestedLists) {
-      paragraphs.push(
-        ...(await processList(
-          nested.element,
-          docx,
-          nested.ordered,
-          level + 1,
-          log,
-          instance
-        ))
-      );
+    // Text and inline elements between blocks, kept together as one paragraph.
+    let inline = li.ownerDocument.createElement("span");
+    const flushInline = async () => {
+      const wrapper = inline;
+      inline = li.ownerDocument.createElement("span");
+      // Skip the newlines and indentation that sit between block elements.
+      if (!wrapper.textContent.trim() && !wrapper.querySelector("br, img"))
+        return;
+      const children = await processInlineElements(wrapper, docx, {}, log);
+      if (children.length > 0) addParagraph({ children });
+    };
+
+    for (const child of Array.from(li.childNodes)) {
+      const tagName = child.nodeType === 1 ? child.tagName.toLowerCase() : "";
+      if (!["p", "pre", "ul", "ol"].includes(tagName)) {
+        inline.appendChild(child.cloneNode(true));
+        continue;
+      }
+
+      await flushInline();
+      if (tagName === "ul" || tagName === "ol") {
+        paragraphs.push(
+          ...(await processList(
+            child,
+            docx,
+            tagName === "ol",
+            level + 1,
+            log,
+            instance
+          ))
+        );
+      } else if (tagName === "p") {
+        const children = await processInlineElements(child, docx, {}, log);
+        if (children.length > 0) addParagraph({ children });
+      } else {
+        const code = child.textContent.replace(/\n$/, "");
+        if (!code) continue;
+        for (const line of code.split("\n")) {
+          addParagraph({
+            children: [
+              new TextRun({
+                text: line || " ",
+                font: DOCUMENT_STYLES.fonts.mono,
+                size: 20,
+              }),
+            ],
+            shading: { fill: "F5F5F5" },
+            spacing: { before: 0, after: 0 },
+          });
+        }
+      }
     }
+    await flushInline();
   }
 
   return paragraphs;
