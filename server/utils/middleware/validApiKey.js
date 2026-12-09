@@ -1,6 +1,10 @@
 const { ApiKey } = require("../../models/apiKeys");
 const { SystemSettings } = require("../../models/systemSettings");
+const { authorize } = require("./apiKeyScopes");
 
+/**
+ * Validates the api key, then that its scopes permit the matched route.
+ */
 async function validApiKey(request, response, next) {
   const multiUserMode = await SystemSettings.isMultiUserMode();
   response.locals.multiUserMode = multiUserMode;
@@ -32,6 +36,10 @@ async function validApiKey(request, response, next) {
     return;
   }
 
+  response.locals.apiKey = apiKey;
+
+  const denial = await authorize(request, response);
+  if (denial) return response.status(denial.status).json(denial.body);
   next();
 }
 

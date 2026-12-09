@@ -1005,6 +1005,34 @@ const TRANSLATIONS = {
         helper:
           "Neprivaloma. Naudokite aiškų pavadinimą, kad vėliau lengvai atpažintumėte šį raktą.",
       },
+      editTitle: "Redaguoti API rakto teises",
+      save: "Išsaugoti",
+      scope: {
+        label: "Teisės",
+        helper: {
+          full: "Gali pasiekti ir valdyti viską šiame egzemplioriuje.",
+          chat: "Kalbėtis su darbo sritimis ir gijose, pradėti naujas gijas ir skaityti pokalbių istoriją.",
+          workspace:
+            "Atnaujinti arba ištrinti darbo sritis, jų įterptus dokumentus ir gijas. Pokalbiams reikia teisės „Pokalbiai“.",
+          documents:
+            "Įkelti, skaityti ir tvarkyti dokumentus bendroje dokumentų saugykloje. Raktas, apribotas konkrečiomis darbo sritimis, gali įkelti tik į tas darbo sritis.",
+          openai:
+            "Naudoti su OpenAI suderinamus galinius taškus, įskaitant Chat completions su rakto darbo sritimis.",
+          embeds: "Valdyti pokalbių įskiepius ir skaityti jų pokalbius.",
+          mcp: "Rodyti, paleisti, sustabdyti ir pašalinti MCP serverius bei įjungti ar išjungti jų įrankius. Serveriui pridėti ar redaguoti reikia „Visiškos prieigos“.",
+          users:
+            "Valdyti vartotojus, kvietimus ir narystę darbo srityse. Negali kurti ar keisti administratorių.",
+          sso: "Išduoti prisijungimo žetonus, su kuriais galima prisijungti kaip bet kuris vartotojas, įskaitant administratorius. Laikykite šį raktą visiškos prieigos raktu.",
+        },
+      },
+      workspaces: {
+        label: "Apriboti konkrečiomis darbo sritimis",
+        placeholder: "Pasirinkite darbo sritis",
+        empty: "Darbo sričių nerasta",
+        helper: "Jei neapribota, rakto teisės galioja visoms darbo sritims.",
+        instanceWide:
+          "Šios teisės veikia visą egzempliorių ir neapsiriboja pasirinktomis darbo sritimis: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopijuoti API raktą",
@@ -1012,12 +1040,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Ar tikrai norite išjungti šį API raktą?\nPo to jo nebebus galima naudoti.\n\nŠio veiksmo atšaukti negalima.",
+      edit: "Redaguoti teises",
+      noScopes: "Teisių nėra",
+      noWorkspaces: "Darbo sričių nėra",
     },
     table: {
       name: "Pavadinimas",
       key: "API raktas",
       by: "Sukūrė",
       created: "Sukurta",
+      scope: "Teisės",
+    },
+    scopes: {
+      full: "Visiška prieiga",
+      chat: "Pokalbiai",
+      workspace: "Darbo sritys",
+      documents: "Dokumentai",
+      openai: "Suderinama su OpenAI",
+      embeds: "Pokalbių įskiepiai",
+      mcp: "MCP serveriai",
+      users: "Vartotojai",
+      sso: "SSO",
     },
   },
   llm: {

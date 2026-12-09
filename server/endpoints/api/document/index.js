@@ -1,5 +1,8 @@
 const { Telemetry } = require("../../../models/telemetry");
 const { validApiKey } = require("../../../utils/middleware/validApiKey");
+const {
+  validUploadWorkspaces,
+} = require("../../../utils/middleware/apiKeyScopes");
 const { handleAPIFileUpload } = require("../../../utils/files/multer");
 const {
   findDocumentInDocuments,
@@ -51,7 +54,12 @@ function apiDocumentEndpoints(app) {
 
   app.post(
     "/v1/document/upload",
-    [validApiKey, handleAPIFileUpload, validateWorkspaceSlugQuery],
+    [
+      validApiKey,
+      handleAPIFileUpload,
+      validateWorkspaceSlugQuery,
+      validUploadWorkspaces,
+    ],
     async (request, response) => {
       /*
     #swagger.tags = ['Documents']
@@ -182,7 +190,12 @@ function apiDocumentEndpoints(app) {
 
   app.post(
     "/v1/document/upload/:folderName",
-    [validApiKey, handleAPIFileUpload, validateWorkspaceSlugQuery],
+    [
+      validApiKey,
+      handleAPIFileUpload,
+      validateWorkspaceSlugQuery,
+      validUploadWorkspaces,
+    ],
     async (request, response) => {
       /*
       #swagger.tags = ['Documents']
@@ -337,7 +350,7 @@ function apiDocumentEndpoints(app) {
 
   app.post(
     "/v1/document/upload-link",
-    [validApiKey, validateWorkspaceSlugQuery],
+    [validApiKey, validateWorkspaceSlugQuery, validUploadWorkspaces],
     async (request, response) => {
       /*
     #swagger.tags = ['Documents']
@@ -519,7 +532,7 @@ function apiDocumentEndpoints(app) {
 
   app.post(
     "/v1/document/raw-text",
-    [validApiKey, validateWorkspaceSlugQuery],
+    [validApiKey, validateWorkspaceSlugQuery, validUploadWorkspaces],
     async (request, response) => {
       /*
      #swagger.tags = ['Documents']

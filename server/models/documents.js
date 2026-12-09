@@ -293,6 +293,21 @@ const Document = {
     return true;
   },
 
+  /**
+   * @param {string[]} docPaths
+   * @param {number[]} workspaceIds
+   * @returns {Promise<string[]>} The given paths that at least one of the workspaces holds
+   */
+  pathsInWorkspaces: async function (docPaths = [], workspaceIds = []) {
+    if (docPaths.length === 0) return [];
+    const held = await prisma.workspace_documents.findMany({
+      where: { docpath: { in: docPaths }, workspaceId: { in: workspaceIds } },
+      select: { docpath: true },
+      distinct: ["docpath"],
+    });
+    return held.map((document) => document.docpath);
+  },
+
   count: async function (clause = {}, limit = null) {
     try {
       const count = await prisma.workspace_documents.count({

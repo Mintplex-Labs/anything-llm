@@ -999,6 +999,36 @@ const TRANSLATIONS = {
         helper:
           "Nem kötelező. Adjon beszédes nevet, hogy később azonosítani tudja a kulcsot.",
       },
+      editTitle: "API-kulcs jogosultságainak szerkesztése",
+      save: "Mentés",
+      scope: {
+        label: "Jogosultságok",
+        helper: {
+          full: "Mindenhez hozzáfér és mindent kezelhet ezen a példányon.",
+          chat: "Csevegés a munkaterületekkel és szálakban, új szálak indítása és a csevegési előzmények olvasása.",
+          workspace:
+            "Munkaterületek, a beágyazott dokumentumaik és szálaik frissítése vagy törlése. A csevegéshez a „Csevegés” jogosultság szükséges.",
+          documents:
+            "Dokumentumok feltöltése, olvasása és rendezése a közös dokumentumtárban. A meghatározott munkaterületekre korlátozott kulcs csak ezekbe a munkaterületekbe tölthet fel.",
+          openai:
+            "Az OpenAI-kompatibilis végpontok használata, beleértve a Chat completions funkciót a kulcs munkaterületeivel.",
+          embeds:
+            "Beágyazott csevegések kezelése és a beszélgetéseik olvasása.",
+          mcp: "MCP-szerverek listázása, indítása, leállítása és eltávolítása, valamint eszközeik be- és kikapcsolása. Szerver hozzáadásához vagy szerkesztéséhez „Teljes hozzáférés” szükséges.",
+          users:
+            "Felhasználók, meghívók és munkaterület-tagságok kezelése. Nem hozhat létre és nem módosíthat adminisztrátorokat.",
+          sso: "Bejelentkezési tokenek kiadása, amelyekkel bármely felhasználóként be lehet lépni, adminisztrátorként is. Kezelje ezt a kulcsot teljes hozzáférésű kulcsként.",
+        },
+      },
+      workspaces: {
+        label: "Korlátozás meghatározott munkaterületekre",
+        placeholder: "Munkaterületek kiválasztása",
+        empty: "Nem található munkaterület",
+        helper:
+          "Korlátozás nélkül a kulcs jogosultságai minden munkaterületre érvényesek.",
+        instanceWide:
+          "Ezek a jogosultságok az egész példányra hatnak, és nem korlátozódnak a kiválasztott munkaterületekre: {{scopes}}",
+      },
     },
     row: {
       copy: "API-kulcs másolása",
@@ -1006,12 +1036,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Biztosan inaktiválja ezt az API-kulcsot?\nEzt követően a kulcs nem használható tovább.\n\nEz a művelet nem vonható vissza.",
+      edit: "Jogosultságok szerkesztése",
+      noScopes: "Nincs jogosultság",
+      noWorkspaces: "Nincs munkaterület",
     },
     table: {
       name: "Név",
       key: "API-kulcs",
       by: "Létrehozta",
       created: "Létrehozva",
+      scope: "Jogosultságok",
+    },
+    scopes: {
+      full: "Teljes hozzáférés",
+      chat: "Csevegés",
+      workspace: "Munkaterületek",
+      documents: "Dokumentumok",
+      openai: "OpenAI-kompatibilis",
+      embeds: "Beágyazott csevegések",
+      mcp: "MCP-szerverek",
+      users: "Felhasználók",
+      sso: "SSO",
     },
   },
   llm: {

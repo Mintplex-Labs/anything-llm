@@ -980,6 +980,17 @@ const TRANSLATIONS = {
     messages: {
       error: "Error: {{error}}",
     },
+    scopes: {
+      full: "Full access",
+      chat: "Chat",
+      workspace: "Workspaces",
+      documents: "Documents",
+      openai: "OpenAI compatible",
+      embeds: "Embeds",
+      mcp: "MCP servers",
+      users: "Users",
+      sso: "SSO",
+    },
     modal: {
       title: "Create new API key",
       cancel: "Cancel",
@@ -993,17 +1004,49 @@ const TRANSLATIONS = {
         helper:
           "Optional. Use a friendly name so you can identify this key later.",
       },
+      editTitle: "Edit API key scopes",
+      save: "Save",
+      scope: {
+        label: "Scopes",
+        helper: {
+          full: "Can access and manage everything on this instance.",
+          chat: "Chat with workspaces and in threads, start new threads, and read chat history.",
+          workspace:
+            "Update or delete workspaces, their embedded documents, and their threads. Chatting needs Chat.",
+          documents:
+            "Upload, read, and organize documents in the shared document store. A key limited to specific workspaces can only upload into those workspaces.",
+          openai:
+            "Use the OpenAI compatible endpoints, including chat completions with the key's workspaces.",
+          embeds: "Manage chat embeds and read their chats.",
+          mcp: "List, start, stop, and remove MCP servers and toggle their tools. Adding or editing a server needs full access.",
+          users:
+            "Manage users, invites, and workspace membership. Cannot create or change admins.",
+          sso: "Issue login tokens that sign in as any user, including admins. Treat this key like a full access key.",
+        },
+      },
+      workspaces: {
+        label: "Limit to specific workspaces",
+        placeholder: "Select workspaces",
+        empty: "No workspaces found",
+        helper: "When not limited, the key's scopes apply to every workspace.",
+        instanceWide:
+          "These scopes act on the whole instance and are not limited to the selected workspaces: {{scopes}}",
+      },
     },
     row: {
       copy: "Copy API Key",
       copied: "Copied",
       unnamed: "--",
+      edit: "Edit scopes",
+      noScopes: "No scopes",
+      noWorkspaces: "No workspaces",
       deleteConfirm:
         "Are you sure you want to deactivate this api key?\nAfter you do this it will not longer be useable.\n\nThis action is irreversible.",
     },
     table: {
       name: "Name",
       key: "API Key",
+      scope: "Scope",
       by: "Created By",
       created: "Created",
     },

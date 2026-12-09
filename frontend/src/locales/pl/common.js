@@ -1012,6 +1012,35 @@ const TRANSLATIONS = {
         helper:
           "Opcjonalne. Użyj przyjaznej nazwy, aby później łatwo rozpoznać ten klucz.",
       },
+      editTitle: "Edytuj zakresy klucza API",
+      save: "Zapisz",
+      scope: {
+        label: "Zakresy",
+        helper: {
+          full: "Może uzyskiwać dostęp do wszystkiego w tej instancji i wszystkim zarządzać.",
+          chat: "Czatowanie z obszarami roboczymi i w wątkach, tworzenie nowych wątków i czytanie historii czatu.",
+          workspace:
+            "Aktualizowanie lub usuwanie obszarów roboczych, ich osadzonych dokumentów i wątków. Do czatowania potrzebny jest zakres „Czat”.",
+          documents:
+            "Przesyłanie, czytanie i porządkowanie dokumentów we wspólnym magazynie dokumentów. Klucz ograniczony do wybranych obszarów roboczych może przesyłać tylko do tych obszarów.",
+          openai:
+            "Korzystanie z punktów końcowych zgodnych z OpenAI, w tym z Chat completions w obszarach roboczych klucza.",
+          embeds: "Zarządzanie osadzonymi czatami i czytanie ich rozmów.",
+          mcp: "Wyświetlanie, uruchamianie, zatrzymywanie i usuwanie serwerów MCP oraz włączanie i wyłączanie ich narzędzi. Dodanie lub edycja serwera wymaga „Pełnego dostępu”.",
+          users:
+            "Zarządzanie użytkownikami, zaproszeniami i członkostwem w obszarach roboczych. Nie może tworzyć ani zmieniać administratorów.",
+          sso: "Wydawanie tokenów logowania, które logują jako dowolny użytkownik, także administrator. Traktuj ten klucz jak klucz z pełnym dostępem.",
+        },
+      },
+      workspaces: {
+        label: "Ogranicz do wybranych obszarów roboczych",
+        placeholder: "Wybierz obszary robocze",
+        empty: "Nie znaleziono obszarów roboczych",
+        helper:
+          "Bez ograniczenia zakresy klucza obejmują wszystkie obszary robocze.",
+        instanceWide:
+          "Te zakresy działają na całą instancję i nie są ograniczone do wybranych obszarów roboczych: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopiuj klucz API",
@@ -1019,12 +1048,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Czy na pewno chcesz dezaktywować ten klucz API?\nPo tej operacji nie będzie już można go używać.\n\nTej akcji nie można cofnąć.",
+      edit: "Edytuj zakresy",
+      noScopes: "Brak zakresów",
+      noWorkspaces: "Brak obszarów roboczych",
     },
     table: {
       name: "Nazwa",
       key: "Klucz API",
       by: "Utworzony przez",
       created: "Utworzony o",
+      scope: "Zakres",
+    },
+    scopes: {
+      full: "Pełny dostęp",
+      chat: "Czat",
+      workspace: "Obszary robocze",
+      documents: "Dokumenty",
+      openai: "Zgodne z OpenAI",
+      embeds: "Osadzone czaty",
+      mcp: "Serwery MCP",
+      users: "Użytkownicy",
+      sso: "SSO",
     },
   },
   llm: {

@@ -783,6 +783,33 @@ const TRANSLATIONS = {
         placeholder: "正式環境整合",
         helper: "選填。請使用易於辨識的名稱，方便你之後識別這把金鑰。",
       },
+      editTitle: "編輯 API 金鑰權限範圍",
+      save: "儲存",
+      scope: {
+        label: "權限範圍",
+        helper: {
+          full: "可以存取並管理此執行個體上的所有內容。",
+          chat: "在工作區與討論串中聊天、建立新討論串，並查看聊天記錄。",
+          workspace:
+            "更新或刪除工作區及其已嵌入的文件與討論串。聊天需要「聊天」權限。",
+          documents:
+            "在共用文件庫中上傳、查看及整理文件。限定於特定工作區的金鑰只能上傳到這些工作區。",
+          openai:
+            "使用與 OpenAI 相容的端點，包括在金鑰的工作區中使用 Chat completions。",
+          embeds: "管理對話嵌入並查看其聊天記錄。",
+          mcp: "列出、啟動、停止及移除 MCP 伺服器，並啟用或停用其工具。新增或編輯伺服器需要「完整存取」。",
+          users: "管理使用者、邀請及工作區成員。無法建立或變更管理員。",
+          sso: "簽發可以任何使用者（包括管理員）身分登入的權杖。請將此金鑰視為完整存取金鑰。",
+        },
+      },
+      workspaces: {
+        label: "僅限特定工作區",
+        placeholder: "選擇工作區",
+        empty: "找不到工作區",
+        helper: "未限定時，金鑰的權限範圍適用於所有工作區。",
+        instanceWide:
+          "以下權限範圍作用於整個執行個體，不受所選工作區限制：{{scopes}}",
+      },
     },
     row: {
       copy: "複製 API 金鑰",
@@ -790,12 +817,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "確定要停用此 API 金鑰嗎？\n停用後將無法再使用。\n\n此操作無法復原。",
+      edit: "編輯權限範圍",
+      noScopes: "無權限範圍",
+      noWorkspaces: "無工作區",
     },
     table: {
       name: "名稱",
       key: "API 金鑰",
       by: "建立者",
       created: "建立時間",
+      scope: "權限範圍",
+    },
+    scopes: {
+      full: "完整存取",
+      chat: "聊天",
+      workspace: "工作區",
+      documents: "文件",
+      openai: "OpenAI 相容",
+      embeds: "對話嵌入",
+      mcp: "MCP 伺服器",
+      users: "使用者",
+      sso: "SSO",
     },
   },
   llm: {
