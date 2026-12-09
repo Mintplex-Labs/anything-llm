@@ -8,7 +8,7 @@ const OCRLoader = require("../../../utils/OCRLoader");
 test.each([
   ["rejected fetch", "TypeError: fetch failed"],
   ["HTTP 200 HTML", "initialization failed"],
-])("OCR returns null after %s", (mode, error) => {
+])("OCR fails with a language error after %s", (mode, error) => {
   const storage = fs.mkdtempSync(path.join(os.tmpdir(), "collector-ocr-"));
   const preload = path.join(storage, "offline.cjs");
   try {
@@ -19,8 +19,9 @@ test.each([
           require.resolve("../../../utils/OCRLoader")
         )});
         process.exitCode = 1;
-        new OCRLoader().ocrImage(__filename).then(text => {
-          process.exitCode = text === null ? 0 : 1;
+        new OCRLoader().ocrImage(__filename).catch((error) => {
+          console.log(error.message);
+          process.exitCode = 0;
         });
       } else {
         global.fetch = async () => {
@@ -38,7 +39,7 @@ test.each([
         timeout: 10_000,
       }
     );
-    expect(output).toContain(`Error: ${error}`);
+    expect(output).toContain(`OCR language data (eng): ${error}`);
   } finally {
     fs.rmSync(storage, { recursive: true, force: true });
   }

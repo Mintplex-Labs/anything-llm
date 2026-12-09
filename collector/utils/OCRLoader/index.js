@@ -76,14 +76,39 @@ class OCRLoader {
       // Tesseract can send a resolve message after initialization fails.
       worker.worker.removeAllListeners("message");
       await worker.terminate();
-      throw error instanceof Error ? error : new Error(error);
+      throw new Error(
+        `Could not load OCR language data (${this.language.join(", ")}): ${
+          error?.message ?? error
+        }`
+      );
     }
+  }
+
+  /**
+   * Starts `count` workers. If any fails, the ones that started are terminated
+   * and the first error is thrown.
+   * @param {number} count
+   * @returns {Promise<import("tesseract.js").Worker[]>}
+   */
+  async #startWorkerPool(count) {
+    const results = await Promise.allSettled(
+      Array.from({ length: count }, () => this.#startWorker())
+    );
+    const workers = results
+      .filter((result) => result.status === "fulfilled")
+      .map((result) => result.value);
+    const failure = results.find((result) => result.status === "rejected");
+    if (!failure) return workers;
+
+    await Promise.all(workers.map((worker) => worker.terminate()));
+    throw failure.reason;
   }
 
   /**
    * Loads a PDF file and returns an array of documents.
    * This function is reserved to parsing for SCANNED documents - digital documents are not supported in this function
    * @returns {Promise<{pageContent: string, metadata: object}[]>} An array of documents with page content and metadata.
+   * @throws {Error} When the OCR language data cannot be loaded.
    */
   async ocrPDF(
     filePath,
@@ -117,6 +142,12 @@ class OCRLoader {
       },
     };
 
+    const BATCH_SIZE = batchSize;
+    const MAX_EXECUTION_TIME = maxExecutionTime;
+    const NUM_WORKERS = maxWorkers ?? Math.min(os.cpus().length, 4);
+    const totalPages = pdfDocument.numPages;
+    const workerPool = await this.#startWorkerPool(NUM_WORKERS);
+
     const pdfSharp = new PDFSharp({
       validOps: [
         pdfjs.OPS.paintJpegXObject,
@@ -125,20 +156,6 @@ class OCRLoader {
       ],
     });
     await pdfSharp.init();
-
-    const BATCH_SIZE = batchSize;
-    const MAX_EXECUTION_TIME = maxExecutionTime;
-    const NUM_WORKERS = maxWorkers ?? Math.min(os.cpus().length, 4);
-    const totalPages = pdfDocument.numPages;
-    const workerPool = await Promise.all(
-      Array(NUM_WORKERS)
-        .fill(0)
-        .map(() => this.#startWorker())
-    ).catch((error) => {
-      this.log(`Error: ${error.message}`, error.stack);
-      return null;
-    });
-    if (!workerPool) return [];
 
     const startTime = Date.now();
     try {
@@ -234,11 +251,11 @@ class OCRLoader {
    * @param {string} filePath - The path to the image file.
    * @param {Object} options - The options for the OCR.
    * @param {number} options.maxExecutionTime - The maximum execution time of the OCR in milliseconds.
-   * @returns {Promise<string>} The OCRed text.
+   * @returns {Promise<string|null>} The OCRed text, or null if OCR failed.
+   * @throws {Error} When the OCR language data cannot be loaded.
    */
   async ocrImage(filePath, { maxExecutionTime = 300_000 } = {}) {
     let content = "";
-    let worker = null;
     if (
       !filePath ||
       !fs.existsSync(filePath) ||
@@ -249,10 +266,10 @@ class OCRLoader {
     }
 
     const documentTitle = path.basename(filePath);
+    this.log(`Starting OCR of ${documentTitle}`);
+    const worker = await this.#startWorker();
     try {
-      this.log(`Starting OCR of ${documentTitle}`);
       const startTime = Date.now();
-      worker = await this.#startWorker();
 
       // Race the timeout with the OCR
       const timeoutPromise = new Promise((_, reject) => {
@@ -282,7 +299,7 @@ class OCRLoader {
       this.log(`Error: ${e.message}`);
       return null;
     } finally {
-      if (worker) await worker.terminate();
+      await worker.terminate();
     }
   }
 }
