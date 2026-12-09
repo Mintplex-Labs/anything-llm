@@ -14,7 +14,11 @@ const mockToolResults = [];
 jest.mock("../../../../../../../utils/agents/aibitat/index.js", () =>
   jest.fn().mockImplementation(() => ({
     functions: new Map(),
+    _pendingCitations: [],
     skipHandleExecution: false,
+    use(plugin) {
+      plugin.setup(this);
+    },
     function(def) {
       this.functions.set(def.name, def);
     },
@@ -47,6 +51,9 @@ const {
   decodeHtmlEntities,
   readConversation,
 } = require("../../../../../../../utils/agents/aibitat/plugins/create-files/pptx/deck-builder.js");
+const {
+  SystemSettings,
+} = require("../../../../../../../models/systemSettings.js");
 
 function parentAgent() {
   return {
@@ -81,6 +88,8 @@ beforeEach(() => {
   mockOfferedTools.length = 0;
   mockToolResults.length = 0;
 });
+
+afterEach(() => jest.restoreAllMocks());
 
 describe("decodeHtmlEntities", () => {
   test("decodes named entities", () => {
@@ -149,6 +158,48 @@ describe("readConversation", () => {
 });
 
 describe("buildDeck", () => {
+  test("keeps figures from both the snippet and description of a search result", async () => {
+    jest.spyOn(SystemSettings, "get").mockResolvedValue(null);
+    jest.spyOn(global, "fetch").mockResolvedValue(
+      Response.json({
+        results: {
+          web: [
+            {
+              url: "https://example.com/transport-report",
+              description: "Bus ridership increased by 18%.",
+              snippets: ["Rail ridership increased by 12%."],
+            },
+            {
+              url: "https://example.com/cycling-report",
+              snippets: ["Bike trips increased by 23%."],
+            },
+          ],
+        },
+      })
+    );
+    mockModel = () => [
+      {
+        title: "Ridership growth",
+        figures: [
+          { value: "12%", label: "Rail ridership" },
+          { value: "18%", label: "Bus ridership" },
+          { value: "23%", label: "Bike trips" },
+        ],
+      },
+    ];
+    const { slides } = await buildDeck(parentAgent(), {
+      say: () => {},
+      title: "Transport update",
+      sections: [{ title: "Ridership" }],
+      research: true,
+    });
+    expect(slides[1].figures.map((f) => f.value)).toEqual([
+      "12%",
+      "18%",
+      "23%",
+    ]);
+  });
+
   test("adds a divider with the model's intro before the section's slides", async () => {
     mockModel = () => ({
       intro: "Why this matters",

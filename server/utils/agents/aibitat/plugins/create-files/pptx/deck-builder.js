@@ -122,8 +122,8 @@ function decodeHtmlEntities(str) {
 
 /**
  * Runs one web search through the web-browsing skill without any model call.
- * Only snippets are kept: links reach the user as citations and titles mostly
- * repeat the snippet, so both are tokens the model never needs.
+ * Research notes keep excerpts and page summaries within the text budget.
+ * Links are available separately for citations and pictures.
  * @returns {Promise<{notes: string, citations: object[], links: string[]}>}
  *   links are the result pages, best first
  */
@@ -136,7 +136,10 @@ async function searchWeb(parent, query) {
     const results = safeJsonParse(String(await search.handler({ query })), []);
     const notes = results
       .slice(0, RESEARCH_RESULT_LIMIT)
-      .map((r) => `- ${decodeHtmlEntities(r.snippet || r.description || "")}`)
+      .map(({ snippet, description }) => {
+        const text = [snippet, description].filter(Boolean).join(" ");
+        return `- ${decodeHtmlEntities(text)}`;
+      })
       .join("\n")
       .replace(/\s+/g, " ")
       .slice(0, RESEARCH_CHAR_LIMIT);
