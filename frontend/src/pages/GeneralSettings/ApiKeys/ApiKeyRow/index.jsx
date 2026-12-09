@@ -8,12 +8,13 @@ import { useTranslation } from "react-i18next";
 import Modal from "@/components/lib/Modal";
 import { useModal } from "@/hooks/useModal";
 import EditApiKeyModal from "../EditApiKeyModal";
-import { FULL_ACCESS, getScopes, parseKeyScopes } from "../scopes";
+import { FULL_ACCESS, parseKeyScopes, scopeLabel } from "../scopes";
 
 export default function ApiKeyRow({
   apiKey,
   removeApiKey,
   workspaces,
+  availableScopes,
   onUpdate,
 }) {
   const { t } = useTranslation();
@@ -95,6 +96,7 @@ export default function ApiKeyRow({
           closeModal={closeModal}
           onSuccess={onUpdate}
           workspaces={workspaces}
+          availableScopes={availableScopes}
         />
       </Modal>
     </>
@@ -104,13 +106,12 @@ export default function ApiKeyRow({
 function ScopeLabel({ apiKey, workspaces }) {
   const { t } = useTranslation();
   const { scopes, workspaceIds } = parseKeyScopes(apiKey);
-  const labels = getScopes(t);
-  if (scopes.includes(FULL_ACCESS)) return labels[FULL_ACCESS].label;
+  if (scopes.includes(FULL_ACCESS)) return scopeLabel(t, FULL_ACCESS);
 
   return (
     <div className="flex flex-col gap-y-0.5">
       <span>
-        {scopes.map((scope) => labels[scope].label).join(", ") ||
+        {scopes.map((scope) => scopeLabel(t, scope)).join(", ") ||
           t("api.row.noScopes")}
       </span>
       {workspaceIds !== null && (

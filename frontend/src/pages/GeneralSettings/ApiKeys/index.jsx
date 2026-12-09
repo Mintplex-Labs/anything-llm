@@ -22,17 +22,17 @@ export default function AdminApiKeys() {
   const [loading, setLoading] = useState(true);
   const [apiKeys, setApiKeys] = useState([]);
   const [workspaces, setWorkspaces] = useState([]);
+  const [availableScopes, setAvailableScopes] = useState([]);
 
   const fetchExistingKeys = async () => {
     const user = userFromStorage();
     const Model = !!user ? Admin : System;
     const fetchWorkspaces = !!user ? Admin.workspaces : Workspace.all;
-    const [{ apiKeys: foundKeys }, foundWorkspaces] = await Promise.all([
-      Model.getApiKeys(),
-      fetchWorkspaces(),
-    ]);
+    const [{ apiKeys: foundKeys, scopes = [] }, foundWorkspaces] =
+      await Promise.all([Model.getApiKeys(), fetchWorkspaces()]);
     setApiKeys(foundKeys);
     setWorkspaces(foundWorkspaces);
+    setAvailableScopes(scopes);
     setLoading(false);
   };
 
@@ -128,6 +128,7 @@ export default function AdminApiKeys() {
                         apiKey={apiKey}
                         removeApiKey={removeApiKey}
                         workspaces={workspaces}
+                        availableScopes={availableScopes}
                         onUpdate={fetchExistingKeys}
                       />
                     ))
@@ -142,6 +143,7 @@ export default function AdminApiKeys() {
             closeModal={closeModal}
             onSuccess={fetchExistingKeys}
             workspaces={workspaces}
+            availableScopes={availableScopes}
           />
         </Modal>
       </div>

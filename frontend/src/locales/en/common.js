@@ -1029,6 +1029,8 @@ const TRANSLATIONS = {
         placeholder: "Select workspaces",
         empty: "No workspaces found",
         helper: "When not limited, the key's scopes apply to every workspace.",
+        instanceWide:
+          "These scopes act on the whole instance and are not limited to the selected workspaces: {{scopes}}",
       },
     },
     row: {

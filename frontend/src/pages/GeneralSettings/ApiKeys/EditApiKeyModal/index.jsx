@@ -25,6 +25,7 @@ export default function EditApiKeyModal({
   closeModal,
   onSuccess,
   workspaces,
+  availableScopes,
 }) {
   const { t } = useTranslation();
   const current = parseKeyScopes(apiKey);
@@ -70,6 +71,7 @@ export default function EditApiKeyModal({
           </p>
         )}
         <ScopeFields
+          available={availableScopes}
           scopes={scopes}
           onScopesChange={setScopes}
           limited={limited}

@@ -514,6 +514,7 @@ function adminEndpoints(app) {
         const apiKeys = await ApiKey.whereWithUser({});
         return response.status(200).json({
           apiKeys,
+          scopes: ApiKey.scopeList(),
           error: null,
         });
       } catch (error) {

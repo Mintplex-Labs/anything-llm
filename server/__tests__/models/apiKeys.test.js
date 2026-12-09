@@ -63,6 +63,16 @@ describe("ApiKey scopes", () => {
     );
   });
 
+  describe("scopeList", () => {
+    it("lists every scope and marks the ones a workspace limit does not narrow", () => {
+      const list = ApiKey.scopeList();
+      expect(list.map(({ id }) => id)).toEqual(Object.values(ApiKey.scopes));
+      expect(list.filter((scope) => scope.instanceWide)).toHaveLength(
+        ApiKey.instanceWideScopes.length
+      );
+    });
+  });
+
   describe("validations.workspaceIds", () => {
     it("coerces numeric strings and removes duplicates", () => {
       expect(ApiKey.validations.workspaceIds(["1", 2, 2])).toEqual([1, 2]);

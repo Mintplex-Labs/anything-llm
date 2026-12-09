@@ -32,6 +32,22 @@ const ApiKey = {
     sso: "sso",
   },
 
+  // Scopes whose routes act on the whole instance, so limiting a key to
+  // specific workspaces does not narrow them.
+  instanceWideScopes: ["documents", "mcp", "users", "sso"],
+
+  /**
+   * Every scope a key can hold, in display order. The frontend builds the
+   * scope form from this list, so a scope added to `scopes` shows up there.
+   * @returns {{id: string, instanceWide: boolean}[]}
+   */
+  scopeList: function () {
+    return Object.values(this.scopes).map((id) => ({
+      id,
+      instanceWide: this.instanceWideScopes.includes(id),
+    }));
+  },
+
   validations: {
     // Unknown scopes are dropped so a scope can be removed in a later release.
     // A list with no known scope left is an error and is never read as full access.

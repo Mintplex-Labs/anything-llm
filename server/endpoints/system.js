@@ -1050,6 +1050,7 @@ function systemEndpoints(app) {
       const apiKeys = await ApiKey.where({});
       return response.status(200).json({
         apiKeys,
+        scopes: ApiKey.scopeList(),
         error: null,
       });
     } catch (error) {

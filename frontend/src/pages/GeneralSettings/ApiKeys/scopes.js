@@ -3,48 +3,22 @@ import { safeJsonParse } from "@/utils/request";
 export const FULL_ACCESS = "full";
 
 /**
- * Label and hint for every scope, in display order.
+ * The server lists the scopes a key can hold. A scope with no translation
+ * yet is shown by its id.
  * @param {Function} t - i18next translate function
- * @returns {Object<string, {label: string, hint: string}>}
+ * @param {string} scope
+ * @returns {string}
  */
-export const getScopes = (t) => ({
-  [FULL_ACCESS]: {
-    label: t("api.scopes.full"),
-    hint: t("api.modal.scope.helper.full"),
-  },
-  chat: {
-    label: t("api.scopes.chat"),
-    hint: t("api.modal.scope.helper.chat"),
-  },
-  workspace: {
-    label: t("api.scopes.workspace"),
-    hint: t("api.modal.scope.helper.workspace"),
-  },
-  documents: {
-    label: t("api.scopes.documents"),
-    hint: t("api.modal.scope.helper.documents"),
-  },
-  openai: {
-    label: t("api.scopes.openai"),
-    hint: t("api.modal.scope.helper.openai"),
-  },
-  embeds: {
-    label: t("api.scopes.embeds"),
-    hint: t("api.modal.scope.helper.embeds"),
-  },
-  mcp: {
-    label: t("api.scopes.mcp"),
-    hint: t("api.modal.scope.helper.mcp"),
-  },
-  users: {
-    label: t("api.scopes.users"),
-    hint: t("api.modal.scope.helper.users"),
-  },
-  sso: {
-    label: t("api.scopes.sso"),
-    hint: t("api.modal.scope.helper.sso"),
-  },
-});
+export const scopeLabel = (t, scope) =>
+  t(`api.scopes.${scope}`, { defaultValue: scope });
+
+/**
+ * @param {Function} t - i18next translate function
+ * @param {string} scope
+ * @returns {string}
+ */
+export const scopeHint = (t, scope) =>
+  t(`api.modal.scope.helper.${scope}`, { defaultValue: "" });
 
 /**
  * @param {{scope: string|null, scopeConfig: string|null}} apiKey

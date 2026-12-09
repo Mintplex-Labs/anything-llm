@@ -1,11 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { ModalLabel, ModalHint } from "@/components/lib/Modal";
 import WorkspaceMultiSelect from "./WorkspaceMultiSelect";
-import { FULL_ACCESS, getScopes } from "../scopes";
+import { FULL_ACCESS, scopeHint, scopeLabel } from "../scopes";
 
 /**
  * Scope checkboxes and the workspace limit for an API key.
  * @param {Object} props
+ * @param {{id: string, instanceWide: boolean}[]} props.available - Scopes the server offers
  * @param {string[]} props.scopes - Selected scopes, `["full"]` for a full access key
  * @param {(scopes: string[]) => void} props.onScopesChange
  * @param {boolean} props.limited - If the key is limited to specific workspaces
@@ -15,6 +16,7 @@ import { FULL_ACCESS, getScopes } from "../scopes";
  * @param {(ids: number[]) => void} props.onWorkspaceIdsChange
  */
 export default function ScopeFields({
+  available,
   scopes,
   onScopesChange,
   limited,
@@ -25,6 +27,9 @@ export default function ScopeFields({
 }) {
   const { t } = useTranslation();
   const fullAccess = scopes.includes(FULL_ACCESS);
+  const notLimited = available
+    .filter(({ id, instanceWide }) => instanceWide && scopes.includes(id))
+    .map(({ id }) => scopeLabel(t, id));
 
   const toggle = (scope) => {
     if (scope === FULL_ACCESS) return onScopesChange(fullAccess ? [] : [scope]);
@@ -38,13 +43,13 @@ export default function ScopeFields({
     <div className="flex flex-col gap-y-3 w-full">
       <ModalLabel>{t("api.modal.scope.label")}</ModalLabel>
       <div className="flex flex-col gap-y-2">
-        {Object.entries(getScopes(t)).map(([scope, { label, hint }]) => (
+        {available.map(({ id }) => (
           <ScopeCheckbox
-            key={scope}
-            label={label}
-            hint={hint}
-            checked={scopes.includes(scope)}
-            onChange={() => toggle(scope)}
+            key={id}
+            label={scopeLabel(t, id)}
+            hint={scopeHint(t, id)}
+            checked={scopes.includes(id)}
+            onChange={() => toggle(id)}
           />
         ))}
       </div>
@@ -65,6 +70,13 @@ export default function ScopeFields({
             onChange={onWorkspaceIdsChange}
           />
           <ModalHint>{t("api.modal.workspaces.helper")}</ModalHint>
+          {limited && notLimited.length > 0 && (
+            <p className="text-xs text-yellow-300 light:text-orange-700">
+              {t("api.modal.workspaces.instanceWide", {
+                scopes: notLimited.join(", "),
+              })}
+            </p>
+          )}
         </div>
       )}
     </div>

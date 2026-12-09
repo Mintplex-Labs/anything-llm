@@ -16,7 +16,12 @@ import {
 import ScopeFields from "../ScopeFields";
 import { FULL_ACCESS, scopePayload, validScopeSelection } from "../scopes";
 
-export default function NewApiKeyModal({ closeModal, onSuccess, workspaces }) {
+export default function NewApiKeyModal({
+  closeModal,
+  onSuccess,
+  workspaces,
+  availableScopes,
+}) {
   const { t } = useTranslation();
   const [apiKey, setApiKey] = useState(null);
   const [name, setName] = useState("");
@@ -85,6 +90,7 @@ export default function NewApiKeyModal({ closeModal, onSuccess, workspaces }) {
         )}
         {!apiKey && (
           <ScopeFields
+            available={availableScopes}
             scopes={scopes}
             onScopesChange={setScopes}
             limited={limited}
