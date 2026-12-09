@@ -280,7 +280,10 @@ function htmlToMarkdown(html, baseUrl) {
 
     const main =
       root.querySelector("main") || root.querySelector('[role="main"]');
-    const mainArticle = main?.querySelector("article");
+    const pageChrome =
+      'nav, header, footer, aside, [role="navigation"], [role="banner"], [role="contentinfo"]';
+    const isContent = (article) => !article.parentNode?.closest(pageChrome);
+    const mainArticle = main?.querySelectorAll("article").find(isContent);
     const hasSiblingArticle = mainArticle?.parentNode.childNodes.some(
       (sibling) => sibling !== mainArticle && sibling.tagName === "ARTICLE"
     );
@@ -291,7 +294,7 @@ function htmlToMarkdown(html, baseUrl) {
     // file tree next to a GitHub README.
     const content = hasSiblingArticle
       ? mainArticle.parentNode
-      : root.querySelector("article") || main;
+      : root.querySelectorAll("article").find(isContent) || main;
     if (content) root = content;
 
     const junkSelectors = [

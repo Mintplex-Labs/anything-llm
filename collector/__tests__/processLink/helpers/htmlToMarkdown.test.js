@@ -26,6 +26,22 @@ describe("htmlToMarkdown", () => {
       expect(markdown).toBe("readme body");
     });
 
+    it("keeps the blog post when navigation contains article cards", () => {
+      const markdown = htmlToMarkdown(
+        "<main><div><h1>BERT 101</h1><p>What is BERT?</p></div>" +
+          "<nav><article>Bio_ClinicalBERT</article><article>HuBERT</article></nav></main>"
+      );
+      expect(markdown).toBe("# BERT 101\n\nWhat is BERT?");
+    });
+
+    it("keeps the article when a modal hides the app root from assistive technology", () => {
+      const markdown = htmlToMarkdown(
+        '<div aria-hidden="true"><main><article>Article body</article></main></div>' +
+          '<div role="dialog"><h2>Cookie settings</h2><button>Accept all</button></div>'
+      );
+      expect(markdown).toBe("Article body");
+    });
+
     it.each([
       ["<main>", "</main>"],
       ['<div role="main">', "</div>"],
