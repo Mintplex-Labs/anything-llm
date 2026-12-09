@@ -1382,7 +1382,10 @@ async function validDockerizedUrl(input = "") {
   try {
     const { isPortInUse, getLocalHosts } = require("./portAvailabilityChecker");
     const localInterfaces = getLocalHosts();
-    const url = new URL(input);
+    // A value without a scheme (eg: `localhost:1234`) is checked as http.
+    const address = String(input).trim();
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(address);
+    const url = new URL(hasScheme ? address : `http://${address}`);
     const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
     const port = parseInt(url.port, 10);
 
