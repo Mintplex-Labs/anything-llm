@@ -395,7 +395,8 @@ function systemEndpoints(app) {
 
       response.status(200).json({
         valid: true,
-        user: User.filterFields(token.user),
+        // Fetched again so a custom role's permissions are on the user.
+        user: await User.get({ id: token.user.id }),
         token: sessionToken,
         message: null,
       });

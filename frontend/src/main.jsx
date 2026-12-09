@@ -373,6 +373,13 @@ const router = createBrowserRouter([
         },
       },
       {
+        path: "/settings/roles",
+        lazy: async () => {
+          const { default: AdminRoles } = await import("@/pages/Admin/Roles");
+          return { element: <AdminRoute Component={AdminRoles} /> };
+        },
+      },
+      {
         path: "/settings/users",
         lazy: async () => {
           const { default: AdminUsers } = await import("@/pages/Admin/Users");

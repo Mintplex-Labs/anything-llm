@@ -15,7 +15,13 @@
  *  - admin:   every permission, plus the admin only routes (`[ROLES.admin]`).
  *  - manager: every permission.
  *  - default: none.
- * Any other role name gets no permissions, the same as default.
+ *
+ * A custom role (models/role.js) holds the permissions an admin picked for it.
+ * Every permission here can be given to a custom role, so a custom role can
+ * hold at most what a manager does. The user model reads a custom role's
+ * permissions from the database and puts them on the user as `permissions`.
+ * A role name that is neither built-in nor an existing custom role gets no
+ * permissions, the same as default.
  *
  * Admin only features (LLM settings, API keys, agent skills, ...) are not
  * permissions. They stay behind `flexUserRoleValid([ROLES.admin])`.
@@ -69,14 +75,38 @@ function isPermission(permission) {
 }
 
 /**
+ * @param {string} role
+ * @returns {boolean} True for admin, manager and default.
+ */
+function isBuiltInRole(role) {
+  return (
+    typeof role === "string" && Object.hasOwn(BUILT_IN_ROLE_PERMISSIONS, role)
+  );
+}
+
+/**
  * The permissions a user holds. A missing user or an unknown role holds none.
- * @param {{role?: string}|null} user
+ *
+ * A built-in role always gets its fixed list. For a custom role this reads
+ * `user.permissions`, which the user model fills in from the role's row, so
+ * only pass users that came from the user model.
+ * @param {{role?: string, permissions?: string[]}|null} user
  * @returns {readonly string[]}
  */
 function permissionsFor(user) {
-  const role = user?.role;
-  if (!Object.hasOwn(BUILT_IN_ROLE_PERMISSIONS, role ?? "")) return [];
-  return BUILT_IN_ROLE_PERMISSIONS[role];
+  if (isBuiltInRole(user?.role)) return BUILT_IN_ROLE_PERMISSIONS[user.role];
+  if (!Array.isArray(user?.permissions)) return [];
+  return ALL_PERMISSIONS.filter((item) => user.permissions.includes(item));
+}
+
+/**
+ * Whether one list of permissions holds everything in another.
+ * @param {readonly string[]} held
+ * @param {readonly string[]} wanted
+ * @returns {boolean}
+ */
+function holdsAll(held, wanted) {
+  return wanted.every((permission) => held.includes(permission));
 }
 
 /**
@@ -95,6 +125,8 @@ module.exports = {
   ALL_PERMISSIONS,
   BUILT_IN_ROLE_PERMISSIONS,
   isPermission,
+  isBuiltInRole,
+  holdsAll,
   permissionsFor,
   userCan,
 };

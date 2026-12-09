@@ -3,6 +3,7 @@ const { BrowserExtensionApiKey } = require("../models/browserExtensionApiKey");
 const { Document } = require("../models/documents");
 const { EventLogs } = require("../models/eventLogs");
 const { Invite } = require("../models/invite");
+const { Role } = require("../models/role");
 const { SystemSettings } = require("../models/systemSettings");
 const { User } = require("../models/user");
 const { DocumentVectors } = require("../models/vectors");
@@ -58,7 +59,10 @@ function adminEndpoints(app) {
       try {
         const currUser = await userFromSession(request, response);
         const newUserParams = reqBody(request);
-        const roleValidation = validRoleSelection(currUser, newUserParams);
+        const roleValidation = await validRoleSelection(
+          currUser,
+          newUserParams
+        );
 
         if (!roleValidation.valid) {
           response
@@ -109,7 +113,7 @@ function adminEndpoints(app) {
           return;
         }
 
-        const roleValidation = validRoleSelection(currUser, updates);
+        const roleValidation = await validRoleSelection(currUser, updates);
         if (!roleValidation.valid) {
           response
             .status(200)
@@ -192,10 +196,36 @@ function adminEndpoints(app) {
       try {
         const user = await userFromSession(request, response);
         const body = reqBody(request);
+
+        // An invite creates a default user unless it names a custom role,
+        // which its creator must be allowed to give (see validRoleSelection).
+        const role = body?.role || null;
+        if (role !== null) {
+          const roleValidation = Role.isValidName(role)
+            ? await validRoleSelection(user, { role })
+            : { valid: false, error: "Invalid role selection for invite." };
+          if (!roleValidation.valid) {
+            response
+              .status(200)
+              .json({ invite: null, error: roleValidation.error });
+            return;
+          }
+        }
+
+        // The invite can only add its user to workspaces its creator reaches.
+        const workspaceIds = [];
+        for (const id of body?.workspaceIds || [])
+          if (await Workspace.userCanReach(user, id)) workspaceIds.push(id);
+
         const { invite, error } = await Invite.create({
           createdByUserId: user.id,
-          workspaceIds: body?.workspaceIds || [],
+          workspaceIds,
+          role,
         });
+        if (!invite) {
+          response.status(200).json({ invite: null, error });
+          return;
+        }
 
         await EventLogs.logEvent(
           "invite_created",
@@ -233,6 +263,104 @@ function adminEndpoints(app) {
     }
   );
 
+  // Anyone who manages users needs the roles to pick from.
+  app.get(
+    "/admin/roles",
+    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
+    async (_request, response) => {
+      try {
+        response.status(200).json({ roles: await Role.all() });
+      } catch (e) {
+        console.error(e);
+        response.sendStatus(500).end();
+      }
+    }
+  );
+
+  app.post(
+    "/admin/roles/new",
+    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    async (request, response) => {
+      try {
+        const currUser = await userFromSession(request, response);
+        const { label, permissions } = reqBody(request);
+        const { role, error } = await Role.create({ label, permissions });
+        if (role)
+          await EventLogs.logEvent(
+            "role_created",
+            {
+              role: role.name,
+              permissions: role.permissions,
+              createdBy: currUser.username,
+            },
+            currUser.id
+          );
+        response.status(200).json({ role, error });
+      } catch (e) {
+        console.error(e);
+        response.sendStatus(500).end();
+      }
+    }
+  );
+
+  app.post(
+    "/admin/roles/:id",
+    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    async (request, response) => {
+      try {
+        const currUser = await userFromSession(request, response);
+        const { label, permissions } = reqBody(request);
+        const updates = {};
+        if (label !== undefined) updates.label = label;
+        if (permissions !== undefined) updates.permissions = permissions;
+        const { role, error } = await Role.update(request.params.id, updates);
+        if (role)
+          await EventLogs.logEvent(
+            "role_updated",
+            {
+              role: role.name,
+              permissions: role.permissions,
+              updatedBy: currUser.username,
+            },
+            currUser.id
+          );
+        response.status(200).json({ role, error });
+      } catch (e) {
+        console.error(e);
+        response.sendStatus(500).end();
+      }
+    }
+  );
+
+  // Users who hold the deleted role become default users.
+  app.delete(
+    "/admin/roles/:id",
+    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    async (request, response) => {
+      try {
+        const currUser = await userFromSession(request, response);
+        const role = await Role.get({ id: Number(request.params.id) });
+        const { success, movedUsers, error } = await Role.delete(
+          request.params.id
+        );
+        if (success)
+          await EventLogs.logEvent(
+            "role_deleted",
+            {
+              role: role?.name,
+              usersMovedToDefault: movedUsers,
+              deletedBy: currUser.username,
+            },
+            currUser.id
+          );
+        response.status(200).json({ success, movedUsers, error });
+      } catch (e) {
+        console.error(e);
+        response.sendStatus(500).end();
+      }
+    }
+  );
+
   app.get(
     "/admin/workspaces",
     [validatedRequest, strictPermissionValid(PERMISSIONS.workspacesViewAll)],
@@ -253,6 +381,12 @@ function adminEndpoints(app) {
     async (request, response) => {
       try {
         const { workspaceId } = request.params;
+        const user = await userFromSession(request, response);
+        if (!(await Workspace.userCanReach(user, workspaceId))) {
+          response.sendStatus(401).end();
+          return;
+        }
+
         const users = await Workspace.workspaceUsers(workspaceId);
         response.status(200).json({ users });
       } catch (e) {
@@ -288,6 +422,12 @@ function adminEndpoints(app) {
       try {
         const { workspaceId } = request.params;
         const { userIds } = reqBody(request);
+        const user = await userFromSession(request, response);
+        if (!(await Workspace.userCanReach(user, workspaceId))) {
+          response.sendStatus(401).end();
+          return;
+        }
+
         const { success, error } = await Workspace.updateUsers(
           workspaceId,
           userIds
@@ -311,6 +451,12 @@ function adminEndpoints(app) {
       try {
         const { id } = request.params;
         const VectorDb = getVectorDbClass();
+        const user = await userFromSession(request, response);
+        if (!(await Workspace.userCanReach(user, id))) {
+          response.sendStatus(401).end();
+          return;
+        }
+
         const workspace = await Workspace.get({ id: Number(id) });
         if (!workspace) {
           response.sendStatus(404).end();

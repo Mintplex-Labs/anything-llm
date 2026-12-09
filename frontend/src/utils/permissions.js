@@ -91,3 +91,88 @@ export function isAdmin(user) {
   if (!user) return true;
   return user.role === "admin";
 }
+
+/**
+ * Whether one list of permissions holds everything in another.
+ * @param {string[]} held
+ * @param {string[]} wanted
+ * @returns {boolean}
+ */
+export function holdsAll(held, wanted) {
+  return wanted.every((permission) => held.includes(permission));
+}
+
+/** The roles that always exist. `admin` is not listed with permissions: it can do everything. */
+export const BUILT_IN_ROLES = [
+  { name: "default", label: "Default", permissions: [] },
+  { name: "manager", label: "Manager", permissions: ALL_PERMISSIONS },
+  { name: "admin", label: "Administrator", permissions: ALL_PERMISSIONS },
+];
+
+/**
+ * What each permission is called and what it lets a user do, in the order
+ * the Roles page lists them.
+ */
+export const PERMISSION_DETAILS = [
+  {
+    permission: PERMISSIONS.workspacesViewAll,
+    title: "Access every workspace",
+    description:
+      "Open every workspace without being added to it. Without this, the role only reaches the workspaces a user is a member of, and its other workspace permissions only apply there.",
+  },
+  {
+    permission: PERMISSIONS.workspacesCreate,
+    title: "Create workspaces",
+    description: "Create new workspaces. The creator becomes a member.",
+  },
+  {
+    permission: PERMISSIONS.workspacesManage,
+    title: "Manage workspace settings",
+    description:
+      "Change a workspace's settings and prompt, reset its vector database or delete it.",
+  },
+  {
+    permission: PERMISSIONS.workspacesMembers,
+    title: "Manage workspace members",
+    description: "Choose which users belong to a workspace.",
+  },
+  {
+    permission: PERMISSIONS.documentsManage,
+    title: "Upload and manage documents",
+    description:
+      "Upload, embed and remove documents and use data connectors. The document library is shared, so this role sees every uploaded document on the instance.",
+  },
+  {
+    permission: PERMISSIONS.usersManage,
+    title: "Manage users",
+    description:
+      "Create, edit, suspend and delete users. They can only give out roles that hold no more than their own, and can never touch an administrator.",
+  },
+  {
+    permission: PERMISSIONS.invitesManage,
+    title: "Manage invites",
+    description: "Create and deactivate invite links.",
+  },
+  {
+    permission: PERMISSIONS.chatsViewAll,
+    title: "View all chats",
+    description: "View, export and delete the chats of every user.",
+  },
+  {
+    permission: PERMISSIONS.customizationManage,
+    title: "Customize the instance",
+    description:
+      "Change the instance's name, logo, footer links and other appearance settings.",
+  },
+  {
+    permission: PERMISSIONS.browserExtensionManage,
+    title: "Use the browser extension",
+    description: "Create and use browser extension API keys.",
+  },
+  {
+    permission: PERMISSIONS.localModelsManage,
+    title: "Manage built-in models",
+    description:
+      "Download and remove models for the built-in LLM engine, where it is enabled.",
+  },
+];
