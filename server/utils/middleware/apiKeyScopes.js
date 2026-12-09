@@ -1,15 +1,32 @@
 /**
- * Scope rules for the developer API. `validApiKey` uses these to decide if a
- * key's scopes permit the matched route and which workspace or user the route
- * acts on.
+ * Scope rules for the developer API: which scopes each route needs, and the
+ * `authorize` step `validApiKey` runs once it has identified the key.
+ *
+ * To add a route, add it to ROUTE_SCOPES. To add a scope, add it to
+ * `ApiKey.scopes` and use it in ROUTE_SCOPES.
  */
 const { ApiKey } = require("../../models/apiKeys");
 const { Workspace } = require("../../models/workspace");
+const { WorkspaceThread } = require("../../models/workspaceThread");
 const { EmbedConfig } = require("../../models/embedConfig");
 const { User } = require("../../models/user");
 const { safeJsonParse } = require("../http");
 const { ROLES } = require("./multiUserProtected");
 const SCOPES = ApiKey.scopes;
+
+/**
+ * @typedef {{status: number, body: object}} Denial - The response to end the request with
+ */
+
+/**
+ * @param {number} status
+ * @param {string} error
+ * @param {object} [extra] - Other fields the route's clients expect in an error body
+ * @returns {Denial}
+ */
+function deny(status, error, extra = {}) {
+  return { status, body: { ...extra, error } };
+}
 
 function bodyField(request, field) {
   const body =
@@ -19,7 +36,10 @@ function bodyField(request, field) {
   return body?.[field];
 }
 
-// How a route that does not use `/v1/workspace/:slug` names the workspace it acts on.
+/**
+ * How a route names the workspace it acts on. Each resolves to the workspace,
+ * or to null when it does not exist.
+ */
 const WORKSPACE_LOOKUPS = {
   slug: (request) => Workspace.get({ slug: String(request.params.slug) }),
   workspaceSlugParam: (request) =>
@@ -54,36 +74,80 @@ const WORKSPACE_LOOKUPS = {
   },
 };
 
-// Needs no scope, so every valid key passes.
-const ANY_KEY = { anyKey: true };
-// The shared document store holds every workspace's files, so a key limited
-// to specific workspaces cannot browse or change it.
-const SHARED_STORE = { any: [SCOPES.documents], sharedStore: true };
-const EMBED = {
-  any: [SCOPES.embeds],
-  workspace: WORKSPACE_LOOKUPS.embedUuid,
-  notFound: "Embed not found",
+/**
+ * Extra conditions a scoped key must meet on a route. Full access keys skip
+ * them. Each resolves to a Denial, or to null when the request may continue.
+ * @type {Object<string, (request: import("express").Request, apiKey: import("../../models/apiKeys").ApiKeyRecord) => Denial|null>}
+ */
+const CHECKS = {
+  // The shared document store holds every workspace's files, so a key limited
+  // to specific workspaces cannot browse or change it.
+  notWorkspaceLimited: (_request, apiKey) =>
+    ApiKey.workspaceIds(apiKey) === null
+      ? null
+      : deny(
+          403,
+          "This api key is limited to specific workspaces and cannot access the shared document store."
+        ),
+
+  // An admin can sign in and create a full access key, so a scoped key cannot
+  // make one.
+  noAdminRole: (request) =>
+    bodyField(request, "role") === ROLES.admin ? adminDenial() : null,
 };
 
+function adminDenial() {
+  return deny(
+    403,
+    "Only a full access api key can create or change an admin.",
+    {
+      success: false,
+    }
+  );
+}
+
 /**
- * What a scoped key needs to call each developer API route, keyed by method
- * and Express route pattern. A key must hold every scope in `all` or at least
- * one scope in `any`. Full access keys can call every route, and a route that
- * is missing from this table is full access only.
- *
- * `workspace` finds the workspace the route acts on so it can be checked
- * against the key's workspaces. Routes under `/v1/workspace/:slug` always get
- * this check. `user` loads the user from the `:id` param into
- * `response.locals.targetUser`. `setsRole` marks a route whose body can give a
- * user a role. `sharedStore` marks a route that a key limited to specific
- * workspaces cannot call.
- *
- * Only a full access key can change an admin or make one, since an admin can
- * sign in and create a full access key. `adminTarget` lets a scoped key act
- * on an admin anyway.
+ * @typedef {Object} RouteRule
+ * @property {boolean} [anyKey] - Every valid key may call the route
+ * @property {string[]} [scopes] - Scopes that permit the route. Empty means full access only.
+ * @property {boolean} [requireAll] - The key must hold every scope instead of any one
+ * @property {Function} [workspace] - A WORKSPACE_LOOKUPS entry. The workspace is checked
+ * against the key's workspaces and set on `response.locals.workspace`, with
+ * `response.locals.thread` when the route has a `:threadSlug`.
+ * @property {string} [notFound] - Error sent when the workspace lookup finds nothing
+ * @property {boolean} [user] - Loads the user in the `:id` param into `response.locals.targetUser`.
+ * A scoped key cannot target an admin.
+ * @property {boolean} [adminTarget] - Lets a scoped key target an admin anyway
+ * @property {Function[]} [checks] - CHECKS entries
+ */
+
+/**
+ * @param {string|string[]} scopes - Any one of these permits the route
+ * @param {...Partial<RouteRule>} options
+ * @returns {RouteRule}
+ */
+function rule(scopes, ...options) {
+  return Object.assign({ scopes: [scopes].flat() }, ...options);
+}
+
+const ANY_KEY = { anyKey: true };
+const FULL_ACCESS_ONLY = { scopes: [] };
+const IN_WORKSPACE = { workspace: WORKSPACE_LOOKUPS.slug };
+const SHARED_STORE = { checks: [CHECKS.notWorkspaceLimited] };
+const EMBED = rule(SCOPES.embeds, {
+  workspace: WORKSPACE_LOOKUPS.embedUuid,
+  notFound: "Embed not found",
+});
+const CHAT_OR_WORKSPACE = [SCOPES.chat, SCOPES.workspace];
+
+/**
+ * What a key needs to call each developer API route, keyed by method and
+ * Express route pattern. Every route behind `validApiKey` is listed, and a
+ * test fails when one is missing. A route that is somehow not listed is full
+ * access only.
  *
  * Routes that list workspaces filter by the key's workspaces in the handler.
- * @type {Object<string, {anyKey?: boolean, all?: string[], any?: string[], workspace?: Function, notFound?: string, user?: boolean, adminTarget?: boolean, setsRole?: boolean, sharedStore?: boolean}>}
+ * @type {Object<string, RouteRule>}
  */
 const ROUTE_SCOPES = {
   "GET /v1/auth": ANY_KEY,
@@ -91,176 +155,248 @@ const ROUTE_SCOPES = {
   "GET /v1/document/accepted-file-types": ANY_KEY,
   "GET /v1/document/metadata-schema": ANY_KEY,
 
-  "GET /v1/workspaces": { any: [SCOPES.chat, SCOPES.workspace] },
-  "GET /v1/workspace/:slug": { any: [SCOPES.chat, SCOPES.workspace] },
-  "GET /v1/workspace/:slug/chats": { any: [SCOPES.chat, SCOPES.workspace] },
-  "POST /v1/workspace/:slug/chat": { any: [SCOPES.chat] },
-  "POST /v1/workspace/:slug/stream-chat": { any: [SCOPES.chat] },
-  "DELETE /v1/workspace/:slug": { any: [SCOPES.workspace] },
-  "POST /v1/workspace/:slug/update": { any: [SCOPES.workspace] },
-  "POST /v1/workspace/:slug/update-embeddings": { any: [SCOPES.workspace] },
-  "POST /v1/workspace/:slug/update-pin": { any: [SCOPES.workspace] },
-  "POST /v1/workspace/:slug/vector-search": { any: [SCOPES.workspace] },
+  "POST /v1/workspace/new": FULL_ACCESS_ONLY,
+  "GET /v1/workspaces": rule(CHAT_OR_WORKSPACE),
+  "GET /v1/workspace/:slug": rule(CHAT_OR_WORKSPACE, IN_WORKSPACE),
+  "GET /v1/workspace/:slug/chats": rule(CHAT_OR_WORKSPACE, IN_WORKSPACE),
+  "POST /v1/workspace/:slug/chat": rule(SCOPES.chat, IN_WORKSPACE),
+  "POST /v1/workspace/:slug/stream-chat": rule(SCOPES.chat, IN_WORKSPACE),
+  "DELETE /v1/workspace/:slug": rule(SCOPES.workspace, IN_WORKSPACE),
+  "POST /v1/workspace/:slug/update": rule(SCOPES.workspace, IN_WORKSPACE),
+  "POST /v1/workspace/:slug/update-embeddings": rule(
+    SCOPES.workspace,
+    IN_WORKSPACE
+  ),
+  "POST /v1/workspace/:slug/update-pin": rule(SCOPES.workspace, IN_WORKSPACE),
+  "POST /v1/workspace/:slug/vector-search": rule(
+    SCOPES.workspace,
+    IN_WORKSPACE
+  ),
 
   // A chat key can open a thread and chat in it. Renaming or deleting a thread
   // changes the workspace, so those need the workspace scope.
-  "POST /v1/workspace/:slug/thread/new": {
-    any: [SCOPES.chat, SCOPES.workspace],
-  },
-  "GET /v1/workspace/:slug/thread/:threadSlug/chats": {
-    any: [SCOPES.chat, SCOPES.workspace],
-  },
-  "POST /v1/workspace/:slug/thread/:threadSlug/chat": { any: [SCOPES.chat] },
-  "POST /v1/workspace/:slug/thread/:threadSlug/stream-chat": {
-    any: [SCOPES.chat],
-  },
-  "POST /v1/workspace/:slug/thread/:threadSlug/update": {
-    any: [SCOPES.workspace],
-  },
-  "DELETE /v1/workspace/:slug/thread/:threadSlug": { any: [SCOPES.workspace] },
+  "POST /v1/workspace/:slug/thread/new": rule(CHAT_OR_WORKSPACE, IN_WORKSPACE),
+  "GET /v1/workspace/:slug/thread/:threadSlug/chats": rule(
+    CHAT_OR_WORKSPACE,
+    IN_WORKSPACE
+  ),
+  "POST /v1/workspace/:slug/thread/:threadSlug/chat": rule(
+    SCOPES.chat,
+    IN_WORKSPACE
+  ),
+  "POST /v1/workspace/:slug/thread/:threadSlug/stream-chat": rule(
+    SCOPES.chat,
+    IN_WORKSPACE
+  ),
+  "POST /v1/workspace/:slug/thread/:threadSlug/update": rule(
+    SCOPES.workspace,
+    IN_WORKSPACE
+  ),
+  "DELETE /v1/workspace/:slug/thread/:threadSlug": rule(
+    SCOPES.workspace,
+    IN_WORKSPACE
+  ),
 
-  "POST /v1/document/upload": { any: [SCOPES.documents] },
-  "POST /v1/document/upload/:folderName": { any: [SCOPES.documents] },
-  "POST /v1/document/upload-link": { any: [SCOPES.documents] },
-  "POST /v1/document/raw-text": { any: [SCOPES.documents] },
-  "GET /v1/documents": SHARED_STORE,
-  "GET /v1/documents/folder/:folderName": SHARED_STORE,
-  "GET /v1/document/:docName": SHARED_STORE,
-  "POST /v1/document/create-folder": SHARED_STORE,
-  "DELETE /v1/document/remove-folder": SHARED_STORE,
-  "POST /v1/document/move-files": SHARED_STORE,
-  "GET /v1/document/generated-files/:filename": SHARED_STORE,
+  "POST /v1/document/upload": rule(SCOPES.documents),
+  "POST /v1/document/upload/:folderName": rule(SCOPES.documents),
+  "POST /v1/document/upload-link": rule(SCOPES.documents),
+  "POST /v1/document/raw-text": rule(SCOPES.documents),
+  "GET /v1/documents": rule(SCOPES.documents, SHARED_STORE),
+  "GET /v1/documents/folder/:folderName": rule(SCOPES.documents, SHARED_STORE),
+  "GET /v1/document/:docName": rule(SCOPES.documents, SHARED_STORE),
+  "POST /v1/document/create-folder": rule(SCOPES.documents, SHARED_STORE),
+  "DELETE /v1/document/remove-folder": rule(SCOPES.documents, SHARED_STORE),
+  "POST /v1/document/move-files": rule(SCOPES.documents, SHARED_STORE),
+  "GET /v1/document/generated-files/:filename": rule(
+    SCOPES.documents,
+    SHARED_STORE
+  ),
 
-  "GET /v1/openai/models": { any: [SCOPES.openai] },
-  "GET /v1/openai/vector_stores": { any: [SCOPES.openai] },
-  "POST /v1/openai/embeddings": { any: [SCOPES.openai] },
-  "POST /v1/openai/images/generations": { any: [SCOPES.openai] },
-  "POST /v1/openai/chat/completions": {
-    all: [SCOPES.openai, SCOPES.chat],
+  "GET /v1/openai/models": rule(SCOPES.openai),
+  "GET /v1/openai/vector_stores": rule(SCOPES.openai),
+  "POST /v1/openai/embeddings": rule(SCOPES.openai),
+  "POST /v1/openai/images/generations": rule(SCOPES.openai),
+  "POST /v1/openai/chat/completions": rule([SCOPES.openai, SCOPES.chat], {
+    requireAll: true,
     workspace: WORKSPACE_LOOKUPS.openAiModel,
-  },
+  }),
 
-  "GET /v1/embed": { any: [SCOPES.embeds] },
-  "POST /v1/embed/new": {
-    any: [SCOPES.embeds],
+  "GET /v1/embed": rule(SCOPES.embeds),
+  "POST /v1/embed/new": rule(SCOPES.embeds, {
     workspace: WORKSPACE_LOOKUPS.embedWorkspaceSlug,
-  },
+  }),
   "GET /v1/embed/:embedUuid/chats": EMBED,
   "GET /v1/embed/:embedUuid/chats/:sessionUuid": EMBED,
   "POST /v1/embed/:embedUuid": EMBED,
   "DELETE /v1/embed/:embedUuid": EMBED,
 
-  // Adding or editing a server sets the command it runs on this machine, so
-  // those two routes are left out and stay full access only.
-  "GET /v1/mcp-servers": { any: [SCOPES.mcp] },
-  "POST /v1/mcp-servers/reload": { any: [SCOPES.mcp] },
-  "POST /v1/mcp-servers/:name/toggle": { any: [SCOPES.mcp] },
-  "POST /v1/mcp-servers/:name/toggle-tool": { any: [SCOPES.mcp] },
-  "DELETE /v1/mcp-servers/:name": { any: [SCOPES.mcp] },
+  // Adding or editing a server sets the command it runs on this machine.
+  "POST /v1/mcp-servers/new": FULL_ACCESS_ONLY,
+  "POST /v1/mcp-servers/:name/update": FULL_ACCESS_ONLY,
+  "GET /v1/mcp-servers": rule(SCOPES.mcp),
+  "POST /v1/mcp-servers/reload": rule(SCOPES.mcp),
+  "POST /v1/mcp-servers/:name/toggle": rule(SCOPES.mcp),
+  "POST /v1/mcp-servers/:name/toggle-tool": rule(SCOPES.mcp),
+  "DELETE /v1/mcp-servers/:name": rule(SCOPES.mcp),
 
-  "GET /v1/users": { any: [SCOPES.users] },
-  "GET /v1/admin/users": { any: [SCOPES.users] },
-  "POST /v1/admin/users/new": { any: [SCOPES.users], setsRole: true },
-  "POST /v1/admin/users/:id": {
-    any: [SCOPES.users],
+  "GET /v1/users": rule(SCOPES.users),
+  "GET /v1/admin/users": rule(SCOPES.users),
+  "POST /v1/admin/users/new": rule(SCOPES.users, {
+    checks: [CHECKS.noAdminRole],
+  }),
+  "POST /v1/admin/users/:id": rule(SCOPES.users, {
     user: true,
-    setsRole: true,
-  },
-  "DELETE /v1/admin/users/:id": { any: [SCOPES.users], user: true },
-  "GET /v1/admin/invites": { any: [SCOPES.users] },
-  "POST /v1/admin/invite/new": { any: [SCOPES.users] },
-  "DELETE /v1/admin/invite/:id": { any: [SCOPES.users] },
-  "GET /v1/admin/workspaces/:workspaceId/users": {
-    any: [SCOPES.users],
+    checks: [CHECKS.noAdminRole],
+  }),
+  "DELETE /v1/admin/users/:id": rule(SCOPES.users, { user: true }),
+  "GET /v1/admin/invites": rule(SCOPES.users),
+  "POST /v1/admin/invite/new": rule(SCOPES.users),
+  "DELETE /v1/admin/invite/:id": rule(SCOPES.users),
+  "GET /v1/admin/workspaces/:workspaceId/users": rule(SCOPES.users, {
     workspace: WORKSPACE_LOOKUPS.workspaceIdParam,
-  },
-  "POST /v1/admin/workspaces/:workspaceId/update-users": {
-    any: [SCOPES.users],
+  }),
+  "POST /v1/admin/workspaces/:workspaceId/update-users": rule(SCOPES.users, {
     workspace: WORKSPACE_LOOKUPS.workspaceIdParam,
-  },
-  "POST /v1/admin/workspaces/:workspaceSlug/manage-users": {
-    any: [SCOPES.users],
+  }),
+  "POST /v1/admin/workspaces/:workspaceSlug/manage-users": rule(SCOPES.users, {
     workspace: WORKSPACE_LOOKUPS.workspaceSlugParam,
-  },
+  }),
 
   // A login token lets the key act as that user, admins included, so no other
   // scope reaches it.
-  "GET /v1/users/:id/issue-auth-token": {
-    any: [SCOPES.sso],
+  "GET /v1/users/:id/issue-auth-token": rule(SCOPES.sso, {
     user: true,
     adminTarget: true,
-  },
+  }),
+
+  "GET /v1/system": FULL_ACCESS_ONLY,
+  "GET /v1/system/vector-count": FULL_ACCESS_ONLY,
+  "POST /v1/system/update-env": FULL_ACCESS_ONLY,
+  "GET /v1/system/export-chats": FULL_ACCESS_ONLY,
+  "DELETE /v1/system/remove-documents": FULL_ACCESS_ONLY,
+  "POST /v1/admin/workspace-chats": FULL_ACCESS_ONLY,
+  "POST /v1/admin/preferences": FULL_ACCESS_ONLY,
 };
 
 /**
+ * The route is identified by its pattern (`request.route.path`) since Express
+ * matches the request path case-insensitively and with optional trailing slashes.
  * @param {import("express").Request} request
- * @returns {object|undefined} The matched route's entry in ROUTE_SCOPES
+ * @returns {RouteRule}
  */
 function routeRule(request) {
-  return ROUTE_SCOPES[`${request.method} ${String(request.route?.path)}`];
+  const key = `${request.method} ${String(request.route?.path)}`;
+  return ROUTE_SCOPES[key] ?? FULL_ACCESS_ONLY;
 }
 
 /**
  * @param {import("../../models/apiKeys").ApiKeyRecord} apiKey
- * @param {{anyKey?: boolean, all?: string[], any?: string[]}} [rule] - The route's entry in ROUTE_SCOPES
+ * @param {RouteRule} rule
  * @returns {boolean}
  */
-function keyPermitted(apiKey, rule) {
-  if (ApiKey.isFullAccess(apiKey)) return true;
-  if (!rule) return false;
-  if (rule.anyKey) return true;
+function keyPermitted(apiKey, { anyKey = false, scopes = [], requireAll }) {
+  if (anyKey || ApiKey.isFullAccess(apiKey)) return true;
 
   const held = ApiKey.scopesOf(apiKey);
-  if (rule.all) return rule.all.every((scope) => held.includes(scope));
-  return rule.any.some((scope) => held.includes(scope));
+  const holds = (scope) => held.includes(scope);
+  return requireAll ? scopes.every(holds) : scopes.some(holds);
+}
+
+/**
+ * Sets the workspace the route acts on once the key may access it.
+ * @returns {Promise<Denial|null>}
+ */
+async function loadWorkspace(request, response, rule) {
+  const workspace = await rule.workspace(request, response);
+  if (!workspace)
+    return deny(404, rule.notFound ?? "Workspace does not exist.");
+  if (!ApiKey.canAccessWorkspace(response.locals.apiKey, workspace.id))
+    return deny(403, "This api key is not permitted to access this workspace.");
+
+  response.locals.workspace = workspace;
+  return null;
+}
+
+/**
+ * Sets the thread a `:threadSlug` route acts on. API keys act without a
+ * session user, so the lookup is not limited to a user.
+ * @returns {Promise<Denial|null>}
+ */
+async function loadThread(request, response) {
+  const thread = await WorkspaceThread.get({
+    slug: String(request.params.threadSlug),
+    workspace_id: response.locals.workspace.id,
+  });
+  if (!thread) return deny(404, "Workspace thread does not exist.");
+
+  response.locals.thread = thread;
+  return null;
 }
 
 /**
  * Sets the user a `/:id` route acts on. Outside of multi-user mode there are
  * no users and the route rejects the request itself.
- * @param {{adminTarget?: boolean}} rule - The route's entry in ROUTE_SCOPES
- * @returns {Promise<boolean>} false when the response was ended with a 404 or 403
+ * @returns {Promise<Denial|null>}
  */
-async function setTargetUser(request, response, rule) {
-  if (!response.locals.multiUserMode) return true;
+async function loadTargetUser(request, response, rule) {
+  if (!response.locals.multiUserMode) return null;
 
   const user = await User.get({ id: Number(request.params.id) });
-  if (!user) {
-    response.status(404).json({ success: false, error: "User not found." });
-    return false;
-  }
+  if (!user) return deny(404, "User not found.", { success: false });
 
   const scopedKey = !ApiKey.isFullAccess(response.locals.apiKey);
   if (scopedKey && user.role === ROLES.admin && !rule.adminTarget)
-    return adminDenied(response);
+    return adminDenial();
 
   response.locals.targetUser = user;
-  return true;
+  return null;
 }
 
 /**
- * @returns {boolean} false when a scoped key tried to give a user the admin
- * role and the response was ended with a 403
+ * @returns {Promise<Denial|null>} The first check a scoped key fails
  */
-function roleAllowed(request, response) {
-  if (ApiKey.isFullAccess(response.locals.apiKey)) return true;
-  if (bodyField(request, "role") !== ROLES.admin) return true;
-  return adminDenied(response);
+async function runChecks(request, apiKey, checks = []) {
+  if (ApiKey.isFullAccess(apiKey)) return null;
+  for (const check of checks) {
+    const denial = await check(request, apiKey);
+    if (denial) return denial;
+  }
+  return null;
 }
 
-function adminDenied(response) {
-  response.status(403).json({
-    success: false,
-    error: "Only a full access api key can create or change an admin.",
-  });
-  return false;
+/**
+ * Decides if the key on `response.locals.apiKey` may make this request, and
+ * loads what the route acts on into `response.locals`.
+ * @param {import("express").Request} request
+ * @param {import("express").Response} response
+ * @returns {Promise<Denial|null>} Null when the request may continue
+ */
+async function authorize(request, response) {
+  const { apiKey } = response.locals;
+  const rule = routeRule(request);
+  if (!keyPermitted(apiKey, rule))
+    return deny(
+      403,
+      "This api key's scopes do not permit access to this endpoint."
+    );
+
+  if (rule.workspace) {
+    const denial = await loadWorkspace(request, response, rule);
+    if (denial) return denial;
+  }
+  if (rule.workspace && request.params.threadSlug) {
+    const denial = await loadThread(request, response);
+    if (denial) return denial;
+  }
+
+  const denial = await runChecks(request, apiKey, rule.checks);
+  if (denial) return denial;
+
+  return rule.user ? loadTargetUser(request, response, rule) : null;
 }
 
 module.exports = {
   WORKSPACE_LOOKUPS,
   ROUTE_SCOPES,
-  routeRule,
-  keyPermitted,
-  setTargetUser,
-  roleAllowed,
+  authorize,
 };

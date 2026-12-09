@@ -72,21 +72,6 @@ const {
 } = require("../../../utils/middleware/apiKeyScopes");
 const { developerEndpoints } = require("../../../endpoints/api");
 
-// Keyed routes that are intentionally missing from ROUTE_SCOPES. Adding a
-// route to the developer API means adding it here or to the table.
-const FULL_ACCESS_ONLY = [
-  "POST /v1/workspace/new",
-  "GET /v1/system",
-  "GET /v1/system/vector-count",
-  "POST /v1/system/update-env",
-  "GET /v1/system/export-chats",
-  "DELETE /v1/system/remove-documents",
-  "POST /v1/admin/workspace-chats",
-  "POST /v1/admin/preferences",
-  "POST /v1/mcp-servers/new",
-  "POST /v1/mcp-servers/:name/update",
-];
-
 /** Every route the developer API registers behind `validApiKey`. */
 function keyedRoutes() {
   const router = express.Router();
@@ -148,7 +133,6 @@ describe("validApiKey", () => {
     for (const { method, path } of routes)
       app[method](path, [validApiKey], echo);
     app.get("/v1/some-future-route", [validApiKey], echo);
-    app.get("/v1/workspace/:slug/some-future-route", [validApiKey], echo);
     server = http.createServer(app);
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -177,9 +161,27 @@ describe("validApiKey", () => {
       expect(unknown).toEqual([]);
     });
 
-    it("leaves only the expected routes as full access only", () => {
+    it("has an entry for every route behind validApiKey", () => {
       const missing = registered.filter((key) => !(key in ROUTE_SCOPES));
-      expect(missing.sort()).toEqual([...FULL_ACCESS_ONLY].sort());
+      expect(missing).toEqual([]);
+    });
+
+    it("leaves only the expected routes as full access only", () => {
+      const fullAccessOnly = Object.entries(ROUTE_SCOPES)
+        .filter(([, rule]) => !rule.anyKey && rule.scopes.length === 0)
+        .map(([key]) => key);
+      expect(fullAccessOnly.sort()).toEqual([
+        "DELETE /v1/system/remove-documents",
+        "GET /v1/system",
+        "GET /v1/system/export-chats",
+        "GET /v1/system/vector-count",
+        "POST /v1/admin/preferences",
+        "POST /v1/admin/workspace-chats",
+        "POST /v1/mcp-servers/:name/update",
+        "POST /v1/mcp-servers/new",
+        "POST /v1/system/update-env",
+        "POST /v1/workspace/new",
+      ]);
     });
 
     it("only uses known scopes", () => {
@@ -187,8 +189,7 @@ describe("validApiKey", () => {
         jest.requireActual("../../../models/apiKeys").ApiKey.scopes
       );
       for (const rule of Object.values(ROUTE_SCOPES))
-        for (const scope of rule.all ?? rule.any ?? [])
-          expect(known).toContain(scope);
+        for (const scope of rule.scopes ?? []) expect(known).toContain(scope);
     });
   });
 
@@ -552,17 +553,6 @@ describe("validApiKey", () => {
       const missing = await call(key, "DELETE", "/v1/embed/nope");
       expect(missing.status).toBe(404);
       expect(missing.body).toEqual({ error: "Embed not found" });
-    });
-
-    it("checks a route under /v1/workspace/:slug that is not in the table", async () => {
-      const full = { scope: null };
-      const route = "some-future-route";
-      expect(
-        (await call(full, "GET", `/v1/workspace/granted/${route}`)).body
-      ).toMatchObject({ workspace: 1 });
-      expect(
-        (await call(full, "GET", `/v1/workspace/missing/${route}`)).status
-      ).toBe(404);
     });
   });
 
