@@ -6,7 +6,8 @@
  * test fails when the two differ. The server sends each user's permissions on
  * the user object, and the UI asks `userCan(user, PERMISSIONS.x)` to decide what
  * to show. Never compare role names for this; the only role the UI checks by
- * name is admin, with `isAdmin(user)`, for the admin only pages.
+ * name is admin, with `isAdmin(user)`, for the few things that stay admin
+ * only (managing roles, experimental features, privacy).
  *
  * These checks only decide what is shown. The server enforces every one.
  */
@@ -33,9 +34,50 @@ export const PERMISSIONS = Object.freeze({
   browserExtensionManage: "browserExtension.manage",
   /** Download and remove models for the built-in LLM engine. */
   localModelsManage: "localModels.manage",
+
+  // System administration. Of the built-in roles only admin holds these.
+  /** Change the LLM, embedder, vector database, voice and other provider settings, and model routers. */
+  aiProvidersManage: "aiProviders.manage",
+  /** Change the default system prompt for new workspaces. */
+  defaultSystemPromptManage: "defaultSystemPrompt.manage",
+  /** Create, edit and delete system prompt variables. */
+  promptVariablesManage: "promptVariables.manage",
+  /** Configure agent skills, agent flows, MCP servers and imported skills for the instance. */
+  agentSkillsManage: "agentSkills.manage",
+  /** Connect to the Community Hub and import or publish items. */
+  communityHubManage: "communityHub.manage",
+  /** Create, edit and delete chat embed widgets and view their chats. */
+  embedsManage: "embeds.manage",
+  /** View and clear the event logs. */
+  eventLogsManage: "eventLogs.manage",
+  /** Create and delete developer API keys. */
+  apiKeysManage: "apiKeys.manage",
+  /** Pair and remove AnythingLLM Mobile devices. */
+  mobileManage: "mobile.manage",
 });
 
 const ALL_PERMISSIONS = Object.values(PERMISSIONS);
+
+/**
+ * System administration permissions. Of the built-in roles only admin holds
+ * these. A custom role can be given them.
+ */
+const ADMIN_TIER_PERMISSIONS = [
+  PERMISSIONS.aiProvidersManage,
+  PERMISSIONS.defaultSystemPromptManage,
+  PERMISSIONS.promptVariablesManage,
+  PERMISSIONS.agentSkillsManage,
+  PERMISSIONS.communityHubManage,
+  PERMISSIONS.embedsManage,
+  PERMISSIONS.eventLogsManage,
+  PERMISSIONS.apiKeysManage,
+  PERMISSIONS.mobileManage,
+];
+
+/** Everything a manager can do that a default user cannot. */
+const MANAGER_PERMISSIONS = ALL_PERMISSIONS.filter(
+  (permission) => !ADMIN_TIER_PERMISSIONS.includes(permission)
+);
 
 /**
  * Only for a user object saved before the server started sending
@@ -43,7 +85,7 @@ const ALL_PERMISSIONS = Object.values(PERMISSIONS);
  */
 const BUILT_IN_ROLE_PERMISSIONS = {
   admin: ALL_PERMISSIONS,
-  manager: ALL_PERMISSIONS,
+  manager: MANAGER_PERMISSIONS,
   default: [],
 };
 
@@ -105,74 +147,166 @@ export function holdsAll(held, wanted) {
 /** The roles that always exist. `admin` is not listed with permissions: it can do everything. */
 export const BUILT_IN_ROLES = [
   { name: "default", label: "Default", permissions: [] },
-  { name: "manager", label: "Manager", permissions: ALL_PERMISSIONS },
+  { name: "manager", label: "Manager", permissions: MANAGER_PERMISSIONS },
   { name: "admin", label: "Administrator", permissions: ALL_PERMISSIONS },
 ];
 
 /**
  * What each permission is called and what it lets a user do, in the order
- * the Roles page lists them.
+ * the Roles page lists them. `group` is the heading it is listed under and
+ * `warning` is shown for a permission that gives a lot of power.
  */
+export const PERMISSION_GROUPS = [
+  {
+    key: "workspace",
+    title: "Workspaces and users",
+    description: "A manager holds all of these.",
+  },
+  {
+    key: "system",
+    title: "System administration",
+    description:
+      "Only administrators hold these by default. Give them out with care.",
+  },
+];
+
 export const PERMISSION_DETAILS = [
   {
+    group: "workspace",
     permission: PERMISSIONS.workspacesViewAll,
     title: "Access every workspace",
     description:
       "Open every workspace without being added to it. Without this, the role only reaches the workspaces a user is a member of, and its other workspace permissions only apply there.",
   },
   {
+    group: "workspace",
     permission: PERMISSIONS.workspacesCreate,
     title: "Create workspaces",
     description: "Create new workspaces. The creator becomes a member.",
   },
   {
+    group: "workspace",
     permission: PERMISSIONS.workspacesManage,
     title: "Manage workspace settings",
     description:
       "Change a workspace's settings and prompt, reset its vector database or delete it.",
   },
   {
+    group: "workspace",
     permission: PERMISSIONS.workspacesMembers,
     title: "Manage workspace members",
     description: "Choose which users belong to a workspace.",
   },
   {
+    group: "workspace",
     permission: PERMISSIONS.documentsManage,
     title: "Upload and manage documents",
     description:
       "Upload, embed and remove documents and use data connectors. The document library is shared, so this role sees every uploaded document on the instance.",
   },
   {
+    group: "workspace",
     permission: PERMISSIONS.usersManage,
     title: "Manage users",
     description:
       "Create, edit, suspend and delete users. They can only give out roles that hold no more than their own, and can never touch an administrator.",
   },
   {
+    group: "workspace",
     permission: PERMISSIONS.invitesManage,
     title: "Manage invites",
     description: "Create and deactivate invite links.",
   },
   {
+    group: "workspace",
     permission: PERMISSIONS.chatsViewAll,
     title: "View all chats",
     description: "View, export and delete the chats of every user.",
   },
   {
+    group: "workspace",
     permission: PERMISSIONS.customizationManage,
     title: "Customize the instance",
     description:
       "Change the instance's name, logo, footer links and other appearance settings.",
   },
   {
+    group: "workspace",
     permission: PERMISSIONS.browserExtensionManage,
     title: "Use the browser extension",
     description: "Create and use browser extension API keys.",
   },
   {
+    group: "workspace",
     permission: PERMISSIONS.localModelsManage,
     title: "Manage built-in models",
     description:
       "Download and remove models for the built-in LLM engine, where it is enabled.",
+  },
+  {
+    group: "system",
+    permission: PERMISSIONS.aiProvidersManage,
+    title: "Manage AI providers",
+    description:
+      "Change the LLM, vector database, embedder, text splitting, image generation, voice and transcription settings, and model routers.",
+    warning:
+      "This decides where every chat and document on the instance is sent, and exposes the provider settings.",
+  },
+  {
+    group: "system",
+    permission: PERMISSIONS.defaultSystemPromptManage,
+    title: "Manage the default system prompt",
+    description: "Change the system prompt new workspaces start with.",
+  },
+  {
+    group: "system",
+    permission: PERMISSIONS.promptVariablesManage,
+    title: "Manage system prompt variables",
+    description: "Create, edit and delete system prompt variables.",
+  },
+  {
+    group: "system",
+    permission: PERMISSIONS.agentSkillsManage,
+    title: "Manage agent skills",
+    description:
+      "Turn agent skills on and off for the instance and configure them, and manage agent flows, MCP servers and imported skills.",
+    warning:
+      "MCP servers and imported skills run code on the server, so this is close to administrator access.",
+  },
+  {
+    group: "system",
+    permission: PERMISSIONS.communityHubManage,
+    title: "Use the Community Hub",
+    description:
+      "Connect the instance to the Community Hub and import or publish items.",
+    warning: "Imported agent skills run code on the server.",
+  },
+  {
+    group: "system",
+    permission: PERMISSIONS.embedsManage,
+    title: "Manage chat embeds",
+    description:
+      "Create, edit and delete chat embed widgets for any workspace, and view and export their chats.",
+  },
+  {
+    group: "system",
+    permission: PERMISSIONS.eventLogsManage,
+    title: "View event logs",
+    description: "View and clear the instance's event logs.",
+  },
+  {
+    group: "system",
+    permission: PERMISSIONS.apiKeysManage,
+    title: "Manage developer API keys",
+    description: "Create and delete developer API keys.",
+    warning:
+      "A developer API key can do everything an administrator can, including creating administrators.",
+  },
+  {
+    group: "system",
+    permission: PERMISSIONS.mobileManage,
+    title: "Manage AnythingLLM Mobile",
+    description:
+      "Pair and remove AnythingLLM Mobile devices. A paired device acts as the user who paired it.",
   },
 ];

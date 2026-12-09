@@ -19,6 +19,15 @@ export function settingsEntryPath(user) {
     [PERMISSIONS.workspacesViewAll, paths.settings.workspaces],
     [PERMISSIONS.chatsViewAll, paths.settings.chats],
     [PERMISSIONS.browserExtensionManage, paths.settings.browserExtension],
+    [PERMISSIONS.aiProvidersManage, paths.settings.llmPreference],
+    [PERMISSIONS.agentSkillsManage, paths.settings.agentSkills],
+    [PERMISSIONS.defaultSystemPromptManage, paths.settings.defaultSystemPrompt],
+    [PERMISSIONS.promptVariablesManage, paths.settings.systemPromptVariables],
+    [PERMISSIONS.communityHubManage, paths.communityHub.trending],
+    [PERMISSIONS.embedsManage, paths.settings.embedChatWidgets],
+    [PERMISSIONS.eventLogsManage, paths.settings.logs],
+    [PERMISSIONS.apiKeysManage, paths.settings.apiKeys],
+    [PERMISSIONS.mobileManage, paths.settings.mobileConnections],
   ];
   const page = pages.find(([permission]) => userCan(user, permission));
   return page ? page[1]() : null;

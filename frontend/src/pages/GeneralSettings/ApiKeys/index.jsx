@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import Sidebar from "@/components/SettingsSidebar";
 import { isMobile } from "react-device-detect";
 import * as Skeleton from "react-loading-skeleton";
@@ -27,7 +28,12 @@ export default function AdminApiKeys() {
   const fetchExistingKeys = async () => {
     const user = userFromStorage();
     const Model = !!user ? Admin : System;
-    const fetchWorkspaces = !!user ? Admin.workspaces : Workspace.all;
+    // The admin list holds every workspace. Someone who cannot reach every
+    // workspace gets the ones they are a member of.
+    const fetchWorkspaces =
+      !!user && userCan(user, PERMISSIONS.workspacesViewAll)
+        ? Admin.workspaces
+        : Workspace.all;
     const [{ apiKeys: foundKeys, scopes = [] }, foundWorkspaces] =
       await Promise.all([Model.getApiKeys(), fetchWorkspaces()]);
     setApiKeys(foundKeys);

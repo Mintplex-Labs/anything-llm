@@ -13,18 +13,23 @@
  *
  * The three built-in roles are fixed and must never change what they allow:
  *  - admin:   every permission, plus the admin only routes (`[ROLES.admin]`).
- *  - manager: every permission.
+ *  - manager: `MANAGER_PERMISSIONS`, which is every permission that is not
+ *             system administration.
  *  - default: none.
  *
  * A custom role (models/role.js) holds the permissions an admin picked for it.
- * Every permission here can be given to a custom role, so a custom role can
- * hold at most what a manager does. The user model reads a custom role's
- * permissions from the database and puts them on the user as `permissions`.
+ * Every permission here can be given to a custom role. The user model reads a
+ * custom role's permissions from the database and puts them on the user as
+ * `permissions`.
  * A role name that is neither built-in nor an existing custom role gets no
  * permissions, the same as default.
  *
- * Admin only features (LLM settings, API keys, agent skills, ...) are not
- * permissions. They stay behind `flexUserRoleValid([ROLES.admin])`.
+ * A few things stay admin only and are not permissions: managing roles,
+ * experimental features, and changing another admin. They stay behind
+ * `flexUserRoleValid([ROLES.admin])` or a check of `user.role`.
+ *
+ * Two settings routes take many kinds of settings, so they also check each
+ * key the caller sends: see `settingsAccess.js` in this folder.
  *
  * To add a permission: add it here and to the frontend mirror, guard the routes
  * with it and add those routes to
@@ -55,14 +60,55 @@ const PERMISSIONS = Object.freeze({
   browserExtensionManage: "browserExtension.manage",
   /** Download and remove models for the built-in LLM engine. */
   localModelsManage: "localModels.manage",
+
+  // System administration. Of the built-in roles only admin holds these.
+  /** Change the LLM, embedder, vector database, voice and other provider settings, and model routers. */
+  aiProvidersManage: "aiProviders.manage",
+  /** Change the default system prompt for new workspaces. */
+  defaultSystemPromptManage: "defaultSystemPrompt.manage",
+  /** Create, edit and delete system prompt variables. */
+  promptVariablesManage: "promptVariables.manage",
+  /** Configure agent skills, agent flows, MCP servers and imported skills for the instance. */
+  agentSkillsManage: "agentSkills.manage",
+  /** Connect to the Community Hub and import or publish items. */
+  communityHubManage: "communityHub.manage",
+  /** Create, edit and delete chat embed widgets and view their chats. */
+  embedsManage: "embeds.manage",
+  /** View and clear the event logs. */
+  eventLogsManage: "eventLogs.manage",
+  /** Create and delete developer API keys. */
+  apiKeysManage: "apiKeys.manage",
+  /** Pair and remove AnythingLLM Mobile devices. */
+  mobileManage: "mobile.manage",
 });
 
 const ALL_PERMISSIONS = Object.freeze(Object.values(PERMISSIONS));
 
+/**
+ * System administration permissions. Of the built-in roles only admin holds
+ * these. A custom role can be given them.
+ */
+const ADMIN_TIER_PERMISSIONS = Object.freeze([
+  PERMISSIONS.aiProvidersManage,
+  PERMISSIONS.defaultSystemPromptManage,
+  PERMISSIONS.promptVariablesManage,
+  PERMISSIONS.agentSkillsManage,
+  PERMISSIONS.communityHubManage,
+  PERMISSIONS.embedsManage,
+  PERMISSIONS.eventLogsManage,
+  PERMISSIONS.apiKeysManage,
+  PERMISSIONS.mobileManage,
+]);
+
+/** Everything a manager can do that a default user cannot. */
+const MANAGER_PERMISSIONS = Object.freeze(
+  ALL_PERMISSIONS.filter((item) => !ADMIN_TIER_PERMISSIONS.includes(item))
+);
+
 /** What each built-in role holds. These lists are fixed. */
 const BUILT_IN_ROLE_PERMISSIONS = Object.freeze({
   admin: ALL_PERMISSIONS,
-  manager: ALL_PERMISSIONS,
+  manager: MANAGER_PERMISSIONS,
   default: Object.freeze([]),
 });
 
@@ -123,6 +169,8 @@ function userCan(user, permission) {
 module.exports = {
   PERMISSIONS,
   ALL_PERMISSIONS,
+  MANAGER_PERMISSIONS,
+  ADMIN_TIER_PERMISSIONS,
   BUILT_IN_ROLE_PERMISSIONS,
   isPermission,
   isBuiltInRole,

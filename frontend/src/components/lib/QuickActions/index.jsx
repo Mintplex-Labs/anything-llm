@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { PERMISSIONS, isAdmin, userCan } from "@/utils/permissions";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import useUser from "@/hooks/useUser";
 
 /**
@@ -24,7 +24,7 @@ export default function QuickActions({
       <QuickActionButton
         label={t("main-page.quickActions.createAgent")}
         onClick={onCreateAgent}
-        show={isAdmin(user)}
+        show={userCan(user, PERMISSIONS.agentSkillsManage)}
       />
       <QuickActionButton
         label={t("main-page.quickActions.editWorkspace")}

@@ -27,6 +27,11 @@ const {
   PERMISSIONS,
 } = require("../utils/middleware/multiUserProtected");
 const { validatedRequest } = require("../utils/middleware/validatedRequest");
+const {
+  SYSTEM_SETTINGS_PERMISSIONS,
+  canAccessSystemSetting,
+  allowedUpdates,
+} = require("../utils/permissions/settingsAccess");
 const ImportedPlugin = require("../utils/agents/imported");
 const {
   simpleSSOLoginDisabledMiddleware,
@@ -484,7 +489,7 @@ function adminEndpoints(app) {
   // System preferences but only by array of labels
   app.get(
     "/admin/system-preferences-for",
-    [validatedRequest, flexPermissionValid(PERMISSIONS.customizationManage)],
+    [validatedRequest, flexPermissionValid(SYSTEM_SETTINGS_PERMISSIONS)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -503,28 +508,13 @@ function adminEndpoints(app) {
           "meta_page_favicon",
         ];
 
-        // Only admins can read every setting. Anyone else who holds the
-        // customization permission reads a limited set.
-        // These match the customization pages in the frontend.
-        const managerAllowedFields = [
-          "custom_app_name",
-          "footer_data",
-          "support_email",
-          "meta_page_title",
-          "meta_page_favicon",
-        ];
-
         for (const label of labels) {
           // Skip any settings that are not explicitly defined as public
           if (!SystemSettings.publicFields.includes(label)) continue;
 
-          // Non-admins can only read manager-allowed fields
-          if (
-            user &&
-            user.role !== ROLES.admin &&
-            !managerAllowedFields.includes(label)
-          )
-            continue;
+          // Only admins read every setting. Anyone else reads the settings
+          // their permissions cover (see utils/permissions/settingsAccess.js).
+          if (!canAccessSystemSetting(user, label)) continue;
 
           // Only get the embedder if the setting actually needs it
           let embedder = needEmbedder.includes(label)
@@ -620,32 +610,18 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/system-preferences",
-    [validatedRequest, flexPermissionValid(PERMISSIONS.customizationManage)],
+    [validatedRequest, flexPermissionValid(SYSTEM_SETTINGS_PERMISSIONS)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
-        let updates = reqBody(request);
-
         // Only admins can update all supportedFields without restriction.
-        // Anyone else who holds the customization permission can update a
-        // limited set. These match the customization pages in the frontend.
-        if (user && user.role !== ROLES.admin) {
-          const managerAllowedFields = [
-            "custom_app_name",
-            "footer_data",
-            "support_email",
-            "meta_page_title",
-            "meta_page_favicon",
-            "theme_palettes",
-          ];
-          const filteredUpdates = {};
-          for (const key of Object.keys(updates)) {
-            if (managerAllowedFields.includes(key)) {
-              filteredUpdates[key] = updates[key];
-            }
-          }
-          updates = filteredUpdates;
-        }
+        // Anyone else can update the settings their permissions cover
+        // (see utils/permissions/settingsAccess.js). Other keys are dropped.
+        const updates = allowedUpdates(
+          user,
+          reqBody(request),
+          canAccessSystemSetting
+        );
 
         await SystemSettings.updateSettings(updates);
         response.status(200).json({ success: true, error: null });
@@ -658,7 +634,7 @@ function adminEndpoints(app) {
 
   app.get(
     "/admin/api-keys",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.apiKeysManage)],
     async (_request, response) => {
       try {
         const apiKeys = await ApiKey.whereWithUser({});
@@ -679,7 +655,7 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/generate-api-key",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.apiKeysManage)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -715,7 +691,7 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/update-api-key/:id",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.apiKeysManage)],
     async (request, response) => {
       try {
         const { id } = request.params;
@@ -747,7 +723,7 @@ function adminEndpoints(app) {
 
   app.delete(
     "/admin/delete-api-key/:id",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.apiKeysManage)],
     async (request, response) => {
       try {
         const { id } = request.params;

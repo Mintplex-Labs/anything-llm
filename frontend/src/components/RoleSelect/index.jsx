@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Admin from "@/models/admin";
 import {
   BUILT_IN_ROLES,
+  PERMISSIONS,
   PERMISSION_DETAILS,
   holdsAll,
   isAdmin,
@@ -97,9 +98,11 @@ export function CustomRoleHint({ role }) {
             {title}
           </li>
         ))}
-        <li className="text-xs text-theme-text-secondary">
-          Cannot modify LLM, vectorDB, embedding, or other connections.
-        </li>
+        {!role.permissions.includes(PERMISSIONS.aiProvidersManage) && (
+          <li className="text-xs text-theme-text-secondary">
+            Cannot modify LLM, vectorDB, embedding, or other connections.
+          </li>
+        )}
       </ul>
     </div>
   );

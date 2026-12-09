@@ -83,7 +83,14 @@ const router = createBrowserRouter([
           const { default: GeneralLLMPreference } = await import(
             "@/pages/GeneralSettings/LLMPreference"
           );
-          return { element: <AdminRoute Component={GeneralLLMPreference} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={GeneralLLMPreference}
+                permission={PERMISSIONS.aiProvidersManage}
+              />
+            ),
+          };
         },
       },
       {
@@ -93,7 +100,12 @@ const router = createBrowserRouter([
             "@/pages/GeneralSettings/TranscriptionPreference"
           );
           return {
-            element: <AdminRoute Component={GeneralTranscriptionPreference} />,
+            element: (
+              <PermissionRoute
+                Component={GeneralTranscriptionPreference}
+                permission={PERMISSIONS.aiProvidersManage}
+              />
+            ),
           };
         },
       },
@@ -104,7 +116,12 @@ const router = createBrowserRouter([
             "@/pages/GeneralSettings/AudioPreference"
           );
           return {
-            element: <AdminRoute Component={GeneralAudioPreference} />,
+            element: (
+              <PermissionRoute
+                Component={GeneralAudioPreference}
+                permission={PERMISSIONS.aiProvidersManage}
+              />
+            ),
           };
         },
       },
@@ -115,7 +132,12 @@ const router = createBrowserRouter([
             "@/pages/GeneralSettings/EmbeddingPreference"
           );
           return {
-            element: <AdminRoute Component={GeneralEmbeddingPreference} />,
+            element: (
+              <PermissionRoute
+                Component={GeneralEmbeddingPreference}
+                permission={PERMISSIONS.aiProvidersManage}
+              />
+            ),
           };
         },
       },
@@ -126,7 +148,12 @@ const router = createBrowserRouter([
             "@/pages/GeneralSettings/ImageGenerationPreference"
           );
           return {
-            element: <AdminRoute Component={ImageGenerationPreference} />,
+            element: (
+              <PermissionRoute
+                Component={ImageGenerationPreference}
+                permission={PERMISSIONS.aiProvidersManage}
+              />
+            ),
           };
         },
       },
@@ -137,7 +164,12 @@ const router = createBrowserRouter([
             "@/pages/GeneralSettings/EmbeddingTextSplitterPreference"
           );
           return {
-            element: <AdminRoute Component={EmbeddingTextSplitterPreference} />,
+            element: (
+              <PermissionRoute
+                Component={EmbeddingTextSplitterPreference}
+                permission={PERMISSIONS.aiProvidersManage}
+              />
+            ),
           };
         },
       },
@@ -148,7 +180,12 @@ const router = createBrowserRouter([
             "@/pages/GeneralSettings/VectorDatabase"
           );
           return {
-            element: <AdminRoute Component={GeneralVectorDatabase} />,
+            element: (
+              <PermissionRoute
+                Component={GeneralVectorDatabase}
+                permission={PERMISSIONS.aiProvidersManage}
+              />
+            ),
           };
         },
       },
@@ -156,7 +193,14 @@ const router = createBrowserRouter([
         path: "/settings/agents",
         lazy: async () => {
           const { default: AdminAgents } = await import("@/pages/Admin/Agents");
-          return { element: <AdminRoute Component={AdminAgents} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={AdminAgents}
+                permission={PERMISSIONS.agentSkillsManage}
+              />
+            ),
+          };
         },
       },
       {
@@ -167,7 +211,11 @@ const router = createBrowserRouter([
           );
           return {
             element: (
-              <AdminRoute Component={AgentBuilder} hideUserMenu={true} />
+              <PermissionRoute
+                Component={AgentBuilder}
+                permission={PERMISSIONS.agentSkillsManage}
+                hideUserMenu={true}
+              />
             ),
           };
         },
@@ -180,7 +228,11 @@ const router = createBrowserRouter([
           );
           return {
             element: (
-              <AdminRoute Component={AgentBuilder} hideUserMenu={true} />
+              <PermissionRoute
+                Component={AgentBuilder}
+                permission={PERMISSIONS.agentSkillsManage}
+                hideUserMenu={true}
+              />
             ),
           };
         },
@@ -189,7 +241,14 @@ const router = createBrowserRouter([
         path: "/settings/event-logs",
         lazy: async () => {
           const { default: AdminLogs } = await import("@/pages/Admin/Logging");
-          return { element: <AdminRoute Component={AdminLogs} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={AdminLogs}
+                permission={PERMISSIONS.eventLogsManage}
+              />
+            ),
+          };
         },
       },
       {
@@ -198,7 +257,14 @@ const router = createBrowserRouter([
           const { default: ChatEmbedWidgets } = await import(
             "@/pages/GeneralSettings/ChatEmbedWidgets"
           );
-          return { element: <AdminRoute Component={ChatEmbedWidgets} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={ChatEmbedWidgets}
+                permission={PERMISSIONS.embedsManage}
+              />
+            ),
+          };
         },
       },
       // Manager routes
@@ -258,7 +324,14 @@ const router = createBrowserRouter([
           const { default: DefaultSystemPrompt } = await import(
             "@/pages/Admin/DefaultSystemPrompt"
           );
-          return { element: <AdminRoute Component={DefaultSystemPrompt} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={DefaultSystemPrompt}
+                permission={PERMISSIONS.defaultSystemPromptManage}
+              />
+            ),
+          };
         },
       },
       {
@@ -292,7 +365,14 @@ const router = createBrowserRouter([
           const { default: GeneralApiKeys } = await import(
             "@/pages/GeneralSettings/ApiKeys"
           );
-          return { element: <AdminRoute Component={GeneralApiKeys} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={GeneralApiKeys}
+                permission={PERMISSIONS.apiKeysManage}
+              />
+            ),
+          };
         },
       },
       {
@@ -301,7 +381,14 @@ const router = createBrowserRouter([
           const { default: ModelRouters } = await import(
             "@/pages/GeneralSettings/ModelRouters"
           );
-          return { element: <AdminRoute Component={ModelRouters} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={ModelRouters}
+                permission={PERMISSIONS.aiProvidersManage}
+              />
+            ),
+          };
         },
       },
       {
@@ -310,7 +397,14 @@ const router = createBrowserRouter([
           const { default: RouterRulesPage } = await import(
             "@/pages/GeneralSettings/ModelRouters/RouterRulesPage"
           );
-          return { element: <AdminRoute Component={RouterRulesPage} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={RouterRulesPage}
+                permission={PERMISSIONS.aiProvidersManage}
+              />
+            ),
+          };
         },
       },
       {
@@ -320,7 +414,12 @@ const router = createBrowserRouter([
             "@/pages/Admin/SystemPromptVariables"
           );
           return {
-            element: <AdminRoute Component={SystemPromptVariables} />,
+            element: (
+              <PermissionRoute
+                Component={SystemPromptVariables}
+                permission={PERMISSIONS.promptVariablesManage}
+              />
+            ),
           };
         },
       },
@@ -436,7 +535,14 @@ const router = createBrowserRouter([
           const { default: CommunityHubTrending } = await import(
             "@/pages/GeneralSettings/CommunityHub/Trending"
           );
-          return { element: <AdminRoute Component={CommunityHubTrending} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={CommunityHubTrending}
+                permission={PERMISSIONS.communityHubManage}
+              />
+            ),
+          };
         },
       },
       {
@@ -446,7 +552,12 @@ const router = createBrowserRouter([
             "@/pages/GeneralSettings/CommunityHub/Authentication"
           );
           return {
-            element: <AdminRoute Component={CommunityHubAuthentication} />,
+            element: (
+              <PermissionRoute
+                Component={CommunityHubAuthentication}
+                permission={PERMISSIONS.communityHubManage}
+              />
+            ),
           };
         },
       },
@@ -457,7 +568,12 @@ const router = createBrowserRouter([
             "@/pages/GeneralSettings/CommunityHub/ImportItem"
           );
           return {
-            element: <AdminRoute Component={CommunityHubImportItem} />,
+            element: (
+              <PermissionRoute
+                Component={CommunityHubImportItem}
+                permission={PERMISSIONS.communityHubManage}
+              />
+            ),
           };
         },
       },
@@ -467,7 +583,14 @@ const router = createBrowserRouter([
           const { default: MobileConnections } = await import(
             "@/pages/GeneralSettings/MobileConnections"
           );
-          return { element: <AdminRoute Component={MobileConnections} /> };
+          return {
+            element: (
+              <PermissionRoute
+                Component={MobileConnections}
+                permission={PERMISSIONS.mobileManage}
+              />
+            ),
+          };
         },
       },
       {

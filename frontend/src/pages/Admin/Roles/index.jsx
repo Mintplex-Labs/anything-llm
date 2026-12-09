@@ -19,7 +19,7 @@ const BUILT_IN_SUMMARIES = [
   {
     label: "Manager",
     summary:
-      "Holds every permission below. Cannot modify LLM, vectorDB, embedding, or other connections.",
+      "Holds every workspace and user permission. Cannot modify LLM, vectorDB, embedding, or other connections.",
   },
   {
     label: "Default",
@@ -57,9 +57,9 @@ export default function AdminRoles() {
             </div>
             <p className="text-xs leading-[18px] font-base text-theme-text-secondary">
               Every user has one role. The built-in roles cannot be changed. A
-              custom role is a default user plus the permissions you pick, and
-              it can never do more than a manager. Deleting a custom role moves
-              its users back to the default role.
+              custom role is a default user plus the permissions you pick. Only
+              administrators can manage roles. Deleting a custom role moves its
+              users back to the default role.
             </p>
           </div>
           <div className="w-full justify-end flex">

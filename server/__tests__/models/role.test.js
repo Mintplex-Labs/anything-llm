@@ -219,6 +219,21 @@ describe("who may give which role", () => {
     expect(await valid(manager, "no-such-role")).toBe(false);
   });
 
+  it("stops a manager giving a role that holds a system administration permission", async () => {
+    await Role.create({
+      label: "Providers",
+      permissions: [PERMISSIONS.aiProvidersManage],
+    });
+    expect(await valid(manager, "providers")).toBe(false);
+    expect(await valid(admin, "providers")).toBe(true);
+    expect(
+      validCanModify(
+        manager,
+        custom("providers", [PERMISSIONS.aiProvidersManage])
+      ).valid
+    ).toBe(false);
+  });
+
   it("lets a custom role give only roles that hold no more than it does", async () => {
     expect(await valid(people, "default")).toBe(true);
     expect(await valid(people, "people")).toBe(true);

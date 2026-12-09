@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Admin from "@/models/admin";
-import { PERMISSION_DETAILS } from "@/utils/permissions";
+import { PERMISSION_DETAILS, PERMISSION_GROUPS } from "@/utils/permissions";
 import {
   ModalHeader,
   ModalBody,
@@ -66,31 +66,48 @@ export default function RoleModal({ role = null, closeModal, onSaved }) {
             Users with this role can always chat in the workspaces they are
             added to. Pick what else they can do.
           </ModalHint>
-          <div className="flex flex-col gap-y-3 mt-2">
-            {PERMISSION_DETAILS.map(({ permission, title, description }) => (
-              <label
-                key={permission}
-                className="flex items-start gap-x-3 cursor-pointer"
-              >
-                <input
-                  type="checkbox"
-                  name="permissions"
-                  value={permission}
-                  checked={permissions.includes(permission)}
-                  onChange={() => toggle(permission)}
-                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer"
-                />
-                <span className="flex flex-col gap-y-0.5">
-                  <span className="text-sm font-medium text-theme-text-primary">
-                    {title}
+          {PERMISSION_GROUPS.map((group) => (
+            <div key={group.key} className="flex flex-col gap-y-3 mt-4">
+              <div className="flex flex-col gap-y-0.5 pb-1 border-b border-white/10 light:border-slate-200">
+                <p className="text-xs font-bold uppercase text-theme-text-secondary">
+                  {group.title}
+                </p>
+                <p className="text-xs text-theme-text-secondary">
+                  {group.description}
+                </p>
+              </div>
+              {PERMISSION_DETAILS.filter(
+                (detail) => detail.group === group.key
+              ).map(({ permission, title, description, warning }) => (
+                <label
+                  key={permission}
+                  className="flex items-start gap-x-3 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    name="permissions"
+                    value={permission}
+                    checked={permissions.includes(permission)}
+                    onChange={() => toggle(permission)}
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer"
+                  />
+                  <span className="flex flex-col gap-y-0.5">
+                    <span className="text-sm font-medium text-theme-text-primary">
+                      {title}
+                    </span>
+                    <span className="text-xs text-theme-text-secondary">
+                      {description}
+                    </span>
+                    {warning && (
+                      <span className="text-xs text-orange-400 light:text-orange-600">
+                        {warning}
+                      </span>
+                    )}
                   </span>
-                  <span className="text-xs text-theme-text-secondary">
-                    {description}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </div>
+                </label>
+              ))}
+            </div>
+          ))}
         </div>
         {error && <p className="text-red-400 text-sm">Error: {error}</p>}
       </ModalBody>

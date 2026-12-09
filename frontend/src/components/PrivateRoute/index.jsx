@@ -112,7 +112,11 @@ export function AdminRoute({ Component, hideUserMenu = false }) {
 // Allows users who hold the permission (any one of them, when given a list)
 // to access the route. Without a permission, allows users who hold any
 // permission at all. If in single user mode, allows all users to access the route
-export function PermissionRoute({ Component, permission = null }) {
+export function PermissionRoute({
+  Component,
+  permission = null,
+  hideUserMenu = false,
+}) {
   const { isAuthd, shouldRedirectToOnboarding, multiUserMode } =
     useIsAuthenticated();
   if (isAuthd === null) return <FullScreenLoader />;
@@ -128,9 +132,13 @@ export function PermissionRoute({ Component, permission = null }) {
   return isAuthd && (allowed || !multiUserMode) ? (
     <MultiUserModeContext.Provider value={multiUserMode}>
       <KeyboardShortcutWrapper>
-        <UserMenu>
+        {hideUserMenu ? (
           <Component />
-        </UserMenu>
+        ) : (
+          <UserMenu>
+            <Component />
+          </UserMenu>
+        )}
       </KeyboardShortcutWrapper>
     </MultiUserModeContext.Provider>
   ) : (
