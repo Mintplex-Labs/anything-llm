@@ -2,7 +2,7 @@ const prisma = require("../utils/prisma");
 const slugifyModule = require("slugify");
 const { Document } = require("./documents");
 const { WorkspaceUser } = require("./workspaceUsers");
-const { ROLES } = require("../utils/middleware/multiUserProtected");
+const { PERMISSIONS, userCan } = require("../utils/permissions");
 const { v4: uuidv4 } = require("uuid");
 const { User } = require("./user");
 const { PromptHistory } = require("./promptHistory");
@@ -304,7 +304,7 @@ const Workspace = {
     clause = {},
     { includeDocuments = true } = {}
   ) {
-    if ([ROLES.admin, ROLES.manager].includes(user.role))
+    if (userCan(user, PERMISSIONS.workspacesViewAll))
       return this.get(clause, { includeDocuments });
 
     try {
@@ -439,7 +439,7 @@ const Workspace = {
     limit = null,
     orderBy = null
   ) {
-    if ([ROLES.admin, ROLES.manager].includes(user.role))
+    if (userCan(user, PERMISSIONS.workspacesViewAll))
       return await this.where(clause, limit, orderBy);
 
     try {

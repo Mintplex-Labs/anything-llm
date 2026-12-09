@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import { useParams } from "react-router-dom";
 import Sidebar from "@/components/Sidebar";
 import Workspace from "@/models/workspace";
@@ -111,7 +112,7 @@ function ShowWorkspaceChat() {
             title={t("workspaces—settings.members")}
             icon={<User className="h-6 w-6" />}
             to={paths.workspace.settings.members(slug)}
-            visible={["admin", "manager"].includes(user?.role)}
+            visible={!!user && userCan(user, PERMISSIONS.workspacesMembers)}
           />
           <TabItem
             title={t("workspaces—settings.agent")}

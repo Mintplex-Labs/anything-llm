@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from "react";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import { useNavigate } from "react-router-dom";
 import { isMobile } from "react-device-detect";
 import { SidebarMobileHeader } from "@/components/Sidebar";
@@ -172,7 +173,7 @@ export default function Home() {
     );
   }
 
-  if (!workspace && user?.role === "default") {
+  if (!workspace && !userCan(user, PERMISSIONS.workspacesCreate)) {
     return <NoWorkspacesAssigned />;
   }
 

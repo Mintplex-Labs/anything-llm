@@ -1,4 +1,5 @@
 import useUser from "@/hooks/useUser";
+import { hasAnyPermission } from "@/utils/permissions";
 import paths from "@/utils/paths";
 import { ArrowUUpLeft, Wrench } from "@phosphor-icons/react";
 import { Link, useMatch, useNavigate } from "react-router-dom";
@@ -9,7 +10,7 @@ export default function SettingsButton() {
   const navigate = useNavigate();
   const { user } = useUser();
 
-  if (user && user?.role === "default") return null;
+  if (!hasAnyPermission(user)) return null;
 
   if (isInSettings)
     return (

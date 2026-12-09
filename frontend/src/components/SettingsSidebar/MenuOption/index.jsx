@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { userCan } from "@/utils/permissions";
 import { CaretRight } from "@phosphor-icons/react";
 import { Link, useLocation } from "react-router-dom";
 import { safeJsonParse } from "@/utils/request";
@@ -13,6 +14,7 @@ export default function MenuOption({
   flex = false,
   user = null,
   roles = [],
+  permission = null,
   hidden = false,
   isChild = false,
 }) {
@@ -47,16 +49,14 @@ export default function MenuOption({
   if (!isChild) {
     // and has no children then use its flex props and roles prop directly
     if (!hasChildren) {
-      if (!flex && !roles.includes(user?.role)) return null;
-      if (flex && !!user && !roles.includes(user?.role)) return null;
+      if (!isAllowed(user, { roles, permission, flex })) return null;
     }
 
     // if has children and no visible children - remove it.
     if (hasChildren && !hasVisibleChildren) return null;
   } else {
     // is a child so we use it's permissions
-    if (!flex && !roles.includes(user?.role)) return null;
-    if (flex && !!user && !roles.includes(user?.role)) return null;
+    if (!isAllowed(user, { roles, permission, flex })) return null;
   }
 
   const handleClick = (e) => {
@@ -176,21 +176,22 @@ function useIsExpanded({
 function hasVisibleOptions(user = null, childOptions = []) {
   if (!Array.isArray(childOptions) || childOptions?.length === 0) return false;
 
-  function isVisible({
-    roles = [],
-    user = null,
-    flex = false,
-    hidden = false,
-  }) {
-    if (hidden) return false;
-    if (!flex && !roles.includes(user?.role)) return false;
-    if (flex && !!user && !roles.includes(user?.role)) return false;
-    return true;
-  }
+  return childOptions.some((opt) => !opt.hidden && isAllowed(user, opt));
+}
 
-  return childOptions.some((opt) =>
-    isVisible({ roles: opt.roles, user, flex: opt.flex, hidden: opt.hidden })
-  );
+/**
+ * Whether the user may see a menu option.
+ * An option names either a `permission` the user must hold or the `roles` that
+ * may see it (admin only options use `roles: ["admin"]`).
+ * A `flex` option is also shown in single-user mode, where there is no user.
+ * @param {object|null} user - The user object, null in single-user mode.
+ * @param {{roles?: string[], permission?: string|null, flex?: boolean}} option
+ * @returns {boolean}
+ */
+function isAllowed(user, { roles = [], permission = null, flex = false }) {
+  if (!user) return flex;
+  if (permission) return userCan(user, permission);
+  return roles.includes(user.role);
 }
 
 function generateStorageKey({ key = "" }) {

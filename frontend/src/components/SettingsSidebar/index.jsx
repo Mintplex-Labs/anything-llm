@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { PERMISSIONS, isAdmin } from "@/utils/permissions";
 import paths from "@/utils/paths";
 import useLogo from "@/hooks/useLogo";
 import {
@@ -113,9 +114,7 @@ export default function SettingsSidebar() {
                     <div className="h-[1.5px] bg-[#3D4147] mx-3 mt-[14px]" />
                     <SupportEmail />
                     <Link
-                      hidden={
-                        user?.hasOwnProperty("role") && user.role !== "admin"
-                      }
+                      hidden={!isAdmin(user)}
                       to={paths.settings.privacy()}
                       className="text-theme-text-secondary hover:text-white text-xs leading-[18px] mx-3"
                     >
@@ -164,9 +163,7 @@ export default function SettingsSidebar() {
                   <div className="h-[1.5px] bg-[#3D4147] mx-3 mt-[14px]" />
                   <SupportEmail />
                   <Link
-                    hidden={
-                      user?.hasOwnProperty("role") && user.role !== "admin"
-                    }
+                    hidden={!isAdmin(user)}
                     to={paths.settings.privacy()}
                     className="text-theme-text-secondary hover:text-white hover:light:text-theme-text-primary text-xs leading-[18px] mx-3"
                   >
@@ -279,24 +276,24 @@ const SidebarOptions = ({ user = null, t }) => (
             {
               btnText: t("settings.users"),
               href: paths.settings.users(),
-              roles: ["admin", "manager"],
+              permission: PERMISSIONS.usersManage,
             },
             {
               btnText: t("settings.workspaces"),
               href: paths.settings.workspaces(),
-              roles: ["admin", "manager"],
+              permission: PERMISSIONS.workspacesViewAll,
             },
             {
               hidden: !canViewChatHistory,
               btnText: t("settings.workspace-chats"),
               href: paths.settings.chats(),
               flex: true,
-              roles: ["admin", "manager"],
+              permission: PERMISSIONS.chatsViewAll,
             },
             {
               btnText: t("settings.invites"),
               href: paths.settings.invites(),
-              roles: ["admin", "manager"],
+              permission: PERMISSIONS.invitesManage,
             },
             {
               btnText: "Default System Prompt",
@@ -360,19 +357,19 @@ const SidebarOptions = ({ user = null, t }) => (
               btnText: t("settings.interface"),
               href: paths.settings.interface(),
               flex: true,
-              roles: ["admin", "manager"],
+              permission: PERMISSIONS.customizationManage,
             },
             {
               btnText: t("settings.branding"),
               href: paths.settings.branding(),
               flex: true,
-              roles: ["admin", "manager"],
+              permission: PERMISSIONS.customizationManage,
             },
             {
               btnText: t("settings.chat"),
               href: paths.settings.chat(),
               flex: true,
-              roles: ["admin", "manager"],
+              permission: PERMISSIONS.customizationManage,
             },
           ]}
         />
@@ -429,7 +426,7 @@ const SidebarOptions = ({ user = null, t }) => (
               btnText: t("settings.browser-extension"),
               href: paths.settings.browserExtension(),
               flex: true,
-              roles: ["admin", "manager"],
+              permission: PERMISSIONS.browserExtensionManage,
             },
             {
               btnText: t("settings.mobile-app"),
@@ -445,8 +442,7 @@ const SidebarOptions = ({ user = null, t }) => (
           href={paths.settings.security()}
           user={user}
           flex={true}
-          roles={["admin", "manager"]}
-          hidden={user?.role}
+          hidden={!!user}
         />
         <HoldToReveal key="exp_features">
           <Option

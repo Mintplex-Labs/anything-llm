@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { hasAnyPermission } from "@/utils/permissions";
 import { List } from "@phosphor-icons/react";
 import NewWorkspaceModal, {
   useNewWorkspaceModal,
@@ -157,7 +158,7 @@ export function SidebarMobileHeader() {
                   style={{ objectFit: "contain" }}
                 />
               </div>
-              {(!user || user?.role !== "default") && (
+              {hasAnyPermission(user) && (
                 <div className="flex gap-x-2 items-center text-slate-500 shink-0">
                   <SettingsButton />
                 </div>

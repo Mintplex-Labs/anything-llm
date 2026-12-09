@@ -1,6 +1,7 @@
 const { Prisma } = require("@prisma/client");
 const prisma = require("../utils/prisma");
 const { EventLogs } = require("./eventLogs");
+const { permissionsFor } = require("../utils/permissions");
 
 /**
  * @typedef {Object} User
@@ -86,13 +87,17 @@ const User = {
     }
   },
 
+  /**
+   * Strips the secrets from a user record and adds the permissions its role
+   * holds (see utils/permissions), which is what the frontend checks.
+   */
   filterFields: function (user = {}) {
     const {
       password: _password,
       web_push_subscription_config: _web_push_subscription_config,
       ...rest
     } = user;
-    return { ...rest };
+    return { ...rest, permissions: [...permissionsFor(user)] };
   },
   _identifyErrorAndFormatMessage: function (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {

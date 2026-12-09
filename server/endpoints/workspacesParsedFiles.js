@@ -5,6 +5,8 @@ const { Telemetry } = require("../models/telemetry");
 const {
   flexUserRoleValid,
   ROLES,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../utils/middleware/multiUserProtected");
 const { EventLogs } = require("../models/eventLogs");
 const { validWorkspaceSlug } = require("../utils/middleware/validWorkspace");
@@ -72,7 +74,7 @@ function workspaceParsedFilesEndpoints(app) {
     [
       validatedRequest,
       // Embed is still an admin/manager only feature
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       validWorkspaceSlug,
     ],
     async function (request, response) {
@@ -122,7 +124,7 @@ function workspaceParsedFilesEndpoints(app) {
     "/workspace/:slug/move-parsed-files",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       validWorkspaceSlug,
     ],
     async function (request, response) {

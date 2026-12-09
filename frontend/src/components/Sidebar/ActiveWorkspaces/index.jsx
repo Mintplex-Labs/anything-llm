@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import * as Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import Workspace from "@/models/workspace";
@@ -165,7 +166,11 @@ export default function ActiveWorkspaces() {
                                 </p>
                               </div>
                             </div>
-                            {user?.role !== "default" && (
+                            {userCan(
+                              user,
+                              PERMISSIONS.documentsManage,
+                              PERMISSIONS.workspacesManage
+                            ) && (
                               <div
                                 className={`flex items-center gap-x-[2px] transition-opacity duration-200 ${isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
                               >

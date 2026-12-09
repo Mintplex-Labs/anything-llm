@@ -132,7 +132,7 @@ export function RoleHintDisplay({ role }) {
     <div className="flex flex-col gap-y-1 py-1 pb-4">
       <p className="text-sm font-medium text-theme-text-primary">Permissions</p>
       <ul className="flex flex-col gap-y-1 list-disc px-4">
-        {ROLE_HINT[role ?? "default"].map((hints, i) => {
+        {(ROLE_HINT[role] ?? ROLE_HINT.default).map((hints, i) => {
           return (
             <li key={i} className="text-xs text-theme-text-secondary">
               {hints}

@@ -15,7 +15,7 @@ const ModMap = {
 
 export default function UserRow({ currUser, user }) {
   const rowRef = useRef(null);
-  const canModify = ModMap[currUser?.role || "default"].includes(user.role);
+  const canModify = (ModMap[currUser?.role] ?? []).includes(user.role);
   const [suspended, setSuspended] = useState(user.suspended === 1);
   const { isOpen, openModal, closeModal } = useModal();
   const handleSuspend = async () => {

@@ -20,8 +20,10 @@ const {
 const { reqBody, userFromSession, safeJsonParse } = require("../utils/http");
 const {
   strictMultiUserRoleValid,
-  flexUserRoleValid,
   ROLES,
+  flexPermissionValid,
+  strictPermissionValid,
+  PERMISSIONS,
 } = require("../utils/middleware/multiUserProtected");
 const { validatedRequest } = require("../utils/middleware/validatedRequest");
 const ImportedPlugin = require("../utils/agents/imported");
@@ -37,7 +39,7 @@ function adminEndpoints(app) {
 
   app.get(
     "/admin/users",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
     async (_request, response) => {
       try {
         const users = await User.where();
@@ -51,7 +53,7 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/users/new",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
     async (request, response) => {
       try {
         const currUser = await userFromSession(request, response);
@@ -87,7 +89,7 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/user/:id",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
     async (request, response) => {
       try {
         const currUser = await userFromSession(request, response);
@@ -134,7 +136,7 @@ function adminEndpoints(app) {
 
   app.delete(
     "/admin/user/:id",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
     async (request, response) => {
       try {
         const currUser = await userFromSession(request, response);
@@ -167,7 +169,7 @@ function adminEndpoints(app) {
 
   app.get(
     "/admin/invites",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.invitesManage)],
     async (_request, response) => {
       try {
         const invites = await Invite.whereWithUsers();
@@ -183,7 +185,7 @@ function adminEndpoints(app) {
     "/admin/invite/new",
     [
       validatedRequest,
-      strictMultiUserRoleValid([ROLES.admin, ROLES.manager]),
+      strictPermissionValid(PERMISSIONS.invitesManage),
       simpleSSOLoginDisabledMiddleware,
     ],
     async (request, response) => {
@@ -213,7 +215,7 @@ function adminEndpoints(app) {
 
   app.delete(
     "/admin/invite/:id",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.invitesManage)],
     async (request, response) => {
       try {
         const { id } = request.params;
@@ -233,7 +235,7 @@ function adminEndpoints(app) {
 
   app.get(
     "/admin/workspaces",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.workspacesViewAll)],
     async (_request, response) => {
       try {
         const workspaces = await Workspace.whereWithUsers();
@@ -247,7 +249,7 @@ function adminEndpoints(app) {
 
   app.get(
     "/admin/workspaces/:workspaceId/users",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.workspacesMembers)],
     async (request, response) => {
       try {
         const { workspaceId } = request.params;
@@ -262,7 +264,7 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/workspaces/new",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.workspacesCreate)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -281,7 +283,7 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/workspaces/:workspaceId/update-users",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.workspacesMembers)],
     async (request, response) => {
       try {
         const { workspaceId } = request.params;
@@ -302,7 +304,7 @@ function adminEndpoints(app) {
     "/admin/workspaces/:id",
     [
       validatedRequest,
-      strictMultiUserRoleValid([ROLES.admin, ROLES.manager]),
+      strictPermissionValid(PERMISSIONS.workspacesManage),
       workspaceDeletionProtection,
     ],
     async (request, response) => {
@@ -336,7 +338,7 @@ function adminEndpoints(app) {
   // System preferences but only by array of labels
   app.get(
     "/admin/system-preferences-for",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.customizationManage)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -355,8 +357,9 @@ function adminEndpoints(app) {
           "meta_page_favicon",
         ];
 
-        // Managers can only read a limited set of settings.
-        // These match the ManagerRoute pages in the frontend.
+        // Only admins can read every setting. Anyone else who holds the
+        // customization permission reads a limited set.
+        // These match the customization pages in the frontend.
         const managerAllowedFields = [
           "custom_app_name",
           "footer_data",
@@ -369,9 +372,10 @@ function adminEndpoints(app) {
           // Skip any settings that are not explicitly defined as public
           if (!SystemSettings.publicFields.includes(label)) continue;
 
-          // Managers can only read manager-allowed fields
+          // Non-admins can only read manager-allowed fields
           if (
-            user?.role === ROLES.manager &&
+            user &&
+            user.role !== ROLES.admin &&
             !managerAllowedFields.includes(label)
           )
             continue;
@@ -470,16 +474,16 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/system-preferences",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.customizationManage)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
         let updates = reqBody(request);
 
-        // Managers can only update a limited set of settings.
-        // These match the ManagerRoute pages in the frontend.
-        // Admin users can update all supportedFields without restriction.
-        if (user?.role === ROLES.manager) {
+        // Only admins can update all supportedFields without restriction.
+        // Anyone else who holds the customization permission can update a
+        // limited set. These match the customization pages in the frontend.
+        if (user && user.role !== ROLES.admin) {
           const managerAllowedFields = [
             "custom_app_name",
             "footer_data",
