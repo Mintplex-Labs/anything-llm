@@ -69,7 +69,7 @@ const CHECKS = {
   // The shared document store holds every workspace's files, so a key limited
   // to specific workspaces cannot browse or change it.
   notWorkspaceLimited: (_request, apiKey) =>
-    ApiKey.workspaceIds(apiKey) === null
+    ApiKey.workspaceLimit(apiKey) === null
       ? null
       : deny(
           403,
@@ -108,7 +108,7 @@ const CHECKS = {
   // them already holds, such as its own uploads. Otherwise it could read any
   // document in the shared store by embedding it.
   embedsOwnDocuments: async (request, apiKey) => {
-    const workspaceIds = ApiKey.workspaceIds(apiKey);
+    const workspaceIds = ApiKey.workspaceLimit(apiKey);
     if (workspaceIds === null) return null;
 
     const adds = [
@@ -438,7 +438,7 @@ async function authorize(request, response) {
  */
 async function validUploadWorkspaces(request, response, next) {
   const { apiKey } = response.locals;
-  if (ApiKey.workspaceIds(apiKey) === null) return next();
+  if (ApiKey.workspaceLimit(apiKey) === null) return next();
 
   const denied = (error) =>
     response.status(403).json({ success: false, error });

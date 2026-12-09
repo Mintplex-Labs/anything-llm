@@ -32,7 +32,7 @@ function apiAuthEndpoints(app) {
     */
     const { apiKey } = response.locals;
     const workspaces =
-      ApiKey.workspaceIds(apiKey) === null
+      ApiKey.workspaceLimit(apiKey) === null
         ? null
         : await Workspace._findMany({
             where: ApiKey.workspaceClause(apiKey),

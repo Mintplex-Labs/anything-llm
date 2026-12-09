@@ -105,7 +105,7 @@ const ApiKey = {
    * @param {ApiKeyRecord} apiKey
    * @returns {number[]|null} Null when the key is not limited to specific workspaces
    */
-  workspaceIds: function (apiKey) {
+  workspaceLimit: function (apiKey) {
     if (this.isFullAccess(apiKey)) return null;
     if (apiKey?.scopeConfig === null || apiKey?.scopeConfig === undefined)
       return null;
@@ -119,7 +119,7 @@ const ApiKey = {
    * @returns {boolean}
    */
   canAccessWorkspace: function (apiKey, workspaceId) {
-    const ids = this.workspaceIds(apiKey);
+    const ids = this.workspaceLimit(apiKey);
     return ids === null || ids.includes(Number(workspaceId));
   },
 
@@ -129,7 +129,7 @@ const ApiKey = {
    * @returns {Object} Prisma where clause for the workspaces the key can access
    */
   workspaceClause: function (apiKey, field = "id") {
-    const ids = this.workspaceIds(apiKey);
+    const ids = this.workspaceLimit(apiKey);
     return ids === null ? {} : { [field]: { in: ids } };
   },
 
