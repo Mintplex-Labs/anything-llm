@@ -795,7 +795,7 @@ const TRANSLATIONS = {
           documents:
             "在共用文件庫中上傳、查看及整理文件。限定於特定工作區的金鑰只能上傳到這些工作區。",
           openai:
-            "使用與 OpenAI 相容的端點。Chat completions 也需要「聊天」權限。",
+            "使用與 OpenAI 相容的端點，包括在金鑰的工作區中使用 Chat completions。",
           embeds: "管理對話嵌入並查看其聊天記錄。",
           mcp: "列出、啟動、停止及移除 MCP 伺服器，並啟用或停用其工具。新增或編輯伺服器需要「完整存取」。",
           users: "管理使用者、邀請及工作區成員。無法建立或變更管理員。",

@@ -867,7 +867,7 @@ const TRANSLATIONS = {
           documents:
             "Téléverser, lire et organiser les documents de la bibliothèque partagée. Une clé limitée à certains espaces de travail ne peut téléverser que dans ces espaces de travail.",
           openai:
-            "Utiliser les points de terminaison compatibles OpenAI. Chat completions nécessite aussi « Chat ».",
+            "Utiliser les points de terminaison compatibles OpenAI, y compris Chat completions avec les espaces de travail de la clé.",
           embeds: "Gérer les widgets de chat et lire leurs conversations.",
           mcp: "Lister, démarrer, arrêter et supprimer des serveurs MCP, et activer ou désactiver leurs outils. Ajouter ou modifier un serveur nécessite « Accès complet ».",
           users:

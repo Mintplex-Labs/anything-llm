@@ -851,7 +851,7 @@ const TRANSLATIONS = {
           documents:
             "Documenten uploaden, lezen en ordenen in de gedeelde documentopslag. Een sleutel die beperkt is tot bepaalde werkruimten kan alleen naar die werkruimten uploaden.",
           openai:
-            'De OpenAI-compatibele endpoints gebruiken. Chat completions vereist ook "Chat".',
+            "De OpenAI-compatibele endpoints gebruiken, inclusief Chat completions met de werkruimten van de sleutel.",
           embeds: "Chat-embeds beheren en hun chats lezen.",
           mcp: 'MCP-servers weergeven, starten, stoppen en verwijderen, en hun tools in- of uitschakelen. Een server toevoegen of bewerken vereist "Volledige toegang".',
           users:

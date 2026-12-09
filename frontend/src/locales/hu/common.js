@@ -1011,7 +1011,7 @@ const TRANSLATIONS = {
           documents:
             "Dokumentumok feltöltése, olvasása és rendezése a közös dokumentumtárban. A meghatározott munkaterületekre korlátozott kulcs csak ezekbe a munkaterületekbe tölthet fel.",
           openai:
-            "Az OpenAI-kompatibilis végpontok használata. A Chat completions a „Csevegés” jogosultságot is igényli.",
+            "Az OpenAI-kompatibilis végpontok használata, beleértve a Chat completions funkciót a kulcs munkaterületeivel.",
           embeds:
             "Beágyazott csevegések kezelése és a beszélgetéseik olvasása.",
           mcp: "MCP-szerverek listázása, indítása, leállítása és eltávolítása, valamint eszközeik be- és kikapcsolása. Szerver hozzáadásához vagy szerkesztéséhez „Teljes hozzáférés” szükséges.",

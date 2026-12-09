@@ -1018,7 +1018,7 @@ const TRANSLATIONS = {
           documents:
             "Učitavanje, čitanje i organiziranje dokumenata u zajedničkoj pohrani dokumenata. Ključ ograničen na određene radne prostore može učitavati samo u njih.",
           openai:
-            "Korištenje krajnjih točaka kompatibilnih s OpenAI. Chat completions zahtijeva i ovlast „Razgovor”.",
+            "Korištenje krajnjih točaka kompatibilnih s OpenAI, uključujući Chat completions s radnim prostorima ključa.",
           embeds:
             "Upravljanje ugrađenim razgovorima i čitanje njihovih poruka.",
           mcp: "Prikaz, pokretanje, zaustavljanje i uklanjanje MCP poslužitelja te uključivanje i isključivanje njihovih alata. Dodavanje ili uređivanje poslužitelja zahtijeva „Puni pristup”.",

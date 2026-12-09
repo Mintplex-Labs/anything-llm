@@ -1040,7 +1040,7 @@ const TRANSLATIONS = {
           documents:
             "Subir, leer y organizar documentos en el almacén de documentos compartido. Una clave limitada a espacios de trabajo concretos solo puede subir a esos espacios de trabajo.",
           openai:
-            "Usar los endpoints compatibles con OpenAI. Chat completions también necesita «Chat».",
+            "Usar los endpoints compatibles con OpenAI, incluido Chat completions con los espacios de trabajo de la clave.",
           embeds: "Gestionar las incrustaciones de chat y leer sus chats.",
           mcp: "Listar, iniciar, detener y eliminar servidores MCP, y activar o desactivar sus herramientas. Añadir o editar un servidor requiere «Acceso completo».",
           users:

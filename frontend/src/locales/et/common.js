@@ -992,7 +992,7 @@ const TRANSLATIONS = {
           documents:
             "Laadi üles, loe ja korralda dokumente ühises dokumendihoidlas. Kindlatele tööruumidele piiratud võti saab üles laadida ainult nendesse tööruumidesse.",
           openai:
-            "Kasuta OpenAI-ühilduvaid otspunkte. Chat completions vajab ka õigust „Vestlus“.",
+            "Kasuta OpenAI-ühilduvaid otspunkte, sealhulgas Chat completions võtme tööruumides.",
           embeds: "Halda manustatud vestlusi ja loe nende vestlusi.",
           mcp: "Kuva, käivita, peata ja eemalda MCP-servereid ning lülita nende tööriistu sisse ja välja. Serveri lisamiseks või muutmiseks on vaja õigust „Täielik juurdepääs“.",
           users:

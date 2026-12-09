@@ -844,7 +844,7 @@ const TRANSLATIONS = {
           documents:
             "Tải lên, đọc và sắp xếp tài liệu trong kho tài liệu dùng chung. Khóa bị giới hạn ở một số không gian làm việc chỉ có thể tải lên các không gian làm việc đó.",
           openai:
-            'Dùng các endpoint tương thích OpenAI. Chat completions cũng cần quyền "Trò chuyện".',
+            "Dùng các endpoint tương thích OpenAI, bao gồm Chat completions với các không gian làm việc của khóa.",
           embeds:
             "Quản lý nhúng hội thoại và đọc các cuộc trò chuyện của chúng.",
           mcp: 'Liệt kê, khởi động, dừng và gỡ máy chủ MCP, đồng thời bật hoặc tắt công cụ của chúng. Thêm hoặc sửa máy chủ cần "Toàn quyền truy cập".',

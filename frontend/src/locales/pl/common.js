@@ -1024,7 +1024,7 @@ const TRANSLATIONS = {
           documents:
             "Przesyłanie, czytanie i porządkowanie dokumentów we wspólnym magazynie dokumentów. Klucz ograniczony do wybranych obszarów roboczych może przesyłać tylko do tych obszarów.",
           openai:
-            "Korzystanie z punktów końcowych zgodnych z OpenAI. Chat completions wymaga też zakresu „Czat”.",
+            "Korzystanie z punktów końcowych zgodnych z OpenAI, w tym z Chat completions w obszarach roboczych klucza.",
           embeds: "Zarządzanie osadzonymi czatami i czytanie ich rozmów.",
           mcp: "Wyświetlanie, uruchamianie, zatrzymywanie i usuwanie serwerów MCP oraz włączanie i wyłączanie ich narzędzi. Dodanie lub edycja serwera wymaga „Pełnego dostępu”.",
           users:

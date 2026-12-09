@@ -1014,7 +1014,7 @@ const TRANSLATIONS = {
           documents:
             "Enviar, ler e organizar documentos no repositório de documentos compartilhado. Uma chave limitada a espaços de trabalho específicos só pode enviar para esses espaços de trabalho.",
           openai:
-            'Usar os endpoints compatíveis com OpenAI. Chat completions também precisa de "Chat".',
+            "Usar os endpoints compatíveis com OpenAI, incluindo Chat completions com os espaços de trabalho da chave.",
           embeds: "Gerenciar chats incorporados e ler suas conversas.",
           mcp: 'Listar, iniciar, parar e remover servidores MCP e ativar ou desativar suas ferramentas. Adicionar ou editar um servidor exige "Acesso total".',
           users:

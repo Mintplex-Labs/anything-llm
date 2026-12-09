@@ -1012,7 +1012,7 @@ const TRANSLATIONS = {
           documents:
             "Mengunggah, membaca, dan mengatur dokumen di penyimpanan dokumen bersama. Kunci yang dibatasi ke ruang kerja tertentu hanya dapat mengunggah ke ruang kerja tersebut.",
           openai:
-            'Menggunakan endpoint yang kompatibel dengan OpenAI. Chat completions juga memerlukan "Obrolan".',
+            "Menggunakan endpoint yang kompatibel dengan OpenAI, termasuk Chat completions dengan ruang kerja milik kunci.",
           embeds: "Mengelola sematan obrolan dan membaca obrolannya.",
           mcp: 'Menampilkan, memulai, menghentikan, dan menghapus server MCP serta mengaktifkan atau menonaktifkan alatnya. Menambah atau mengedit server memerlukan "Akses penuh".',
           users:

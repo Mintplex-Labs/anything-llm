@@ -858,7 +858,7 @@ const TRANSLATIONS = {
           documents:
             "Ortak belge deposunda belge yükleyin, okuyun ve düzenleyin. Belirli çalışma alanlarıyla sınırlı bir anahtar yalnızca o çalışma alanlarına yükleme yapabilir.",
           openai:
-            'OpenAI uyumlu uç noktaları kullanın. Chat completions için "Sohbet" kapsamı da gerekir.',
+            "Anahtarın çalışma alanlarıyla Chat completions dahil, OpenAI uyumlu uç noktaları kullanın.",
           embeds: "Sohbet gömmelerini yönetin ve sohbetlerini okuyun.",
           mcp: 'MCP sunucularını listeleyin, başlatın, durdurun ve kaldırın; araçlarını açıp kapatın. Sunucu eklemek veya düzenlemek "Tam erişim" gerektirir.',
           users:

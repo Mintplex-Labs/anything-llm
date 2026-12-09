@@ -1017,7 +1017,7 @@ const TRANSLATIONS = {
           documents:
             "Įkelti, skaityti ir tvarkyti dokumentus bendroje dokumentų saugykloje. Raktas, apribotas konkrečiomis darbo sritimis, gali įkelti tik į tas darbo sritis.",
           openai:
-            "Naudoti su OpenAI suderinamus galinius taškus. Chat completions taip pat reikia teisės „Pokalbiai“.",
+            "Naudoti su OpenAI suderinamus galinius taškus, įskaitant Chat completions su rakto darbo sritimis.",
           embeds: "Valdyti pokalbių įskiepius ir skaityti jų pokalbius.",
           mcp: "Rodyti, paleisti, sustabdyti ir pašalinti MCP serverius bei įjungti ar išjungti jų įrankius. Serveriui pridėti ar redaguoti reikia „Visiškos prieigos“.",
           users:

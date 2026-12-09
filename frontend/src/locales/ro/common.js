@@ -1629,7 +1629,7 @@ const TRANSLATIONS = {
           documents:
             "Încărcarea, citirea și organizarea documentelor în depozitul comun de documente. O cheie limitată la anumite spații de lucru poate încărca doar în acele spații de lucru.",
           openai:
-            "Folosirea endpoint-urilor compatibile cu OpenAI. Chat completions necesită și „Chat”.",
+            "Folosirea endpoint-urilor compatibile cu OpenAI, inclusiv Chat completions cu spațiile de lucru ale cheii.",
           embeds:
             "Gestionarea chaturilor încorporate și citirea conversațiilor lor.",
           mcp: "Listarea, pornirea, oprirea și eliminarea serverelor MCP, plus activarea sau dezactivarea instrumentelor lor. Adăugarea sau editarea unui server necesită „Acces complet”.",

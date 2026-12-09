@@ -1038,7 +1038,7 @@ const TRANSLATIONS = {
           documents:
             "Pujar, llegir i organitzar documents al magatzem de documents compartit. Una clau limitada a espais de treball concrets només pot pujar a aquests espais de treball.",
           openai:
-            "Fer servir els endpoints compatibles amb OpenAI. Chat completions també necessita «Xat».",
+            "Fer servir els endpoints compatibles amb OpenAI, inclòs Chat completions amb els espais de treball de la clau.",
           embeds: "Gestionar els widgets de xat i llegir-ne les converses.",
           mcp: "Llistar, iniciar, aturar i eliminar servidors MCP, i activar o desactivar les seves eines. Afegir o editar un servidor requereix «Accés complet».",
           users:

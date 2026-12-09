@@ -841,7 +841,7 @@ const TRANSLATIONS = {
           documents:
             "Upload, læs og organiser dokumenter i det fælles dokumentlager. En nøgle, der er begrænset til bestemte arbejdsområder, kan kun uploade til disse arbejdsområder.",
           openai:
-            'Brug de OpenAI-kompatible endpoints. Chat completions kræver også "Chat".',
+            "Brug de OpenAI-kompatible endpoints, herunder Chat completions med nøglens arbejdsområder.",
           embeds: "Administrer chat-indlejringer og læs deres chats.",
           mcp: 'Vis, start, stop og fjern MCP-servere, og slå deres værktøjer til og fra. Tilføjelse eller redigering af en server kræver "Fuld adgang".',
           users:

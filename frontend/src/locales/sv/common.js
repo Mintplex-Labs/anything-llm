@@ -1006,7 +1006,7 @@ const TRANSLATIONS = {
           documents:
             "Ladda upp, läs och organisera dokument i det delade dokumentlagret. En nyckel som är begränsad till vissa arbetsytor kan bara ladda upp till de arbetsytorna.",
           openai:
-            'Använd de OpenAI-kompatibla slutpunkterna. Chat completions kräver även "Chatt".',
+            "Använd de OpenAI-kompatibla slutpunkterna, inklusive Chat completions med nyckelns arbetsytor.",
           embeds: "Hantera inbäddade chattar och läs deras chattar.",
           mcp: 'Lista, starta, stoppa och ta bort MCP-servrar samt slå på och av deras verktyg. Att lägga till eller redigera en server kräver "Full åtkomst".',
           users:

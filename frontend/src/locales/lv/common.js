@@ -1014,7 +1014,7 @@ const TRANSLATIONS = {
           documents:
             "Augšupielādēt, lasīt un kārtot dokumentus kopīgajā dokumentu krātuvē. Atslēga, kas ierobežota ar noteiktām darba telpām, var augšupielādēt tikai šajās darba telpās.",
           openai:
-            "Izmantot ar OpenAI saderīgos galapunktus. Chat completions nepieciešama arī atļauja “Tērzēšana”.",
+            "Izmantot ar OpenAI saderīgos galapunktus, tostarp Chat completions ar atslēgas darba telpām.",
           embeds: "Pārvaldīt sarunu ietveres un lasīt to sarunas.",
           mcp: "Uzskaitīt, palaist, apturēt un noņemt MCP serverus, kā arī ieslēgt un izslēgt to rīkus. Servera pievienošanai vai rediģēšanai nepieciešama “Pilna piekļuve”.",
           users:

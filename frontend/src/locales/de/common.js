@@ -1029,7 +1029,7 @@ const TRANSLATIONS = {
           documents:
             "Dokumente im gemeinsamen Dokumentenspeicher hochladen, lesen und organisieren. Ein auf bestimmte Arbeitsbereiche beschränkter Schlüssel kann nur in diese Arbeitsbereiche hochladen.",
           openai:
-            "Die OpenAI-kompatiblen Endpunkte verwenden. Chat Completions benötigt zusätzlich „Chat“.",
+            "Die OpenAI-kompatiblen Endpunkte verwenden, einschließlich Chat Completions mit den Arbeitsbereichen des Schlüssels.",
           embeds: "Chat-Einbettungen verwalten und ihre Chats lesen.",
           mcp: "MCP-Server auflisten, starten, stoppen und entfernen sowie ihre Tools ein- und ausschalten. Zum Hinzufügen oder Bearbeiten eines Servers wird „Vollzugriff“ benötigt.",
           users:

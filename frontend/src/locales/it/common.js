@@ -864,7 +864,7 @@ const TRANSLATIONS = {
           documents:
             "Caricare, leggere e organizzare i documenti nell'archivio condiviso. Una chiave limitata a determinate aree di lavoro può caricare solo in quelle aree di lavoro.",
           openai:
-            'Usare gli endpoint compatibili con OpenAI. Chat completions richiede anche "Chat".',
+            "Usare gli endpoint compatibili con OpenAI, incluso Chat completions con le aree di lavoro della chiave.",
           embeds: "Gestire le chat incorporate e leggerne le conversazioni.",
           mcp: 'Elencare, avviare, arrestare e rimuovere server MCP e attivare o disattivare i loro strumenti. Aggiungere o modificare un server richiede "Accesso completo".',
           users:

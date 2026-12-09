@@ -1015,7 +1015,7 @@ const TRANSLATIONS = {
           documents:
             "Nahrávat, číst a třídit dokumenty ve sdíleném úložišti dokumentů. Klíč omezený na konkrétní pracovní prostory může nahrávat jen do nich.",
           openai:
-            "Používat koncové body kompatibilní s OpenAI. Chat completions vyžaduje také oprávnění „Chat“.",
+            "Používat koncové body kompatibilní s OpenAI, včetně Chat completions v pracovních prostorech klíče.",
           embeds: "Spravovat vložené chaty a číst jejich konverzace.",
           mcp: "Vypisovat, spouštět, zastavovat a odebírat servery MCP a zapínat či vypínat jejich nástroje. Přidání nebo úprava serveru vyžaduje „Plný přístup“.",
           users:
