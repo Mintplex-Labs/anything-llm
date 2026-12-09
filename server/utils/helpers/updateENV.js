@@ -100,7 +100,7 @@ const KEY_MAPPING = {
   // LMStudio Settings
   LMStudioBasePath: {
     envKey: "LMSTUDIO_BASE_PATH",
-    checks: [isNotEmpty, validLLMExternalBasePath, validDockerizedUrl],
+    checks: [isNotEmpty, isValidURL, validDockerizedUrl],
   },
   LMStudioModelPref: {
     envKey: "LMSTUDIO_MODEL_PREF",

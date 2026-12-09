@@ -1,4 +1,17 @@
+jest.mock("../../../../models/telemetry", () => ({ Telemetry: {} }));
+jest.mock("../../../../utils/helpers/modelPricing", () => ({}));
+jest.mock("../../../../utils/AiProviders/modelMap", () => ({}));
+jest.mock("../../../../models/eventLogs", () => ({
+  EventLogs: { logEvent: jest.fn() },
+}));
+jest.mock("../../../../utils/vectorStore/resetAllVectorStores", () => ({
+  resetAllVectorStores: jest.fn(),
+}));
+
+const { OpenAI } = require("openai");
 const { LMStudioLLM } = require("../../../../utils/AiProviders/lmStudio");
+const { getCustomModels } = require("../../../../utils/helpers/customModels");
+const { updateENV } = require("../../../../utils/helpers/updateENV");
 
 const ORIGINAL_ENV = process.env;
 const ORIGINAL_FETCH = global.fetch;
@@ -22,6 +35,41 @@ afterEach(() => {
   process.env = ORIGINAL_ENV;
   global.fetch = ORIGINAL_FETCH;
   jest.restoreAllMocks();
+});
+
+describe("LM Studio LLM settings", () => {
+  it.each([
+    ["http://localhost:1234", ""],
+    ["http://localhost:1234/v1", ""],
+    ["http://host.docker.internal:1234", "docker"],
+  ])(
+    "saves the model selected after listing models at %s",
+    async (basePath, runtime) => {
+      process.env.ANYTHING_LLM_RUNTIME = runtime;
+      const model = "ibm/granite-4-micro";
+      jest
+        .spyOn(OpenAI.prototype, "getAPIList")
+        .mockImplementation(function (path) {
+          expect(`${this.baseURL}${path}`).toBe(
+            `${new URL(basePath).origin}/v1/models`
+          );
+          return Promise.resolve({ data: [{ id: model }] });
+        });
+      const { models } = await getCustomModels("lmstudio", null, basePath);
+      expect(models).toEqual([{ id: model }]);
+
+      const { error } = await updateENV({
+        LLMProvider: "lmstudio",
+        LMStudioModelPref: models[0].id,
+        LMStudioBasePath: basePath,
+        LMStudioTokenLimit: "",
+        LMStudioAuthToken: "",
+      });
+      expect(error).toBe(false);
+      expect(process.env.LMSTUDIO_BASE_PATH).toBe(basePath);
+      expect(process.env.LMSTUDIO_MODEL_PREF).toBe(model);
+    }
+  );
 });
 
 describe("LMStudioLLM reasoning capabilities", () => {
