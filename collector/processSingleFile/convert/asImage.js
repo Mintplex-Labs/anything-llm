@@ -14,9 +14,16 @@ async function asImage({
   options = {},
   metadata = {},
 }) {
-  let content = await new OCRLoader({
-    targetLanguages: options?.ocr?.langList,
-  }).ocrImage(fullFilePath);
+  let content;
+  try {
+    content = await new OCRLoader({
+      targetLanguages: options?.ocr?.langList,
+    }).ocrImage(fullFilePath);
+  } catch (error) {
+    console.error(`OCR failed for ${filename}: ${error.message}`);
+    if (!options.absolutePath) trashFile(fullFilePath);
+    return { success: false, reason: error.message, documents: [] };
+  }
 
   if (!content?.length) {
     console.error(`Resulting text content was empty for ${filename}.`);
