@@ -196,7 +196,7 @@ function inferCellType(value) {
     }
   }
 
-  if (/^\d+(\.\d+)?%$/.test(trimmed)) {
+  if (/^-?\d+(\.\d+)?%$/.test(trimmed)) {
     const num = parseFloat(trimmed) / 100;
     if (!isNaN(num) && isFinite(num)) {
       return num;
