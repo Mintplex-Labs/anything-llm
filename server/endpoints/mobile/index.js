@@ -4,8 +4,8 @@ const { handleMobileCommand } = require("./utils");
 const { validDeviceToken, validRegistrationToken } = require("./middleware");
 const { reqBody } = require("../../utils/http");
 const {
-  flexUserRoleValid,
-  ROLES,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../../utils/middleware/multiUserProtected");
 
 function mobileEndpoints(app) {
@@ -18,7 +18,7 @@ function mobileEndpoints(app) {
    */
   app.get(
     "/mobile/devices",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.mobileManage)],
     async (_request, response) => {
       try {
         const devices = await MobileDevice.where({}, null, null, {
@@ -39,7 +39,7 @@ function mobileEndpoints(app) {
    */
   app.post(
     "/mobile/update/:id",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.mobileManage)],
     async (request, response) => {
       try {
         const body = reqBody(request);
@@ -64,7 +64,7 @@ function mobileEndpoints(app) {
    */
   app.delete(
     "/mobile/:id",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.mobileManage)],
     async (request, response) => {
       try {
         const device = await MobileDevice.get({
@@ -83,7 +83,7 @@ function mobileEndpoints(app) {
 
   app.get(
     "/mobile/connect-info",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.mobileManage)],
     async (_request, response) => {
       try {
         return response.status(200).json({

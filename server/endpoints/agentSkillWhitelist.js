@@ -90,7 +90,7 @@ function agentSkillWhitelistEndpoints(app) {
 
   app.post(
     "/agent-skills/whitelist/add",
-    [validatedRequest, flexUserRoleValid(ROLES.all)],
+    [validatedRequest, flexUserRoleValid([ROLES.all])],
     async (request, response) => {
       try {
         const { skillName } = reqBody(request);

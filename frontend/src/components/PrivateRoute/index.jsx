@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { userCan } from "@/utils/permissions";
 import { Navigate } from "react-router-dom";
 import { FullScreenLoader } from "../Preloader";
 import validateSessionTokenForUser from "@/utils/session";
@@ -108,9 +109,13 @@ export function AdminRoute({ Component, hideUserMenu = false }) {
   );
 }
 
-// Allows manager and admin to access the route and if in single user mode,
-// allows all users to access the route
-export function ManagerRoute({ Component }) {
+// Allows users who hold the permission (any one of them, when given a list)
+// to access the route. If in single user mode, allows all users to access the route
+export function PermissionRoute({
+  Component,
+  permission,
+  hideUserMenu = false,
+}) {
   const { isAuthd, shouldRedirectToOnboarding, multiUserMode } =
     useIsAuthenticated();
   if (isAuthd === null) return <FullScreenLoader />;
@@ -120,12 +125,17 @@ export function ManagerRoute({ Component }) {
   }
 
   const user = userFromStorage();
-  return isAuthd && (user?.role !== "default" || !multiUserMode) ? (
+  const allowed = userCan(user, ...[permission].flat());
+  return isAuthd && (allowed || !multiUserMode) ? (
     <MultiUserModeContext.Provider value={multiUserMode}>
       <KeyboardShortcutWrapper>
-        <UserMenu>
+        {hideUserMenu ? (
           <Component />
-        </UserMenu>
+        ) : (
+          <UserMenu>
+            <Component />
+          </UserMenu>
+        )}
       </KeyboardShortcutWrapper>
     </MultiUserModeContext.Provider>
   ) : (

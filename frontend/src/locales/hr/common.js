@@ -121,6 +121,7 @@ const TRANSLATIONS = {
       telegram: "Telegram",
     },
     "image-generation": "Generiranje slika",
+    roles: "Uloge",
   },
   login: {
     "multi-user": {
@@ -2160,6 +2161,179 @@ const TRANSLATIONS = {
       description:
         "To može potrajati neko vrijeme. Bit će dostupno ovdje čim bude spremno.",
       aborted: "Generiranje slike je prekinuto.",
+    },
+  },
+  roles: {
+    title: "Uloge",
+    description:
+      "Svaki korisnik ima jednu ulogu. Ugrađene uloge ne mogu se mijenjati. Prilagođena uloga može razgovarati u radnim prostorima u koje su dodani njezini korisnici, uz dopuštenja koja odaberete. Samo administratori mogu upravljati ulogama. Brisanjem prilagođene uloge njezini korisnici vraćaju se na standardnu ulogu.",
+    "new-role": "Nova uloga",
+    table: {
+      role: "Uloga",
+      permissions: "Dopuštenja",
+      users: "Korisnici",
+    },
+    "built-in": "Ugrađena",
+    "chat-only": "Samo razgovor.",
+    edit: "Uredi",
+    delete: "Izbriši",
+    "delete-confirm": "Jeste li sigurni da želite izbrisati ulogu {{role}}?",
+    "delete-users-note":
+      "Korisnici s ovom ulogom: {{count}}. Postat će standardni korisnici.",
+    "delete-irreversible": "Ova radnja je nepovratna.",
+    deleted: "Uloga je izbrisana.",
+    builtin: {
+      admin: {
+        label: "Administrator",
+        summary: "Može vidjeti i učiniti sve u sustavu.",
+      },
+      manager: {
+        label: "Menadžer",
+        summary:
+          "Ima sva dopuštenja za radne prostore i korisnike. Ne može mijenjati LLM, vektorsku bazu, embedding ni druge veze.",
+      },
+      default: {
+        label: "Standardni",
+        summary:
+          "Može samo slati razgovore, s prilozima datoteka, u radnim prostorima u koje je dodan.",
+      },
+    },
+    modal: {
+      "create-title": "Stvori ulogu",
+      "edit-title": "Uredi ulogu {{role}}",
+      name: "Naziv uloge",
+      "name-placeholder": "Prenositelj dokumenata",
+      permissions: "Dopuštenja",
+      "permissions-hint":
+        "Korisnici s ovom ulogom uvijek mogu razgovarati u radnim prostorima u koje su dodani. Odaberite što još smiju raditi.",
+      error: "Greška: {{error}}",
+      cancel: "Odustani",
+      save: "Spremi ulogu",
+      create: "Stvori ulogu",
+    },
+    hint: {
+      title: "Dopuštenja",
+      chat: "Može slati razgovore u radnim prostorima u koje je dodan.",
+      "no-providers":
+        "Ne može mijenjati LLM, vektorsku bazu, embedding ni druge veze.",
+    },
+    groups: {
+      workspace: {
+        title: "Radni prostori i korisnici",
+        description:
+          "Menadžer ima sva ova dopuštenja. Standardni korisnik samo prilaže datoteke razgovorima.",
+      },
+      system: {
+        title: "Administracija sustava",
+        description:
+          "Ova dopuštenja po zadanom imaju samo administratori. Dodjeljujte ih pažljivo.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Pristup svim radnim prostorima",
+        description:
+          "Otvara svaki radni prostor bez dodavanja u njega. Bez ovoga uloga dopire samo do radnih prostora čiji je korisnik član, a ostala dopuštenja za radne prostore vrijede samo tamo.",
+      },
+      workspacesCreate: {
+        title: "Stvaranje radnih prostora",
+        description: "Stvara nove radne prostore. Tvorac postaje član.",
+      },
+      workspacesManage: {
+        title: "Upravljanje postavkama radnog prostora",
+        description:
+          "Mijenja postavke i upit radnog prostora, resetira njegovu vektorsku bazu ili ga briše.",
+      },
+      workspacesMembers: {
+        title: "Upravljanje članovima radnog prostora",
+        description: "Odabire koji korisnici pripadaju radnom prostoru.",
+      },
+      documentsAttach: {
+        title: "Prilaganje datoteka razgovorima",
+        description:
+          "Prilaže datoteke i slike razgovoru. Čitaju se samo za taj razgovor i ne dodaju se dokumentima radnog prostora. Standardni korisnici imaju ovo dopuštenje.",
+      },
+      documentsManage: {
+        title: "Upravljanje dokumentima radnog prostora",
+        description:
+          "Učitava i ugrađuje dokumente u bazu znanja radnog prostora, uklanja ih i koristi konektore podataka. Knjižnica dokumenata je zajednička, pa ova uloga vidi svaki učitani dokument na instanci.",
+      },
+      usersManage: {
+        title: "Upravljanje korisnicima",
+        description:
+          "Stvara, uređuje, suspendira i briše korisnike. Mogu dodjeljivati samo uloge koje nemaju više dopuštenja od njihovih i nikada ne mogu dirati administratora.",
+      },
+      invitesManage: {
+        title: "Upravljanje pozivnicama",
+        description: "Stvara i deaktivira poveznice za pozivnice.",
+      },
+      chatsViewAll: {
+        title: "Pregled svih razgovora",
+        description: "Pregledava, izvozi i briše razgovore svih korisnika.",
+      },
+      customizationManage: {
+        title: "Prilagodba instance",
+        description:
+          "Mijenja naziv instance, logotip, poveznice u podnožju i druge postavke izgleda.",
+      },
+      browserExtensionManage: {
+        title: "Korištenje ekstenzije za preglednik",
+        description: "Stvara i koristi API ključeve ekstenzije za preglednik.",
+      },
+      localModelsManage: {
+        title: "Upravljanje ugrađenim modelima",
+        description:
+          "Preuzima i uklanja modele za ugrađeni LLM engine, gdje je omogućen.",
+      },
+      aiProvidersManage: {
+        title: "Upravljanje AI pružateljima",
+        description:
+          "Mijenja postavke LLM-a, vektorske baze, embeddera, dijeljenja teksta, generiranja slika, glasa i transkripcije te usmjerivače modela.",
+        warning:
+          "Ovo određuje kamo se šalje svaki razgovor i dokument na instanci i izlaže postavke pružatelja.",
+      },
+      defaultSystemPromptManage: {
+        title: "Upravljanje zadanim sistemskim upitom",
+        description:
+          "Mijenja sistemski upit s kojim počinju novi radni prostori.",
+      },
+      promptVariablesManage: {
+        title: "Upravljanje varijablama sistemskog upita",
+        description: "Stvara, uređuje i briše varijable sistemskog upita.",
+      },
+      agentSkillsManage: {
+        title: "Upravljanje vještinama agenta",
+        description:
+          "Uključuje i isključuje vještine agenta za instancu i konfigurira ih te upravlja tijekovima agenta, MCP poslužiteljima i uvezenim vještinama.",
+        warning:
+          "MCP poslužitelji i uvezene vještine izvršavaju kod na poslužitelju, pa je ovo blizu pristupa administratora.",
+      },
+      communityHubManage: {
+        title: "Korištenje Community Hub-a",
+        description:
+          "Povezuje instancu s Community Hubom i uvozi ili objavljuje stavke.",
+        warning: "Uvezene vještine agenta izvršavaju kod na poslužitelju.",
+      },
+      embedsManage: {
+        title: "Upravljanje ugrađenim razgovorima",
+        description:
+          "Stvara, uređuje i briše widgete ugrađenih razgovora za bilo koji radni prostor te pregledava i izvozi njihove razgovore.",
+      },
+      eventLogsManage: {
+        title: "Pregled zapisnika događaja",
+        description: "Pregledava i briše zapisnike događaja instance.",
+      },
+      apiKeysManage: {
+        title: "Upravljanje razvojnim API ključevima",
+        description: "Stvara i briše razvojne API ključeve.",
+        warning:
+          "Razvojni API ključ može sve što može administrator, uključujući stvaranje administratora.",
+      },
+      mobileManage: {
+        title: "Upravljanje aplikacijom AnythingLLM Mobile",
+        description:
+          "Povezuje i uklanja uređaje s AnythingLLM Mobile. Povezani uređaj djeluje kao korisnik koji ga je povezao.",
+      },
     },
   },
 };

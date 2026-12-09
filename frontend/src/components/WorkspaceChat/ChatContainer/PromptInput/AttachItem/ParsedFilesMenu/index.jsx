@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import { X, CircleNotch, Warning } from "@phosphor-icons/react";
 import Workspace from "@/models/workspace";
 import { nFormatter } from "@/utils/numbers";
@@ -20,7 +21,7 @@ export default function ParsedFilesMenu({
   threadSlug = null,
 }) {
   const { user } = useUser();
-  const canEmbed = !user || user.role !== "default";
+  const canEmbed = userCan(user, PERMISSIONS.documentsManage);
   const initialContextWindowLimitExceeded =
     contextWindow &&
     currentTokens >= contextWindow * Workspace.maxContextWindowLimit;

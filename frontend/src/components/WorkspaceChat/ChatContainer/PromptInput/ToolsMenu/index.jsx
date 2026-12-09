@@ -6,6 +6,7 @@ import {
   useRef,
   useMemo,
 } from "react";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import { useTranslation } from "react-i18next";
 import useUser from "@/hooks/useUser";
 import AgentSkillsTab from "./Tabs/AgentSkills";
@@ -22,8 +23,7 @@ function getTabs(t, user) {
   ];
 
   // Only show agent skills tab for admins or when multiuser mode is off
-  const canSeeAgentSkills =
-    !user?.hasOwnProperty("role") || user.role === "admin";
+  const canSeeAgentSkills = userCan(user, PERMISSIONS.agentSkillsManage);
   if (canSeeAgentSkills) {
     tabs.push({
       key: "agent-skills",

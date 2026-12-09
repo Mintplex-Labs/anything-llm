@@ -2,7 +2,7 @@ const prisma = require("../utils/prisma");
 const slugifyModule = require("slugify");
 const { Document } = require("./documents");
 const { WorkspaceUser } = require("./workspaceUsers");
-const { ROLES } = require("../utils/middleware/multiUserProtected");
+const { PERMISSIONS, userCan } = require("../utils/permissions");
 const { v4: uuidv4 } = require("uuid");
 const { User } = require("./user");
 const { PromptHistory } = require("./promptHistory");
@@ -292,6 +292,23 @@ const Workspace = {
   },
 
   /**
+   * Whether the user can act on a workspace: they reach every workspace, or
+   * they are a member of this one.
+   * @param {Object} user
+   * @param {number|string} workspaceId
+   * @returns {Promise<boolean>}
+   */
+  userCanReach: async function (user, workspaceId) {
+    if (userCan(user, PERMISSIONS.workspacesViewAll)) return true;
+    if (!user?.id) return false;
+    const membership = await WorkspaceUser.get({
+      user_id: Number(user.id),
+      workspace_id: Number(workspaceId),
+    });
+    return !!membership;
+  },
+
+  /**
    * Get a workspace the user has access to.
    * @param {Object} user
    * @param {Object} clause
@@ -304,7 +321,7 @@ const Workspace = {
     clause = {},
     { includeDocuments = true } = {}
   ) {
-    if ([ROLES.admin, ROLES.manager].includes(user.role))
+    if (userCan(user, PERMISSIONS.workspacesViewAll))
       return this.get(clause, { includeDocuments });
 
     try {
@@ -439,7 +456,7 @@ const Workspace = {
     limit = null,
     orderBy = null
   ) {
-    if ([ROLES.admin, ROLES.manager].includes(user.role))
+    if (userCan(user, PERMISSIONS.workspacesViewAll))
       return await this.where(clause, limit, orderBy);
 
     try {

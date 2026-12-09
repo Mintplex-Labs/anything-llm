@@ -1,6 +1,7 @@
 const { Prisma } = require("@prisma/client");
 const prisma = require("../utils/prisma");
 const { EventLogs } = require("./eventLogs");
+const { permissionsFor, isBuiltInRole } = require("../utils/permissions");
 
 /**
  * @typedef {Object} User
@@ -48,13 +49,16 @@ const User = {
         throw new Error(e.message);
       }
     },
+    /**
+     * Checks that the role could be a role: a built-in one or the name of a
+     * custom role. Whether a custom role exists is checked by `validRole`.
+     */
     role: (role = "default") => {
-      const VALID_ROLES = ["default", "admin", "manager"];
-      if (!VALID_ROLES.includes(role)) {
+      const { Role } = require("./role");
+      if (!isBuiltInRole(role) && !Role.isValidName(role))
         throw new Error(
-          `Invalid role. Allowed roles are: ${VALID_ROLES.join(", ")}`
+          "Invalid role. Allowed roles are: default, admin, manager or the name of a custom role"
         );
-      }
       return String(role);
     },
     dailyMessageLimit: (dailyMessageLimit = null) => {
@@ -86,13 +90,51 @@ const User = {
     }
   },
 
+  /**
+   * Checks that a role exists, built-in or custom.
+   * @param {string} role
+   * @returns {Promise<string>} The role, or throws.
+   */
+  validRole: async function (role = "default") {
+    const { Role } = require("./role");
+    const name = this.validations.role(role);
+    if (!(await Role.exists(name)))
+      throw new Error(`Invalid role. No role named "${name}" exists`);
+    return name;
+  },
+
+  /**
+   * Adds the permissions of a user's custom role to the record, so
+   * `permissionsFor` can read them. Built-in roles need nothing.
+   * @param {Object[]} users - User records.
+   * @returns {Promise<Object[]>}
+   */
+  withPermissions: async function (users = []) {
+    const { Role } = require("./role");
+    const custom = users
+      .map((user) => user.role)
+      .filter((role) => !isBuiltInRole(role));
+    if (custom.length === 0) return users;
+    const permissionsOf = await Role.permissionsByName(custom);
+    return users.map((user) =>
+      isBuiltInRole(user.role)
+        ? user
+        : { ...user, permissions: permissionsOf[user.role] ?? [] }
+    );
+  },
+
+  /**
+   * Strips the secrets from a user record and adds the permissions its role
+   * holds (see utils/permissions), which is what the frontend checks.
+   * For a user with a custom role, pass a record from `withPermissions`.
+   */
   filterFields: function (user = {}) {
     const {
       password: _password,
       web_push_subscription_config: _web_push_subscription_config,
       ...rest
     } = user;
-    return { ...rest };
+    return { ...rest, permissions: [...permissionsFor(user)] };
   },
   _identifyErrorAndFormatMessage: function (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
@@ -127,13 +169,14 @@ const User = {
         data: {
           username: validatedUsername,
           password: hashedPassword,
-          role: this.validations.role(role),
+          role: await this.validRole(role),
           bio: this.validations.bio(bio),
           dailyMessageLimit:
             this.validations.dailyMessageLimit(dailyMessageLimit),
         },
       });
-      return { user: this.filterFields(user), error: null };
+      const [withPermissions] = await this.withPermissions([user]);
+      return { user: this.filterFields(withPermissions), error: null };
     } catch (error) {
       console.error("FAILED TO CREATE USER.", error.message);
       return { user: null, error: this._identifyErrorAndFormatMessage(error) };
@@ -187,6 +230,8 @@ const User = {
 
       if (Object.keys(updates).length === 0)
         return { success: false, error: "No valid updates applied." };
+
+      if (updates.hasOwnProperty("role")) await this.validRole(updates.role);
 
       // Handle password specific updates
       if (updates.hasOwnProperty("password")) {
@@ -272,7 +317,9 @@ const User = {
   get: async function (clause = {}) {
     try {
       const user = await prisma.users.findFirst({ where: clause });
-      return user ? this.filterFields({ ...user }) : null;
+      if (!user) return null;
+      const [withPermissions] = await this.withPermissions([user]);
+      return this.filterFields(withPermissions);
     } catch (error) {
       console.error(error.message);
       return null;
@@ -282,7 +329,9 @@ const User = {
   _get: async function (clause = {}) {
     try {
       const user = await prisma.users.findFirst({ where: clause });
-      return user ? { ...user } : null;
+      if (!user) return null;
+      const [withPermissions] = await this.withPermissions([user]);
+      return { ...withPermissions };
     } catch (error) {
       console.error(error.message);
       return null;
@@ -330,7 +379,9 @@ const User = {
         where: clause,
         ...(limit !== null ? { take: limit } : {}),
       });
-      return users.map((usr) => this.filterFields(usr));
+      return (await this.withPermissions(users)).map((usr) =>
+        this.filterFields(usr)
+      );
     } catch (error) {
       console.error(error.message);
       return [];
