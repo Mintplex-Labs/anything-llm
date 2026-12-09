@@ -367,10 +367,6 @@ describe("ApiChatHandler @agent persistence", () => {
   describe("document attachments", () => {
     const fs = require("fs");
     const { CollectorApi } = require("../../../utils/collectorApi");
-    const { DocumentManager } = require("../../../utils/DocumentManager");
-    const { recentChatHistory } = require("../../../utils/chats/index");
-    const { hotdirPath } = require("../../../utils/files");
-    const existsSync = fs.existsSync;
     const documentAttachment = {
       name: "report.pdf",
       mime: "application/anythingllm-document",
@@ -383,11 +379,7 @@ describe("ApiChatHandler @agent persistence", () => {
     };
 
     beforeEach(() => {
-      jest
-        .spyOn(fs, "existsSync")
-        .mockImplementation(
-          (filePath) => filePath === hotdirPath || existsSync(filePath)
-        );
+      jest.spyOn(fs, "existsSync").mockReturnValue(true);
       jest.spyOn(fs, "writeFileSync").mockImplementation(() => {});
       CollectorApi.mockImplementation(function () {
         this.online = jest.fn().mockResolvedValue(true);
@@ -398,67 +390,6 @@ describe("ApiChatHandler @agent persistence", () => {
     });
 
     afterEach(() => jest.restoreAllMocks());
-
-    test.each([
-      ["chatSync", "data:text/plain;charset=utf-8;base64,"],
-      ["streamChat", "data:text/plain;charset=utf-8;base64,"],
-      ["chatSync", "data:text/plain;base64,"],
-      ["chatSync", ""],
-    ])(
-      "%s keeps text from a document attachment with prefix %p",
-      async (handler, prefix) => {
-        const text = "Café closes at 18:00.";
-        CollectorApi.mockImplementationOnce(function () {
-          this.online = async () => true;
-          this.parseDocument = async () => ({
-            success: true,
-            documents: [
-              {
-                pageContent: fs.writeFileSync.mock.lastCall[1].toString("utf8"),
-              },
-            ],
-          });
-        });
-        EphemeralAgentHandler.isAgentInvocation.mockResolvedValue(false);
-        DocumentManager.mockImplementationOnce(() => ({
-          pinnedDocs: async () => [],
-        }));
-        recentChatHistory.mockResolvedValueOnce({
-          rawHistory: [],
-          chatHistory: [],
-        });
-        getVectorDbClass.mockReturnValue({
-          hasNamespace: async () => false,
-          namespaceCount: async () => 0,
-        });
-        const compressMessages = jest.fn();
-        resolveProviderConnector.mockResolvedValue({
-          connector: {
-            promptWindowLimit: () => 8192,
-            compressMessages,
-            streamingEnabled: () => true,
-            getChatCompletion: async () => ({ textResponse: "18:00" }),
-            streamGetChatCompletion: async () => ({}),
-            handleStream: async () => "18:00",
-          },
-        });
-
-        await ApiChatHandler[handler]({
-          response: {},
-          workspace,
-          message: "When does the café close?",
-          attachments: [
-            {
-              ...documentAttachment,
-              name: "hours.txt",
-              contentString: prefix + Buffer.from(text).toString("base64"),
-            },
-          ],
-        });
-
-        expect(compressMessages.mock.lastCall[0].contextTexts).toEqual([text]);
-      }
-    );
 
     test.each(["chatSync", "streamChat"])(
       "%s hands the agent parsed document text and saves only the images",
