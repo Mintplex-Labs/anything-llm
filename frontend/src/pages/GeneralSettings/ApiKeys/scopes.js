@@ -40,27 +40,3 @@ function parseWorkspaceIds(scopeConfig) {
   const ids = safeJsonParse(scopeConfig, {})?.workspaceIds;
   return Array.isArray(ids) ? ids : [];
 }
-
-/**
- * Request body for creating or updating a key from the scope form state.
- * @param {string[]} scopes
- * @param {boolean} limited - If the key is limited to `workspaceIds`
- * @param {number[]} workspaceIds
- * @returns {{scopes: string[], workspaceIds: number[]|null}}
- */
-export function scopePayload(scopes, limited, workspaceIds) {
-  if (scopes.includes(FULL_ACCESS))
-    return { scopes: [FULL_ACCESS], workspaceIds: null };
-  return { scopes, workspaceIds: limited ? workspaceIds : null };
-}
-
-/**
- * @param {string[]} scopes
- * @param {boolean} limited
- * @param {number[]} workspaceIds
- * @returns {boolean} If the scope form state can be saved
- */
-export function validScopeSelection(scopes, limited, workspaceIds) {
-  if (scopes.includes(FULL_ACCESS)) return true;
-  return scopes.length > 0 && (!limited || workspaceIds.length > 0);
-}

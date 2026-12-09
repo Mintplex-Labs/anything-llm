@@ -11,7 +11,8 @@ import {
   ModalSecondaryButton,
 } from "@/components/lib/Modal";
 import ScopeFields from "../ScopeFields";
-import { parseKeyScopes, scopePayload, validScopeSelection } from "../scopes";
+import useScopeForm from "../ScopeFields/useScopeForm";
+import { parseKeyScopes } from "../scopes";
 
 /**
  * @param {Object} props
@@ -29,17 +30,16 @@ export default function EditApiKeyModal({
 }) {
   const { t } = useTranslation();
   const current = parseKeyScopes(apiKey);
-  const [scopes, setScopes] = useState(current.scopes);
-  const [limited, setLimited] = useState(current.workspaceIds !== null);
-  // Workspaces deleted since the key was saved are dropped from the selection.
-  const [workspaceIds, setWorkspaceIds] = useState(
-    (current.workspaceIds ?? []).filter((id) =>
-      workspaces.some((workspace) => workspace.id === id)
-    )
-  );
+  const { fields, valid, payload } = useScopeForm({
+    scopes: current.scopes,
+    // Workspaces deleted since the key was saved are dropped from the selection.
+    workspaceIds:
+      current.workspaceIds?.filter((id) =>
+        workspaces.some((workspace) => workspace.id === id)
+      ) ?? null,
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const valid = validScopeSelection(scopes, limited, workspaceIds);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -49,7 +49,7 @@ export default function EditApiKeyModal({
     const Model = !!userFromStorage() ? Admin : System;
     const { apiKey: updated, error } = await Model.updateApiKey(
       apiKey.id,
-      scopePayload(scopes, limited, workspaceIds)
+      payload
     );
     setSaving(false);
     if (!updated) return setError(error);
@@ -72,13 +72,8 @@ export default function EditApiKeyModal({
         )}
         <ScopeFields
           available={availableScopes}
-          scopes={scopes}
-          onScopesChange={setScopes}
-          limited={limited}
-          onLimitedChange={setLimited}
           workspaces={workspaces}
-          workspaceIds={workspaceIds}
-          onWorkspaceIdsChange={setWorkspaceIds}
+          {...fields}
         />
       </ModalBody>
       <ModalFooter>

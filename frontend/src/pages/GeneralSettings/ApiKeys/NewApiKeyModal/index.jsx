@@ -14,7 +14,7 @@ import {
   ModalInput,
 } from "@/components/lib/Modal";
 import ScopeFields from "../ScopeFields";
-import { FULL_ACCESS, scopePayload, validScopeSelection } from "../scopes";
+import useScopeForm from "../ScopeFields/useScopeForm";
 
 export default function NewApiKeyModal({
   closeModal,
@@ -25,11 +25,8 @@ export default function NewApiKeyModal({
   const { t } = useTranslation();
   const [apiKey, setApiKey] = useState(null);
   const [name, setName] = useState("");
-  const [scopes, setScopes] = useState([FULL_ACCESS]);
-  const [limited, setLimited] = useState(false);
-  const [workspaceIds, setWorkspaceIds] = useState([]);
+  const { fields, valid: validScopes, payload } = useScopeForm();
   const [creating, setCreating] = useState(false);
-  const validScopes = validScopeSelection(scopes, limited, workspaceIds);
   const [error, setError] = useState(null);
   const [copied, setCopied] = useState(false);
 
@@ -43,7 +40,7 @@ export default function NewApiKeyModal({
 
     const { apiKey: newApiKey, error } = await Model.generateApiKey({
       name,
-      ...scopePayload(scopes, limited, workspaceIds),
+      ...payload,
     });
     setCreating(false);
     if (!!newApiKey) {
@@ -91,13 +88,8 @@ export default function NewApiKeyModal({
         {!apiKey && (
           <ScopeFields
             available={availableScopes}
-            scopes={scopes}
-            onScopesChange={setScopes}
-            limited={limited}
-            onLimitedChange={setLimited}
             workspaces={workspaces}
-            workspaceIds={workspaceIds}
-            onWorkspaceIdsChange={setWorkspaceIds}
+            {...fields}
           />
         )}
         {apiKey && (
