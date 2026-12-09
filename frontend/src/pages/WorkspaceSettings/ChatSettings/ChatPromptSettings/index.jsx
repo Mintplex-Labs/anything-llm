@@ -19,6 +19,7 @@ export default function ChatPromptSettings({ workspace }) {
   const [prompt, setPrompt] = useState(workspace?.openAiPrompt ?? "");
   const [savedPrompt, setSavedPrompt] = useState(workspace?.openAiPrompt ?? "");
   const [defaultSystemPrompt, setDefaultSystemPrompt] = useState("");
+  const [saneDefaultSystemPrompt, setSaneDefaultSystemPrompt] = useState("");
 
   // UI state
   const [isEditing, setIsEditing] = useState(false);
@@ -38,6 +39,7 @@ export default function ChatPromptSettings({ workspace }) {
   } = useModal();
 
   // Derived state
+  const displayPrompt = prompt || saneDefaultSystemPrompt;
   const isDirty = prompt !== savedPrompt;
   const hasBeenModified =
     defaultSystemPrompt && savedPrompt?.trim() !== defaultSystemPrompt?.trim();
@@ -68,13 +70,12 @@ export default function ChatPromptSettings({ workspace }) {
   }, [isEditing]);
 
   useEffect(() => {
-    System.fetchDefaultSystemPrompt().then(({ defaultSystemPrompt }) => {
-      setDefaultSystemPrompt(defaultSystemPrompt);
-      if (!workspace?.openAiPrompt && defaultSystemPrompt) {
-        setPrompt(defaultSystemPrompt);
-        setSavedPrompt(defaultSystemPrompt);
+    System.fetchDefaultSystemPrompt().then(
+      ({ defaultSystemPrompt, saneDefaultSystemPrompt }) => {
+        setDefaultSystemPrompt(defaultSystemPrompt);
+        setSaneDefaultSystemPrompt(saneDefaultSystemPrompt ?? "");
       }
-    });
+    );
   }, []);
 
   // Handle click outside for history panel
@@ -190,10 +191,7 @@ export default function ChatPromptSettings({ workspace }) {
                   const length = e.target.value.length;
                   e.target.setSelectionRange(length, length);
                 }}
-                onBlur={(e) => {
-                  setIsEditing(false);
-                  setPrompt(e.target.value);
-                }}
+                onBlur={() => setIsEditing(false)}
                 onChange={(e) => {
                   setPrompt(e.target.value);
                   markDirty("openAiPrompt");
@@ -207,7 +205,7 @@ export default function ChatPromptSettings({ workspace }) {
                   overflowY: "scroll",
                   minHeight: "150px",
                 }}
-                defaultValue={prompt}
+                defaultValue={displayPrompt}
                 className="border-none bg-theme-settings-input-bg text-white text-sm rounded-lg focus:outline-primary-button active:outline-primary-button outline-none block w-full p-2.5 mt-2"
               />
             ) : (
@@ -226,13 +224,13 @@ export default function ChatPromptSettings({ workspace }) {
                   searchWords={availableVariables.map((v) => `{${v.key}}`)}
                   autoEscape={true}
                   caseSensitive={true}
-                  textToHighlight={prompt}
+                  textToHighlight={displayPrompt}
                 />
               </div>
             )}
           </div>
           <div className="w-full flex flex-row items-center justify-between pt-2">
-            {prompt !== defaultSystemPrompt && (
+            {displayPrompt !== defaultSystemPrompt && (
               <button
                 type="button"
                 onClick={handleRestoreToDefaultSystemPrompt}
