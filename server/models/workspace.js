@@ -497,8 +497,18 @@ const Workspace = {
    */
   updateUsers: async function (workspaceId, userIds = []) {
     try {
-      await WorkspaceUser.delete({ workspace_id: Number(workspaceId) });
-      await WorkspaceUser.createManyUsers(userIds, workspaceId);
+      // One transaction, so an invalid user ID leaves the current members in place.
+      await prisma.$transaction([
+        prisma.workspace_users.deleteMany({
+          where: { workspace_id: Number(workspaceId) },
+        }),
+        prisma.workspace_users.createMany({
+          data: userIds.map((userId) => ({
+            user_id: Number(userId),
+            workspace_id: Number(workspaceId),
+          })),
+        }),
+      ]);
       return { success: true, error: null };
     } catch (error) {
       console.error(error.message);
