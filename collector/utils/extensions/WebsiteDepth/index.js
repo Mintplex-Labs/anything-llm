@@ -76,6 +76,9 @@ async function getPageLinks(url, baseUrl) {
       launchConfig.headless = "false";
     }
 
+    // The URL the browser landed on: relative hrefs resolve against it, so a
+    // page that redirects (e.g. /docs to /docs/) does not shift its links.
+    let pageUrl = url;
     const loader = new PuppeteerLoader(url, {
       launchOptions: {
         headless: launchConfig.headless,
@@ -83,10 +86,14 @@ async function getPageLinks(url, baseUrl) {
         args: runtimeSettings.get("browserLaunchArgs"),
       },
       gotoOptions: { waitUntil: "networkidle2" },
+      async evaluate(page) {
+        pageUrl = page.url();
+        return await page.evaluate(() => document.body.innerHTML);
+      },
     });
     const docs = await loader.load();
     const html = docs[0].pageContent;
-    const links = extractLinks(html, baseUrl, new URL(url));
+    const links = extractLinks(html, baseUrl, new URL(pageUrl));
     return links;
   } catch (error) {
     console.error(`Failed to get page links from ${url}.`, error);

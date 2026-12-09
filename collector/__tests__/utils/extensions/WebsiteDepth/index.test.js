@@ -49,14 +49,21 @@ const { extractLinks } = websiteScraper;
  * Points the stubbed Puppeteer loader at an in-memory site.
  * Values are the page's HTML (served for both link discovery and scraping);
  * an Error value makes every load of that URL fail. Loading a URL that is
- * not in the map throws, so an out-of-scope fetch fails loudly.
+ * not in the map throws, so an out-of-scope fetch fails loudly. `redirects`
+ * maps a requested URL to the URL the browser lands on, which is what the
+ * stubbed page's url() reports.
  */
-function mockSite(pages) {
-  PuppeteerWebBaseLoader.mockImplementation((url) => ({
+function mockSite(pages, redirects = {}) {
+  PuppeteerWebBaseLoader.mockImplementation((url, options) => ({
     load: async () => {
       if (!(url in pages)) throw new Error(`unexpected fetch: ${url}`);
       if (pages[url] instanceof Error) throw pages[url];
-      return [{ pageContent: pages[url] }];
+      if (!options?.evaluate) return [{ pageContent: pages[url] }];
+      const page = {
+        url: () => redirects[url] ?? url,
+        evaluate: async () => pages[url],
+      };
+      return [{ pageContent: await options.evaluate(page, {}) }];
     },
   }));
 }
@@ -302,6 +309,28 @@ describe("WebsiteDepth websiteScraper", () => {
       "link://https://example.com/docs/guide/intro.html",
       "link://https://example.com/docs/guide/install.html",
       "link://https://example.com/docs/api/index.html",
+    ]);
+  });
+
+  it("resolves relative links against the URL a redirect lands on", async () => {
+    // /docs answers with a redirect to /docs/, as most static hosts do for a
+    // directory, so "install.html" on it means /docs/install.html.
+    mockSite(
+      {
+        "https://example.com/docs":
+          '<a href="install.html">Install</a><a href="guide/intro.html">Guide</a>',
+        "https://example.com/docs/install.html": "install content",
+        "https://example.com/docs/guide/intro.html": "intro content",
+      },
+      { "https://example.com/docs": "https://example.com/docs/" }
+    );
+
+    const scraped = await websiteScraper("https://example.com/docs");
+
+    expect(scraped.map((d) => d.chunkSource)).toEqual([
+      "link://https://example.com/docs",
+      "link://https://example.com/docs/install.html",
+      "link://https://example.com/docs/guide/intro.html",
     ]);
   });
 
