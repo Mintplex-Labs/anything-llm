@@ -8,6 +8,7 @@ const { Workspace } = require("../../models/workspace");
 const { EmbedConfig } = require("../../models/embedConfig");
 const { User } = require("../../models/user");
 const { safeJsonParse } = require("../http");
+const { ROLES } = require("./multiUserProtected");
 const SCOPES = ApiKey.scopes;
 
 function bodyField(request, field) {
@@ -70,10 +71,14 @@ const EMBED = {
  * `workspace` finds the workspace the route acts on so it can be checked
  * against the key's workspaces. Routes under `/v1/workspace/:slug` always get
  * this check. `user` loads the user from the `:id` param into
- * `response.locals.targetUser`.
+ * `response.locals.targetUser`. `setsRole` marks a route whose body can give a
+ * user a role.
+ *
+ * Only a full access key can act on an admin or make one, since an admin can
+ * sign in and create a full access key.
  *
  * Routes that list workspaces filter by the key's workspaces in the handler.
- * @type {Object<string, {anyKey?: boolean, all?: string[], any?: string[], workspace?: Function, notFound?: string, user?: boolean}>}
+ * @type {Object<string, {anyKey?: boolean, all?: string[], any?: string[], workspace?: Function, notFound?: string, user?: boolean, setsRole?: boolean}>}
  */
 const ROUTE_SCOPES = {
   "GET /v1/auth": ANY_KEY,
@@ -138,18 +143,22 @@ const ROUTE_SCOPES = {
   "POST /v1/embed/:embedUuid": EMBED,
   "DELETE /v1/embed/:embedUuid": EMBED,
 
+  // Adding or editing a server sets the command it runs on this machine, so
+  // those two routes are left out and stay full access only.
   "GET /v1/mcp-servers": { any: [SCOPES.mcp] },
-  "POST /v1/mcp-servers/new": { any: [SCOPES.mcp] },
   "POST /v1/mcp-servers/reload": { any: [SCOPES.mcp] },
-  "POST /v1/mcp-servers/:name/update": { any: [SCOPES.mcp] },
   "POST /v1/mcp-servers/:name/toggle": { any: [SCOPES.mcp] },
   "POST /v1/mcp-servers/:name/toggle-tool": { any: [SCOPES.mcp] },
   "DELETE /v1/mcp-servers/:name": { any: [SCOPES.mcp] },
 
   "GET /v1/users": { any: [SCOPES.users] },
   "GET /v1/admin/users": { any: [SCOPES.users] },
-  "POST /v1/admin/users/new": { any: [SCOPES.users] },
-  "POST /v1/admin/users/:id": { any: [SCOPES.users], user: true },
+  "POST /v1/admin/users/new": { any: [SCOPES.users], setsRole: true },
+  "POST /v1/admin/users/:id": {
+    any: [SCOPES.users],
+    user: true,
+    setsRole: true,
+  },
   "DELETE /v1/admin/users/:id": { any: [SCOPES.users], user: true },
   "GET /v1/admin/invites": { any: [SCOPES.users] },
   "POST /v1/admin/invite/new": { any: [SCOPES.users] },
@@ -168,6 +177,7 @@ const ROUTE_SCOPES = {
   },
 
   // A login token lets the key act as that user, so no other scope reaches it.
+  // The target user check keeps a scoped key from signing in as an admin.
   "GET /v1/users/:id/issue-auth-token": { any: [SCOPES.sso], user: true },
 };
 
@@ -208,8 +218,29 @@ async function setTargetUser(request, response) {
     return false;
   }
 
+  if (user.role === ROLES.admin && !ApiKey.isFullAccess(response.locals.apiKey))
+    return adminDenied(response);
+
   response.locals.targetUser = user;
   return true;
+}
+
+/**
+ * @returns {boolean} false when a scoped key tried to give a user the admin
+ * role and the response was ended with a 403
+ */
+function roleAllowed(request, response) {
+  if (ApiKey.isFullAccess(response.locals.apiKey)) return true;
+  if (bodyField(request, "role") !== ROLES.admin) return true;
+  return adminDenied(response);
+}
+
+function adminDenied(response) {
+  response.status(403).json({
+    success: false,
+    error: "Only a full access api key can create or act on an admin.",
+  });
+  return false;
 }
 
 module.exports = {
@@ -218,4 +249,5 @@ module.exports = {
   routeRule,
   keyPermitted,
   setTargetUser,
+  roleAllowed,
 };

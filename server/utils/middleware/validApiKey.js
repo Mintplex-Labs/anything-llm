@@ -6,6 +6,7 @@ const {
   routeRule,
   keyPermitted,
   setTargetUser,
+  roleAllowed,
 } = require("./apiKeyScopes");
 
 /**
@@ -67,6 +68,8 @@ async function validApiKey(request, response, next) {
     );
     if (!workspaceSet) return;
   }
+
+  if (rule?.setsRole && !roleAllowed(request, response)) return;
 
   if (rule?.user) {
     const userSet = await setTargetUser(request, response);

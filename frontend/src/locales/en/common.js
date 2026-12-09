@@ -1018,12 +1018,11 @@ const TRANSLATIONS = {
           openai:
             "Use the OpenAI compatible endpoints. Chat completions also needs Chat.",
           embeds: "Manage chat embeds and read their chats.",
-          mcp: "Manage MCP servers and their tools.",
-          users: "Manage users, invites, and workspace membership.",
-          sso: "Issue login tokens for users.",
+          mcp: "List, start, stop, and remove MCP servers and toggle their tools. Adding or editing a server needs full access.",
+          users:
+            "Manage users, invites, and workspace membership. Cannot create or change admins.",
+          sso: "Issue login tokens that sign in as any user who is not an admin.",
         },
-        usersWarning:
-          "A key with the Users scope can create admins, so it is effectively a full access key.",
       },
       workspaces: {
         label: "Limit to specific workspaces",

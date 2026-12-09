@@ -57,7 +57,12 @@ jest.mock("../../../models/embedConfig", () => ({
   },
 }));
 jest.mock("../../../models/user", () => ({
-  User: { get: finder([{ id: 3, username: "target" }]) },
+  User: {
+    get: finder([
+      { id: 3, username: "target", role: "default" },
+      { id: 4, username: "boss", role: "admin" },
+    ]),
+  },
 }));
 
 const { validApiKey } = require("../../../utils/middleware/validApiKey");
@@ -78,6 +83,8 @@ const FULL_ACCESS_ONLY = [
   "DELETE /v1/system/remove-documents",
   "POST /v1/admin/workspace-chats",
   "POST /v1/admin/preferences",
+  "POST /v1/mcp-servers/new",
+  "POST /v1/mcp-servers/:name/update",
 ];
 
 /** Every route the developer API registers behind `validApiKey`. */
@@ -320,6 +327,9 @@ describe("validApiKey", () => {
       ["documents", "POST", "/v1/workspace/granted/update-embeddings", false],
       ["mcp", "GET", "/v1/mcp-servers", true],
       ["mcp", "DELETE", "/v1/mcp-servers/name", true],
+      ["mcp", "POST", "/v1/mcp-servers/name/toggle", true],
+      ["mcp", "POST", "/v1/mcp-servers/new", false],
+      ["mcp", "POST", "/v1/mcp-servers/name/update", false],
       ["mcp", "GET", "/v1/workspaces", false],
       ["openai", "GET", "/v1/openai/models", true],
       ["openai", "GET", "/v1/openai/vector_stores", true],
@@ -549,6 +559,31 @@ describe("validApiKey", () => {
         "/v1/users/3/issue-auth-token"
       );
       expect(token.body).toMatchObject({ targetUser: 3 });
+    });
+
+    it.each([
+      ["users", "POST", "/v1/admin/users/4", {}],
+      ["users", "DELETE", "/v1/admin/users/4", undefined],
+      ["sso", "GET", "/v1/users/4/issue-auth-token", undefined],
+      ["users", "POST", "/v1/admin/users/new", { role: "admin" }],
+      ["users", "POST", "/v1/admin/users/3", { role: "admin" }],
+    ])(
+      "only lets a full access key reach admins: %s key %s %s %p",
+      async (scope, method, path, body) => {
+        const denied = await call(scoped([scope]), method, path, body);
+        expect(denied.status).toBe(403);
+        expect(denied.body.error).toMatch(/admin/);
+        expect((await call({ scope: null }, method, path, body)).status).toBe(
+          200
+        );
+      }
+    );
+
+    it("lets a users key give a user any role below admin", async () => {
+      for (const role of ["default", "manager"])
+        expect(
+          (await call(usersKey, "POST", "/v1/admin/users/3", { role })).status
+        ).toBe(200);
     });
 
     it.each(["99", "abc"])(

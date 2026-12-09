@@ -48,11 +48,6 @@ export default function ScopeFields({
           />
         ))}
       </div>
-      {scopes.includes("users") && (
-        <p className="text-xs text-yellow-300 light:text-orange-700">
-          {t("api.modal.scope.usersWarning")}
-        </p>
-      )}
       {!fullAccess && (
         <div className="flex flex-col gap-y-1.5">
           <label className="flex items-center gap-x-2 text-sm text-zinc-50 light:text-slate-700 cursor-pointer">

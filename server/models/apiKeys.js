@@ -19,7 +19,6 @@ const ApiKey = {
 
   /**
    * `full` is never stored. A key with null `scope` is a full access key.
-   * `users` can create and promote admins, so it is effectively full access.
    */
   scopes: {
     full: "full",
