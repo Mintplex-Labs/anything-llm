@@ -85,47 +85,41 @@ async function asMbox({
   return { success: true, reason: null, documents };
 }
 
+const HTML_TO_TEXT_OPTIONS = {
+  wordwrap: false,
+  preserveNewlines: true,
+  // Deeply nested markup overflows the call stack without a depth cap.
+  limits: { maxDepth: 512 },
+  formatters: {
+    imageAlt(elem, _walk, builder) {
+      if (elem.attribs?.alt?.trim()) builder.addInline(elem.attribs.alt);
+    },
+  },
+  selectors: [
+    ...["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
+      selector,
+      options: { uppercase: false },
+    })),
+    // Image sources are tracking pixels or inline base64 data, so only the
+    // alt text is kept.
+    { selector: "img", format: "imageAlt" },
+    { selector: "script", format: "skip" },
+    { selector: "style", format: "skip" },
+  ],
+};
+
 /**
  * The readable text of a parsed message. A real text/plain part is used as is.
- * HTML-only messages are converted here: a single-part HTML message, whose
- * parser text uppercases headings, and an HTML message with an attachment,
- * which has no parser text at all.
+ * HTML-only messages are converted here instead: mailparser's text for a
+ * single-part HTML message has uppercased headings, and an HTML message with
+ * an attachment has no text at all.
  */
 function messageText(mail) {
-  // Trust the root Content-Type only when there is one header, since the MIME
-  // splitter and parsed header map can pick different values from duplicates.
   const contentType = mail.headers?.get("content-type")?.value;
-  const isSinglePartHtml =
-    mail.html &&
-    typeof contentType === "string" &&
-    contentType.toLowerCase() === "text/html" &&
-    mail.headerLines?.filter(({ key }) => key === "content-type").length === 1;
-  if (mail.text?.trim() && !isSinglePartHtml) return mail.text;
+  const singlePartHtml = contentType?.toLowerCase() === "text/html";
+  if (mail.text?.trim() && !singlePartHtml) return mail.text;
   if (!mail.html) return "";
-  return htmlToText(mail.html, {
-    wordwrap: false,
-    preserveNewlines: true,
-    // Leave headroom below the stack limit measured on deeply nested mail.
-    limits: { maxDepth: 512 },
-    formatters: {
-      imageAlt(elem, _walk, builder) {
-        const alt = elem.attribs?.alt;
-        if (alt?.trim()) builder.addInline(alt);
-      },
-    },
-    selectors: [
-      ...["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
-        selector,
-        options: { uppercase: false },
-      })),
-      // Keep image descriptions and omit tracking or inline image URLs.
-      { selector: "img", format: "imageAlt" },
-      { selector: "script", format: "skip" },
-      { selector: "style", format: "skip" },
-      // Single-part mail keeps noscript text, as the parser's own text does.
-      { selector: "noscript", format: isSinglePartHtml ? "inline" : "skip" },
-    ],
-  });
+  return htmlToText(mail.html, HTML_TO_TEXT_OPTIONS);
 }
 
 module.exports = asMbox;
