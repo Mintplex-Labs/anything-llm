@@ -1021,7 +1021,7 @@ const TRANSLATIONS = {
           mcp: "List, start, stop, and remove MCP servers and toggle their tools. Adding or editing a server needs full access.",
           users:
             "Manage users, invites, and workspace membership. Cannot create or change admins.",
-          sso: "Issue login tokens that sign in as any user who is not an admin.",
+          sso: "Issue login tokens that sign in as any user, including admins. Treat this key like a full access key.",
         },
       },
       workspaces: {

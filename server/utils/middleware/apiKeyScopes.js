@@ -74,11 +74,12 @@ const EMBED = {
  * `response.locals.targetUser`. `setsRole` marks a route whose body can give a
  * user a role.
  *
- * Only a full access key can act on an admin or make one, since an admin can
- * sign in and create a full access key.
+ * Only a full access key can change an admin or make one, since an admin can
+ * sign in and create a full access key. `adminTarget` lets a scoped key act
+ * on an admin anyway.
  *
  * Routes that list workspaces filter by the key's workspaces in the handler.
- * @type {Object<string, {anyKey?: boolean, all?: string[], any?: string[], workspace?: Function, notFound?: string, user?: boolean, setsRole?: boolean}>}
+ * @type {Object<string, {anyKey?: boolean, all?: string[], any?: string[], workspace?: Function, notFound?: string, user?: boolean, adminTarget?: boolean, setsRole?: boolean}>}
  */
 const ROUTE_SCOPES = {
   "GET /v1/auth": ANY_KEY,
@@ -178,9 +179,13 @@ const ROUTE_SCOPES = {
     workspace: WORKSPACE_LOOKUPS.workspaceSlugParam,
   },
 
-  // A login token lets the key act as that user, so no other scope reaches it.
-  // The target user check keeps a scoped key from signing in as an admin.
-  "GET /v1/users/:id/issue-auth-token": { any: [SCOPES.sso], user: true },
+  // A login token lets the key act as that user, admins included, so no other
+  // scope reaches it.
+  "GET /v1/users/:id/issue-auth-token": {
+    any: [SCOPES.sso],
+    user: true,
+    adminTarget: true,
+  },
 };
 
 /**
@@ -209,9 +214,10 @@ function keyPermitted(apiKey, rule) {
 /**
  * Sets the user a `/:id` route acts on. Outside of multi-user mode there are
  * no users and the route rejects the request itself.
- * @returns {Promise<boolean>} false when the response was ended with a 404
+ * @param {{adminTarget?: boolean}} rule - The route's entry in ROUTE_SCOPES
+ * @returns {Promise<boolean>} false when the response was ended with a 404 or 403
  */
-async function setTargetUser(request, response) {
+async function setTargetUser(request, response, rule) {
   if (!response.locals.multiUserMode) return true;
 
   const user = await User.get({ id: Number(request.params.id) });
@@ -220,7 +226,8 @@ async function setTargetUser(request, response) {
     return false;
   }
 
-  if (user.role === ROLES.admin && !ApiKey.isFullAccess(response.locals.apiKey))
+  const scopedKey = !ApiKey.isFullAccess(response.locals.apiKey);
+  if (scopedKey && user.role === ROLES.admin && !rule.adminTarget)
     return adminDenied(response);
 
   response.locals.targetUser = user;
@@ -240,7 +247,7 @@ function roleAllowed(request, response) {
 function adminDenied(response) {
   response.status(403).json({
     success: false,
-    error: "Only a full access api key can create or act on an admin.",
+    error: "Only a full access api key can create or change an admin.",
   });
   return false;
 }

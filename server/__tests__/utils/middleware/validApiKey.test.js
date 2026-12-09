@@ -559,7 +559,6 @@ describe("validApiKey", () => {
     it.each([
       ["users", "POST", "/v1/admin/users/4", {}],
       ["users", "DELETE", "/v1/admin/users/4", undefined],
-      ["sso", "GET", "/v1/users/4/issue-auth-token", undefined],
       ["users", "POST", "/v1/admin/users/new", { role: "admin" }],
       ["users", "POST", "/v1/admin/users/3", { role: "admin" }],
     ])(
@@ -573,6 +572,13 @@ describe("validApiKey", () => {
         );
       }
     );
+
+    it("lets an sso key issue a login token for an admin", async () => {
+      const path = "/v1/users/4/issue-auth-token";
+      const { status, body } = await call(scoped(["sso"]), "GET", path);
+      expect(status).toBe(200);
+      expect(body.targetUser).toBe(4);
+    });
 
     it("lets a users key give a user any role below admin", async () => {
       for (const role of ["default", "manager"])

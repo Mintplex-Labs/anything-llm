@@ -72,7 +72,7 @@ async function validApiKey(request, response, next) {
   if (rule?.setsRole && !roleAllowed(request, response)) return;
 
   if (rule?.user) {
-    const userSet = await setTargetUser(request, response);
+    const userSet = await setTargetUser(request, response, rule);
     if (!userSet) return;
   }
   next();
