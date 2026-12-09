@@ -1,5 +1,8 @@
 const { Telemetry } = require("../../../models/telemetry");
 const { validApiKey } = require("../../../utils/middleware/validApiKey");
+const {
+  validUploadWorkspaces,
+} = require("../../../utils/middleware/apiKeyScopes");
 const { handleAPIFileUpload } = require("../../../utils/files/multer");
 const {
   findDocumentInDocuments,
@@ -17,8 +20,6 @@ const { CollectorApi } = require("../../../utils/collectorApi");
 const fs = require("fs");
 const path = require("path");
 const { Document } = require("../../../models/documents");
-const { ApiKey } = require("../../../models/apiKeys");
-const { WORKSPACE_LOOKUPS } = require("../../../utils/middleware/apiKeyScopes");
 const { purgeFolder } = require("../../../utils/files/purgeDocument");
 const createFilesLib = require("../../../utils/agents/aibitat/plugins/create-files/lib");
 const documentsPath =
@@ -28,22 +29,13 @@ const documentsPath =
 
 /**
  * Runs a simple validation check on the addToWorkspaces query parameter to ensure it is a string of comma-separated workspace slugs.
- * An api key limited to specific workspaces must name the workspaces the document is for, and can only name its own.
  * @param {*} request
  * @param {*} response
  * @param {*} next
  * @returns
  */
-async function validateWorkspaceSlugQuery(request, response, next) {
+function validateWorkspaceSlugQuery(request, response, next) {
   const { addToWorkspaces = "" } = reqBody(request);
-  const { apiKey } = response.locals;
-  const limitedKey = ApiKey.workspaceIds(apiKey) !== null;
-  if (!addToWorkspaces && limitedKey)
-    return response.status(403).json({
-      success: false,
-      error:
-        "This api key is limited to specific workspaces, so addToWorkspaces is required.",
-    });
   if (!addToWorkspaces) return next();
   if (typeof addToWorkspaces !== "string") {
     return response
@@ -54,22 +46,6 @@ async function validateWorkspaceSlugQuery(request, response, next) {
       })
       .end();
   }
-
-  if (!limitedKey) return next();
-
-  const workspaces = await WORKSPACE_LOOKUPS.addToWorkspaces(request);
-  const permitted =
-    !!workspaces &&
-    ApiKey.canAccessWorkspaces(
-      apiKey,
-      workspaces.map((workspace) => workspace.id)
-    );
-  if (!permitted)
-    return response.status(403).json({
-      success: false,
-      error:
-        "This api key is not permitted to access one or more workspaces in addToWorkspaces.",
-    });
   next();
 }
 
@@ -78,7 +54,12 @@ function apiDocumentEndpoints(app) {
 
   app.post(
     "/v1/document/upload",
-    [validApiKey, handleAPIFileUpload, validateWorkspaceSlugQuery],
+    [
+      validApiKey,
+      handleAPIFileUpload,
+      validateWorkspaceSlugQuery,
+      validUploadWorkspaces,
+    ],
     async (request, response) => {
       /*
     #swagger.tags = ['Documents']
@@ -209,7 +190,12 @@ function apiDocumentEndpoints(app) {
 
   app.post(
     "/v1/document/upload/:folderName",
-    [validApiKey, handleAPIFileUpload, validateWorkspaceSlugQuery],
+    [
+      validApiKey,
+      handleAPIFileUpload,
+      validateWorkspaceSlugQuery,
+      validUploadWorkspaces,
+    ],
     async (request, response) => {
       /*
       #swagger.tags = ['Documents']
@@ -364,7 +350,7 @@ function apiDocumentEndpoints(app) {
 
   app.post(
     "/v1/document/upload-link",
-    [validApiKey, validateWorkspaceSlugQuery],
+    [validApiKey, validateWorkspaceSlugQuery, validUploadWorkspaces],
     async (request, response) => {
       /*
     #swagger.tags = ['Documents']
@@ -546,7 +532,7 @@ function apiDocumentEndpoints(app) {
 
   app.post(
     "/v1/document/raw-text",
-    [validApiKey, validateWorkspaceSlugQuery],
+    [validApiKey, validateWorkspaceSlugQuery, validUploadWorkspaces],
     async (request, response) => {
       /*
      #swagger.tags = ['Documents']

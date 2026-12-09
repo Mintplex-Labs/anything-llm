@@ -329,15 +329,7 @@ function apiEmbedEndpoints(app) {
     */
     try {
       const data = reqBody(request);
-      const { apiKey, embed } = response.locals;
-      if (
-        "workspace_id" in data &&
-        !ApiKey.canAccessWorkspace(apiKey, data.workspace_id)
-      )
-        return response.status(403).json({
-          success: false,
-          error: "This api key is not permitted to access this workspace.",
-        });
+      const { embed } = response.locals;
 
       const { success, error } = await EmbedConfig.update(embed.id, data);
       response.status(200).json({ success, error });

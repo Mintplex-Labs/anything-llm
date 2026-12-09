@@ -495,13 +495,6 @@ function apiWorkspaceEndpoints(app) {
       try {
         const { adds = [], deletes = [] } = reqBody(request);
         const currWorkspace = response.locals.workspace;
-        const { apiKey } = response.locals;
-        if (!(await ApiKey.canEmbedDocuments(apiKey, adds)))
-          return response.status(403).json({
-            error:
-              "This api key is limited to specific workspaces and can only add documents that are already in one of them.",
-          });
-
         await Document.removeDocuments(currWorkspace, deletes);
         await Document.addDocuments(currWorkspace, adds);
         const updatedWorkspace = await Workspace.get({

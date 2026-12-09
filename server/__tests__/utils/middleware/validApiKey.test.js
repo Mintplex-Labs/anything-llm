@@ -65,10 +65,22 @@ jest.mock("../../../models/user", () => ({
   },
 }));
 
+// Workspace 1 holds a.json, workspace 2 holds b.json.
+const HELD_DOCUMENTS = { 1: ["docs/a.json"], 2: ["docs/b.json"] };
+jest.mock("../../../models/documents", () => ({
+  Document: {
+    pathsInWorkspaces: jest.fn(async (paths, workspaceIds) =>
+      workspaceIds
+        .flatMap((id) => HELD_DOCUMENTS[id] ?? [])
+        .filter((path) => paths.includes(path))
+    ),
+  },
+}));
+
 const { validApiKey } = require("../../../utils/middleware/validApiKey");
 const {
   ROUTE_SCOPES,
-  WORKSPACE_LOOKUPS,
+  validUploadWorkspaces,
 } = require("../../../utils/middleware/apiKeyScopes");
 const { developerEndpoints } = require("../../../endpoints/api");
 
@@ -133,6 +145,12 @@ describe("validApiKey", () => {
     for (const { method, path } of routes)
       app[method](path, [validApiKey], echo);
     app.get("/v1/some-future-route", [validApiKey], echo);
+    // The upload check runs after validApiKey has put the key on response.locals.
+    const withKey = (_request, response, next) => {
+      response.locals.apiKey = mockKeys.key;
+      next();
+    };
+    app.post("/upload-check", [withKey, validUploadWorkspaces], echo);
     server = http.createServer(app);
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -190,30 +208,6 @@ describe("validApiKey", () => {
       );
       for (const rule of Object.values(ROUTE_SCOPES))
         for (const scope of rule.scopes ?? []) expect(known).toContain(scope);
-    });
-  });
-
-  describe("addToWorkspaces lookup", () => {
-    const lookup = (addToWorkspaces) =>
-      WORKSPACE_LOOKUPS.addToWorkspaces({ body: { addToWorkspaces } });
-
-    it("finds every workspace in the list, ignoring case, spaces and repeats", async () => {
-      const workspaces = await lookup("Granted, other,granted");
-      expect(workspaces.map((workspace) => workspace.id)).toEqual([1, 2]);
-    });
-
-    it.each(["missing", "granted,missing", "granted,,other"])(
-      "resolves to null when %p names a workspace that does not exist",
-      async (addToWorkspaces) => {
-        expect(await lookup(addToWorkspaces)).toBeNull();
-      }
-    );
-
-    it("reads a body that has not been parsed into an object", async () => {
-      const workspaces = await WORKSPACE_LOOKUPS.addToWorkspaces({
-        body: JSON.stringify({ addToWorkspaces: "other" }),
-      });
-      expect(workspaces.map((workspace) => workspace.id)).toEqual([2]);
     });
   });
 
@@ -556,56 +550,103 @@ describe("validApiKey", () => {
     });
   });
 
-  describe("document uploads", () => {
-    // The real document routes, so the upload check that runs after
-    // validApiKey is covered. The collector is not reached by a denied request.
-    let uploadServer;
-    let uploadUrl;
-    const upload = async (apiKey, body) => {
-      mockKeys.key = apiKey;
-      const response = await fetch(`${uploadUrl}/v1/document/raw-text`, {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer key",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
-      return { status: response.status, body: await response.json() };
-    };
-
-    beforeAll(async () => {
-      const {
-        apiDocumentEndpoints,
-      } = require("../../../endpoints/api/document");
-      const app = express();
-      app.use(express.json());
-      apiDocumentEndpoints(app);
-      uploadServer = http.createServer(app);
-      await new Promise((resolve) =>
-        uploadServer.listen(0, "127.0.0.1", resolve)
-      );
-      uploadUrl = `http://127.0.0.1:${uploadServer.address().port}`;
-    });
-
-    afterAll(() => new Promise((resolve) => uploadServer.close(resolve)));
+  describe("checks", () => {
+    const limited = (scopes) => scoped(scopes, [1]);
 
     it.each([
-      ["no workspace", {}, /addToWorkspaces is required/],
-      ["another workspace", { addToWorkspaces: "other" }, /not permitted/],
-      [
-        "its own and another workspace",
-        { addToWorkspaces: "granted,other" },
-        /not permitted/,
-      ],
+      [[1], 200],
+      [["1"], 200],
+      [[], 200],
+      [undefined, 200],
+      [[2], 403],
+      [[1, 2], 403],
     ])(
-      "refuses an upload from a limited key that names %s",
-      async (_, body, error) => {
-        const response = await upload(scoped(["documents"], [1]), body);
-        expect(response.status).toBe(403);
-        expect(response.body.error).toMatch(error);
+      "answers an invite for workspaces %p from a limited key with %i",
+      async (workspaceIds, expected) => {
+        const path = "/v1/admin/invite/new";
+        const body = { workspaceIds };
+        expect(
+          (await call(limited(["users"]), "POST", path, body)).status
+        ).toBe(expected);
+        expect((await call(scoped(["users"]), "POST", path, body)).status).toBe(
+          200
+        );
       }
     );
+
+    it("keeps a limited key from moving an embed to another workspace", async () => {
+      const move = (key, workspace_id) =>
+        call(key, "POST", "/v1/embed/embed-granted", { workspace_id }).then(
+          ({ status }) => status
+        );
+      expect(await move(limited(["embeds"]), 2)).toBe(403);
+      expect(await move(limited(["embeds"]), 1)).toBe(200);
+      expect(await move(limited(["embeds"]), undefined)).toBe(200);
+      expect(await move(scoped(["embeds"]), 2)).toBe(200);
+    });
+
+    it("lets a limited key embed only documents its workspaces already hold", async () => {
+      const embed = (key, adds) =>
+        call(key, "POST", "/v1/workspace/granted/update-embeddings", {
+          adds,
+        }).then(({ status }) => status);
+      const key = limited(["workspace"]);
+      expect(await embed(key, undefined)).toBe(200);
+      expect(await embed(key, ["docs/a.json", "docs/a.json"])).toBe(200);
+      expect(await embed(key, ["docs/b.json"])).toBe(403);
+      expect(await embed(key, ["docs/a.json", "docs/b.json"])).toBe(403);
+      expect(await embed(key, ["docs/../docs/a.json"])).toBe(403);
+      expect(await embed(scoped(["workspace"]), ["docs/b.json"])).toBe(200);
+      expect(await embed({ scope: null }, ["docs/b.json"])).toBe(200);
+    });
+  });
+
+  describe("document uploads", () => {
+    const upload = (apiKey, addToWorkspaces) =>
+      call(apiKey, "POST", "/upload-check", { addToWorkspaces });
+    const limited = scoped(["documents"], [1]);
+
+    it("runs the upload check on every upload route", () => {
+      const router = express.Router();
+      developerEndpoints(express(), router);
+      const checked = router.stack
+        .filter(({ route }) =>
+          route?.stack.some((layer) => layer.handle === validUploadWorkspaces)
+        )
+        .map(({ route }) => route.path);
+      expect(checked.sort()).toEqual([
+        "/v1/document/raw-text",
+        "/v1/document/upload",
+        "/v1/document/upload-link",
+        "/v1/document/upload/:folderName",
+      ]);
+    });
+
+    it("lets a limited key upload into its own workspace, ignoring case, spaces and repeats", async () => {
+      for (const list of ["granted", "Granted, granted "])
+        expect((await upload(limited, list)).status).toBe(200);
+    });
+
+    it.each([
+      [undefined, /addToWorkspaces is required/],
+      ["other", /not permitted/],
+      ["granted,other", /not permitted/],
+      ["granted,missing", /not permitted/],
+      ["granted,,granted", /not permitted/],
+    ])(
+      "refuses an upload from a limited key that names %p",
+      async (addToWorkspaces, error) => {
+        const { status, body } = await upload(limited, addToWorkspaces);
+        expect(status).toBe(403);
+        expect(body.error).toMatch(error);
+      }
+    );
+
+    it("leaves a key with no workspace limit alone", async () => {
+      for (const apiKey of [{ scope: null }, scoped(["documents"])])
+        for (const list of [undefined, "other", "missing"])
+          expect((await upload(apiKey, list)).status).toBe(200);
+    });
   });
 
   describe("user routes", () => {

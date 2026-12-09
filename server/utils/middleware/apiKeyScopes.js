@@ -10,6 +10,7 @@ const { Workspace } = require("../../models/workspace");
 const { WorkspaceThread } = require("../../models/workspaceThread");
 const { EmbedConfig } = require("../../models/embedConfig");
 const { User } = require("../../models/user");
+const { Document } = require("../../models/documents");
 const { safeJsonParse } = require("../http");
 const { ROLES } = require("./multiUserProtected");
 const SCOPES = ApiKey.scopes;
@@ -57,21 +58,6 @@ const WORKSPACE_LOOKUPS = {
     response.locals.embed = embed;
     return embed ? Workspace.get({ id: embed.workspace_id }) : null;
   },
-
-  // Resolves to null when any slug in the comma-separated list does not exist.
-  // Upload bodies are multipart and only parsed after `validApiKey`, so the
-  // document routes run this lookup themselves once the body is available.
-  addToWorkspaces: async (request) => {
-    const slugs = [
-      ...new Set(
-        String(bodyField(request, "addToWorkspaces"))
-          .split(",")
-          .map((slug) => slug.trim().toLowerCase())
-      ),
-    ];
-    const workspaces = await Workspace.where({ slug: { in: slugs } });
-    return workspaces.length === slugs.length ? workspaces : null;
-  },
 };
 
 /**
@@ -94,6 +80,48 @@ const CHECKS = {
   // make one.
   noAdminRole: (request) =>
     bodyField(request, "role") === ROLES.admin ? adminDenial() : null,
+
+  // An invite adds the new user to workspaces.
+  inviteWithinWorkspaces: (request, apiKey) => {
+    const ids = [bodyField(request, "workspaceIds") ?? []].flat();
+    return ids.every((id) => ApiKey.canAccessWorkspace(apiKey, id))
+      ? null
+      : deny(
+          403,
+          "This api key is not permitted to access one or more of these workspaces.",
+          { invite: null }
+        );
+  },
+
+  // Updating an embed can move it to another workspace.
+  embedStaysInWorkspaces: (request, apiKey) => {
+    const workspaceId = bodyField(request, "workspace_id");
+    return workspaceId === undefined ||
+      ApiKey.canAccessWorkspace(apiKey, workspaceId)
+      ? null
+      : deny(403, "This api key is not permitted to access this workspace.", {
+          success: false,
+        });
+  },
+
+  // A key limited to specific workspaces can only embed documents that one of
+  // them already holds, such as its own uploads. Otherwise it could read any
+  // document in the shared store by embedding it.
+  embedsOwnDocuments: async (request, apiKey) => {
+    const workspaceIds = ApiKey.workspaceIds(apiKey);
+    if (workspaceIds === null) return null;
+
+    const adds = [
+      ...new Set([bodyField(request, "adds") ?? []].flat().map(String)),
+    ];
+    const held = await Document.pathsInWorkspaces(adds, workspaceIds);
+    return adds.every((path) => held.includes(path))
+      ? null
+      : deny(
+          403,
+          "This api key is limited to specific workspaces and can only add documents that are already in one of them."
+        );
+  },
 };
 
 function adminDenial() {
@@ -165,7 +193,8 @@ const ROUTE_SCOPES = {
   "POST /v1/workspace/:slug/update": rule(SCOPES.workspace, IN_WORKSPACE),
   "POST /v1/workspace/:slug/update-embeddings": rule(
     SCOPES.workspace,
-    IN_WORKSPACE
+    IN_WORKSPACE,
+    { checks: [CHECKS.embedsOwnDocuments] }
   ),
   "POST /v1/workspace/:slug/update-pin": rule(SCOPES.workspace, IN_WORKSPACE),
   "POST /v1/workspace/:slug/vector-search": rule(
@@ -227,7 +256,9 @@ const ROUTE_SCOPES = {
   }),
   "GET /v1/embed/:embedUuid/chats": EMBED,
   "GET /v1/embed/:embedUuid/chats/:sessionUuid": EMBED,
-  "POST /v1/embed/:embedUuid": EMBED,
+  "POST /v1/embed/:embedUuid": rule(SCOPES.embeds, EMBED, {
+    checks: [CHECKS.embedStaysInWorkspaces],
+  }),
   "DELETE /v1/embed/:embedUuid": EMBED,
 
   // Adding or editing a server sets the command it runs on this machine.
@@ -250,7 +281,9 @@ const ROUTE_SCOPES = {
   }),
   "DELETE /v1/admin/users/:id": rule(SCOPES.users, { user: true }),
   "GET /v1/admin/invites": rule(SCOPES.users),
-  "POST /v1/admin/invite/new": rule(SCOPES.users),
+  "POST /v1/admin/invite/new": rule(SCOPES.users, {
+    checks: [CHECKS.inviteWithinWorkspaces],
+  }),
   "DELETE /v1/admin/invite/:id": rule(SCOPES.users),
   "GET /v1/admin/workspaces/:workspaceId/users": rule(SCOPES.users, {
     workspace: WORKSPACE_LOOKUPS.workspaceIdParam,
@@ -395,8 +428,47 @@ async function authorize(request, response) {
   return rule.user ? loadTargetUser(request, response, rule) : null;
 }
 
+/**
+ * Upload bodies are multipart and only parsed after `validApiKey`, so the
+ * upload routes run this once the body is available. A key limited to
+ * specific workspaces must say which of them the document is for.
+ * @param {import("express").Request} request
+ * @param {import("express").Response} response
+ * @param {import("express").NextFunction} next
+ */
+async function validUploadWorkspaces(request, response, next) {
+  const { apiKey } = response.locals;
+  if (ApiKey.workspaceIds(apiKey) === null) return next();
+
+  const denied = (error) =>
+    response.status(403).json({ success: false, error });
+  const addToWorkspaces = bodyField(request, "addToWorkspaces");
+  if (!addToWorkspaces)
+    return denied(
+      "This api key is limited to specific workspaces, so addToWorkspaces is required."
+    );
+
+  // Parsed the same way `Document.api.uploadToWorkspace` reads the list.
+  const slugs = [
+    ...new Set(
+      String(addToWorkspaces)
+        .split(",")
+        .map((slug) => slug.trim().toLowerCase())
+    ),
+  ];
+  const workspaces = await Workspace.where({ slug: { in: slugs } });
+  const permitted =
+    workspaces.length === slugs.length &&
+    workspaces.every(({ id }) => ApiKey.canAccessWorkspace(apiKey, id));
+  if (!permitted)
+    return denied(
+      "This api key is not permitted to access one or more workspaces in addToWorkspaces."
+    );
+  next();
+}
+
 module.exports = {
-  WORKSPACE_LOOKUPS,
   ROUTE_SCOPES,
   authorize,
+  validUploadWorkspaces,
 };

@@ -2,7 +2,6 @@ const { EventLogs } = require("../../../models/eventLogs");
 const { Invite } = require("../../../models/invite");
 const { SystemSettings } = require("../../../models/systemSettings");
 const { User } = require("../../../models/user");
-const { ApiKey } = require("../../../models/apiKeys");
 const { Workspace } = require("../../../models/workspace");
 const { WorkspaceChats } = require("../../../models/workspaceChats");
 const { WorkspaceUser } = require("../../../models/workspaceUsers");
@@ -361,15 +360,9 @@ function apiAdminEndpoints(app) {
       }
 
       const body = reqBody(request);
-      const workspaceIds = body?.workspaceIds ?? [];
-      if (!ApiKey.canAccessWorkspaces(response.locals.apiKey, workspaceIds))
-        return response.status(403).json({
-          invite: null,
-          error:
-            "This api key is not permitted to access one or more of these workspaces.",
-        });
-
-      const { invite, error } = await Invite.create({ workspaceIds });
+      const { invite, error } = await Invite.create({
+        workspaceIds: body?.workspaceIds ?? [],
+      });
       response.status(200).json({ invite, error });
     } catch (e) {
       console.error(e);
