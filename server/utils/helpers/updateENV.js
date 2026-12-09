@@ -100,7 +100,7 @@ const KEY_MAPPING = {
   // LMStudio Settings
   LMStudioBasePath: {
     envKey: "LMSTUDIO_BASE_PATH",
-    checks: [isNotEmpty, isValidURL, validDockerizedUrl],
+    checks: [isNotEmpty, validLMStudioBasePath],
   },
   LMStudioModelPref: {
     envKey: "LMSTUDIO_MODEL_PREF",
@@ -1405,6 +1405,22 @@ async function validDockerizedUrl(input = "") {
   }
 
   return null;
+}
+
+/**
+ * Accepts any value that resolves to an http(s) LM Studio origin, then applies
+ * the Docker loopback check to the resolved URL.
+ */
+async function validLMStudioBasePath(input = "") {
+  const { parseLMStudioBasePath } = require("../AiProviders/lmStudio");
+  const resolved = parseLMStudioBasePath(input);
+  try {
+    if (!["http:", "https:"].includes(new URL(resolved).protocol))
+      return "URL must be an http or https URL.";
+  } catch {
+    return "URL is not a valid URL.";
+  }
+  return await validDockerizedUrl(resolved);
 }
 
 function noRestrictedChars(input = "") {
