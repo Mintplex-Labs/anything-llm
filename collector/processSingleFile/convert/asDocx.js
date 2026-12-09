@@ -1,4 +1,7 @@
 const { v4 } = require("uuid");
+// mammoth.extractRawText takes no document transform, so we call the steps it
+// runs ourselves. These are internal modules: mammoth is pinned to an exact
+// version in package.json for that reason.
 const { transforms } = require("mammoth");
 const { read: readDocx } = require("mammoth/lib/docx/docx-reader");
 const { convertElementToRawText } = require("mammoth/lib/raw-text");
@@ -11,7 +14,8 @@ const {
 const { tokenizeString } = require("../../utils/tokenizer");
 const { default: slugify } = require("slugify");
 
-// Mammoth's raw text renderer skips manual line breaks.
+// Turn manual line breaks (Shift+Enter) into newlines so the text on either
+// side stays separate. Page and column breaks are left alone.
 const preserveLineBreaks = transforms.run((run) => ({
   ...run,
   children: run.children.map((child) =>
