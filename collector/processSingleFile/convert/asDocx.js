@@ -14,14 +14,12 @@ const {
 const { tokenizeString } = require("../../utils/tokenizer");
 const { default: slugify } = require("slugify");
 
-// Turn manual line breaks (Shift+Enter) into newlines so the text on either
-// side stays separate. Page and column breaks are left alone.
-const preserveLineBreaks = transforms.run((run) => ({
+// Turn every break inside a paragraph (Shift+Enter line breaks, page breaks,
+// column breaks) into a newline so the text on either side stays separate.
+const preserveBreaks = transforms.run((run) => ({
   ...run,
   children: run.children.map((child) =>
-    child.type === "break" && child.breakType === "line"
-      ? { type: "text", value: "\n" }
-      : child
+    child.type === "break" ? { type: "text", value: "\n" } : child
   ),
 }));
 
@@ -33,7 +31,7 @@ async function asDocX({
 }) {
   console.log(`-- Working ${filename} --`);
   const { value } = await readDocx(await openZip({ path: fullFilePath }));
-  const content = convertElementToRawText(preserveLineBreaks(value));
+  const content = convertElementToRawText(preserveBreaks(value));
 
   if (!content.length) {
     console.error(`Resulting text content was empty for ${filename}.`);
