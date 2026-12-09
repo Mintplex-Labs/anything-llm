@@ -8,6 +8,9 @@ const {
   sourceIdentifier,
 } = require("../../../utils/chats");
 const { SlashCommandPresets } = require("../../../models/slashCommandsPresets");
+const {
+  SystemPromptVariables,
+} = require("../../../models/systemPromptVariables");
 const { promptWithMemories } = require("../../../utils/memories");
 
 jest.mock("../../../models/slashCommandsPresets");
@@ -233,9 +236,41 @@ describe("grepUserSlashCommands", () => {
 });
 
 describe("chatPrompt", () => {
+  const { SystemSettings } = require("../../../models/systemSettings");
   const workspace = { id: 7, openAiPrompt: "Workspace prompt." };
 
   beforeEach(() => promptWithMemories.mockClear());
+  afterEach(() => jest.restoreAllMocks());
+
+  it("uses the current instance default for a cleared workspace prompt", async () => {
+    const get = jest
+      .spyOn(SystemSettings, "get")
+      .mockResolvedValueOnce({ value: "Answer in French for {workspace.id}." })
+      .mockResolvedValueOnce({ value: "Answer in Spanish." });
+    SystemPromptVariables.expandSystemPromptVariables.mockImplementationOnce(
+      async (prompt, _userId, workspaceId) =>
+        prompt.replace("{workspace.id}", String(workspaceId))
+    );
+    const cleared = { ...workspace, openAiPrompt: null };
+
+    expect(await chatPrompt(cleared)).toBe("Answer in French for 7.");
+    expect(await chatPrompt(cleared)).toBe("Answer in Spanish.");
+    expect(get.mock.calls).toEqual([
+      [{ label: "default_system_prompt" }],
+      [{ label: "default_system_prompt" }],
+    ]);
+  });
+
+  it.each([null, { value: null }, { value: "" }])(
+    "uses the built-in prompt when the instance default is %p",
+    async (setting) => {
+      jest.spyOn(SystemSettings, "get").mockResolvedValue(setting);
+
+      expect(await chatPrompt({ ...workspace, openAiPrompt: null })).toBe(
+        SystemSettings.saneDefaultSystemPrompt
+      );
+    }
+  );
 
   it("injects memories scoped to the provided user", async () => {
     await chatPrompt(workspace, { id: 3 });

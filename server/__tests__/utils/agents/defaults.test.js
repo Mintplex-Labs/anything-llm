@@ -33,6 +33,9 @@ describe("WORKSPACE_AGENT.getDefinition", () => {
     );
     // Mock SystemSettings to return empty arrays for agent skills
     SystemSettings.getValueOrFallback = jest.fn().mockResolvedValue("[]");
+    SystemSettings.getDefaultSystemPrompt.mockResolvedValue(
+      SystemSettings.saneDefaultSystemPrompt
+    );
   });
 
   it("should use saneDefaultSystemPrompt when workspace has no openAiPrompt", async () => {

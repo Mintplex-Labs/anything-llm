@@ -3,6 +3,29 @@ const UnTooled = require("../../../../../utils/agents/aibitat/providers/helpers/
 const InheritMultiple = require("../../../../../utils/agents/aibitat/providers/helpers/classes.js");
 const { MODEL_PRICING } = require("../../../../../utils/helpers/modelPricing");
 
+describe("Provider.systemPrompt", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test("uses the instance default for a cleared workspace prompt", async () => {
+    const { SystemSettings } = require("../../../../../models/systemSettings");
+    const {
+      SystemPromptVariables,
+    } = require("../../../../../models/systemPromptVariables");
+    jest
+      .spyOn(SystemSettings, "get")
+      .mockResolvedValueOnce({ value: "Answer in French for {workspace.id}." });
+    jest.spyOn(SystemSettings, "memoriesEnabled").mockResolvedValue(false);
+    jest
+      .spyOn(SystemPromptVariables, "getAll")
+      .mockResolvedValue(SystemPromptVariables.DEFAULT_VARIABLES);
+
+    const workspace = { id: 7, openAiPrompt: null };
+    expect(await Provider.systemPrompt({ workspace })).toBe(
+      "Answer in French for 7."
+    );
+  });
+});
+
 class TestProvider extends Provider {
   model = "test-model";
 
