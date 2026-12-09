@@ -511,25 +511,34 @@ const Workspace = {
   },
 
   /**
-   * Update the users for a workspace. Will remove all existing users and replace them with the new list.
-   * @param {number} workspaceId - The ID of the workspace to update.
-   * @param {number[]} userIds - An array of user IDs to add to the workspace.
+   * Replace the workspace's member list while preserving retained memberships.
+   * @param {number|string} workspaceId - The ID of the workspace to update.
+   * @param {number[]} userIds - The full list of user IDs for the workspace.
    * @returns {Promise<{success: boolean, error: string | null}>} A promise that resolves to an object containing the success status and an error message if applicable.
    */
   updateUsers: async function (workspaceId, userIds = []) {
     try {
+      const workspace_id = Number(workspaceId);
+      const requestedIds = new Set(userIds.map(Number));
       // One transaction, so an invalid user ID leaves the current members in place.
-      await prisma.$transaction([
-        prisma.workspace_users.deleteMany({
-          where: { workspace_id: Number(workspaceId) },
-        }),
-        prisma.workspace_users.createMany({
-          data: userIds.map((userId) => ({
-            user_id: Number(userId),
-            workspace_id: Number(workspaceId),
-          })),
-        }),
-      ]);
+      await prisma.$transaction(async (tx) => {
+        const current = await tx.workspace_users.findMany({
+          where: { workspace_id },
+          select: { user_id: true },
+        });
+        const currentIds = new Set(current.map(({ user_id }) => user_id));
+        const removedIds = [...currentIds].filter(
+          (id) => !requestedIds.has(id)
+        );
+        await tx.workspace_users.deleteMany({
+          where: { workspace_id, user_id: { in: removedIds } },
+        });
+        await tx.workspace_users.createMany({
+          data: [...requestedIds]
+            .filter((user_id) => !currentIds.has(user_id))
+            .map((user_id) => ({ workspace_id, user_id })),
+        });
+      });
       return { success: true, error: null };
     } catch (error) {
       console.error(error.message);
