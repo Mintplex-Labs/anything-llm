@@ -1000,6 +1000,35 @@ const TRANSLATIONS = {
         helper:
           "Opsional. Gunakan nama yang mudah dikenali sehingga Anda dapat mengidentifikasi kunci ini nanti.",
       },
+      editTitle: "Edit cakupan kunci API",
+      save: "Simpan",
+      scope: {
+        label: "Cakupan",
+        helper: {
+          full: "Dapat mengakses dan mengelola semua hal di instans ini.",
+          chat: "Mengobrol dengan ruang kerja dan di utas, memulai utas baru, dan membaca riwayat obrolan.",
+          workspace:
+            'Memperbarui atau menghapus ruang kerja beserta dokumen tersemat dan utasnya. Mengobrol memerlukan "Obrolan".',
+          documents:
+            "Mengunggah, membaca, dan mengatur dokumen di penyimpanan dokumen bersama. Kunci yang dibatasi ke ruang kerja tertentu hanya dapat mengunggah ke ruang kerja tersebut.",
+          openai:
+            'Menggunakan endpoint yang kompatibel dengan OpenAI. Chat completions juga memerlukan "Obrolan".',
+          embeds: "Mengelola sematan obrolan dan membaca obrolannya.",
+          mcp: 'Menampilkan, memulai, menghentikan, dan menghapus server MCP serta mengaktifkan atau menonaktifkan alatnya. Menambah atau mengedit server memerlukan "Akses penuh".',
+          users:
+            "Mengelola pengguna, undangan, dan keanggotaan ruang kerja. Tidak dapat membuat atau mengubah admin.",
+          sso: "Menerbitkan token masuk yang dapat masuk sebagai pengguna mana pun, termasuk admin. Perlakukan kunci ini seperti kunci akses penuh.",
+        },
+      },
+      workspaces: {
+        label: "Batasi ke ruang kerja tertentu",
+        placeholder: "Pilih ruang kerja",
+        empty: "Tidak ada ruang kerja yang ditemukan",
+        helper:
+          "Jika tidak dibatasi, cakupan kunci berlaku untuk semua ruang kerja.",
+        instanceWide:
+          "Cakupan ini berlaku untuk seluruh instans dan tidak terbatas pada ruang kerja yang dipilih: {{scopes}}",
+      },
     },
     row: {
       copy: "Salin Kunci API",
@@ -1007,12 +1036,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Apakah Anda yakin ingin menonaktifkan kunci api ini?\nSetelah Anda melakukannya, kunci ini tidak akan dapat digunakan lagi.\n\nTindakan ini tidak dapat dibatalkan.",
+      edit: "Edit cakupan",
+      noScopes: "Tidak ada cakupan",
+      noWorkspaces: "Tidak ada ruang kerja",
     },
     table: {
       name: "Nama",
       key: "Kunci API",
       by: "Dibuat Oleh",
       created: "Dibuat",
+      scope: "Cakupan",
+    },
+    scopes: {
+      full: "Akses penuh",
+      chat: "Obrolan",
+      workspace: "Ruang Kerja",
+      documents: "Dokumen",
+      openai: "Kompatibel dengan OpenAI",
+      embeds: "Sematan obrolan",
+      mcp: "Server MCP",
+      users: "Pengguna",
+      sso: "SSO",
     },
   },
   llm: {

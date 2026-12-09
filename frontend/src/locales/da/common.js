@@ -829,6 +829,35 @@ const TRANSLATIONS = {
         helper:
           "Valgfrit. Brug et sigende navn, så du nemt kan kende nøglen senere.",
       },
+      editTitle: "Rediger API-nøglens tilladelser",
+      save: "Gem",
+      scope: {
+        label: "Tilladelser",
+        helper: {
+          full: "Kan tilgå og administrere alt på denne instans.",
+          chat: "Chat med arbejdsområder og i tråde, start nye tråde og læs chathistorikken.",
+          workspace:
+            'Opdater eller slet arbejdsområder, deres indlejrede dokumenter og deres tråde. Chat kræver "Chat".',
+          documents:
+            "Upload, læs og organiser dokumenter i det fælles dokumentlager. En nøgle, der er begrænset til bestemte arbejdsområder, kan kun uploade til disse arbejdsområder.",
+          openai:
+            'Brug de OpenAI-kompatible endpoints. Chat completions kræver også "Chat".',
+          embeds: "Administrer chat-indlejringer og læs deres chats.",
+          mcp: 'Vis, start, stop og fjern MCP-servere, og slå deres værktøjer til og fra. Tilføjelse eller redigering af en server kræver "Fuld adgang".',
+          users:
+            "Administrer brugere, invitationer og medlemskab af arbejdsområder. Kan ikke oprette eller ændre administratorer.",
+          sso: "Udsted login-tokens, der logger ind som en hvilken som helst bruger, også administratorer. Behandl denne nøgle som en nøgle med fuld adgang.",
+        },
+      },
+      workspaces: {
+        label: "Begræns til bestemte arbejdsområder",
+        placeholder: "Vælg arbejdsområder",
+        empty: "Ingen arbejdsområder fundet",
+        helper:
+          "Uden begrænsning gælder nøglens tilladelser for alle arbejdsområder.",
+        instanceWide:
+          "Disse tilladelser virker på hele instansen og er ikke begrænset til de valgte arbejdsområder: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopiér API-nøgle",
@@ -836,12 +865,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Er du sikker på, at du vil deaktivere denne API-nøgle?\nNår du gør det, kan den ikke længere bruges.\n\nDenne handling kan ikke fortrydes.",
+      edit: "Rediger tilladelser",
+      noScopes: "Ingen tilladelser",
+      noWorkspaces: "Ingen arbejdsområder",
     },
     table: {
       name: "Navn",
       key: "API-nøgle",
       by: "Oprettet af",
       created: "Oprettet",
+      scope: "Tilladelser",
+    },
+    scopes: {
+      full: "Fuld adgang",
+      chat: "Chat",
+      workspace: "Arbejdsområder",
+      documents: "Dokumenter",
+      openai: "OpenAI-kompatibel",
+      embeds: "Chat-indlejringer",
+      mcp: "MCP-servere",
+      users: "Brugere",
+      sso: "SSO",
     },
   },
   llm: {

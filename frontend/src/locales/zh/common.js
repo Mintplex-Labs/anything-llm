@@ -932,6 +932,32 @@ const TRANSLATIONS = {
         placeholder: "生产环境集成",
         helper: "可选。使用一个易于识别的名称，以便之后识别此密钥。",
       },
+      editTitle: "编辑 API 密钥权限范围",
+      save: "保存",
+      scope: {
+        label: "权限范围",
+        helper: {
+          full: "可以访问和管理此实例上的所有内容。",
+          chat: "在工作区和对话线程中聊天、创建新线程并查看聊天记录。",
+          workspace:
+            "更新或删除工作区及其已嵌入的文档和对话线程。聊天需要“聊天”权限。",
+          documents:
+            "在共享文档库中上传、查看和整理文档。限定于特定工作区的密钥只能上传到这些工作区。",
+          openai: "使用 OpenAI 兼容的接口。Chat completions 还需要“聊天”权限。",
+          embeds: "管理嵌入式对话并查看其聊天记录。",
+          mcp: "列出、启动、停止和移除 MCP 服务器，并启用或禁用其工具。添加或编辑服务器需要“完全访问”。",
+          users: "管理用户、邀请和工作区成员。无法创建或修改管理员。",
+          sso: "签发可以任意用户（包括管理员）身份登录的令牌。请将此密钥视为完全访问密钥。",
+        },
+      },
+      workspaces: {
+        label: "仅限特定工作区",
+        placeholder: "选择工作区",
+        empty: "未找到工作区",
+        helper: "未限定时，密钥的权限范围适用于所有工作区。",
+        instanceWide:
+          "以下权限范围作用于整个实例，不受所选工作区的限制：{{scopes}}",
+      },
     },
     row: {
       copy: "复制 API 密钥",
@@ -939,12 +965,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "确定要停用此 API 密钥吗？\n停用后将无法再使用。\n\n此操作不可撤销。",
+      edit: "编辑权限范围",
+      noScopes: "无权限范围",
+      noWorkspaces: "无工作区",
     },
     table: {
       name: "名称",
       key: "API 密钥",
       by: "创建者",
       created: "创建时间",
+      scope: "权限范围",
+    },
+    scopes: {
+      full: "完全访问",
+      chat: "聊天",
+      workspace: "工作区",
+      documents: "文档",
+      openai: "OpenAI 兼容",
+      embeds: "嵌入式对话",
+      mcp: "MCP 服务器",
+      users: "用户",
+      sso: "SSO",
     },
   },
   llm: {

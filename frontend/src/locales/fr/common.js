@@ -855,6 +855,35 @@ const TRANSLATIONS = {
         helper:
           "Facultatif. Utilisez un nom explicite pour pouvoir retrouver facilement cette clé plus tard.",
       },
+      editTitle: "Modifier les portées de la clé API",
+      save: "Enregistrer",
+      scope: {
+        label: "Portées",
+        helper: {
+          full: "Peut accéder à tout et tout gérer sur cette instance.",
+          chat: "Discuter avec les espaces de travail et dans les fils, créer de nouveaux fils et lire l'historique des discussions.",
+          workspace:
+            "Mettre à jour ou supprimer des espaces de travail, leurs documents intégrés et leurs fils. Discuter nécessite « Chat ».",
+          documents:
+            "Téléverser, lire et organiser les documents de la bibliothèque partagée. Une clé limitée à certains espaces de travail ne peut téléverser que dans ces espaces de travail.",
+          openai:
+            "Utiliser les points de terminaison compatibles OpenAI. Chat completions nécessite aussi « Chat ».",
+          embeds: "Gérer les widgets de chat et lire leurs conversations.",
+          mcp: "Lister, démarrer, arrêter et supprimer des serveurs MCP, et activer ou désactiver leurs outils. Ajouter ou modifier un serveur nécessite « Accès complet ».",
+          users:
+            "Gérer les utilisateurs, les invitations et l'appartenance aux espaces de travail. Ne peut pas créer ni modifier d'administrateurs.",
+          sso: "Émettre des jetons de connexion permettant de se connecter en tant que n'importe quel utilisateur, administrateurs compris. Traitez cette clé comme une clé à accès complet.",
+        },
+      },
+      workspaces: {
+        label: "Limiter à certains espaces de travail",
+        placeholder: "Sélectionner des espaces de travail",
+        empty: "Aucun espace de travail trouvé",
+        helper:
+          "Sans limite, les portées de la clé s'appliquent à tous les espaces de travail.",
+        instanceWide:
+          "Ces portées agissent sur toute l'instance et ne sont pas limitées aux espaces de travail sélectionnés : {{scopes}}",
+      },
     },
     row: {
       copy: "Copier la clé API",
@@ -862,12 +891,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Voulez-vous vraiment désactiver cette clé API ?\nAprès cela, elle ne pourra plus être utilisée.\n\nCette action est irréversible.",
+      edit: "Modifier les portées",
+      noScopes: "Aucune portée",
+      noWorkspaces: "Aucun espace de travail",
     },
     table: {
       name: "Nom",
       key: "Clé API",
       by: "Créé par",
       created: "Créé",
+      scope: "Portée",
+    },
+    scopes: {
+      full: "Accès complet",
+      chat: "Chat",
+      workspace: "Espaces de travail",
+      documents: "Documents",
+      openai: "Compatible OpenAI",
+      embeds: "Widgets de chat",
+      mcp: "Serveurs MCP",
+      users: "Utilisateurs",
+      sso: "SSO",
     },
   },
   llm: {

@@ -1003,6 +1003,35 @@ const TRANSLATIONS = {
         helper:
           "Volitelné. Použijte přívětivý název, abyste klíč později snadno rozpoznali.",
       },
+      editTitle: "Upravit oprávnění klíče API",
+      save: "Uložit",
+      scope: {
+        label: "Oprávnění",
+        helper: {
+          full: "Může přistupovat ke všemu v této instanci a vše spravovat.",
+          chat: "Chatovat s pracovními prostory a ve vláknech, zakládat nová vlákna a číst historii chatu.",
+          workspace:
+            "Aktualizovat nebo mazat pracovní prostory, jejich vložené dokumenty a vlákna. Pro chatování je potřeba oprávnění „Chat“.",
+          documents:
+            "Nahrávat, číst a třídit dokumenty ve sdíleném úložišti dokumentů. Klíč omezený na konkrétní pracovní prostory může nahrávat jen do nich.",
+          openai:
+            "Používat koncové body kompatibilní s OpenAI. Chat completions vyžaduje také oprávnění „Chat“.",
+          embeds: "Spravovat vložené chaty a číst jejich konverzace.",
+          mcp: "Vypisovat, spouštět, zastavovat a odebírat servery MCP a zapínat či vypínat jejich nástroje. Přidání nebo úprava serveru vyžaduje „Plný přístup“.",
+          users:
+            "Spravovat uživatele, pozvánky a členství v pracovních prostorech. Nemůže vytvářet ani měnit administrátory.",
+          sso: "Vydávat přihlašovací tokeny, které přihlásí jako libovolného uživatele, včetně administrátorů. Zacházejte s tímto klíčem jako s klíčem s plným přístupem.",
+        },
+      },
+      workspaces: {
+        label: "Omezit na konkrétní pracovní prostory",
+        placeholder: "Vyberte pracovní prostory",
+        empty: "Nebyly nalezeny žádné pracovní prostory",
+        helper:
+          "Bez omezení platí oprávnění klíče pro všechny pracovní prostory.",
+        instanceWide:
+          "Tato oprávnění působí na celou instanci a nejsou omezena na vybrané pracovní prostory: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopírovat API klíč",
@@ -1010,12 +1039,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Opravdu chcete deaktivovat tento API klíč?\nPoté už nebude možné jej používat.\n\nTuto akci nelze vrátit zpět.",
+      edit: "Upravit oprávnění",
+      noScopes: "Žádná oprávnění",
+      noWorkspaces: "Žádné pracovní prostory",
     },
     table: {
       name: "Název",
       key: "API klíč",
       by: "Vytvořil",
       created: "Vytvořeno",
+      scope: "Oprávnění",
+    },
+    scopes: {
+      full: "Plný přístup",
+      chat: "Chat",
+      workspace: "Pracovní prostory",
+      documents: "Dokumenty",
+      openai: "Kompatibilní s OpenAI",
+      embeds: "Vložené chaty",
+      mcp: "Servery MCP",
+      users: "Uživatelé",
+      sso: "SSO",
     },
   },
   llm: {

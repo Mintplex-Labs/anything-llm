@@ -1002,6 +1002,35 @@ const TRANSLATIONS = {
         helper:
           "Nav obligāti. Izmantojiet saprotamu nosaukumu, lai vēlāk šo atslēgu būtu viegli atpazīt.",
       },
+      editTitle: "Rediģēt API atslēgas atļaujas",
+      save: "Saglabāt",
+      scope: {
+        label: "Atļaujas",
+        helper: {
+          full: "Var piekļūt visam šajā instancē un to pārvaldīt.",
+          chat: "Tērzēt ar darba telpām un pavedienos, sākt jaunus pavedienus un lasīt tērzēšanas vēsturi.",
+          workspace:
+            "Atjaunināt vai dzēst darba telpas, to iegultos dokumentus un pavedienus. Tērzēšanai nepieciešama atļauja “Tērzēšana”.",
+          documents:
+            "Augšupielādēt, lasīt un kārtot dokumentus kopīgajā dokumentu krātuvē. Atslēga, kas ierobežota ar noteiktām darba telpām, var augšupielādēt tikai šajās darba telpās.",
+          openai:
+            "Izmantot ar OpenAI saderīgos galapunktus. Chat completions nepieciešama arī atļauja “Tērzēšana”.",
+          embeds: "Pārvaldīt sarunu ietveres un lasīt to sarunas.",
+          mcp: "Uzskaitīt, palaist, apturēt un noņemt MCP serverus, kā arī ieslēgt un izslēgt to rīkus. Servera pievienošanai vai rediģēšanai nepieciešama “Pilna piekļuve”.",
+          users:
+            "Pārvaldīt lietotājus, ielūgumus un darba telpu dalību. Nevar izveidot vai mainīt administratorus.",
+          sso: "Izsniegt pieteikšanās pilnvaras, ar kurām var pieteikties kā jebkurš lietotājs, arī administrators. Uzskatiet šo atslēgu par pilnas piekļuves atslēgu.",
+        },
+      },
+      workspaces: {
+        label: "Ierobežot ar noteiktām darba telpām",
+        placeholder: "Atlasīt darba telpas",
+        empty: "Darba telpas netika atrastas",
+        helper:
+          "Bez ierobežojuma atslēgas atļaujas attiecas uz visām darba telpām.",
+        instanceWide:
+          "Šīs atļaujas darbojas visā instancē un neaprobežojas ar atlasītajām darba telpām: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopēt API atslēgu",
@@ -1009,12 +1038,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Vai tiešām vēlaties deaktivizēt šo API atslēgu?\nPēc tam to vairs nevarēs izmantot.\n\nŠo darbību nevar atsaukt.",
+      edit: "Rediģēt atļaujas",
+      noScopes: "Nav atļauju",
+      noWorkspaces: "Nav darba telpu",
     },
     table: {
       name: "Nosaukums",
       key: "API atslēga",
       by: "Izveidoja",
       created: "Izveidots",
+      scope: "Atļaujas",
+    },
+    scopes: {
+      full: "Pilna piekļuve",
+      chat: "Tērzēšana",
+      workspace: "Darba telpas",
+      documents: "Dokumenti",
+      openai: "Saderīgs ar OpenAI",
+      embeds: "Sarunu ietveres",
+      mcp: "MCP serveri",
+      users: "Lietotāji",
+      sso: "SSO",
     },
   },
   llm: {

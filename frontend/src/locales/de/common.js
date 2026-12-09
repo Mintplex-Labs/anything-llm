@@ -1017,6 +1017,35 @@ const TRANSLATIONS = {
         helper:
           "Optional. Verwenden Sie einen leicht verständlichen Namen, damit Sie diesen Schlüssel später wiedererkennen.",
       },
+      editTitle: "Berechtigungen des API-Schlüssels bearbeiten",
+      save: "Speichern",
+      scope: {
+        label: "Berechtigungen",
+        helper: {
+          full: "Kann auf alles in dieser Instanz zugreifen und alles verwalten.",
+          chat: "Mit Arbeitsbereichen und in Threads chatten, neue Threads starten und den Chatverlauf lesen.",
+          workspace:
+            "Arbeitsbereiche sowie ihre eingebetteten Dokumente und Threads aktualisieren oder löschen. Zum Chatten wird „Chat“ benötigt.",
+          documents:
+            "Dokumente im gemeinsamen Dokumentenspeicher hochladen, lesen und organisieren. Ein auf bestimmte Arbeitsbereiche beschränkter Schlüssel kann nur in diese Arbeitsbereiche hochladen.",
+          openai:
+            "Die OpenAI-kompatiblen Endpunkte verwenden. Chat Completions benötigt zusätzlich „Chat“.",
+          embeds: "Chat-Einbettungen verwalten und ihre Chats lesen.",
+          mcp: "MCP-Server auflisten, starten, stoppen und entfernen sowie ihre Tools ein- und ausschalten. Zum Hinzufügen oder Bearbeiten eines Servers wird „Vollzugriff“ benötigt.",
+          users:
+            "Benutzer, Einladungen und Mitgliedschaften in Arbeitsbereichen verwalten. Kann keine Administratoren anlegen oder ändern.",
+          sso: "Anmeldetokens ausstellen, mit denen man sich als beliebiger Benutzer anmelden kann, auch als Administrator. Behandeln Sie diesen Schlüssel wie einen Schlüssel mit Vollzugriff.",
+        },
+      },
+      workspaces: {
+        label: "Auf bestimmte Arbeitsbereiche beschränken",
+        placeholder: "Arbeitsbereiche auswählen",
+        empty: "Keine Arbeitsbereiche gefunden",
+        helper:
+          "Ohne Beschränkung gelten die Berechtigungen des Schlüssels für alle Arbeitsbereiche.",
+        instanceWide:
+          "Diese Berechtigungen wirken auf die gesamte Instanz und sind nicht auf die ausgewählten Arbeitsbereiche beschränkt: {{scopes}}",
+      },
     },
     row: {
       copy: "API-Schlüssel kopieren",
@@ -1024,12 +1053,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Möchten Sie diesen API-Schlüssel wirklich deaktivieren?\nDanach kann er nicht mehr verwendet werden.\n\nDiese Aktion kann nicht rückgängig gemacht werden.",
+      edit: "Berechtigungen bearbeiten",
+      noScopes: "Keine Berechtigungen",
+      noWorkspaces: "Keine Arbeitsbereiche",
     },
     table: {
       name: "Name",
       key: "API-Schlüssel",
       by: "Erstellt von",
       created: "Erstellt",
+      scope: "Berechtigungen",
+    },
+    scopes: {
+      full: "Vollzugriff",
+      chat: "Chat",
+      workspace: "Arbeitsbereiche",
+      documents: "Dokumente",
+      openai: "OpenAI-kompatibel",
+      embeds: "Chat-Einbettungen",
+      mcp: "MCP-Server",
+      users: "Benutzer",
+      sso: "SSO",
     },
   },
   llm: {

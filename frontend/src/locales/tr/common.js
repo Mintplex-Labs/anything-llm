@@ -846,6 +846,35 @@ const TRANSLATIONS = {
         helper:
           "İsteğe bağlıdır. Bu anahtarı daha sonra kolayca tanıyabilmek için açıklayıcı bir ad kullanın.",
       },
+      editTitle: "API anahtarı kapsamlarını düzenle",
+      save: "Kaydet",
+      scope: {
+        label: "Kapsamlar",
+        helper: {
+          full: "Bu örnekteki her şeye erişebilir ve her şeyi yönetebilir.",
+          chat: "Çalışma alanlarıyla ve konu dizilerinde sohbet edin, yeni diziler başlatın ve sohbet geçmişini okuyun.",
+          workspace:
+            'Çalışma alanlarını, gömülü belgelerini ve dizilerini güncelleyin veya silin. Sohbet için "Sohbet" kapsamı gerekir.',
+          documents:
+            "Ortak belge deposunda belge yükleyin, okuyun ve düzenleyin. Belirli çalışma alanlarıyla sınırlı bir anahtar yalnızca o çalışma alanlarına yükleme yapabilir.",
+          openai:
+            'OpenAI uyumlu uç noktaları kullanın. Chat completions için "Sohbet" kapsamı da gerekir.',
+          embeds: "Sohbet gömmelerini yönetin ve sohbetlerini okuyun.",
+          mcp: 'MCP sunucularını listeleyin, başlatın, durdurun ve kaldırın; araçlarını açıp kapatın. Sunucu eklemek veya düzenlemek "Tam erişim" gerektirir.',
+          users:
+            "Kullanıcıları, davetleri ve çalışma alanı üyeliklerini yönetin. Yönetici oluşturamaz veya değiştiremez.",
+          sso: "Yöneticiler dahil herhangi bir kullanıcı olarak oturum açan giriş belirteçleri verin. Bu anahtara tam erişimli bir anahtar gibi davranın.",
+        },
+      },
+      workspaces: {
+        label: "Belirli çalışma alanlarıyla sınırla",
+        placeholder: "Çalışma alanlarını seçin",
+        empty: "Çalışma alanı bulunamadı",
+        helper:
+          "Sınırlanmadığında anahtarın kapsamları tüm çalışma alanlarında geçerlidir.",
+        instanceWide:
+          "Bu kapsamlar tüm örnek üzerinde çalışır ve seçilen çalışma alanlarıyla sınırlı değildir: {{scopes}}",
+      },
     },
     row: {
       copy: "API anahtarını kopyala",
@@ -853,12 +882,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Bu API anahtarını devre dışı bırakmak istediğinizden emin misiniz?\nBunu yaptıktan sonra artık kullanılamaz.\n\nBu işlem geri alınamaz.",
+      edit: "Kapsamları düzenle",
+      noScopes: "Kapsam yok",
+      noWorkspaces: "Çalışma alanı yok",
     },
     table: {
       name: "Ad",
       key: "API Anahtarı",
       by: "Oluşturan",
       created: "Oluşturulma Tarihi",
+      scope: "Kapsam",
+    },
+    scopes: {
+      full: "Tam erişim",
+      chat: "Sohbet",
+      workspace: "Çalışma Alanları",
+      documents: "Belgeler",
+      openai: "OpenAI uyumlu",
+      embeds: "Sohbet gömmeleri",
+      mcp: "MCP sunucuları",
+      users: "Kullanıcılar",
+      sso: "SSO",
     },
   },
   llm: {

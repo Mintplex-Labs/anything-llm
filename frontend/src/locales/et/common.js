@@ -980,6 +980,34 @@ const TRANSLATIONS = {
         helper:
           "Valikuline. Kasuta sõbralikku nime, et saaksid võtme hiljem hõlpsasti ära tunda.",
       },
+      editTitle: "Muuda API-võtme õigusi",
+      save: "Salvesta",
+      scope: {
+        label: "Õigused",
+        helper: {
+          full: "Saab kasutada ja hallata kõike selles instantsis.",
+          chat: "Vestle tööruumides ja lõimedes, alusta uusi lõimi ja loe vestluste ajalugu.",
+          workspace:
+            "Uuenda või kustuta tööruume, nende manustatud dokumente ja lõimi. Vestlemiseks on vaja õigust „Vestlus“.",
+          documents:
+            "Laadi üles, loe ja korralda dokumente ühises dokumendihoidlas. Kindlatele tööruumidele piiratud võti saab üles laadida ainult nendesse tööruumidesse.",
+          openai:
+            "Kasuta OpenAI-ühilduvaid otspunkte. Chat completions vajab ka õigust „Vestlus“.",
+          embeds: "Halda manustatud vestlusi ja loe nende vestlusi.",
+          mcp: "Kuva, käivita, peata ja eemalda MCP-servereid ning lülita nende tööriistu sisse ja välja. Serveri lisamiseks või muutmiseks on vaja õigust „Täielik juurdepääs“.",
+          users:
+            "Halda kasutajaid, kutseid ja tööruumide liikmesust. Ei saa administraatoreid luua ega muuta.",
+          sso: "Väljasta sisselogimislubasid, millega saab sisse logida suvalise kasutajana, ka administraatorina. Käsitle seda võtit nagu täieliku juurdepääsuga võtit.",
+        },
+      },
+      workspaces: {
+        label: "Piira kindlate tööruumidega",
+        placeholder: "Vali tööruumid",
+        empty: "Tööruume ei leitud",
+        helper: "Piiramata võtme õigused kehtivad kõigis tööruumides.",
+        instanceWide:
+          "Need õigused toimivad kogu instantsis ega piirdu valitud tööruumidega: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopeeri API võti",
@@ -987,12 +1015,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Kas soovite selle API võtme kindlasti deaktiveerida?\nPärast seda ei saa seda enam kasutada.\n\nSeda toimingut ei saa tagasi võtta.",
+      edit: "Muuda õigusi",
+      noScopes: "Õigusi pole",
+      noWorkspaces: "Tööruume pole",
     },
     table: {
       name: "Nimi",
       key: "API võti",
       by: "Loonud",
       created: "Loodud",
+      scope: "Õigused",
+    },
+    scopes: {
+      full: "Täielik juurdepääs",
+      chat: "Vestlus",
+      workspace: "Tööruumid",
+      documents: "Dokumendid",
+      openai: "OpenAI-ühilduv",
+      embeds: "Manustatud vestlused",
+      mcp: "MCP-serverid",
+      users: "Kasutajad",
+      sso: "SSO",
     },
   },
   llm: {

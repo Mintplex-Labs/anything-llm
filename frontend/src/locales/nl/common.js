@@ -839,6 +839,35 @@ const TRANSLATIONS = {
         helper:
           "Optioneel. Gebruik een duidelijke naam zodat je deze sleutel later makkelijk kunt herkennen.",
       },
+      editTitle: "Rechten van API-sleutel bewerken",
+      save: "Opslaan",
+      scope: {
+        label: "Rechten",
+        helper: {
+          full: "Heeft toegang tot alles op deze instantie en kan alles beheren.",
+          chat: "Chatten met werkruimten en in threads, nieuwe threads starten en de chatgeschiedenis lezen.",
+          workspace:
+            'Werkruimten, hun ingesloten documenten en hun threads bijwerken of verwijderen. Voor chatten is "Chat" nodig.',
+          documents:
+            "Documenten uploaden, lezen en ordenen in de gedeelde documentopslag. Een sleutel die beperkt is tot bepaalde werkruimten kan alleen naar die werkruimten uploaden.",
+          openai:
+            'De OpenAI-compatibele endpoints gebruiken. Chat completions vereist ook "Chat".',
+          embeds: "Chat-embeds beheren en hun chats lezen.",
+          mcp: 'MCP-servers weergeven, starten, stoppen en verwijderen, en hun tools in- of uitschakelen. Een server toevoegen of bewerken vereist "Volledige toegang".',
+          users:
+            "Gebruikers, uitnodigingen en lidmaatschap van werkruimten beheren. Kan geen beheerders aanmaken of wijzigen.",
+          sso: "Inlogtokens uitgeven waarmee je inlogt als elke gebruiker, ook beheerders. Behandel deze sleutel als een sleutel met volledige toegang.",
+        },
+      },
+      workspaces: {
+        label: "Beperken tot specifieke werkruimten",
+        placeholder: "Werkruimten selecteren",
+        empty: "Geen werkruimten gevonden",
+        helper:
+          "Zonder beperking gelden de rechten van de sleutel voor alle werkruimten.",
+        instanceWide:
+          "Deze rechten werken op de hele instantie en zijn niet beperkt tot de geselecteerde werkruimten: {{scopes}}",
+      },
     },
     row: {
       copy: "API-sleutel kopiëren",
@@ -846,12 +875,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Weet je zeker dat je deze API-sleutel wilt uitschakelen?\nDaarna kan deze niet meer worden gebruikt.\n\nDeze actie kan niet ongedaan worden gemaakt.",
+      edit: "Rechten bewerken",
+      noScopes: "Geen rechten",
+      noWorkspaces: "Geen werkruimten",
     },
     table: {
       name: "Naam",
       key: "API-sleutel",
       by: "Aangemaakt Door",
       created: "Aangemaakt",
+      scope: "Rechten",
+    },
+    scopes: {
+      full: "Volledige toegang",
+      chat: "Chat",
+      workspace: "Werkruimten",
+      documents: "Documenten",
+      openai: "OpenAI-compatibel",
+      embeds: "Chat-embeds",
+      mcp: "MCP-servers",
+      users: "Gebruikers",
+      sso: "SSO",
     },
   },
   llm: {
