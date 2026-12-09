@@ -852,6 +852,35 @@ const TRANSLATIONS = {
         helper:
           "Facoltativo. Usa un nome descrittivo così potrai riconoscere questa chiave in seguito.",
       },
+      editTitle: "Modifica gli ambiti della chiave API",
+      save: "Salva",
+      scope: {
+        label: "Ambiti",
+        helper: {
+          full: "Può accedere a tutto e gestire tutto in questa istanza.",
+          chat: "Chattare con le aree di lavoro e nei thread, avviare nuovi thread e leggere la cronologia della chat.",
+          workspace:
+            'Aggiornare o eliminare le aree di lavoro, i relativi documenti incorporati e i thread. Per chattare serve "Chat".',
+          documents:
+            "Caricare, leggere e organizzare i documenti nell'archivio condiviso. Una chiave limitata a determinate aree di lavoro può caricare solo in quelle aree di lavoro.",
+          openai:
+            "Usare gli endpoint compatibili con OpenAI, incluso Chat completions con le aree di lavoro della chiave.",
+          embeds: "Gestire le chat incorporate e leggerne le conversazioni.",
+          mcp: 'Elencare, avviare, arrestare e rimuovere server MCP e attivare o disattivare i loro strumenti. Aggiungere o modificare un server richiede "Accesso completo".',
+          users:
+            "Gestire utenti, inviti e appartenenza alle aree di lavoro. Non può creare né modificare amministratori.",
+          sso: "Emettere token di accesso che consentono di entrare come qualsiasi utente, amministratori compresi. Tratta questa chiave come una chiave ad accesso completo.",
+        },
+      },
+      workspaces: {
+        label: "Limita a specifiche aree di lavoro",
+        placeholder: "Seleziona aree di lavoro",
+        empty: "Nessuna area di lavoro trovata",
+        helper:
+          "Se non è limitata, gli ambiti della chiave valgono per tutte le aree di lavoro.",
+        instanceWide:
+          "Questi ambiti agiscono sull'intera istanza e non sono limitati alle aree di lavoro selezionate: {{scopes}}",
+      },
     },
     row: {
       copy: "Copia chiave API",
@@ -859,12 +888,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Sei sicuro di voler disattivare questa chiave API?\nDopo questa azione non potrà più essere utilizzata.\n\nQuesta azione è irreversibile.",
+      edit: "Modifica ambiti",
+      noScopes: "Nessun ambito",
+      noWorkspaces: "Nessuna area di lavoro",
     },
     table: {
       name: "Nome",
       key: "Chiave API",
       by: "Creato da",
       created: "Creato",
+      scope: "Ambito",
+    },
+    scopes: {
+      full: "Accesso completo",
+      chat: "Chat",
+      workspace: "Aree di lavoro",
+      documents: "Documenti",
+      openai: "Compatibile con OpenAI",
+      embeds: "Chat incorporate",
+      mcp: "Server MCP",
+      users: "Utenti",
+      sso: "SSO",
     },
   },
   llm: {

@@ -1617,6 +1617,36 @@ const TRANSLATIONS = {
         helper:
           "Opțional. Folosește un nume clar pentru a putea identifica această cheie mai târziu.",
       },
+      editTitle: "Editează permisiunile cheii API",
+      save: "Salvează",
+      scope: {
+        label: "Permisiuni",
+        helper: {
+          full: "Poate accesa și gestiona totul în această instanță.",
+          chat: "Conversații cu spațiile de lucru și în fire, crearea de fire noi și citirea istoricului de chat.",
+          workspace:
+            "Actualizarea sau ștergerea spațiilor de lucru, a documentelor încorporate și a firelor lor. Pentru conversații este nevoie de „Chat”.",
+          documents:
+            "Încărcarea, citirea și organizarea documentelor în depozitul comun de documente. O cheie limitată la anumite spații de lucru poate încărca doar în acele spații de lucru.",
+          openai:
+            "Folosirea endpoint-urilor compatibile cu OpenAI, inclusiv Chat completions cu spațiile de lucru ale cheii.",
+          embeds:
+            "Gestionarea chaturilor încorporate și citirea conversațiilor lor.",
+          mcp: "Listarea, pornirea, oprirea și eliminarea serverelor MCP, plus activarea sau dezactivarea instrumentelor lor. Adăugarea sau editarea unui server necesită „Acces complet”.",
+          users:
+            "Gestionarea utilizatorilor, invitațiilor și apartenenței la spațiile de lucru. Nu poate crea sau modifica administratori.",
+          sso: "Emiterea de tokenuri de autentificare care conectează ca orice utilizator, inclusiv administratori. Tratați această cheie ca pe o cheie cu acces complet.",
+        },
+      },
+      workspaces: {
+        label: "Limitează la anumite spații de lucru",
+        placeholder: "Selectează spații de lucru",
+        empty: "Nu s-au găsit spații de lucru",
+        helper:
+          "Fără limitare, permisiunile cheii se aplică tuturor spațiilor de lucru.",
+        instanceWide:
+          "Aceste permisiuni acționează asupra întregii instanțe și nu sunt limitate la spațiile de lucru selectate: {{scopes}}",
+      },
     },
     row: {
       copy: "Copiază cheia API",
@@ -1624,12 +1654,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Sigur doriți să dezactivați această cheie API?\nDupă aceea nu va mai putea fi folosită.\n\nAceastă acțiune este ireversibilă.",
+      edit: "Editează permisiunile",
+      noScopes: "Fără permisiuni",
+      noWorkspaces: "Fără spații de lucru",
     },
     table: {
       name: "Nume",
       key: "Cheie API",
       by: "Creat de",
       created: "Creat la",
+      scope: "Permisiuni",
+    },
+    scopes: {
+      full: "Acces complet",
+      chat: "Chat",
+      workspace: "Spații de lucru",
+      documents: "Documente",
+      openai: "Compatibil cu OpenAI",
+      embeds: "Chaturi încorporate",
+      mcp: "Servere MCP",
+      users: "Utilizatori",
+      sso: "SSO",
     },
   },
   llm: {

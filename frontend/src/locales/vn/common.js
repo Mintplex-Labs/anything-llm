@@ -832,6 +832,36 @@ const TRANSLATIONS = {
         helper:
           "Tùy chọn. Hãy dùng tên dễ nhận biết để bạn có thể xác định khóa này sau này.",
       },
+      editTitle: "Chỉnh sửa phạm vi quyền của khóa API",
+      save: "Lưu",
+      scope: {
+        label: "Phạm vi quyền",
+        helper: {
+          full: "Có thể truy cập và quản lý mọi thứ trên phiên bản này.",
+          chat: "Trò chuyện với không gian làm việc và trong các luồng, tạo luồng mới và đọc lịch sử trò chuyện.",
+          workspace:
+            'Cập nhật hoặc xóa không gian làm việc, tài liệu đã nhúng và các luồng của chúng. Để trò chuyện cần quyền "Trò chuyện".',
+          documents:
+            "Tải lên, đọc và sắp xếp tài liệu trong kho tài liệu dùng chung. Khóa bị giới hạn ở một số không gian làm việc chỉ có thể tải lên các không gian làm việc đó.",
+          openai:
+            "Dùng các endpoint tương thích OpenAI, bao gồm Chat completions với các không gian làm việc của khóa.",
+          embeds:
+            "Quản lý nhúng hội thoại và đọc các cuộc trò chuyện của chúng.",
+          mcp: 'Liệt kê, khởi động, dừng và gỡ máy chủ MCP, đồng thời bật hoặc tắt công cụ của chúng. Thêm hoặc sửa máy chủ cần "Toàn quyền truy cập".',
+          users:
+            "Quản lý người dùng, lời mời và thành viên của không gian làm việc. Không thể tạo hoặc thay đổi quản trị viên.",
+          sso: "Cấp token đăng nhập cho phép đăng nhập với tư cách bất kỳ người dùng nào, kể cả quản trị viên. Hãy coi khóa này như khóa có toàn quyền truy cập.",
+        },
+      },
+      workspaces: {
+        label: "Giới hạn ở một số không gian làm việc",
+        placeholder: "Chọn không gian làm việc",
+        empty: "Không tìm thấy không gian làm việc",
+        helper:
+          "Khi không giới hạn, phạm vi quyền của khóa áp dụng cho mọi không gian làm việc.",
+        instanceWide:
+          "Các phạm vi quyền này tác động lên toàn bộ phiên bản và không bị giới hạn ở các không gian làm việc đã chọn: {{scopes}}",
+      },
     },
     row: {
       copy: "Sao chép khóa API",
@@ -839,12 +869,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Bạn có chắc muốn vô hiệu hóa khóa API này không?\nSau đó khóa sẽ không thể sử dụng được nữa.\n\nHành động này không thể hoàn tác.",
+      edit: "Chỉnh sửa phạm vi quyền",
+      noScopes: "Không có phạm vi quyền",
+      noWorkspaces: "Không có không gian làm việc",
     },
     table: {
       name: "Tên",
       key: "Khóa API",
       by: "Tạo bởi",
       created: "Ngày tạo",
+      scope: "Phạm vi quyền",
+    },
+    scopes: {
+      full: "Toàn quyền truy cập",
+      chat: "Trò chuyện",
+      workspace: "Không gian làm việc",
+      documents: "Tài liệu",
+      openai: "Tương thích OpenAI",
+      embeds: "Nhúng hội thoại",
+      mcp: "Máy chủ MCP",
+      users: "Người dùng",
+      sso: "SSO",
     },
   },
   llm: {

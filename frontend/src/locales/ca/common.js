@@ -1026,6 +1026,35 @@ const TRANSLATIONS = {
         helper:
           "Opcional. Usa un nom descriptiu perquè puguis identificar aquesta clau més tard.",
       },
+      editTitle: "Edita els permisos de la clau d'API",
+      save: "Desa",
+      scope: {
+        label: "Permisos",
+        helper: {
+          full: "Pot accedir a tot i gestionar-ho tot en aquesta instància.",
+          chat: "Xatejar amb espais de treball i en fils, iniciar fils nous i llegir l'historial del xat.",
+          workspace:
+            "Actualitzar o eliminar espais de treball, els seus documents incrustats i els seus fils. Per xatejar cal «Xat».",
+          documents:
+            "Pujar, llegir i organitzar documents al magatzem de documents compartit. Una clau limitada a espais de treball concrets només pot pujar a aquests espais de treball.",
+          openai:
+            "Fer servir els endpoints compatibles amb OpenAI, inclòs Chat completions amb els espais de treball de la clau.",
+          embeds: "Gestionar els widgets de xat i llegir-ne les converses.",
+          mcp: "Llistar, iniciar, aturar i eliminar servidors MCP, i activar o desactivar les seves eines. Afegir o editar un servidor requereix «Accés complet».",
+          users:
+            "Gestionar usuaris, invitacions i la pertinença als espais de treball. No pot crear ni modificar administradors.",
+          sso: "Emetre tokens d'inici de sessió que entren com qualsevol usuari, inclosos els administradors. Tracteu aquesta clau com una clau d'accés complet.",
+        },
+      },
+      workspaces: {
+        label: "Limita a espais de treball concrets",
+        placeholder: "Selecciona espais de treball",
+        empty: "No s'han trobat espais de treball",
+        helper:
+          "Sense límit, els permisos de la clau s'apliquen a tots els espais de treball.",
+        instanceWide:
+          "Aquests permisos actuen sobre tota la instància i no es limiten als espais de treball seleccionats: {{scopes}}",
+      },
     },
     row: {
       copy: "Copia la clau API",
@@ -1033,12 +1062,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Estàs segur que vols desactivar aquesta clau API?\nDesprés d'això, ja no es podrà usar.\n\nAquesta acció és irreversible.",
+      edit: "Edita els permisos",
+      noScopes: "Sense permisos",
+      noWorkspaces: "Sense espais de treball",
     },
     table: {
       name: "Nom",
       key: "Clau API",
       by: "Creada per",
       created: "Creada",
+      scope: "Permisos",
+    },
+    scopes: {
+      full: "Accés complet",
+      chat: "Xat",
+      workspace: "Espais de treball",
+      documents: "Documents",
+      openai: "Compatible amb OpenAI",
+      embeds: "Widgets de xat",
+      mcp: "Servidors MCP",
+      users: "Usuaris",
+      sso: "SSO",
     },
   },
   llm: {

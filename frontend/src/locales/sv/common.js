@@ -994,6 +994,35 @@ const TRANSLATIONS = {
         helper:
           "Valfritt. Använd ett beskrivande namn så att du kan identifiera nyckeln senare.",
       },
+      editTitle: "Redigera API-nyckelns behörigheter",
+      save: "Spara",
+      scope: {
+        label: "Behörigheter",
+        helper: {
+          full: "Kan komma åt och hantera allt på den här instansen.",
+          chat: "Chatta med arbetsytor och i trådar, starta nya trådar och läs chatthistoriken.",
+          workspace:
+            'Uppdatera eller ta bort arbetsytor, deras inbäddade dokument och deras trådar. För att chatta krävs "Chatt".',
+          documents:
+            "Ladda upp, läs och organisera dokument i det delade dokumentlagret. En nyckel som är begränsad till vissa arbetsytor kan bara ladda upp till de arbetsytorna.",
+          openai:
+            "Använd de OpenAI-kompatibla slutpunkterna, inklusive Chat completions med nyckelns arbetsytor.",
+          embeds: "Hantera inbäddade chattar och läs deras chattar.",
+          mcp: 'Lista, starta, stoppa och ta bort MCP-servrar samt slå på och av deras verktyg. Att lägga till eller redigera en server kräver "Full åtkomst".',
+          users:
+            "Hantera användare, inbjudningar och medlemskap i arbetsytor. Kan inte skapa eller ändra administratörer.",
+          sso: "Utfärda inloggningstokens som loggar in som vilken användare som helst, även administratörer. Behandla den här nyckeln som en nyckel med full åtkomst.",
+        },
+      },
+      workspaces: {
+        label: "Begränsa till vissa arbetsytor",
+        placeholder: "Välj arbetsytor",
+        empty: "Inga arbetsytor hittades",
+        helper:
+          "Utan begränsning gäller nyckelns behörigheter alla arbetsytor.",
+        instanceWide:
+          "Dessa behörigheter gäller hela instansen och begränsas inte till de valda arbetsytorna: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopiera API-nyckel",
@@ -1001,12 +1030,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Är du säker på att du vill inaktivera denna API-nyckel?\nEfter det kan den inte längre användas.\n\nÅtgärden går inte att ångra.",
+      edit: "Redigera behörigheter",
+      noScopes: "Inga behörigheter",
+      noWorkspaces: "Inga arbetsytor",
     },
     table: {
       name: "Namn",
       key: "API-nyckel",
       by: "Skapad av",
       created: "Skapad",
+      scope: "Behörigheter",
+    },
+    scopes: {
+      full: "Full åtkomst",
+      chat: "Chatt",
+      workspace: "Arbetsytor",
+      documents: "Dokument",
+      openai: "OpenAI-kompatibel",
+      embeds: "Inbäddade chattar",
+      mcp: "MCP-servrar",
+      users: "Användare",
+      sso: "SSO",
     },
   },
   llm: {

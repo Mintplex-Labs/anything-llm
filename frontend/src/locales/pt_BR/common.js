@@ -1002,6 +1002,35 @@ const TRANSLATIONS = {
         helper:
           "Opcional. Use um nome amigável para identificar esta chave depois.",
       },
+      editTitle: "Editar escopos da chave de API",
+      save: "Salvar",
+      scope: {
+        label: "Escopos",
+        helper: {
+          full: "Pode acessar e gerenciar tudo nesta instância.",
+          chat: "Conversar com espaços de trabalho e em threads, iniciar novas threads e ler o histórico do chat.",
+          workspace:
+            'Atualizar ou excluir espaços de trabalho, seus documentos incorporados e suas threads. Para conversar é preciso "Chat".',
+          documents:
+            "Enviar, ler e organizar documentos no repositório de documentos compartilhado. Uma chave limitada a espaços de trabalho específicos só pode enviar para esses espaços de trabalho.",
+          openai:
+            "Usar os endpoints compatíveis com OpenAI, incluindo Chat completions com os espaços de trabalho da chave.",
+          embeds: "Gerenciar chats incorporados e ler suas conversas.",
+          mcp: 'Listar, iniciar, parar e remover servidores MCP e ativar ou desativar suas ferramentas. Adicionar ou editar um servidor exige "Acesso total".',
+          users:
+            "Gerenciar usuários, convites e membros dos espaços de trabalho. Não pode criar nem alterar administradores.",
+          sso: "Emitir tokens de login que entram como qualquer usuário, inclusive administradores. Trate esta chave como uma chave de acesso total.",
+        },
+      },
+      workspaces: {
+        label: "Limitar a espaços de trabalho específicos",
+        placeholder: "Selecionar espaços de trabalho",
+        empty: "Nenhum espaço de trabalho encontrado",
+        helper:
+          "Sem limite, os escopos da chave valem para todos os espaços de trabalho.",
+        instanceWide:
+          "Estes escopos atuam na instância inteira e não ficam limitados aos espaços de trabalho selecionados: {{scopes}}",
+      },
     },
     row: {
       copy: "Copiar chave de API",
@@ -1009,12 +1038,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Tem certeza de que deseja desativar esta chave de API?\nDepois disso ela não poderá mais ser usada.\n\nEsta ação é irreversível.",
+      edit: "Editar escopos",
+      noScopes: "Sem escopos",
+      noWorkspaces: "Sem espaços de trabalho",
     },
     table: {
       name: "Nome",
       key: "Chave API",
       by: "Criada Por",
       created: "Criada Em",
+      scope: "Escopo",
+    },
+    scopes: {
+      full: "Acesso total",
+      chat: "Chat",
+      workspace: "Espaços de trabalho",
+      documents: "Documentos",
+      openai: "Compatível com OpenAI",
+      embeds: "Chats incorporados",
+      mcp: "Servidores MCP",
+      users: "Usuários",
+      sso: "SSO",
     },
   },
   llm: {

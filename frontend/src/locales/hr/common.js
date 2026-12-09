@@ -1006,6 +1006,35 @@ const TRANSLATIONS = {
         helper:
           "Neobavezno. Koristite prijateljski naziv da biste kasnije lakše identificirali ovaj ključ.",
       },
+      editTitle: "Uredi ovlasti API ključa",
+      save: "Spremi",
+      scope: {
+        label: "Ovlasti",
+        helper: {
+          full: "Može pristupiti svemu na ovoj instanci i svime upravljati.",
+          chat: "Razgovor s radnim prostorima i u nitima, pokretanje novih niti i čitanje povijesti razgovora.",
+          workspace:
+            "Ažuriranje ili brisanje radnih prostora, njihovih ugrađenih dokumenata i niti. Za razgovor je potrebna ovlast „Razgovor”.",
+          documents:
+            "Učitavanje, čitanje i organiziranje dokumenata u zajedničkoj pohrani dokumenata. Ključ ograničen na određene radne prostore može učitavati samo u njih.",
+          openai:
+            "Korištenje krajnjih točaka kompatibilnih s OpenAI, uključujući Chat completions s radnim prostorima ključa.",
+          embeds:
+            "Upravljanje ugrađenim razgovorima i čitanje njihovih poruka.",
+          mcp: "Prikaz, pokretanje, zaustavljanje i uklanjanje MCP poslužitelja te uključivanje i isključivanje njihovih alata. Dodavanje ili uređivanje poslužitelja zahtijeva „Puni pristup”.",
+          users:
+            "Upravljanje korisnicima, pozivnicama i članstvom u radnim prostorima. Ne može stvarati ni mijenjati administratore.",
+          sso: "Izdavanje tokena za prijavu kao bilo koji korisnik, uključujući administratore. Tretirajte ovaj ključ kao ključ s punim pristupom.",
+        },
+      },
+      workspaces: {
+        label: "Ograniči na određene radne prostore",
+        placeholder: "Odaberite radne prostore",
+        empty: "Nije pronađen nijedan radni prostor",
+        helper: "Bez ograničenja ovlasti ključa vrijede za sve radne prostore.",
+        instanceWide:
+          "Ove ovlasti djeluju na cijelu instancu i nisu ograničene na odabrane radne prostore: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopiraj API ključ",
@@ -1013,12 +1042,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Jeste li sigurni da želite deaktivirati ovaj API ključ?\nNakon toga, ključ se više neće moći koristiti.\n\nOva radnja je nepovratna.",
+      edit: "Uredi ovlasti",
+      noScopes: "Nema ovlasti",
+      noWorkspaces: "Nema radnih prostora",
     },
     table: {
       name: "Naziv",
       key: "API ključ",
       by: "Stvorio",
       created: "Stvoreno",
+      scope: "Ovlasti",
+    },
+    scopes: {
+      full: "Puni pristup",
+      chat: "Razgovor",
+      workspace: "Radni prostori",
+      documents: "Dokumenti",
+      openai: "Kompatibilno s OpenAI",
+      embeds: "Ugrađeni razgovori",
+      mcp: "MCP poslužitelji",
+      users: "Korisnici",
+      sso: "SSO",
     },
   },
   llm: {
