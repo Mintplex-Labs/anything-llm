@@ -27,7 +27,7 @@ async function isSingleUserMode(_request, response, next) {
  * @param {boolean} options.strict - When true the route only exists in multi-user mode.
  * When false the check is skipped in single-user mode.
  * @param {(user: Object|null) => boolean} options.allows - Whether the user may call the route.
- * @param {{roles?: string[], permission?: string}} options.requires - What the route asks for,
+ * @param {{roles?: string[], permissions?: string[]}} options.requires - What the route asks for,
  * kept on the middleware as `accessGuard` so the tests can read it.
  * @returns {function}
  */
@@ -101,18 +101,30 @@ function flexUserRoleValid(allowedRoles = DEFAULT_ROLES) {
 }
 
 /**
+ * Turns one permission or a list of them into a checked list.
+ * @param {string|string[]} permissions
+ * @returns {string[]}
+ */
+function permissionList(permissions) {
+  const list = [permissions].flat();
+  const unknown = list.filter((permission) => !isPermission(permission));
+  if (list.length === 0 || unknown.length)
+    throw new Error(`Unknown permission "${unknown.join(", ")}"`);
+  return list;
+}
+
+/**
  * Explicitly check that multi user mode is enabled and that the requesting
  * user holds the permission (see utils/permissions).
- * @param {string} permission - One of `PERMISSIONS`.
+ * @param {string|string[]} permissions - One of `PERMISSIONS`, or a list when holding any one is enough.
  * @returns {function}
  */
-function strictPermissionValid(permission) {
-  if (!isPermission(permission))
-    throw new Error(`Unknown permission "${permission}"`);
+function strictPermissionValid(permissions) {
+  const list = permissionList(permissions);
   return accessGuard({
     strict: true,
-    allows: (user) => userCan(user, permission),
-    requires: { permission },
+    allows: (user) => list.some((permission) => userCan(user, permission)),
+    requires: { permissions: list },
   });
 }
 
@@ -120,16 +132,15 @@ function strictPermissionValid(permission) {
  * Check that the requesting user holds the permission (see utils/permissions)
  * IF the current system is in multi-user mode. In single-user mode the request
  * goes through.
- * @param {string} permission - One of `PERMISSIONS`.
+ * @param {string|string[]} permissions - One of `PERMISSIONS`, or a list when holding any one is enough.
  * @returns {function}
  */
-function flexPermissionValid(permission) {
-  if (!isPermission(permission))
-    throw new Error(`Unknown permission "${permission}"`);
+function flexPermissionValid(permissions) {
+  const list = permissionList(permissions);
   return accessGuard({
     strict: false,
-    allows: (user) => userCan(user, permission),
-    requires: { permission },
+    allows: (user) => list.some((permission) => userCan(user, permission)),
+    requires: { permissions: list },
   });
 }
 

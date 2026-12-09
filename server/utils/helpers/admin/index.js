@@ -1,20 +1,28 @@
 const { User } = require("../../../models/user");
+const { Role } = require("../../../models/role");
 const { ROLES } = require("../../middleware/multiUserProtected");
+const { PERMISSIONS, permissionsFor, canGrant } = require("../../permissions");
 
 // When a user is updating or creating a user in multi-user, we need to check if they
 // are allowed to do this and that the new or existing user will be at or below their permission level.
-// the user executing this function should be an admin or manager.
-function validRoleSelection(currentUser = {}, newUserParams = {}) {
+// Admins can give any role. Anyone else who manages users can give any role but admin,
+// as long as they hold every permission that role holds.
+async function validRoleSelection(currentUser = {}, newUserParams = {}) {
   if (!newUserParams.hasOwnProperty("role"))
     return { valid: true, error: null }; // not updating role, so skip.
   if (currentUser.role === ROLES.admin) return { valid: true, error: null };
-  if (currentUser.role === ROLES.manager) {
-    const validRoles = [ROLES.manager, ROLES.default];
-    if (!validRoles.includes(newUserParams.role))
-      return { valid: false, error: "Invalid role selection for user." };
-    return { valid: true, error: null };
-  }
-  return { valid: false, error: "Invalid condition for caller." };
+
+  const held = permissionsFor(currentUser);
+  if (!held.includes(PERMISSIONS.usersManage))
+    return { valid: false, error: "Invalid condition for caller." };
+
+  const wanted =
+    newUserParams.role === ROLES.admin
+      ? null
+      : await Role.permissionsOf(newUserParams.role);
+  if (wanted === null || !canGrant(held, wanted))
+    return { valid: false, error: "Invalid role selection for user." };
+  return { valid: true, error: null };
 }
 
 // Check to make sure with this update that includes a role change to an existing admin to a non-admin
@@ -37,16 +45,20 @@ async function canModifyAdmin(userToModify, updates) {
   return { valid: true, error: null };
 }
 
+// Admins can change any user. Anyone else who manages users can change a user who is
+// not an admin and holds no permission they do not hold themselves.
 function validCanModify(currentUser, existingUser) {
   if (currentUser.role === ROLES.admin) return { valid: true, error: null };
-  if (currentUser.role === ROLES.manager) {
-    const validRoles = [ROLES.manager, ROLES.default];
-    if (!validRoles.includes(existingUser.role))
-      return { valid: false, error: "Cannot perform that action on user." };
-    return { valid: true, error: null };
-  }
 
-  return { valid: false, error: "Invalid condition for caller." };
+  const held = permissionsFor(currentUser);
+  if (!held.includes(PERMISSIONS.usersManage))
+    return { valid: false, error: "Invalid condition for caller." };
+  if (
+    existingUser.role === ROLES.admin ||
+    !canGrant(held, permissionsFor(existingUser))
+  )
+    return { valid: false, error: "Cannot perform that action on user." };
+  return { valid: true, error: null };
 }
 
 module.exports = {

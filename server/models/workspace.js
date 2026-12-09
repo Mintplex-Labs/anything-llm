@@ -292,6 +292,23 @@ const Workspace = {
   },
 
   /**
+   * Whether the user can act on a workspace: they reach every workspace, or
+   * they are a member of this one.
+   * @param {Object} user
+   * @param {number|string} workspaceId
+   * @returns {Promise<boolean>}
+   */
+  userCanReach: async function (user, workspaceId) {
+    if (userCan(user, PERMISSIONS.workspacesViewAll)) return true;
+    if (!user?.id) return false;
+    const membership = await WorkspaceUser.get({
+      user_id: Number(user.id),
+      workspace_id: Number(workspaceId),
+    });
+    return !!membership;
+  },
+
+  /**
    * Get a workspace the user has access to.
    * @param {Object} user
    * @param {Object} clause

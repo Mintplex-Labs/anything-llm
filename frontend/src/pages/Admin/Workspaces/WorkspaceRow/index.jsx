@@ -2,6 +2,8 @@ import moment from "moment";
 import { useRef } from "react";
 import Admin from "@/models/admin";
 import paths from "@/utils/paths";
+import useUser from "@/hooks/useUser";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import { LinkSimple, Trash } from "@phosphor-icons/react";
 
 export default function WorkspaceRow({
@@ -10,6 +12,8 @@ export default function WorkspaceRow({
   deletionProtected = false,
 }) {
   const rowRef = useRef(null);
+  const { user } = useUser();
+  const canDelete = userCan(user, PERMISSIONS.workspacesManage);
   const handleDelete = async () => {
     if (
       !window.confirm(
@@ -50,7 +54,7 @@ export default function WorkspaceRow({
         </td>
         <td className="px-6">{moment(workspace.createdAt).format("lll")}</td>
         <td className="px-6">
-          {!deletionProtected && (
+          {!deletionProtected && canDelete && (
             <button
               onClick={handleDelete}
               className="text-xs font-medium text-white/80 light:text-black/80 hover:light:text-red-500 hover:text-red-300 rounded-lg px-2 py-1 hover:bg-white hover:light:bg-red-50 hover:bg-opacity-10"

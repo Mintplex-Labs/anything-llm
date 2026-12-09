@@ -5,8 +5,9 @@
  *
  * `fixtures/routeAccess.json` lists every such route with whether it works in
  * single-user mode and which built-in roles may call it in multi-user mode. It
- * was captured before permissions existed, so it is the record of what admin,
- * manager and default could always do. These tests load the real routers and
+ * was captured before permissions existed (the role routes were added with
+ * custom roles), so it is the record of what admin, manager and default could
+ * always do. These tests load the real routers and
  * fail when a route's access differs from the fixture, so a change to what a
  * built-in role can reach never goes in unnoticed.
  *
@@ -45,10 +46,18 @@ const { ROLES } = require("../../../utils/middleware/multiUserProtected");
 const {
   PERMISSIONS,
   ALL_PERMISSIONS,
+  MANAGER_PERMISSIONS,
+  ADMIN_TIER_PERMISSIONS,
   BUILT_IN_ROLE_PERMISSIONS,
   permissionsFor,
   userCan,
 } = require("../../../utils/permissions");
+const {
+  SYSTEM_SETTING_PERMISSIONS,
+  canAccessSystemSetting,
+  canUpdateEnvKey,
+  allowedUpdates,
+} = require("../../../utils/permissions/settingsAccess");
 const EXPECTED = require("./fixtures/routeAccess.json");
 
 const SERVER_DIR = path.resolve(__dirname, "../../..");
@@ -128,23 +137,17 @@ describe("route access", () => {
     expect(actual).toEqual(EXPECTED);
   });
 
-  it("gives an unknown role the same access as default", async () => {
+  // A role that is not built-in and has no row holds no permission, not even
+  // the ones every default user holds, so it only gets routes open to all.
+  it("gives an unknown role or a user with no role only the routes open to every role", async () => {
     for (const [key, guards] of Object.entries(routes)) {
-      const unknown = await accessOf(guards, ["no-such-role"]);
-      const expected = EXPECTED[key].roles.includes("default")
-        ? ["no-such-role"]
-        : [];
-      expect([key, unknown.roles]).toEqual([key, expected]);
-    }
-  });
-
-  it("gives a user with no role the same access as default", async () => {
-    for (const [key, guards] of Object.entries(routes)) {
-      const passed = await allowed(guards, { multiUserMode: true, user: {} });
-      expect([key, passed]).toEqual([
-        key,
-        EXPECTED[key].roles.includes("default"),
-      ]);
+      const openToAll = guards.every(({ accessGuard }) =>
+        accessGuard.roles?.includes(ROLES.all)
+      );
+      for (const user of [{ role: "no-such-role" }, {}]) {
+        const passed = await allowed(guards, { multiUserMode: true, user });
+        expect([key, passed]).toEqual([key, openToAll]);
+      }
     }
   });
 
@@ -152,7 +155,7 @@ describe("route access", () => {
     const allowedLists = [[ROLES.admin], [ROLES.all]];
     for (const [key, guards] of Object.entries(routes))
       for (const { accessGuard } of guards) {
-        if (accessGuard.permission) continue;
+        if (accessGuard.permissions) continue;
         expect([key, allowedLists]).toEqual([
           key,
           expect.arrayContaining([accessGuard.roles]),
@@ -164,8 +167,7 @@ describe("route access", () => {
     const used = new Set(
       Object.values(routes)
         .flat()
-        .map(({ accessGuard }) => accessGuard.permission)
-        .filter(Boolean)
+        .flatMap(({ accessGuard }) => accessGuard.permissions ?? [])
     );
     // Reaching every workspace is also checked in the workspace model.
     expect([...used].sort()).toEqual([...ALL_PERMISSIONS].sort());
@@ -173,15 +175,88 @@ describe("route access", () => {
 });
 
 describe("permissions", () => {
-  it("gives admin and manager every permission and default none", () => {
+  it("gives admin every permission, manager all but system administration and default only chat attachments", () => {
     expect(BUILT_IN_ROLE_PERMISSIONS).toEqual({
       admin: ALL_PERMISSIONS,
-      manager: ALL_PERMISSIONS,
-      default: [],
+      manager: MANAGER_PERMISSIONS,
+      default: ["documents.attach"],
     });
     expect(permissionsFor({ role: "admin" })).toEqual(ALL_PERMISSIONS);
-    expect(permissionsFor({ role: "manager" })).toEqual(ALL_PERMISSIONS);
-    expect(permissionsFor({ role: "default" })).toEqual([]);
+    expect(permissionsFor({ role: "manager" })).toEqual(MANAGER_PERMISSIONS);
+    expect(permissionsFor({ role: "default" })).toEqual(["documents.attach"]);
+  });
+
+  // The manager's list is what managers could always do. It must not grow
+  // when a system administration permission is added.
+  it("keeps the manager's permissions fixed", () => {
+    expect(MANAGER_PERMISSIONS).toEqual([
+      "workspaces.viewAll",
+      "workspaces.create",
+      "workspaces.manage",
+      "workspaces.members",
+      "documents.attach",
+      "documents.manage",
+      "users.manage",
+      "invites.manage",
+      "chats.viewAll",
+      "customization.manage",
+      "browserExtension.manage",
+      "localModels.manage",
+    ]);
+    expect([...MANAGER_PERMISSIONS, ...ADMIN_TIER_PERMISSIONS].sort()).toEqual(
+      [...ALL_PERMISSIONS].sort()
+    );
+  });
+
+  it("limits non-admins to the settings keys their permissions cover", () => {
+    const agents = {
+      role: "agents",
+      permissions: [PERMISSIONS.agentSkillsManage],
+    };
+    const manager = { role: "manager" };
+    const admin = { role: "admin" };
+
+    // Managers read and write what they always could, and nothing more.
+    const managerKeys = Object.keys(SYSTEM_SETTING_PERMISSIONS).filter((key) =>
+      canAccessSystemSetting(manager, key)
+    );
+    expect(managerKeys.sort()).toEqual([
+      "custom_app_name",
+      "footer_data",
+      "meta_page_favicon",
+      "meta_page_title",
+      "support_email",
+      "theme_palettes",
+    ]);
+    expect(canUpdateEnvKey(manager, "LLMProvider")).toBe(false);
+
+    expect(canAccessSystemSetting(agents, "default_agent_skills")).toBe(true);
+    expect(canAccessSystemSetting(agents, "custom_app_name")).toBe(false);
+    expect(canAccessSystemSetting(agents, "feature_flags")).toBe(false);
+    expect(canUpdateEnvKey(agents, "AgentSerperApiKey")).toBe(true);
+    expect(canUpdateEnvKey(agents, "LLMProvider")).toBe(false);
+
+    const providers = {
+      role: "providers",
+      permissions: [PERMISSIONS.aiProvidersManage],
+    };
+    expect(canUpdateEnvKey(providers, "LLMProvider")).toBe(true);
+    expect(canUpdateEnvKey(providers, "AgentSerperApiKey")).toBe(false);
+    for (const key of ["AuthToken", "JWTSecret", "DisableTelemetry"])
+      expect(canUpdateEnvKey(providers, key)).toBe(false);
+
+    // Admins and single-user mode are not limited.
+    for (const user of [admin, null]) {
+      expect(canAccessSystemSetting(user, "feature_flags")).toBe(true);
+      expect(canUpdateEnvKey(user, "JWTSecret")).toBe(true);
+    }
+    expect(
+      allowedUpdates(
+        agents,
+        { default_agent_skills: "[]", custom_app_name: "x" },
+        canAccessSystemSetting
+      )
+    ).toEqual({ default_agent_skills: "[]" });
   });
 
   it("gives no permissions to a missing user or an unknown role", () => {
@@ -211,5 +286,14 @@ describe("permissions", () => {
       ([, name, value]) => [name, value]
     );
     expect(Object.fromEntries(pairs)).toEqual(PERMISSIONS);
+
+    const adminTier = mirror.slice(
+      mirror.indexOf("const ADMIN_TIER_PERMISSIONS = ["),
+      mirror.indexOf("];", mirror.indexOf("const ADMIN_TIER_PERMISSIONS = ["))
+    );
+    const names = [...adminTier.matchAll(/PERMISSIONS\.(\w+)/g)].map(
+      ([, name]) => PERMISSIONS[name]
+    );
+    expect(names).toEqual(ADMIN_TIER_PERMISSIONS);
   });
 });

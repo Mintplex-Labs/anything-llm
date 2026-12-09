@@ -51,6 +51,55 @@ const Admin = {
       });
   },
 
+  // Roles
+  roles: async () => {
+    return await fetch(`${API_BASE}/admin/roles`, {
+      method: "GET",
+      headers: baseHeaders(),
+    })
+      .then((res) => res.json())
+      .then((res) => res?.roles || [])
+      .catch((e) => {
+        console.error(e);
+        return [];
+      });
+  },
+  newRole: async ({ label, permissions }) => {
+    return await fetch(`${API_BASE}/admin/roles/new`, {
+      method: "POST",
+      headers: baseHeaders(),
+      body: JSON.stringify({ label, permissions }),
+    })
+      .then((res) => res.json())
+      .catch((e) => {
+        console.error(e);
+        return { role: null, error: e.message };
+      });
+  },
+  updateRole: async (roleId, { label, permissions }) => {
+    return await fetch(`${API_BASE}/admin/roles/${roleId}`, {
+      method: "POST",
+      headers: baseHeaders(),
+      body: JSON.stringify({ label, permissions }),
+    })
+      .then((res) => res.json())
+      .catch((e) => {
+        console.error(e);
+        return { role: null, error: e.message };
+      });
+  },
+  deleteRole: async (roleId) => {
+    return await fetch(`${API_BASE}/admin/roles/${roleId}`, {
+      method: "DELETE",
+      headers: baseHeaders(),
+    })
+      .then((res) => res.json())
+      .catch((e) => {
+        console.error(e);
+        return { success: false, error: e.message };
+      });
+  },
+
   // Invitations
   invites: async () => {
     return await fetch(`${API_BASE}/admin/invites`, {

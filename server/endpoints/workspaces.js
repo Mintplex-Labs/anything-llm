@@ -630,7 +630,11 @@ function workspaceEndpoints(app) {
 
   app.post(
     "/workspace/:slug/suggested-messages",
-    [validatedRequest, flexPermissionValid(PERMISSIONS.workspacesManage)],
+    [
+      validatedRequest,
+      flexPermissionValid(PERMISSIONS.workspacesManage),
+      validWorkspaceSlug,
+    ],
     async (request, response) => {
       try {
         const { messages = [] } = reqBody(request);
