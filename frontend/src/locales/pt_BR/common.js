@@ -113,6 +113,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Tarefas Agendadas",
     "model-router": "Roteador de modelo",
     "image-generation": "Geração de Imagens",
+    roles: "Funções",
   },
   login: {
     "multi-user": {
@@ -2161,6 +2162,180 @@ const TRANSLATIONS = {
       description:
         "Isso pode demorar um pouco. Assim que estiver pronto, aparecerá aqui.",
       aborted: "A geração de imagem foi interrompida.",
+    },
+  },
+  roles: {
+    title: "Funções",
+    description:
+      "Cada usuário tem uma função. As funções integradas não podem ser alteradas. Uma função personalizada pode conversar nos workspaces aos quais seus usuários foram adicionados, além das permissões que você escolher. Somente administradores podem gerenciar funções. Excluir uma função personalizada move seus usuários de volta para a função padrão.",
+    "new-role": "Nova função",
+    table: {
+      role: "Função",
+      permissions: "Permissões",
+      users: "Usuários",
+    },
+    "built-in": "Integrada",
+    "chat-only": "Somente chat.",
+    edit: "Editar",
+    delete: "Excluir",
+    "delete-confirm": "Tem certeza de que deseja excluir a função {{role}}?",
+    "delete-users-note":
+      "Usuários com esta função: {{count}}. Eles se tornarão usuários padrão.",
+    "delete-irreversible": "Esta ação é irreversível.",
+    deleted: "Função excluída.",
+    builtin: {
+      admin: {
+        label: "Administrador",
+        summary: "Pode ver e fazer tudo no sistema.",
+      },
+      manager: {
+        label: "Gerente",
+        summary:
+          "Possui todas as permissões de workspace e de usuário. Não pode alterar conexões de LLM, vectorDB, vinculador ou outras.",
+      },
+      default: {
+        label: "Padrão",
+        summary:
+          "Pode apenas enviar chats, com anexos de arquivo, nos workspaces aos quais foi adicionado.",
+      },
+    },
+    modal: {
+      "create-title": "Criar função",
+      "edit-title": "Editar função {{role}}",
+      name: "Nome da função",
+      "name-placeholder": "Enviador de documentos",
+      permissions: "Permissões",
+      "permissions-hint":
+        "Usuários com esta função sempre podem conversar nos workspaces aos quais são adicionados. Escolha o que mais eles podem fazer.",
+      error: "Erro: {{error}}",
+      cancel: "Cancelar",
+      save: "Salvar função",
+      create: "Criar função",
+    },
+    hint: {
+      title: "Permissões",
+      chat: "Pode enviar chats nos workspaces aos quais foi adicionado.",
+      "no-providers":
+        "Não pode alterar conexões de LLM, vectorDB, vinculador ou outras.",
+    },
+    groups: {
+      workspace: {
+        title: "Workspaces e usuários",
+        description:
+          "Um gerente possui todas estas permissões. Um usuário padrão apenas anexa arquivos aos chats.",
+      },
+      system: {
+        title: "Administração do sistema",
+        description:
+          "Somente administradores possuem estas permissões por padrão. Conceda-as com cuidado.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Acessar todos os workspaces",
+        description:
+          "Abrir qualquer workspace sem ser adicionado a ele. Sem isso, a função alcança apenas os workspaces dos quais o usuário é membro, e suas outras permissões de workspace se aplicam apenas a eles.",
+      },
+      workspacesCreate: {
+        title: "Criar workspaces",
+        description: "Criar novos workspaces. O criador se torna membro.",
+      },
+      workspacesManage: {
+        title: "Gerenciar configurações do workspace",
+        description:
+          "Alterar as configurações e o prompt de um workspace, redefinir seu banco de dados vetorial (vectorDB) ou excluí-lo.",
+      },
+      workspacesMembers: {
+        title: "Gerenciar membros do workspace",
+        description: "Escolher quais usuários pertencem a um workspace.",
+      },
+      documentsAttach: {
+        title: "Anexar arquivos aos chats",
+        description:
+          "Anexar arquivos e imagens a um chat. Eles são lidos apenas para esse chat e não são adicionados aos documentos do workspace. Usuários padrão têm esta permissão.",
+      },
+      documentsManage: {
+        title: "Gerenciar documentos do workspace",
+        description:
+          "Enviar e incorporar documentos à base de conhecimento de um workspace, removê-los e usar conectores de dados. A biblioteca de documentos é compartilhada, então esta função vê todos os documentos enviados na instância.",
+      },
+      usersManage: {
+        title: "Gerenciar usuários",
+        description:
+          "Criar, editar, suspender e excluir usuários. Eles só podem conceder funções que não tenham mais permissões do que as suas, e nunca podem alterar um administrador.",
+      },
+      invitesManage: {
+        title: "Gerenciar convites",
+        description: "Criar e desativar links de convite.",
+      },
+      chatsViewAll: {
+        title: "Ver todos os chats",
+        description: "Ver, exportar e excluir os chats de todos os usuários.",
+      },
+      customizationManage: {
+        title: "Personalizar a instância",
+        description:
+          "Alterar o nome, o logo, os links do rodapé e outras configurações de aparência da instância.",
+      },
+      browserExtensionManage: {
+        title: "Usar a extensão de navegador",
+        description: "Criar e usar chaves de API da extensão de navegador.",
+      },
+      localModelsManage: {
+        title: "Gerenciar modelos integrados",
+        description:
+          "Baixar e remover modelos do mecanismo de LLM integrado, quando ele estiver ativado.",
+      },
+      aiProvidersManage: {
+        title: "Gerenciar provedores de IA",
+        description:
+          "Alterar as configurações de LLM, banco de dados vetorial (vectorDB), vinculador, divisão de texto, geração de imagens, voz e transcrição, e roteadores de modelos.",
+        warning:
+          "Isso define para onde cada chat e documento da instância é enviado e expõe as configurações dos provedores.",
+      },
+      defaultSystemPromptManage: {
+        title: "Gerenciar o prompt de sistema padrão",
+        description:
+          "Alterar o prompt de sistema com o qual novos workspaces começam.",
+      },
+      promptVariablesManage: {
+        title: "Gerenciar variáveis do prompt de sistema",
+        description: "Criar, editar e excluir variáveis do prompt de sistema.",
+      },
+      agentSkillsManage: {
+        title: "Gerenciar habilidades de agente",
+        description:
+          "Ativar e desativar habilidades de agente para a instância e configurá-las, além de gerenciar fluxos de agente, servidores MCP e habilidades importadas.",
+        warning:
+          "Servidores MCP e habilidades importadas executam código no servidor, então isso equivale quase a acesso de administrador.",
+      },
+      communityHubManage: {
+        title: "Usar o Community Hub",
+        description:
+          "Conectar a instância ao Community Hub e importar ou publicar itens.",
+        warning:
+          "Habilidades de agente importadas executam código no servidor.",
+      },
+      embedsManage: {
+        title: "Gerenciar embeds de chat",
+        description:
+          "Criar, editar e excluir widgets de embed de chat para qualquer workspace, além de ver e exportar seus chats.",
+      },
+      eventLogsManage: {
+        title: "Ver logs de eventos",
+        description: "Ver e limpar os logs de eventos da instância.",
+      },
+      apiKeysManage: {
+        title: "Gerenciar chaves de API de desenvolvedor",
+        description: "Criar e excluir chaves de API de desenvolvedor.",
+        warning:
+          "Uma chave de API de desenvolvedor pode fazer tudo o que um administrador pode, incluindo criar administradores.",
+      },
+      mobileManage: {
+        title: "Gerenciar AnythingLLM Mobile",
+        description:
+          "Parear e remover dispositivos AnythingLLM Mobile. Um dispositivo pareado age como o usuário que o pareou.",
+      },
     },
   },
 };

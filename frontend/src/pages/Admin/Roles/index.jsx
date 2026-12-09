@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Sidebar from "@/components/SettingsSidebar";
 import { isMobile } from "react-device-detect";
 import * as Skeleton from "react-loading-skeleton";
@@ -11,24 +12,10 @@ import CTAButton from "@/components/lib/CTAButton";
 import RoleRow, { BuiltInRoleRow } from "./RoleRow";
 import RoleModal from "./RoleModal";
 
-const BUILT_IN_SUMMARIES = [
-  {
-    label: "Administrator",
-    summary: "Can see and do everything across the system.",
-  },
-  {
-    label: "Manager",
-    summary:
-      "Holds every workspace and user permission. Cannot modify LLM, vectorDB, embedding, or other connections.",
-  },
-  {
-    label: "Default",
-    summary:
-      "Can only send chats, with file attachments, in workspaces they are added to.",
-  },
-];
+const BUILT_IN_ROLE_NAMES = ["admin", "manager", "default"];
 
 export default function AdminRoles() {
+  const { t } = useTranslation();
   const { isOpen, openModal, closeModal } = useModal();
   const [loading, setLoading] = useState(true);
   const [roles, setRoles] = useState([]);
@@ -53,15 +40,11 @@ export default function AdminRoles() {
           <div className="w-full flex flex-col gap-y-1 pb-6 border-white/10 border-b-2">
             <div className="items-center flex gap-x-4">
               <p className="text-lg leading-6 font-bold text-theme-text-primary">
-                Roles
+                {t("roles.title")}
               </p>
             </div>
             <p className="text-xs leading-[18px] font-base text-theme-text-secondary">
-              Every user has one role. The built-in roles cannot be changed. A
-              custom role can chat in the workspaces its users are added to,
-              plus the permissions you pick. Only administrators can manage
-              roles. Deleting a custom role moves its users back to the default
-              role.
+              {t("roles.description")}
             </p>
           </div>
           <div className="w-full justify-end flex">
@@ -69,7 +52,8 @@ export default function AdminRoles() {
               onClick={openModal}
               className="mt-3 mr-0 mb-4 md:-mb-6 z-10"
             >
-              <ShieldPlus className="h-4 w-4" weight="bold" /> New role
+              <ShieldPlus className="h-4 w-4" weight="bold" />{" "}
+              {t("roles.new-role")}
             </CTAButton>
           </div>
           <div className="overflow-x-auto">
@@ -88,13 +72,13 @@ export default function AdminRoles() {
                 <thead className="text-theme-text-secondary text-xs leading-[18px] font-bold uppercase border-white/10 border-b">
                   <tr>
                     <th scope="col" className="px-6 py-3 rounded-tl-lg">
-                      Role
+                      {t("roles.table.role")}
                     </th>
                     <th scope="col" className="px-6 py-3">
-                      Permissions
+                      {t("roles.table.permissions")}
                     </th>
                     <th scope="col" className="px-6 py-3">
-                      Users
+                      {t("roles.table.users")}
                     </th>
                     <th scope="col" className="px-6 py-3 rounded-tr-lg">
                       {" "}
@@ -102,8 +86,8 @@ export default function AdminRoles() {
                   </tr>
                 </thead>
                 <tbody>
-                  {BUILT_IN_SUMMARIES.map((role) => (
-                    <BuiltInRoleRow key={role.label} role={role} />
+                  {BUILT_IN_ROLE_NAMES.map((name) => (
+                    <BuiltInRoleRow key={name} name={name} />
                   ))}
                   {roles.map((role) => (
                     <RoleRow key={role.id} role={role} onChange={fetchRoles} />

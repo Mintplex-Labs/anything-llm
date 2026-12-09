@@ -122,6 +122,7 @@ const TRANSLATIONS = {
     "available-channels": {
       telegram: "Telegram",
     },
+    roles: "Szerepkörök",
   },
   login: {
     "multi-user": {
@@ -2160,6 +2161,182 @@ const TRANSLATIONS = {
         word: "Word-dokumentum",
         spreadsheet: "Táblázat",
         generic: "Fájl",
+      },
+    },
+  },
+  roles: {
+    title: "Szerepkörök",
+    description:
+      "Minden felhasználónak egy szerepköre van. A beépített szerepkörök nem módosíthatók. Az egyéni szerepkör cseveghet azokban a munkaterületekben, amelyekhez a felhasználói hozzá vannak adva, a kiválasztott engedélyek mellett. Szerepköröket csak adminisztrátorok kezelhetnek. Egyéni szerepkör törlésekor a felhasználói visszakerülnek az alap szerepkörbe.",
+    "new-role": "Új szerepkör",
+    table: {
+      role: "Szerepkör",
+      permissions: "Engedélyek",
+      users: "Felhasználók",
+    },
+    "built-in": "Beépített",
+    "chat-only": "Csak csevegés.",
+    edit: "Szerkesztés",
+    delete: "Törlés",
+    "delete-confirm": "Biztosan törölni szeretné a(z) {{role}} szerepkört?",
+    "delete-users-note":
+      "Ezzel a szerepkörrel rendelkező felhasználók: {{count}}. Alap felhasználókká válnak.",
+    "delete-irreversible": "Ez a művelet nem vonható vissza.",
+    deleted: "A szerepkör törölve.",
+    builtin: {
+      admin: {
+        label: "Adminisztrátor",
+        summary: "A rendszerben mindent láthat és megtehet.",
+      },
+      manager: {
+        label: "Menedzser",
+        summary:
+          "Minden munkaterület- és felhasználói engedéllyel rendelkezik. Nem módosíthatja az LLM-, vektoradatbázis-, beágyazási vagy egyéb kapcsolatokat.",
+      },
+      default: {
+        label: "Alap",
+        summary:
+          "Csak csevegéseket küldhet, fájlmellékletekkel, azokban a munkaterületekben, amelyekhez hozzá van adva.",
+      },
+    },
+    modal: {
+      "create-title": "Szerepkör létrehozása",
+      "edit-title": "{{role}} szerepkör szerkesztése",
+      name: "Szerepkör neve",
+      "name-placeholder": "Dokumentumfeltöltő",
+      permissions: "Engedélyek",
+      "permissions-hint":
+        "Ezzel a szerepkörrel rendelkező felhasználók mindig cseveghetnek azokban a munkaterületekben, amelyekhez hozzá vannak adva. Válassza ki, mit tehetnek még.",
+      error: "Hiba: {{error}}",
+      cancel: "Mégse",
+      save: "Szerepkör mentése",
+      create: "Szerepkör létrehozása",
+    },
+    hint: {
+      title: "Engedélyek",
+      chat: "Csevegéseket küldhet azokban a munkaterületekben, amelyekhez hozzá van adva.",
+      "no-providers":
+        "Nem módosíthatja az LLM-, vektoradatbázis-, beágyazási vagy egyéb kapcsolatokat.",
+    },
+    groups: {
+      workspace: {
+        title: "Munkaterületek és felhasználók",
+        description:
+          "A menedzser ezek mindegyikével rendelkezik. Az alap felhasználó csak fájlokat csatol a csevegésekhez.",
+      },
+      system: {
+        title: "Rendszeradminisztráció",
+        description:
+          "Ezeket alapértelmezés szerint csak az adminisztrátorok kapják meg. Óvatosan ossza ki őket.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Hozzáférés minden munkaterülethez",
+        description:
+          "Bármely munkaterület megnyitása anélkül, hogy hozzá lenne adva. Ennek hiányában a szerepkör csak azokhoz a munkaterületekhez fér hozzá, amelyeknek a felhasználó tagja, és a többi munkaterület-engedély is csak ott érvényes.",
+      },
+      workspacesCreate: {
+        title: "Munkaterületek létrehozása",
+        description: "Új munkaterületek létrehozása. A létrehozó tag lesz.",
+      },
+      workspacesManage: {
+        title: "Munkaterület-beállítások kezelése",
+        description:
+          "A munkaterület beállításainak és promptjának módosítása, vektoradatbázisának visszaállítása vagy törlése.",
+      },
+      workspacesMembers: {
+        title: "Munkaterület-tagok kezelése",
+        description:
+          "Annak kiválasztása, hogy mely felhasználók tartoznak a munkaterülethez.",
+      },
+      documentsAttach: {
+        title: "Fájlok csatolása csevegésekhez",
+        description:
+          "Fájlok és képek csatolása csevegéshez. Csak arra a csevegésre olvasódnak be, és nem kerülnek a munkaterület dokumentumai közé. Az alap felhasználók rendelkeznek ezzel az engedéllyel.",
+      },
+      documentsManage: {
+        title: "Munkaterületi dokumentumok kezelése",
+        description:
+          "Dokumentumok feltöltése és beágyazása a munkaterület tudásbázisába, eltávolításuk és adatkapcsolók használata. A dokumentumtár közös, így ez a szerepkör a példányon feltöltött minden dokumentumot lát.",
+      },
+      usersManage: {
+        title: "Felhasználók kezelése",
+        description:
+          "Felhasználók létrehozása, szerkesztése, felfüggesztése és törlése. Csak olyan szerepköröket adhatnak ki, amelyek nem tartalmaznak több engedélyt a sajátjuknál, és soha nem nyúlhatnak adminisztrátorhoz.",
+      },
+      invitesManage: {
+        title: "Meghívók kezelése",
+        description: "Meghívó-linkek létrehozása és deaktiválása.",
+      },
+      chatsViewAll: {
+        title: "Minden csevegés megtekintése",
+        description:
+          "Minden felhasználó csevegéseinek megtekintése, exportálása és törlése.",
+      },
+      customizationManage: {
+        title: "Példány testreszabása",
+        description:
+          "A példány nevének, logójának, láblécének hivatkozásainak és egyéb megjelenési beállításainak módosítása.",
+      },
+      browserExtensionManage: {
+        title: "Böngészőbővítmény használata",
+        description: "Böngészőbővítmény API-kulcsok létrehozása és használata.",
+      },
+      localModelsManage: {
+        title: "Beépített modellek kezelése",
+        description:
+          "Modellek letöltése és eltávolítása a beépített LLM-motorhoz, ahol engedélyezve van.",
+      },
+      aiProvidersManage: {
+        title: "MI-szolgáltatók kezelése",
+        description:
+          "Az LLM, a vektoradatbázis, a beágyazó, a szövegfelosztás, a képgenerálás, a hang- és átírási beállítások, valamint a modellirányítók módosítása.",
+        warning:
+          "Ez határozza meg, hová kerül minden csevegés és dokumentum a példányon, és a szolgáltatói beállításokat is felfedi.",
+      },
+      defaultSystemPromptManage: {
+        title: "Alapértelmezett rendszerprompt kezelése",
+        description:
+          "Annak módosítása, amellyel az új munkaterületek indulnak.",
+      },
+      promptVariablesManage: {
+        title: "Rendszerprompt-változók kezelése",
+        description:
+          "Rendszerprompt-változók létrehozása, szerkesztése és törlése.",
+      },
+      agentSkillsManage: {
+        title: "Ügynökképességek kezelése",
+        description:
+          "Ügynökképességek be- és kikapcsolása a példányhoz és azok konfigurálása, valamint ügynökfolyamatok, MCP-kiszolgálók és importált képességek kezelése.",
+        warning:
+          "Az MCP-kiszolgálók és az importált képességek kódot futtatnak a szerveren, ezért ez közel áll az adminisztrátori hozzáféréshez.",
+      },
+      communityHubManage: {
+        title: "Community Hub használata",
+        description:
+          "A példány csatlakoztatása a Community Hubhoz, elemek importálása vagy közzététele.",
+        warning: "Az importált ügynökképességek kódot futtatnak a szerveren.",
+      },
+      embedsManage: {
+        title: "Beágyazható csevegések kezelése",
+        description:
+          "Beágyazható csevegési widgetek létrehozása, szerkesztése és törlése bármely munkaterülethez, valamint csevegéseik megtekintése és exportálása.",
+      },
+      eventLogsManage: {
+        title: "Eseménynaplók megtekintése",
+        description: "A példány eseménynaplóinak megtekintése és törlése.",
+      },
+      apiKeysManage: {
+        title: "Fejlesztői API-kulcsok kezelése",
+        description: "Fejlesztői API-kulcsok létrehozása és törlése.",
+        warning:
+          "A fejlesztői API-kulcs mindent megtehet, amit az adminisztrátor, beleértve az adminisztrátorok létrehozását is.",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobile kezelése",
+        description:
+          "AnythingLLM Mobile eszközök párosítása és eltávolítása. A párosított eszköz annak a felhasználónak nevében működik, aki párosította.",
       },
     },
   },

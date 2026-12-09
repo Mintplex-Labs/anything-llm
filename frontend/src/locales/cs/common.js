@@ -121,6 +121,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Naplánované úlohy",
     "model-router": "Modelový router",
     "image-generation": "Generování obrázků",
+    roles: "Role",
   },
   login: {
     "multi-user": {
@@ -2162,6 +2163,179 @@ const TRANSLATIONS = {
       description:
         "To může trvat nějakou dobu. Jakmile bude k dispozici, zobrazí se zde.",
       aborted: "Generování obrázku bylo přerušeno.",
+    },
+  },
+  roles: {
+    title: "Role",
+    description:
+      "Každý uživatel má jednu roli. Vestavěné role nelze měnit. Vlastní role může chatovat v pracovních prostorech, do kterých jsou její uživatelé přidáni, a v oprávněních, která vyberete. Role spravovat mohou pouze správci. Při smazání vlastní role se její uživatelé vrátí do výchozí role.",
+    "new-role": "Nová role",
+    table: {
+      role: "Role",
+      permissions: "Oprávnění",
+      users: "Uživatelé",
+    },
+    "built-in": "Vestavěné",
+    "chat-only": "Pouze chat.",
+    edit: "Upravit",
+    delete: "Smazat",
+    "delete-confirm": "Opravdu chcete smazat roli {{role}}?",
+    "delete-users-note":
+      "Uživatelé s touto rolí: {{count}}. Stanou se výchozími uživateli.",
+    "delete-irreversible": "Tuto akci nelze vrátit zpět.",
+    deleted: "Role byla smazána.",
+    builtin: {
+      admin: {
+        label: "Správce",
+        summary: "Může v systému vidět a dělat všechno.",
+      },
+      manager: {
+        label: "Manažer",
+        summary:
+          "Má všechna oprávnění pro pracovní prostory a uživatele. Nemůže měnit připojení k LLM, vektorové databázi, embeddingu ani další připojení.",
+      },
+      default: {
+        label: "Výchozí",
+        summary:
+          "Může pouze odesílat chaty s přílohami v pracovních prostorech, do kterých je přidán.",
+      },
+    },
+    modal: {
+      "create-title": "Vytvořit roli",
+      "edit-title": "Upravit roli {{role}}",
+      name: "Název role",
+      "name-placeholder": "Nahrávač dokumentů",
+      permissions: "Oprávnění",
+      "permissions-hint":
+        "Uživatelé s touto rolí mohou vždy chatovat v pracovních prostorech, do kterých jsou přidáni. Vyberte, co dalšího mohou dělat.",
+      error: "Chyba: {{error}}",
+      cancel: "Zrušit",
+      save: "Uložit roli",
+      create: "Vytvořit roli",
+    },
+    hint: {
+      title: "Oprávnění",
+      chat: "Může odesílat chaty v pracovních prostorech, do kterých je přidán.",
+      "no-providers":
+        "Nelze měnit připojení k LLM, vektorové databázi, embeddingu ani další připojení.",
+    },
+    groups: {
+      workspace: {
+        title: "Pracovní prostory a uživatelé",
+        description:
+          "Manažer má všechna tato oprávnění. Výchozí uživatel pouze připojuje soubory k chatům.",
+      },
+      system: {
+        title: "Správa systému",
+        description:
+          "Tato oprávnění mají ve výchozím nastavení pouze správci. Udělujte je opatrně.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Přístup do všech pracovních prostorů",
+        description:
+          "Otevřít každý pracovní prostor, aniž by v něm uživatel byl členem. Bez tohoto oprávnění se role dostane pouze do pracovních prostorů, jejichž je uživatel členem, a jeho další oprávnění pro pracovní prostory se uplatní jen tam.",
+      },
+      workspacesCreate: {
+        title: "Vytvářet pracovní prostory",
+        description: "Vytvářet nové pracovní prostory. Tvůrce se stane členem.",
+      },
+      workspacesManage: {
+        title: "Spravovat nastavení pracovního prostoru",
+        description:
+          "Měnit nastavení a výzvu pracovního prostoru, resetovat jeho vektorovou databázi nebo ho smazat.",
+      },
+      workspacesMembers: {
+        title: "Spravovat členy pracovního prostoru",
+        description: "Vybírat, kteří uživatelé patří do pracovního prostoru.",
+      },
+      documentsAttach: {
+        title: "Připojovat soubory k chatům",
+        description:
+          "Připojovat soubory a obrázky k chatu. Jsou čteny pouze pro tento chat a nejsou přidány do dokumentů pracovního prostoru. Výchozí uživatelé toto oprávnění mají.",
+      },
+      documentsManage: {
+        title: "Spravovat dokumenty pracovního prostoru",
+        description:
+          "Nahrávat a vkládat dokumenty do znalostní báze pracovního prostoru, odebírat je a používat konektory dat. Knihovna dokumentů je sdílená, takže tato role vidí každý nahraný dokument v instanci.",
+      },
+      usersManage: {
+        title: "Spravovat uživatele",
+        description:
+          "Vytvářet, upravovat, pozastavovat a mazat uživatele. Mohou přidělovat pouze role, které nemají víc oprávnění než oni sami, a nikdy nemohou zasahovat do správce.",
+      },
+      invitesManage: {
+        title: "Spravovat pozvánky",
+        description: "Vytvářet a deaktivovat odkazy na pozvánky.",
+      },
+      chatsViewAll: {
+        title: "Zobrazit všechny chaty",
+        description: "Zobrazovat, exportovat a mazat chaty všech uživatelů.",
+      },
+      customizationManage: {
+        title: "Přizpůsobit instanci",
+        description:
+          "Měnit název, logo, odkazy v patičce a další nastavení vzhledu instance.",
+      },
+      browserExtensionManage: {
+        title: "Používat rozšíření prohlížeče",
+        description: "Vytvářet a používat klíče API pro rozšíření prohlížeče.",
+      },
+      localModelsManage: {
+        title: "Spravovat vestavěné modely",
+        description:
+          "Stahovat a odebírat modely pro vestavěný engine LLM, pokud je povolen.",
+      },
+      aiProvidersManage: {
+        title: "Spravovat poskytovatele AI",
+        description:
+          "Měnit nastavení LLM, vektorové databáze, embeddingu, dělení textu, generování obrázků, hlasu a přepisu a také směrovače modelů.",
+        warning:
+          "Určuje, kam se posílá každý chat a dokument v instanci, a zpřístupňuje nastavení poskytovatelů.",
+      },
+      defaultSystemPromptManage: {
+        title: "Spravovat výchozí systémovou výzvu",
+        description:
+          "Měnit systémovou výzvu, se kterou začínají nové pracovní prostory.",
+      },
+      promptVariablesManage: {
+        title: "Spravovat proměnné systémové výzvy",
+        description: "Vytvářet, upravovat a mazat proměnné systémové výzvy.",
+      },
+      agentSkillsManage: {
+        title: "Spravovat dovednosti agenta",
+        description:
+          "Zapínat a vypínat dovednosti agenta pro instanci a nastavovat je, a spravovat agentní toky, servery MCP a importované dovednosti.",
+        warning:
+          "Servery MCP a importované dovednosti spouštějí kód na serveru, takže je to téměř přístup správce.",
+      },
+      communityHubManage: {
+        title: "Používat Community Hub",
+        description:
+          "Připojit instanci ke Community Hub a importovat nebo publikovat položky.",
+        warning: "Importované dovednosti agenta spouštějí kód na serveru.",
+      },
+      embedsManage: {
+        title: "Spravovat vložené chaty",
+        description:
+          "Vytvářet, upravovat a mazat widgety vloženého chatu pro libovolný pracovní prostor a zobrazovat a exportovat jejich chaty.",
+      },
+      eventLogsManage: {
+        title: "Zobrazovat protokoly událostí",
+        description: "Zobrazovat a mazat protokoly událostí instance.",
+      },
+      apiKeysManage: {
+        title: "Spravovat API klíče pro vývojáře",
+        description: "Vytvářet a mazat API klíče pro vývojáře.",
+        warning:
+          "API klíč pro vývojáře může dělat cokoli, co správce, včetně vytváření správců.",
+      },
+      mobileManage: {
+        title: "Spravovat AnythingLLM Mobile",
+        description:
+          "Párovat a odebírat zařízení AnythingLLM Mobile. Spárované zařízení jedná jako uživatel, který jej spároval.",
+      },
     },
   },
 };

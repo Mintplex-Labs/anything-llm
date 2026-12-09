@@ -146,177 +146,130 @@ export function canGrant(held, wanted) {
     .every((permission) => held.includes(permission));
 }
 
-/** The roles that always exist. `admin` is not listed with permissions: it can do everything. */
+/** The roles that always exist. Their names are in the locale files under `roles.builtin.<name>.label`. */
 export const BUILT_IN_ROLES = [
-  { name: "default", label: "Default", permissions: DEFAULT_PERMISSIONS },
-  { name: "manager", label: "Manager", permissions: MANAGER_PERMISSIONS },
-  { name: "admin", label: "Administrator", permissions: ALL_PERMISSIONS },
+  { name: "default", permissions: DEFAULT_PERMISSIONS },
+  { name: "manager", permissions: MANAGER_PERMISSIONS },
+  { name: "admin", permissions: ALL_PERMISSIONS },
 ];
 
 /**
- * What each permission is called and what it lets a user do, in the order
- * the Roles page lists them. `group` is the heading it is listed under and
- * `warning` is shown for a permission that gives a lot of power.
+ * The permissions in the order the Roles page lists them, and the heading
+ * (`group`) each is listed under. Their text is in the locale files under
+ * `roles.permission.<key>` (`title`, `description` and, where `warning` is
+ * set, `warning` for a permission that gives a lot of power) and the group
+ * text under `roles.groups.<group>`.
  */
-export const PERMISSION_GROUPS = [
-  {
-    key: "workspace",
-    title: "Workspaces and users",
-    description:
-      "A manager holds all of these. A default user only attaches files to chats.",
-  },
-  {
-    key: "system",
-    title: "System administration",
-    description:
-      "Only administrators hold these by default. Give them out with care.",
-  },
-];
+export const PERMISSION_GROUPS = ["workspace", "system"];
 
 export const PERMISSION_DETAILS = [
   {
     group: "workspace",
     permission: PERMISSIONS.workspacesViewAll,
-    title: "Access every workspace",
-    description:
-      "Open every workspace without being added to it. Without this, the role only reaches the workspaces a user is a member of, and its other workspace permissions only apply there.",
+    key: "workspacesViewAll",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.workspacesCreate,
-    title: "Create workspaces",
-    description: "Create new workspaces. The creator becomes a member.",
+    key: "workspacesCreate",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.workspacesManage,
-    title: "Manage workspace settings",
-    description:
-      "Change a workspace's settings and prompt, reset its vector database or delete it.",
+    key: "workspacesManage",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.workspacesMembers,
-    title: "Manage workspace members",
-    description: "Choose which users belong to a workspace.",
+    key: "workspacesMembers",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.documentsAttach,
-    title: "Attach files to chats",
-    description:
-      "Attach files and images to a chat. They are read for that chat only and are not added to the workspace's documents. Default users have this.",
+    key: "documentsAttach",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.documentsManage,
-    title: "Manage workspace documents",
-    description:
-      "Upload and embed documents into a workspace's knowledge base, remove them and use data connectors. The document library is shared, so this role sees every uploaded document on the instance.",
+    key: "documentsManage",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.usersManage,
-    title: "Manage users",
-    description:
-      "Create, edit, suspend and delete users. They can only give out roles that hold no more than their own, and can never touch an administrator.",
+    key: "usersManage",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.invitesManage,
-    title: "Manage invites",
-    description: "Create and deactivate invite links.",
+    key: "invitesManage",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.chatsViewAll,
-    title: "View all chats",
-    description: "View, export and delete the chats of every user.",
+    key: "chatsViewAll",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.customizationManage,
-    title: "Customize the instance",
-    description:
-      "Change the instance's name, logo, footer links and other appearance settings.",
+    key: "customizationManage",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.browserExtensionManage,
-    title: "Use the browser extension",
-    description: "Create and use browser extension API keys.",
+    key: "browserExtensionManage",
   },
   {
     group: "workspace",
     permission: PERMISSIONS.localModelsManage,
-    title: "Manage built-in models",
-    description:
-      "Download and remove models for the built-in LLM engine, where it is enabled.",
+    key: "localModelsManage",
   },
   {
     group: "system",
     permission: PERMISSIONS.aiProvidersManage,
-    title: "Manage AI providers",
-    description:
-      "Change the LLM, vector database, embedder, text splitting, image generation, voice and transcription settings, and model routers.",
-    warning:
-      "This decides where every chat and document on the instance is sent, and exposes the provider settings.",
+    key: "aiProvidersManage",
+    warning: true,
   },
   {
     group: "system",
     permission: PERMISSIONS.defaultSystemPromptManage,
-    title: "Manage the default system prompt",
-    description: "Change the system prompt new workspaces start with.",
+    key: "defaultSystemPromptManage",
   },
   {
     group: "system",
     permission: PERMISSIONS.promptVariablesManage,
-    title: "Manage system prompt variables",
-    description: "Create, edit and delete system prompt variables.",
+    key: "promptVariablesManage",
   },
   {
     group: "system",
     permission: PERMISSIONS.agentSkillsManage,
-    title: "Manage agent skills",
-    description:
-      "Turn agent skills on and off for the instance and configure them, and manage agent flows, MCP servers and imported skills.",
-    warning:
-      "MCP servers and imported skills run code on the server, so this is close to administrator access.",
+    key: "agentSkillsManage",
+    warning: true,
   },
   {
     group: "system",
     permission: PERMISSIONS.communityHubManage,
-    title: "Use the Community Hub",
-    description:
-      "Connect the instance to the Community Hub and import or publish items.",
-    warning: "Imported agent skills run code on the server.",
+    key: "communityHubManage",
+    warning: true,
   },
   {
     group: "system",
     permission: PERMISSIONS.embedsManage,
-    title: "Manage chat embeds",
-    description:
-      "Create, edit and delete chat embed widgets for any workspace, and view and export their chats.",
+    key: "embedsManage",
   },
   {
     group: "system",
     permission: PERMISSIONS.eventLogsManage,
-    title: "View event logs",
-    description: "View and clear the instance's event logs.",
+    key: "eventLogsManage",
   },
   {
     group: "system",
     permission: PERMISSIONS.apiKeysManage,
-    title: "Manage developer API keys",
-    description: "Create and delete developer API keys.",
-    warning:
-      "A developer API key can do everything an administrator can, including creating administrators.",
+    key: "apiKeysManage",
+    warning: true,
   },
   {
     group: "system",
     permission: PERMISSIONS.mobileManage,
-    title: "Manage AnythingLLM Mobile",
-    description:
-      "Pair and remove AnythingLLM Mobile devices. A paired device acts as the user who paired it.",
+    key: "mobileManage",
   },
 ];

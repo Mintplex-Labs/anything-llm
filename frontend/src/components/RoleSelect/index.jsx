@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import Admin from "@/models/admin";
 import {
   BUILT_IN_ROLES,
@@ -22,6 +23,7 @@ export function useAssignableRoles(
   currentUser,
   { builtIn = ["default", "manager", "admin"] } = {}
 ) {
+  const { t } = useTranslation();
   const [customRoles, setCustomRoles] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -39,7 +41,7 @@ export function useAssignableRoles(
   };
   const [defaultRole, ...elevated] = BUILT_IN_ROLES.filter((role) =>
     builtIn.includes(role.name)
-  );
+  ).map((role) => ({ ...role, label: t(`roles.builtin.${role.name}.label`) }));
   const roles = [defaultRole, ...customRoles, ...elevated].filter(
     (role) => role && allowed(role)
   );
@@ -83,24 +85,27 @@ export default function RoleSelect({ roles, value, onChange, name = "role" }) {
  * @param {{permissions: string[]}} props.role
  */
 export function CustomRoleHint({ role }) {
+  const { t } = useTranslation();
   const granted = PERMISSION_DETAILS.filter(({ permission }) =>
     role.permissions.includes(permission)
   );
   return (
     <div className="flex flex-col gap-y-1 py-1 pb-4">
-      <p className="text-sm font-medium text-theme-text-primary">Permissions</p>
+      <p className="text-sm font-medium text-theme-text-primary">
+        {t("roles.hint.title")}
+      </p>
       <ul className="flex flex-col gap-y-1 list-disc px-4">
         <li className="text-xs text-theme-text-secondary">
-          Can send chats with workspaces they are added to.
+          {t("roles.hint.chat")}
         </li>
-        {granted.map(({ permission, title }) => (
+        {granted.map(({ permission, key }) => (
           <li key={permission} className="text-xs text-theme-text-secondary">
-            {title}
+            {t(`roles.permission.${key}.title`)}
           </li>
         ))}
         {!role.permissions.includes(PERMISSIONS.aiProvidersManage) && (
           <li className="text-xs text-theme-text-secondary">
-            Cannot modify LLM, vectorDB, embedding, or other connections.
+            {t("roles.hint.no-providers")}
           </li>
         )}
       </ul>

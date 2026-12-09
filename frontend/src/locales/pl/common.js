@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Zaplanowane zadania",
     "model-router": "Przykładowy router",
     "image-generation": "Generowanie obrazów",
+    roles: "Role",
   },
   login: {
     "multi-user": {
@@ -2186,6 +2187,184 @@ const TRANSLATIONS = {
       description:
         "To może zająć trochę czasu. Będzie dostępne tutaj, gdy tylko zostanie przygotowane.",
       aborted: "Generowanie obrazu zostało przerwane.",
+    },
+  },
+  roles: {
+    title: "Role",
+    description:
+      "Każdy użytkownik ma jedną rolę. Wbudowanych ról nie można zmieniać. Niestandardowa rola może prowadzić czaty w obszarach roboczych, do których dodano jej użytkowników, oraz w ramach wybranych uprawnień. Zarządzać rolami mogą tylko administratorzy. Usunięcie niestandardowej roli przenosi jej użytkowników z powrotem do roli domyślnej.",
+    "new-role": "Nowa rola",
+    table: {
+      role: "Rola",
+      permissions: "Uprawnienia",
+      users: "Użytkownicy",
+    },
+    "built-in": "Wbudowana",
+    "chat-only": "Tylko czat.",
+    edit: "Edytuj",
+    delete: "Usuń",
+    "delete-confirm": "Czy na pewno chcesz usunąć rolę {{role}}?",
+    "delete-users-note":
+      "Użytkownicy z tą rolą: {{count}}. Staną się zwykłymi użytkownikami.",
+    "delete-irreversible": "Tej operacji nie można cofnąć.",
+    deleted: "Rola została usunięta.",
+    builtin: {
+      admin: {
+        label: "Administrator",
+        summary: "Może widzieć i robić wszystko w systemie.",
+      },
+      manager: {
+        label: "Menedżer",
+        summary:
+          "Ma wszystkie uprawnienia do obszarów roboczych i użytkowników. Nie może zmieniać połączeń LLM, wektorowej bazy danych (vectorDB), embeddings ani innych.",
+      },
+      default: {
+        label: "Standardowa",
+        summary:
+          "Może wysyłać tylko czaty z załącznikami w obszarach roboczych, do których został dodany.",
+      },
+    },
+    modal: {
+      "create-title": "Utwórz rolę",
+      "edit-title": "Edytuj rolę {{role}}",
+      name: "Nazwa roli",
+      "name-placeholder": "Osoba przesyłająca dokumenty",
+      permissions: "Uprawnienia",
+      "permissions-hint":
+        "Użytkownicy z tą rolą zawsze mogą czatować w obszarach roboczych, do których zostali dodani. Wybierz, co jeszcze mogą robić.",
+      error: "Błąd: {{error}}",
+      cancel: "Anuluj",
+      save: "Zapisz rolę",
+      create: "Utwórz rolę",
+    },
+    hint: {
+      title: "Uprawnienia",
+      chat: "Mogą prowadzić czaty w obszarach roboczych, do których zostali dodani.",
+      "no-providers":
+        "Nie można zmieniać połączeń LLM, wektorowej bazy danych (vectorDB), embeddings ani innych.",
+    },
+    groups: {
+      workspace: {
+        title: "Obszary robocze i użytkownicy",
+        description:
+          "Menedżer ma wszystkie te uprawnienia. Zwykły użytkownik tylko dołącza pliki do czatów.",
+      },
+      system: {
+        title: "Administracja systemem",
+        description:
+          "Domyślnie tylko administratorzy mają te uprawnienia. Przydzielaj je ostrożnie.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Dostęp do wszystkich obszarów roboczych",
+        description:
+          "Otwieranie każdego obszaru roboczego bez bycia jego członkiem. Bez tego uprawnienia rola obejmuje tylko obszary, których użytkownik jest członkiem, a pozostałe uprawnienia do obszarów roboczych działają tylko tam.",
+      },
+      workspacesCreate: {
+        title: "Tworzenie obszarów roboczych",
+        description:
+          "Tworzenie nowych obszarów roboczych. Twórca staje się członkiem.",
+      },
+      workspacesManage: {
+        title: "Zarządzanie ustawieniami obszaru roboczego",
+        description:
+          "Zmiana ustawień i promptu obszaru roboczego, resetowanie jego wektorowej bazy danych (vectorDB) lub usuwanie go.",
+      },
+      workspacesMembers: {
+        title: "Zarządzanie członkami obszaru roboczego",
+        description: "Wybór użytkowników należących do obszaru roboczego.",
+      },
+      documentsAttach: {
+        title: "Dołączanie plików do czatów",
+        description:
+          "Dołączanie plików i obrazów do czatu. Są odczytywane tylko na potrzeby tego czatu i nie są dodawane do dokumentów obszaru roboczego. Domyślni użytkownicy mają to uprawnienie.",
+      },
+      documentsManage: {
+        title: "Zarządzanie dokumentami obszaru roboczego",
+        description:
+          "Przesyłanie dokumentów i osadzanie ich w bazie wiedzy obszaru roboczego, usuwanie ich i korzystanie z konektorów danych. Biblioteka dokumentów jest wspólna, więc ta rola widzi wszystkie przesłane dokumenty w instancji.",
+      },
+      usersManage: {
+        title: "Zarządzanie użytkownikami",
+        description:
+          "Tworzenie, edytowanie, zawieszanie i usuwanie użytkowników. Mogą nadawać tylko role, które nie mają więcej uprawnień niż ich własna, i nigdy nie mogą zmieniać administratora.",
+      },
+      invitesManage: {
+        title: "Zarządzanie zaproszeniami",
+        description: "Tworzenie i dezaktywowanie linków zaproszeń.",
+      },
+      chatsViewAll: {
+        title: "Wyświetlanie wszystkich czatów",
+        description:
+          "Wyświetlanie, eksportowanie i usuwanie czatów wszystkich użytkowników.",
+      },
+      customizationManage: {
+        title: "Dostosowywanie instancji",
+        description:
+          "Zmiana nazwy instancji, logo, linków w stopce i innych ustawień wyglądu.",
+      },
+      browserExtensionManage: {
+        title: "Korzystanie z rozszerzenia przeglądarki",
+        description:
+          "Tworzenie i używanie kluczy API rozszerzenia przeglądarki.",
+      },
+      localModelsManage: {
+        title: "Zarządzanie wbudowanymi modelami",
+        description:
+          "Pobieranie i usuwanie modeli dla wbudowanego silnika LLM, jeśli jest włączony.",
+      },
+      aiProvidersManage: {
+        title: "Zarządzanie dostawcami AI",
+        description:
+          "Zmiana ustawień LLM, wektorowej bazy danych (vectorDB), embeddings, dzielenia tekstu, generowania obrazów, głosu i transkrypcji oraz routerów modeli.",
+        warning:
+          "Określa to, dokąd wysyłany jest każdy czat i dokument w instancji, i ujawnia ustawienia dostawców.",
+      },
+      defaultSystemPromptManage: {
+        title: "Zarządzanie domyślną instrukcją systemową",
+        description:
+          "Zmiana instrukcji systemowej, od której zaczynają się nowe obszary robocze.",
+      },
+      promptVariablesManage: {
+        title: "Zarządzanie zmiennymi instrukcji systemowej",
+        description:
+          "Tworzenie, edytowanie i usuwanie zmiennych instrukcji systemowej.",
+      },
+      agentSkillsManage: {
+        title: "Zarządzanie umiejętnościami agenta",
+        description:
+          "Włączanie i wyłączanie umiejętności agenta dla instancji oraz ich konfigurowanie, a także zarządzanie przepływami agentów, serwerami MCP i zaimportowanymi umiejętnościami.",
+        warning:
+          "Serwery MCP i zaimportowane umiejętności uruchamiają kod na serwerze, więc to niemal dostęp administratora.",
+      },
+      communityHubManage: {
+        title: "Korzystanie z Centrum Społeczności",
+        description:
+          "Połączenie instancji z Centrum Społeczności oraz importowanie lub publikowanie elementów.",
+        warning:
+          "Zaimportowane umiejętności agenta uruchamiają kod na serwerze.",
+      },
+      embedsManage: {
+        title: "Zarządzanie osadzonymi czatami",
+        description:
+          "Tworzenie, edytowanie i usuwanie widżetów osadzonych czatów dla dowolnego obszaru roboczego oraz wyświetlanie i eksportowanie ich czatów.",
+      },
+      eventLogsManage: {
+        title: "Wyświetlanie dzienników zdarzeń",
+        description: "Wyświetlanie i czyszczenie dzienników zdarzeń instancji.",
+      },
+      apiKeysManage: {
+        title: "Zarządzanie kluczami API dla programistów",
+        description: "Tworzenie i usuwanie kluczy API dla programistów.",
+        warning:
+          "Klucz API dla programistów może robić wszystko, co administrator, w tym tworzyć administratorów.",
+      },
+      mobileManage: {
+        title: "Zarządzanie AnythingLLM Mobile",
+        description:
+          "Parowanie i usuwanie urządzeń AnythingLLM Mobile. Sparowane urządzenie działa jako użytkownik, który je sparował.",
+      },
     },
   },
 };

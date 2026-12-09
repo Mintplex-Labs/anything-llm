@@ -279,7 +279,7 @@ const SidebarOptions = ({ user = null, t }) => (
               permission: PERMISSIONS.usersManage,
             },
             {
-              btnText: "Roles",
+              btnText: t("settings.roles"),
               href: paths.settings.roles(),
               roles: ["admin"],
             },

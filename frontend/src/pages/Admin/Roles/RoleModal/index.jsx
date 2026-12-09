@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Admin from "@/models/admin";
 import {
   DEFAULT_PERMISSIONS,
@@ -24,6 +25,7 @@ import {
  * @param {() => void} props.onSaved - Called after the role is saved.
  */
 export default function RoleModal({ role = null, closeModal, onSaved }) {
+  const { t } = useTranslation();
   const [error, setError] = useState(null);
   // A new role starts with what a default user can do.
   const [permissions, setPermissions] = useState(
@@ -52,15 +54,19 @@ export default function RoleModal({ role = null, closeModal, onSaved }) {
   return (
     <form onSubmit={handleSave} className="flex flex-col gap-y-5">
       <ModalHeader
-        title={role ? `Edit role ${role.label}` : "Create a role"}
+        title={
+          role
+            ? t("roles.modal.edit-title", { role: role.label })
+            : t("roles.modal.create-title")
+        }
         onClose={closeModal}
       />
       <ModalBody>
         <ModalInput
-          label="Role name"
+          label={t("roles.modal.name")}
           name="label"
           type="text"
-          placeholder="Document uploader"
+          placeholder={t("roles.modal.name-placeholder")}
           defaultValue={role?.label ?? ""}
           minLength={2}
           maxLength={64}
@@ -68,24 +74,21 @@ export default function RoleModal({ role = null, closeModal, onSaved }) {
           autoComplete="off"
         />
         <div className="flex flex-col gap-y-1 w-full">
-          <ModalLabel>Permissions</ModalLabel>
-          <ModalHint>
-            Users with this role can always chat in the workspaces they are
-            added to. Pick what else they can do.
-          </ModalHint>
+          <ModalLabel>{t("roles.modal.permissions")}</ModalLabel>
+          <ModalHint>{t("roles.modal.permissions-hint")}</ModalHint>
           {PERMISSION_GROUPS.map((group) => (
-            <div key={group.key} className="flex flex-col gap-y-3 mt-4">
+            <div key={group} className="flex flex-col gap-y-3 mt-4">
               <div className="flex flex-col gap-y-0.5 pb-1 border-b border-white/10 light:border-slate-200">
                 <p className="text-xs font-bold uppercase text-theme-text-secondary">
-                  {group.title}
+                  {t(`roles.groups.${group}.title`)}
                 </p>
                 <p className="text-xs text-theme-text-secondary">
-                  {group.description}
+                  {t(`roles.groups.${group}.description`)}
                 </p>
               </div>
               {PERMISSION_DETAILS.filter(
-                (detail) => detail.group === group.key
-              ).map(({ permission, title, description, warning }) => (
+                (detail) => detail.group === group
+              ).map(({ permission, key, warning }) => (
                 <label
                   key={permission}
                   className="flex items-start gap-x-3 cursor-pointer"
@@ -100,14 +103,14 @@ export default function RoleModal({ role = null, closeModal, onSaved }) {
                   />
                   <span className="flex flex-col gap-y-0.5">
                     <span className="text-sm font-medium text-theme-text-primary">
-                      {title}
+                      {t(`roles.permission.${key}.title`)}
                     </span>
                     <span className="text-xs text-theme-text-secondary">
-                      {description}
+                      {t(`roles.permission.${key}.description`)}
                     </span>
                     {warning && (
                       <span className="text-xs text-orange-400 light:text-orange-600">
-                        {warning}
+                        {t(`roles.permission.${key}.warning`)}
                       </span>
                     )}
                   </span>
@@ -116,14 +119,18 @@ export default function RoleModal({ role = null, closeModal, onSaved }) {
             </div>
           ))}
         </div>
-        {error && <p className="text-red-400 text-sm">Error: {error}</p>}
+        {error && (
+          <p className="text-red-400 text-sm">
+            {t("roles.modal.error", { error })}
+          </p>
+        )}
       </ModalBody>
       <ModalFooter>
         <ModalSecondaryButton onClick={closeModal} type="button">
-          Cancel
+          {t("roles.modal.cancel")}
         </ModalSecondaryButton>
         <ModalPrimaryButton type="submit">
-          {role ? "Save role" : "Create role"}
+          {role ? t("roles.modal.save") : t("roles.modal.create")}
         </ModalPrimaryButton>
       </ModalFooter>
     </form>

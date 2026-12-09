@@ -110,6 +110,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "计划好的任务",
     "model-router": "型号路由器",
     "image-generation": "图像生成",
+    roles: "角色",
   },
   login: {
     "multi-user": {
@@ -2041,6 +2042,169 @@ const TRANSLATIONS = {
       heading: "正在生成您的图像…",
       description: "这可能需要一些时间。一旦准备好，它就会在这里显示出来。",
       aborted: "图像生成已终止。",
+    },
+  },
+  roles: {
+    title: "角色",
+    description:
+      "每个用户都有一个角色。内置角色无法修改。自定义角色可以在其用户所加入的工作区中聊天，并拥有您选择的权限。只有管理员可以管理角色。删除自定义角色后，其用户将恢复为默认角色。",
+    "new-role": "新建角色",
+    table: {
+      role: "角色",
+      permissions: "权限",
+      users: "用户",
+    },
+    "built-in": "内置",
+    "chat-only": "仅聊天。",
+    edit: "编辑",
+    delete: "删除",
+    "delete-confirm": "确定要删除角色 {{role}} 吗？",
+    "delete-users-note": "拥有此角色的用户：{{count}}。他们将变为默认用户。",
+    "delete-irreversible": "此操作不可撤销。",
+    deleted: "角色已删除。",
+    builtin: {
+      admin: {
+        label: "管理员",
+        summary: "可以查看并执行系统中的所有操作。",
+      },
+      manager: {
+        label: "经理",
+        summary:
+          "拥有所有工作区和用户权限。无法修改 LLM、向量数据库、嵌入器或其他连接。",
+      },
+      default: {
+        label: "默认",
+        summary: "只能在被添加到的工作区中发送聊天，并可附加文件。",
+      },
+    },
+    modal: {
+      "create-title": "创建角色",
+      "edit-title": "编辑角色 {{role}}",
+      name: "角色名称",
+      "name-placeholder": "文档上传者",
+      permissions: "权限",
+      "permissions-hint":
+        "拥有此角色的用户始终可以在其所加入的工作区中聊天。请选择他们还可以执行的其他操作。",
+      error: "错误：{{error}}",
+      cancel: "取消",
+      save: "保存角色",
+      create: "创建角色",
+    },
+    hint: {
+      title: "权限",
+      chat: "可以在其所加入的工作区中发送聊天。",
+      "no-providers": "无法修改 LLM、向量数据库、嵌入器或其他连接。",
+    },
+    groups: {
+      workspace: {
+        title: "工作区和用户",
+        description: "经理拥有以上所有权限。默认用户只能在聊天中附加文件。",
+      },
+      system: {
+        title: "系统管理",
+        description: "默认只有管理员拥有这些权限。请谨慎授予。",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "访问所有工作区",
+        description:
+          "无需加入即可打开每个工作区。没有此权限时，该角色只能访问用户所属的工作区，其其他工作区权限也仅在这些工作区中生效。",
+      },
+      workspacesCreate: {
+        title: "创建工作区",
+        description: "创建新工作区。创建者将成为成员。",
+      },
+      workspacesManage: {
+        title: "管理工作区设置",
+        description:
+          "更改工作区的设置和提示词、重置其向量数据库或删除该工作区。",
+      },
+      workspacesMembers: {
+        title: "管理工作区成员",
+        description: "选择哪些用户属于某个工作区。",
+      },
+      documentsAttach: {
+        title: "在聊天中附加文件",
+        description:
+          "在聊天中附加文件和图片。它们仅用于该聊天，不会添加到工作区的文档中。默认用户拥有此权限。",
+      },
+      documentsManage: {
+        title: "管理工作区文档",
+        description:
+          "将文档上传并嵌入到工作区的知识库中、删除文档，并使用数据连接器。文档库是共享的，因此此角色可以看到实例上所有已上传的文档。",
+      },
+      usersManage: {
+        title: "管理用户",
+        description:
+          "创建、编辑、暂停和删除用户。他们只能分配权限不超过自身的角色，并且不能操作管理员。",
+      },
+      invitesManage: {
+        title: "管理邀请",
+        description: "创建和停用邀请链接。",
+      },
+      chatsViewAll: {
+        title: "查看所有聊天",
+        description: "查看、导出和删除所有用户的聊天。",
+      },
+      customizationManage: {
+        title: "自定义实例",
+        description: "更改实例的名称、徽标、页脚链接及其他外观设置。",
+      },
+      browserExtensionManage: {
+        title: "使用浏览器扩展",
+        description: "创建并使用浏览器扩展 API 密钥。",
+      },
+      localModelsManage: {
+        title: "管理内置模型",
+        description: "在已启用内置 LLM 引擎的情况下，下载和删除其模型。",
+      },
+      aiProvidersManage: {
+        title: "管理 AI 提供商",
+        description:
+          "更改 LLM、向量数据库、嵌入器、文本分割、图像生成、语音和转录设置，以及模型路由器。",
+        warning:
+          "此设置决定实例上每个聊天和文档的发送位置，并会暴露提供商设置。",
+      },
+      defaultSystemPromptManage: {
+        title: "管理默认系统提示词",
+        description: "更改新工作区默认使用的系统提示词。",
+      },
+      promptVariablesManage: {
+        title: "管理系统提示词变量",
+        description: "创建、编辑和删除系统提示词变量。",
+      },
+      agentSkillsManage: {
+        title: "管理代理技能",
+        description:
+          "为实例开启或关闭代理技能并进行配置，同时管理代理流程、MCP 服务器和导入的技能。",
+        warning:
+          "MCP 服务器和导入的技能会在服务器上运行代码，因此这接近管理员权限。",
+      },
+      communityHubManage: {
+        title: "使用 Community Hub",
+        description: "将实例连接到 Community Hub，并导入或发布项目。",
+        warning: "导入的代理技能会在服务器上运行代码。",
+      },
+      embedsManage: {
+        title: "管理嵌入式对话",
+        description:
+          "为任意工作区创建、编辑和删除嵌入式对话小组件，并查看和导出其对话。",
+      },
+      eventLogsManage: {
+        title: "查看事件日志",
+        description: "查看并清除实例的事件日志。",
+      },
+      apiKeysManage: {
+        title: "管理开发者API密钥",
+        description: "创建和删除开发者API密钥。",
+        warning: "开发者API密钥可以执行管理员的所有操作，包括创建管理员。",
+      },
+      mobileManage: {
+        title: "管理 AnythingLLM Mobile",
+        description:
+          "配对和移除 AnythingLLM Mobile 设备。已配对的设备以配对它的用户身份运行。",
+      },
     },
   },
 };
