@@ -290,7 +290,7 @@ describe("validApiKey", () => {
       ["mcp", "POST", "/v1/mcp-servers/new", false],
       ["mcp", "POST", "/v1/mcp-servers/name/update", false],
       ["openai", "POST", "/v1/openai/embeddings", true],
-      ["openai", "POST", "/v1/openai/chat/completions", false],
+      ["openai", "POST", "/v1/openai/chat/completions", true],
       ["embeds", "DELETE", "/v1/embed/embed-granted", true],
       ["embeds", "GET", "/v1/workspace/granted", false],
       ["users", "POST", "/v1/admin/users/new", true],
@@ -299,13 +299,6 @@ describe("validApiKey", () => {
     ])("%s key on %s %s is allowed: %p", async (scope, method, path, ok) => {
       const status = await allowed([scope], method, path, { model: "granted" });
       expect(status).toBe(ok ? 200 : 403);
-    });
-
-    it("needs both openai and chat for chat completions", async () => {
-      const body = { model: "granted" };
-      const path = "/v1/openai/chat/completions";
-      expect(await allowed(["openai", "chat"], "POST", path, body)).toBe(200);
-      expect(await allowed(["openai", "mcp"], "POST", path, body)).toBe(403);
     });
 
     it("lets a key combine scopes", async () => {
@@ -458,7 +451,7 @@ describe("validApiKey", () => {
     );
 
     it("checks the openai model against the key's workspaces", async () => {
-      const key = limited(["openai", "chat"]);
+      const key = limited(["openai"]);
       const path = "/v1/openai/chat/completions";
       const send = (model) => call(key, "POST", path, { model });
       expect(await send("granted")).toMatchObject({

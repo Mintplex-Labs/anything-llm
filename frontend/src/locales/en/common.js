@@ -1016,7 +1016,7 @@ const TRANSLATIONS = {
           documents:
             "Upload, read, and organize documents in the shared document store. A key limited to specific workspaces can only upload into those workspaces.",
           openai:
-            "Use the OpenAI compatible endpoints. Chat completions also needs Chat.",
+            "Use the OpenAI compatible endpoints, including chat completions with the key's workspaces.",
           embeds: "Manage chat embeds and read their chats.",
           mcp: "List, start, stop, and remove MCP servers and toggle their tools. Adding or editing a server needs full access.",
           users:

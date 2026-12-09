@@ -138,7 +138,6 @@ function adminDenial() {
  * @typedef {Object} RouteRule
  * @property {boolean} [anyKey] - Every valid key may call the route
  * @property {string[]} [scopes] - Scopes that permit the route. Empty means full access only.
- * @property {boolean} [requireAll] - The key must hold every scope instead of any one
  * @property {Function} [workspace] - A WORKSPACE_LOOKUPS entry. The workspace is checked
  * against the key's workspaces and set on `response.locals.workspace`, with
  * `response.locals.thread` when the route has a `:threadSlug`.
@@ -245,8 +244,7 @@ const ROUTE_SCOPES = {
   "GET /v1/openai/vector_stores": rule(SCOPES.openai),
   "POST /v1/openai/embeddings": rule(SCOPES.openai),
   "POST /v1/openai/images/generations": rule(SCOPES.openai),
-  "POST /v1/openai/chat/completions": rule([SCOPES.openai, SCOPES.chat], {
-    requireAll: true,
+  "POST /v1/openai/chat/completions": rule(SCOPES.openai, {
     workspace: WORKSPACE_LOOKUPS.openAiModel,
   }),
 
@@ -327,12 +325,11 @@ function routeRule(request) {
  * @param {RouteRule} rule
  * @returns {boolean}
  */
-function keyPermitted(apiKey, { anyKey = false, scopes = [], requireAll }) {
+function keyPermitted(apiKey, { anyKey = false, scopes = [] }) {
   if (anyKey || ApiKey.isFullAccess(apiKey)) return true;
 
   const held = ApiKey.scopesOf(apiKey);
-  const holds = (scope) => held.includes(scope);
-  return requireAll ? scopes.every(holds) : scopes.some(holds);
+  return scopes.some((scope) => held.includes(scope));
 }
 
 /**
