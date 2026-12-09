@@ -180,7 +180,7 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
           () => document.documentElement.innerHTML
         );
         if (captureAs === "html") return innerHTML;
-        return htmlToMarkdown(innerHTML, link);
+        return htmlToMarkdown(innerHTML, page.url());
       },
     });
 
@@ -195,7 +195,7 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
   }
 
   try {
-    const pageText = await fetch(link, {
+    const response = await fetch(link, {
       method: "GET",
       headers: {
         "Content-Type": "text/plain",
@@ -203,9 +203,10 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/85.0.4183.83 Safari/537.36,gzip(gfe)",
         ...validatedHeaders(headers),
       },
-    }).then((res) => res.text());
+    });
+    const pageText = await response.text();
     if (captureAs === "html") return pageText;
-    return htmlToMarkdown(pageText, link);
+    return htmlToMarkdown(pageText, response.url);
   } catch (error) {
     console.error("getPageContent failed to be fetched by any method.", error);
   }
