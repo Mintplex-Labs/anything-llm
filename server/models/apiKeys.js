@@ -34,14 +34,18 @@ const ApiKey = {
   },
 
   validations: {
+    // Unknown scopes are dropped so a scope can be removed in a later release.
+    // A list with no known scope left is an error and is never read as full access.
     scopes: (value) => {
       if (value === null || value === undefined) return null;
-      if (!Array.isArray(value) || value.length === 0)
+      if (!Array.isArray(value))
         throw new Error("scopes must be a list of scopes.");
-      const scopes = [...new Set(value)];
       const valid = Object.values(ApiKey.scopes);
-      if (scopes.some((scope) => !valid.includes(scope)))
-        throw new Error(`Invalid scope. Must be any of ${valid.join(", ")}.`);
+      const scopes = [...new Set(value)].filter((scope) =>
+        valid.includes(scope)
+      );
+      if (scopes.length === 0)
+        throw new Error(`scopes must include any of ${valid.join(", ")}.`);
       return scopes.includes(ApiKey.scopes.full) ? null : scopes;
     },
     workspaceIds: (value) => {
@@ -60,14 +64,18 @@ const ApiKey = {
 
   /**
    * @param {ApiKeyRecord} apiKey
-   * @returns {string[]} `["full"]` for a full access key. Empty when the stored value is unreadable.
+   * @returns {string[]} `["full"]` for a key with no stored scopes, which is every key made
+   * before scopes existed. Unknown scopes are left out, so a stored value that is
+   * unreadable or holds no known scope grants nothing.
    */
   scopesOf: function (apiKey) {
     if (!apiKey) return [];
     if (apiKey.scope === null || apiKey.scope === undefined)
       return [this.scopes.full];
     const scopes = safeJsonParse(apiKey.scope, []);
-    return Array.isArray(scopes) ? scopes : [];
+    if (!Array.isArray(scopes)) return [];
+    const valid = Object.values(this.scopes);
+    return scopes.filter((scope) => valid.includes(scope));
   },
 
   /**
@@ -184,7 +192,7 @@ const ApiKey = {
    * Replaces the scopes and workspace limit of an existing key.
    * @param {number} id
    * @param {Object} [options]
-   * @param {string[]|null} [options.scopes] - Null for full access
+   * @param {string[]} options.scopes - `["full"]` for full access
    * @param {number[]|null} [options.workspaceIds] - Null for every workspace
    * @returns {Promise<{apiKey: ApiKeyRecord|null, error: string|null}>}
    */
@@ -193,6 +201,10 @@ const ApiKey = {
     { scopes = null, workspaceIds = null } = {}
   ) {
     try {
+      if (!Array.isArray(scopes))
+        throw new Error(
+          `scopes is required. Use ["${this.scopes.full}"] for full access.`
+        );
       if (!(await this.get({ id: Number(id) })))
         throw new Error("API key not found.");
       const apiKey = await prisma.api_keys.update({

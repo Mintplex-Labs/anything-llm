@@ -72,10 +72,11 @@ function parseWorkspaceIds(scopeConfig) {
  * @param {string[]} scopes
  * @param {boolean} limited - If the key is limited to `workspaceIds`
  * @param {number[]} workspaceIds
- * @returns {{scopes: string[]|null, workspaceIds: number[]|null}}
+ * @returns {{scopes: string[], workspaceIds: number[]|null}}
  */
 export function scopePayload(scopes, limited, workspaceIds) {
-  if (scopes.includes(FULL_ACCESS)) return { scopes: null, workspaceIds: null };
+  if (scopes.includes(FULL_ACCESS))
+    return { scopes: [FULL_ACCESS], workspaceIds: null };
   return { scopes, workspaceIds: limited ? workspaceIds : null };
 }
 

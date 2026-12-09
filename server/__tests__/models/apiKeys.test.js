@@ -51,8 +51,12 @@ describe("ApiKey scopes", () => {
       ]);
     });
 
-    it.each([[[]], ["chat"], [["admin"]], [["chat", "user"]], [[{ in: [] }]]])(
-      "rejects %p",
+    it("drops unknown scopes and keeps the rest", () => {
+      expect(ApiKey.validations.scopes(["chat", "removed"])).toEqual(["chat"]);
+    });
+
+    it.each([[[]], ["chat"], [["removed"]], [[{ in: [] }]]])(
+      "rejects %p instead of storing full access",
       (value) => {
         expect(() => ApiKey.validations.scopes(value)).toThrow();
       }
@@ -96,6 +100,13 @@ describe("ApiKey scopes", () => {
         expect(ApiKey.isFullAccess(key)).toBe(false);
       }
     );
+
+    it("leaves out stored scopes that are no longer known", () => {
+      expect(ApiKey.scopesOf(makeKey(["chat", "removed"]))).toEqual(["chat"]);
+      const key = makeKey(["removed"]);
+      expect(ApiKey.scopesOf(key)).toEqual([]);
+      expect(ApiKey.isFullAccess(key)).toBe(false);
+    });
 
     it("grants nothing when there is no key", () => {
       expect(ApiKey.scopesOf(undefined)).toEqual([]);
@@ -207,10 +218,23 @@ describe("ApiKey scopes", () => {
     });
 
     it("clears the workspace limit when a key becomes full access", async () => {
-      const { apiKey } = await ApiKey.updateScopes(7, { scopes: null });
+      const { apiKey } = await ApiKey.updateScopes(7, {
+        scopes: ["full"],
+        workspaceIds: [3],
+      });
       expect(apiKey.scope).toBeNull();
       expect(apiKey.scopeConfig).toBeNull();
     });
+
+    it.each([[undefined], [null]])(
+      "does not make a key full access when scopes is %p",
+      async (scopes) => {
+        const { apiKey, error } = await ApiKey.updateScopes(7, { scopes });
+        expect(apiKey).toBeNull();
+        expect(error).toMatch(/scopes is required/);
+        expect(mockPrisma.api_keys.update).not.toHaveBeenCalled();
+      }
+    );
 
     it("reports a key that does not exist", async () => {
       const { apiKey, error } = await ApiKey.updateScopes(8, {
@@ -223,7 +247,7 @@ describe("ApiKey scopes", () => {
 
     it("leaves the key unchanged when the scopes are invalid", async () => {
       const { apiKey, error } = await ApiKey.updateScopes(7, {
-        scopes: ["admin"],
+        scopes: ["removed"],
       });
       expect(apiKey).toBeNull();
       expect(error).toBeTruthy();
