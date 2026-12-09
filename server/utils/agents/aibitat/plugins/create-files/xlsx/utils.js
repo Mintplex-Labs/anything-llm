@@ -167,43 +167,70 @@ function inferCellType(value) {
   if (lowerTrimmed === "true") return true;
   if (lowerTrimmed === "false") return false;
 
-  if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
-    if (!fitsInDouble(trimmed)) return value;
-    // Zip codes, IDs and codes like 007 would lose their leading zeros.
-    if (/^-?0\d/.test(trimmed)) return value;
-    const num = parseFloat(trimmed);
-    if (!isNaN(num) && isFinite(num)) {
-      return num;
-    }
-  }
-
-  if (/^-?\d{1,3}(,\d{3})*(\.\d+)?$/.test(trimmed)) {
-    if (!fitsInDouble(trimmed)) return value;
-    const num = parseFloat(trimmed.replace(/,/g, ""));
-    if (!isNaN(num) && isFinite(num)) {
-      return num;
-    }
-  }
-
-  const currencyMatch = trimmed.match(
-    /^[$€£¥₹]\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)$/
-  );
-  if (currencyMatch) {
-    if (!fitsInDouble(currencyMatch[1])) return value;
-    const num = parseFloat(currencyMatch[1].replace(/,/g, ""));
-    if (!isNaN(num) && isFinite(num)) {
-      return num;
-    }
-  }
-
-  if (/^-?\d+(\.\d+)?%$/.test(trimmed)) {
-    const num = parseFloat(trimmed) / 100;
-    if (!isNaN(num) && isFinite(num)) {
-      return num;
-    }
-  }
+  const num = parseNumber(trimmed);
+  if (num !== null) return num;
 
   return parseDate(trimmed) ?? value;
+}
+
+const MINUS = "[-−–]";
+const AMOUNT = "(?:\\d+|\\d{1,3}(?:,\\d{3})+)(?:\\.\\d+)?";
+const CURRENCY_SYMBOL = "(?:[A-Z]{1,3}\\$|[$€£¥₹₩₽₺₪₫₱฿₦₴])";
+const PLAIN_RE = new RegExp(`^${AMOUNT}$`);
+const PERCENT_RE = new RegExp(`^(${AMOUNT})%$`);
+const CURRENCY_BEFORE_RE = new RegExp(
+  `^${CURRENCY_SYMBOL}\\s*(${MINUS}?)(${AMOUNT})$`
+);
+const CURRENCY_AFTER_RE = new RegExp(`^(${AMOUNT})\\s*${CURRENCY_SYMBOL}$`);
+
+/**
+ * Reads a cell as a number the way it would be typed into a spreadsheet:
+ * plain (1234.5), grouped (1,234.5), currency ($1,234.50, US$5, 80 €) or
+ * percent (12.5%). A negative value may carry one sign: a leading minus
+ * (ASCII, U+2212 or an en dash), a minus after a leading currency symbol
+ * ($-5), or accounting parentheses ((450), ($450.00), (5%)). Two signs, as in
+ * -$-5, leave the value as text. A leading plus is accepted on currency and
+ * percent values but not on bare digits, so phone numbers like +15551234567
+ * stay text.
+ * @param {string} text - A trimmed cell value.
+ * @returns {number|null} The number, or null if the value should stay text.
+ */
+function parseNumber(text) {
+  let sign = "";
+  let body = text;
+  const parens = /^\((.*)\)$/.exec(text);
+  if (parens) {
+    sign = "-";
+    body = parens[1];
+  } else if (/^[-+−–]/.test(text)) {
+    sign = text[0] === "+" ? "+" : "-";
+    body = text.slice(1);
+  }
+
+  let amount = null;
+  let scale = 1;
+  let match;
+  if (PLAIN_RE.test(body)) {
+    // Zip codes, IDs and codes like 007 would lose their leading zeros.
+    if (sign === "+" || /^0\d/.test(body)) return null;
+    amount = body;
+  } else if ((match = PERCENT_RE.exec(body))) {
+    amount = match[1];
+    scale = 100;
+  } else if ((match = CURRENCY_BEFORE_RE.exec(body))) {
+    if (match[1]) {
+      if (sign) return null;
+      sign = "-";
+    }
+    amount = match[2];
+  } else if ((match = CURRENCY_AFTER_RE.exec(body))) {
+    amount = match[1];
+  }
+
+  if (amount === null || !fitsInDouble(amount)) return null;
+  const num = parseFloat(amount.replace(/,/g, "")) / scale;
+  if (!isFinite(num)) return null;
+  return sign === "-" ? -num : num;
 }
 
 /**
