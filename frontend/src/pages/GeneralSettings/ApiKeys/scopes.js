@@ -21,16 +21,20 @@ export const scopeHint = (t, scope) =>
   t(`api.modal.scope.helper.${scope}`, { defaultValue: "" });
 
 /**
+ * Stored scopes the server no longer offers grant nothing, so they are left out.
  * @param {{scope: string|null, scopeConfig: string|null}} apiKey
+ * @param {{id: string}[]} available - Scopes the server offers
  * @returns {{scopes: string[], workspaceIds: number[]|null}} `workspaceIds` is null when the key can access every workspace
  */
-export function parseKeyScopes(apiKey) {
+export function parseKeyScopes(apiKey, available) {
   if (apiKey.scope === null || apiKey.scope === undefined)
     return { scopes: [FULL_ACCESS], workspaceIds: null };
 
   const scopes = safeJsonParse(apiKey.scope, []);
   return {
-    scopes: Array.isArray(scopes) ? scopes : [],
+    scopes: Array.isArray(scopes)
+      ? scopes.filter((scope) => available.some(({ id }) => id === scope))
+      : [],
     workspaceIds: parseWorkspaceIds(apiKey.scopeConfig),
   };
 }

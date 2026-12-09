@@ -57,7 +57,11 @@ export default function ApiKeyRow({
           </code>
         </td>
         <td className="px-6 py-3 align-middle">
-          <ScopeLabel apiKey={apiKey} workspaces={workspaces} />
+          <ScopeLabel
+            apiKey={apiKey}
+            workspaces={workspaces}
+            availableScopes={availableScopes}
+          />
         </td>
         <td className="px-6 py-3 text-left align-middle">
           {apiKey.createdBy?.username || "--"}
@@ -103,9 +107,9 @@ export default function ApiKeyRow({
   );
 }
 
-function ScopeLabel({ apiKey, workspaces }) {
+function ScopeLabel({ apiKey, workspaces, availableScopes }) {
   const { t } = useTranslation();
-  const { scopes, workspaceIds } = parseKeyScopes(apiKey);
+  const { scopes, workspaceIds } = parseKeyScopes(apiKey, availableScopes);
   if (scopes.includes(FULL_ACCESS)) return scopeLabel(t, FULL_ACCESS);
 
   return (

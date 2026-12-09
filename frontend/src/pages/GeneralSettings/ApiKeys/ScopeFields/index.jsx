@@ -33,10 +33,9 @@ export default function ScopeFields({
 
   const toggle = (scope) => {
     if (scope === FULL_ACCESS) return onScopesChange(fullAccess ? [] : [scope]);
-    const selected = scopes.filter((s) => s !== FULL_ACCESS);
-    if (selected.includes(scope))
-      return onScopesChange(selected.filter((s) => s !== scope));
-    onScopesChange([...selected, scope]);
+    if (scopes.includes(scope))
+      return onScopesChange(scopes.filter((s) => s !== scope));
+    onScopesChange([...scopes, scope]);
   };
 
   return (
@@ -49,6 +48,7 @@ export default function ScopeFields({
             label={scopeLabel(t, id)}
             hint={scopeHint(t, id)}
             checked={scopes.includes(id)}
+            disabled={fullAccess && id !== FULL_ACCESS}
             onChange={() => toggle(id)}
           />
         ))}
@@ -83,13 +83,18 @@ export default function ScopeFields({
   );
 }
 
-function ScopeCheckbox({ label, hint, checked, onChange }) {
+function ScopeCheckbox({ label, hint, checked, disabled, onChange }) {
   return (
-    <label className="flex items-start gap-x-2 cursor-pointer">
+    <label
+      className={`flex items-start gap-x-2 ${
+        disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+      }`}
+    >
       <input
         type="checkbox"
         className="mt-0.5"
         checked={checked}
+        disabled={disabled}
         onChange={onChange}
       />
       <span className="flex flex-col">

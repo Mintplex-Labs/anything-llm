@@ -29,7 +29,7 @@ export default function EditApiKeyModal({
   availableScopes,
 }) {
   const { t } = useTranslation();
-  const current = parseKeyScopes(apiKey);
+  const current = parseKeyScopes(apiKey, availableScopes);
   const { fields, valid, payload } = useScopeForm({
     scopes: current.scopes,
     // Workspaces deleted since the key was saved are dropped from the selection.
