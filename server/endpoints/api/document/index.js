@@ -28,6 +28,7 @@ const documentsPath =
 
 /**
  * Runs a simple validation check on the addToWorkspaces query parameter to ensure it is a string of comma-separated workspace slugs.
+ * An api key limited to specific workspaces must name the workspaces the document is for, and can only name its own.
  * @param {*} request
  * @param {*} response
  * @param {*} next
@@ -35,6 +36,14 @@ const documentsPath =
  */
 async function validateWorkspaceSlugQuery(request, response, next) {
   const { addToWorkspaces = "" } = reqBody(request);
+  const { apiKey } = response.locals;
+  const limitedKey = ApiKey.workspaceIds(apiKey) !== null;
+  if (!addToWorkspaces && limitedKey)
+    return response.status(403).json({
+      success: false,
+      error:
+        "This api key is limited to specific workspaces, so addToWorkspaces is required.",
+    });
   if (!addToWorkspaces) return next();
   if (typeof addToWorkspaces !== "string") {
     return response
@@ -46,8 +55,7 @@ async function validateWorkspaceSlugQuery(request, response, next) {
       .end();
   }
 
-  const { apiKey } = response.locals;
-  if (ApiKey.workspaceIds(apiKey) === null) return next();
+  if (!limitedKey) return next();
 
   const workspaces = await WORKSPACE_LOOKUPS.addToWorkspaces(request);
   const permitted =

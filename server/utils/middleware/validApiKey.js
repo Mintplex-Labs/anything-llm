@@ -53,6 +53,12 @@ async function validApiKey(request, response, next) {
       error: "This api key's scopes do not permit access to this endpoint.",
     });
 
+  if (rule?.sharedStore && ApiKey.workspaceIds(apiKey) !== null)
+    return response.status(403).json({
+      error:
+        "This api key is limited to specific workspaces and cannot access the shared document store.",
+    });
+
   const underWorkspaceSlug = String(request.route?.path).startsWith(
     "/v1/workspace/:slug"
   );

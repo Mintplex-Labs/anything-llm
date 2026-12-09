@@ -499,6 +499,30 @@ describe("validApiKey", () => {
       }
     );
 
+    it.each([
+      ["GET", "/v1/documents"],
+      ["GET", "/v1/documents/folder/custom-documents"],
+      ["GET", "/v1/document/some-doc"],
+      ["POST", "/v1/document/create-folder"],
+      ["DELETE", "/v1/document/remove-folder"],
+      ["POST", "/v1/document/move-files"],
+      ["GET", "/v1/document/generated-files/a.txt"],
+    ])(
+      "keeps a workspace limited documents key out of the shared store: %s %s",
+      async (method, path) => {
+        const { status, body } = await call(
+          limited(["documents"]),
+          method,
+          path
+        );
+        expect(status).toBe(403);
+        expect(body.error).toMatch(/shared document store/);
+        expect((await call(scoped(["documents"]), method, path)).status).toBe(
+          200
+        );
+      }
+    );
+
     it("checks the openai model against the key's workspaces", async () => {
       const key = limited(["openai", "chat"]);
       const path = "/v1/openai/chat/completions";
@@ -540,6 +564,58 @@ describe("validApiKey", () => {
         (await call(full, "GET", `/v1/workspace/missing/${route}`)).status
       ).toBe(404);
     });
+  });
+
+  describe("document uploads", () => {
+    // The real document routes, so the upload check that runs after
+    // validApiKey is covered. The collector is not reached by a denied request.
+    let uploadServer;
+    let uploadUrl;
+    const upload = async (apiKey, body) => {
+      mockKeys.key = apiKey;
+      const response = await fetch(`${uploadUrl}/v1/document/raw-text`, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer key",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+      return { status: response.status, body: await response.json() };
+    };
+
+    beforeAll(async () => {
+      const {
+        apiDocumentEndpoints,
+      } = require("../../../endpoints/api/document");
+      const app = express();
+      app.use(express.json());
+      apiDocumentEndpoints(app);
+      uploadServer = http.createServer(app);
+      await new Promise((resolve) =>
+        uploadServer.listen(0, "127.0.0.1", resolve)
+      );
+      uploadUrl = `http://127.0.0.1:${uploadServer.address().port}`;
+    });
+
+    afterAll(() => new Promise((resolve) => uploadServer.close(resolve)));
+
+    it.each([
+      ["no workspace", {}, /addToWorkspaces is required/],
+      ["another workspace", { addToWorkspaces: "other" }, /not permitted/],
+      [
+        "its own and another workspace",
+        { addToWorkspaces: "granted,other" },
+        /not permitted/,
+      ],
+    ])(
+      "refuses an upload from a limited key that names %s",
+      async (_, body, error) => {
+        const response = await upload(scoped(["documents"], [1]), body);
+        expect(response.status).toBe(403);
+        expect(response.body.error).toMatch(error);
+      }
+    );
   });
 
   describe("user routes", () => {

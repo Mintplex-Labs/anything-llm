@@ -56,6 +56,9 @@ const WORKSPACE_LOOKUPS = {
 
 // Needs no scope, so every valid key passes.
 const ANY_KEY = { anyKey: true };
+// The shared document store holds every workspace's files, so a key limited
+// to specific workspaces cannot browse or change it.
+const SHARED_STORE = { any: [SCOPES.documents], sharedStore: true };
 const EMBED = {
   any: [SCOPES.embeds],
   workspace: WORKSPACE_LOOKUPS.embedUuid,
@@ -72,14 +75,15 @@ const EMBED = {
  * against the key's workspaces. Routes under `/v1/workspace/:slug` always get
  * this check. `user` loads the user from the `:id` param into
  * `response.locals.targetUser`. `setsRole` marks a route whose body can give a
- * user a role.
+ * user a role. `sharedStore` marks a route that a key limited to specific
+ * workspaces cannot call.
  *
  * Only a full access key can change an admin or make one, since an admin can
  * sign in and create a full access key. `adminTarget` lets a scoped key act
  * on an admin anyway.
  *
  * Routes that list workspaces filter by the key's workspaces in the handler.
- * @type {Object<string, {anyKey?: boolean, all?: string[], any?: string[], workspace?: Function, notFound?: string, user?: boolean, adminTarget?: boolean, setsRole?: boolean}>}
+ * @type {Object<string, {anyKey?: boolean, all?: string[], any?: string[], workspace?: Function, notFound?: string, user?: boolean, adminTarget?: boolean, setsRole?: boolean, sharedStore?: boolean}>}
  */
 const ROUTE_SCOPES = {
   "GET /v1/auth": ANY_KEY,
@@ -119,13 +123,13 @@ const ROUTE_SCOPES = {
   "POST /v1/document/upload/:folderName": { any: [SCOPES.documents] },
   "POST /v1/document/upload-link": { any: [SCOPES.documents] },
   "POST /v1/document/raw-text": { any: [SCOPES.documents] },
-  "GET /v1/documents": { any: [SCOPES.documents] },
-  "GET /v1/documents/folder/:folderName": { any: [SCOPES.documents] },
-  "GET /v1/document/:docName": { any: [SCOPES.documents] },
-  "POST /v1/document/create-folder": { any: [SCOPES.documents] },
-  "DELETE /v1/document/remove-folder": { any: [SCOPES.documents] },
-  "POST /v1/document/move-files": { any: [SCOPES.documents] },
-  "GET /v1/document/generated-files/:filename": { any: [SCOPES.documents] },
+  "GET /v1/documents": SHARED_STORE,
+  "GET /v1/documents/folder/:folderName": SHARED_STORE,
+  "GET /v1/document/:docName": SHARED_STORE,
+  "POST /v1/document/create-folder": SHARED_STORE,
+  "DELETE /v1/document/remove-folder": SHARED_STORE,
+  "POST /v1/document/move-files": SHARED_STORE,
+  "GET /v1/document/generated-files/:filename": SHARED_STORE,
 
   "GET /v1/openai/models": { any: [SCOPES.openai] },
   "GET /v1/openai/vector_stores": { any: [SCOPES.openai] },

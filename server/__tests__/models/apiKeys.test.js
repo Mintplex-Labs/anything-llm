@@ -1,6 +1,7 @@
 const mockPrisma = {
   api_keys: { create: jest.fn(), update: jest.fn(), findFirst: jest.fn() },
   workspaces: { count: jest.fn() },
+  workspace_documents: { findMany: jest.fn() },
 };
 jest.mock("../../utils/prisma", () => mockPrisma);
 
@@ -149,6 +150,36 @@ describe("ApiKey scopes", () => {
         expect(ApiKey.canAccessWorkspace(key, 1)).toBe(false);
       }
     );
+  });
+
+  describe("canEmbedDocuments", () => {
+    // Workspace 1 holds a.json, workspace 2 holds b.json.
+    const HELD = { 1: ["docs/a.json"], 2: ["docs/b.json"] };
+    beforeEach(() => {
+      mockPrisma.workspace_documents.findMany.mockImplementation(
+        async ({ where }) =>
+          where.workspaceId.in
+            .flatMap((id) => HELD[id] ?? [])
+            .filter((docpath) => where.docpath.in.includes(docpath))
+            .map((docpath) => ({ docpath }))
+      );
+    });
+
+    it("lets a key with no workspace limit embed any document", async () => {
+      for (const key of [makeKey(), makeKey(["workspace"])])
+        expect(await ApiKey.canEmbedDocuments(key, ["docs/b.json"])).toBe(true);
+      expect(mockPrisma.workspace_documents.findMany).not.toHaveBeenCalled();
+    });
+
+    it("lets a limited key embed only documents its workspaces already hold", async () => {
+      const key = makeKey(["workspace"], [1]);
+      const can = (paths) => ApiKey.canEmbedDocuments(key, paths);
+      expect(await can([])).toBe(true);
+      expect(await can(["docs/a.json", "docs/a.json"])).toBe(true);
+      expect(await can(["docs/b.json"])).toBe(false);
+      expect(await can(["docs/a.json", "docs/b.json"])).toBe(false);
+      expect(await can(["docs/../docs/a.json"])).toBe(false);
+    });
   });
 
   describe("workspaceClause", () => {

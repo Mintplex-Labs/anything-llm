@@ -1014,7 +1014,7 @@ const TRANSLATIONS = {
           workspace:
             "Update or delete workspaces, their embedded documents, and their threads. Chatting needs Chat.",
           documents:
-            "Upload, read, and organize documents in the shared document store.",
+            "Upload, read, and organize documents in the shared document store. A key limited to specific workspaces can only upload into those workspaces.",
           openai:
             "Use the OpenAI compatible endpoints. Chat completions also needs Chat.",
           embeds: "Manage chat embeds and read their chats.",

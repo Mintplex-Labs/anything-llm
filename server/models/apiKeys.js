@@ -34,7 +34,7 @@ const ApiKey = {
 
   // Scopes whose routes act on the whole instance, so limiting a key to
   // specific workspaces does not narrow them.
-  instanceWideScopes: ["documents", "mcp", "users", "sso"],
+  instanceWideScopes: ["mcp", "users", "sso"],
 
   /**
    * Every scope a key can hold, in display order. The frontend builds the
@@ -132,6 +132,28 @@ const ApiKey = {
     return [workspaceIds]
       .flat()
       .every((id) => this.canAccessWorkspace(apiKey, id));
+  },
+
+  /**
+   * A key limited to specific workspaces can only embed documents from the
+   * shared store that one of its workspaces already holds, such as its own
+   * uploads. Otherwise it could read any stored document by embedding it.
+   * @param {ApiKeyRecord} apiKey
+   * @param {string[]} docPaths
+   * @returns {Promise<boolean>}
+   */
+  canEmbedDocuments: async function (apiKey, docPaths = []) {
+    const ids = this.workspaceIds(apiKey);
+    if (ids === null) return true;
+    const wanted = [...new Set([docPaths].flat().map(String))];
+    if (wanted.length === 0) return true;
+
+    const held = await prisma.workspace_documents.findMany({
+      where: { docpath: { in: wanted }, workspaceId: { in: ids } },
+      select: { docpath: true },
+      distinct: ["docpath"],
+    });
+    return held.length === wanted.length;
   },
 
   /**
