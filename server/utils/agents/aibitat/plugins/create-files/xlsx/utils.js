@@ -186,11 +186,13 @@ function inferCellType(value) {
   }
 
   const currencyMatch = trimmed.match(
-    /^[$€£¥₹]\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)$/
+    /^(-?)[$€£¥₹]\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)$/
   );
   if (currencyMatch) {
-    if (!fitsInDouble(currencyMatch[1])) return value;
-    const num = parseFloat(currencyMatch[1].replace(/,/g, ""));
+    if (!fitsInDouble(currencyMatch[2])) return value;
+    const num = parseFloat(
+      currencyMatch[1] + currencyMatch[2].replace(/,/g, "")
+    );
     if (!isNaN(num) && isFinite(num)) {
       return num;
     }
