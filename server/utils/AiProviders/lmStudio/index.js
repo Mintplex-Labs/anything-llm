@@ -2,6 +2,7 @@ const { NativeEmbedder } = require("../../EmbeddingEngines/native");
 const {
   handleDefaultStreamResponseV2,
   formatChatHistory,
+  mergeTrailingUsageChunk,
 } = require("../../helpers/chat/responses");
 const {
   LLMPerformanceMonitor,
@@ -267,16 +268,18 @@ class LMStudioLLM {
         `LMStudio chat: ${this.model} is not valid or defined model for chat completion!`
       );
 
-    const measuredStreamRequest = await LLMPerformanceMonitor.measureStream({
-      func: this.lmstudio.chat.completions.create({
-        model: this.model,
-        stream: true,
-        messages,
-        ...temperatureParam(temperature),
-        ...reasoningParams("lmstudio", reasoningEffort, this.model),
-      }),
+    const stream = await this.lmstudio.chat.completions.create({
+      model: this.model,
+      stream: true,
+      stream_options: { include_usage: true },
       messages,
-      runPromptTokenCalculation: true,
+      ...temperatureParam(temperature),
+      ...reasoningParams("lmstudio", reasoningEffort, this.model),
+    });
+    const measuredStreamRequest = await LLMPerformanceMonitor.measureStream({
+      func: mergeTrailingUsageChunk(stream),
+      messages,
+      runPromptTokenCalculation: false,
       modelTag: this.model,
       provider: this.className,
     });
