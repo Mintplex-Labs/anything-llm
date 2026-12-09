@@ -9,7 +9,11 @@ const {
   searchDocuments,
   getDocumentsByDocPaths,
 } = require("../utils/files");
-const { purgeDocument, purgeFolder } = require("../utils/files/purgeDocument");
+const {
+  purgeDocument,
+  purgeDocuments,
+  purgeFolder,
+} = require("../utils/files/purgeDocument");
 const { getVectorDbClass } = require("../utils/helpers");
 const { updateENV, dumpENV } = require("../utils/helpers/updateENV");
 const {
@@ -497,7 +501,7 @@ function systemEndpoints(app) {
     async (request, response) => {
       try {
         const { names } = reqBody(request);
-        for await (const name of names) await purgeDocument(name);
+        await purgeDocuments(names);
         response.sendStatus(200).end();
       } catch (e) {
         console.error(e.message, e);
