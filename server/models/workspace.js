@@ -291,9 +291,21 @@ const Workspace = {
     }
   },
 
-  getWithUser: async function (user = null, clause = {}) {
+  /**
+   * Get a workspace the user has access to.
+   * @param {Object} user
+   * @param {Object} clause
+   * @param {Object} [options]
+   * @param {boolean} [options.includeDocuments=true] - Set false to skip loading the workspace's documents.
+   * @returns {Promise<Object|null>}
+   */
+  getWithUser: async function (
+    user = null,
+    clause = {},
+    { includeDocuments = true } = {}
+  ) {
     if ([ROLES.admin, ROLES.manager].includes(user.role))
-      return this.get(clause);
+      return this.get(clause, { includeDocuments });
 
     try {
       const workspace = await prisma.workspaces.findFirst({
@@ -307,7 +319,7 @@ const Workspace = {
         },
         include: {
           workspace_users: true,
-          documents: true,
+          documents: includeDocuments,
         },
       });
 
@@ -315,7 +327,9 @@ const Workspace = {
 
       return {
         ...workspace,
-        documents: await Document.forWorkspace(workspace.id),
+        ...(includeDocuments
+          ? { documents: await Document.forWorkspace(workspace.id) }
+          : {}),
         contextWindow: this._getContextWindow(workspace),
         currentContextTokenCount: await this._getCurrentContextTokenCount(
           workspace.id
@@ -363,12 +377,19 @@ const Workspace = {
     return LLMProvider?.promptWindowLimit?.(model) || null;
   },
 
-  get: async function (clause = {}) {
+  /**
+   * Get a workspace.
+   * @param {Object} clause
+   * @param {Object} [options]
+   * @param {boolean} [options.includeDocuments=true] - Set false to skip loading the workspace's documents.
+   * @returns {Promise<Object|null>}
+   */
+  get: async function (clause = {}, { includeDocuments = true } = {}) {
     try {
       const workspace = await prisma.workspaces.findFirst({
         where: clause,
         include: {
-          documents: true,
+          documents: includeDocuments,
         },
       });
 
