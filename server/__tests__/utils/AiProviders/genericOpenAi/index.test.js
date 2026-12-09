@@ -2,6 +2,12 @@ const {
   GenericOpenAiLLM,
 } = require("../../../../utils/AiProviders/genericOpenAi");
 const GenericOpenAiProvider = require("../../../../utils/agents/aibitat/providers/genericOpenAi.js");
+const {
+  handleDefaultStreamResponseV2,
+} = require("../../../../utils/helpers/chat/responses");
+const {
+  LLMPerformanceMonitor,
+} = require("../../../../utils/helpers/chat/LLMPerformanceMonitor");
 
 const ORIGINAL_ENV = process.env;
 
@@ -224,5 +230,70 @@ describe("GenericOpenAiLLM max_tokens payload", () => {
     await provider.complete([{ role: "user", content: "hi" }], []);
     expect(create.mock.calls[0][0]).not.toHaveProperty("max_tokens");
     expect(create.mock.calls[0][0].max_completion_tokens).toBe(256);
+  });
+});
+
+describe("streamed completion token estimate", () => {
+  // LM Studio streams gpt-oss reasoning in `delta.reasoning` and sends no usage
+  // unless stream_options.include_usage is requested.
+  const delta = (d, finish_reason = null) => ({
+    choices: [{ index: 0, delta: d, finish_reason }],
+  });
+  async function run(handle, chunks) {
+    const stream = await LLMPerformanceMonitor.measureStream({
+      func: Promise.resolve(
+        (async function* () {
+          yield* chunks;
+        })()
+      ),
+      runPromptTokenCalculation: false,
+    });
+    const response = { on() {}, removeListener() {}, write() {} };
+    const text = await handle(response, stream, {});
+    return { text, metrics: stream.metrics };
+  }
+
+  const handlers = [
+    ["the default handler", handleDefaultStreamResponseV2],
+    [
+      "Generic OpenAI",
+      (...args) => new GenericOpenAiLLM().handleStream(...args),
+    ],
+  ];
+
+  it.each(handlers)("counts reasoning chunks with %s", async (_, handle) => {
+    const { text, metrics } = await run(handle, [
+      delta({ role: "assistant", reasoning: "The user" }),
+      delta({ reasoning: " says hi." }),
+      delta({ reasoning: " Reply." }),
+      delta({ content: "Hello" }),
+      delta({ content: "!" }),
+      delta({}, "stop"),
+    ]);
+    expect(text).toBe("<think>The user says hi. Reply.</think>Hello!");
+    expect(metrics.completion_tokens).toBe(5);
+  });
+
+  const usage = { prompt_tokens: 9, completion_tokens: 42 };
+  const usageAt = {
+    "an early reasoning chunk": [
+      { ...delta({ reasoning: "Thinking" }), usage },
+      delta({ reasoning: " more" }),
+      delta({ content: "Hi" }),
+      delta({}, "stop"),
+    ],
+    "the stop chunk": [
+      delta({ reasoning: "Thinking" }),
+      delta({ content: "Hi" }),
+      { ...delta({}, "stop"), usage },
+    ],
+  };
+  it.each(
+    handlers.flatMap(([name, handle]) =>
+      Object.entries(usageAt).map(([at, chunks]) => [name, at, handle, chunks])
+    )
+  )("%s keeps usage reported on %s", async (_, _at, handle, chunks) => {
+    const { metrics } = await run(handle, chunks);
+    expect(metrics.completion_tokens).toBe(42);
   });
 });

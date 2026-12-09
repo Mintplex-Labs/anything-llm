@@ -351,6 +351,9 @@ class GenericOpenAiLLM {
             }
           }
 
+          // Reasoning chunks are generated tokens too, so they count toward the estimate.
+          if (reasoningToken && !hasUsageMetrics) usage.completion_tokens++;
+
           // Reasoning models will always return the reasoning text before the token text.
           if (reasoningToken) {
             // If the reasoning text is empty (''), we need to initialize it
