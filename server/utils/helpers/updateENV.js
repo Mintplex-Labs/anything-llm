@@ -100,7 +100,7 @@ const KEY_MAPPING = {
   // LMStudio Settings
   LMStudioBasePath: {
     envKey: "LMSTUDIO_BASE_PATH",
-    checks: [isNotEmpty, validLLMExternalBasePath, validDockerizedUrl],
+    checks: [isNotEmpty, validLMStudioBasePath],
   },
   LMStudioModelPref: {
     envKey: "LMSTUDIO_MODEL_PREF",
@@ -1382,7 +1382,10 @@ async function validDockerizedUrl(input = "") {
   try {
     const { isPortInUse, getLocalHosts } = require("./portAvailabilityChecker");
     const localInterfaces = getLocalHosts();
-    const url = new URL(input);
+    // A value without a scheme (eg: `localhost:1234`) is checked as http.
+    const address = String(input).trim();
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(address);
+    const url = new URL(hasScheme ? address : `http://${address}`);
     const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
     const port = parseInt(url.port, 10);
 
@@ -1405,6 +1408,22 @@ async function validDockerizedUrl(input = "") {
   }
 
   return null;
+}
+
+/**
+ * Accepts any value that resolves to an http(s) LM Studio origin, then applies
+ * the Docker loopback check to the resolved URL.
+ */
+async function validLMStudioBasePath(input = "") {
+  const { parseLMStudioBasePath } = require("../AiProviders/lmStudio");
+  const resolved = parseLMStudioBasePath(input);
+  try {
+    if (!["http:", "https:"].includes(new URL(resolved).protocol))
+      return "URL must be an http or https URL.";
+  } catch {
+    return "URL is not a valid URL.";
+  }
+  return await validDockerizedUrl(resolved);
 }
 
 function noRestrictedChars(input = "") {

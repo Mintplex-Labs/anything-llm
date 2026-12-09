@@ -387,15 +387,18 @@ class LMStudioLLM {
 }
 
 /**
- * Parse the base path for the LMStudio API. Since the base path must end in /v1 and cannot have a trailing slash,
- * and the user can possibly set it to anything and likely incorrectly due to pasting behaviors, we need to ensure it is in the correct format.
+ * Parse the base path for the LMStudio API. Only the origin of the provided value is kept, so any path,
+ * trailing slash, or query the user pasted is dropped and the correct API path is appended.
+ * A value without a scheme (eg: `localhost:1234`) is treated as http.
  * @param {string} basePath
  * @param {'legacy' | 'v1'} apiVersion
  * @returns {string}
  */
 function parseLMStudioBasePath(providedBasePath = "", apiVersion = "legacy") {
   try {
-    const baseURL = new URL(providedBasePath);
+    const input = String(providedBasePath).trim();
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(input);
+    const baseURL = new URL(hasScheme ? input : `http://${input}`);
     let basePath = `${baseURL.origin}`;
     if (apiVersion === "legacy") basePath += `/v1`;
     if (apiVersion === "v1") basePath += `/api/v1`;
