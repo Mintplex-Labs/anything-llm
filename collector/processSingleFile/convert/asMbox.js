@@ -85,11 +85,15 @@ async function asMbox({
   return { success: true, reason: null, documents };
 }
 
-/** HTML-only multipart messages with attachments can have no parser text. */
+/**
+ * The readable text of a parsed message. A real text/plain part is used as is.
+ * HTML-only messages are converted here: a single-part HTML message, whose
+ * parser text uppercases headings, and an HTML message with an attachment,
+ * which has no parser text at all.
+ */
 function messageText(mail) {
-  // mailparser synthesizes text for a single-part HTML message. Trust the
-  // root Content-Type only when there is one header, since the MIME splitter
-  // and parsed header map can pick different values from duplicate headers.
+  // Trust the root Content-Type only when there is one header, since the MIME
+  // splitter and parsed header map can pick different values from duplicates.
   const contentType = mail.headers?.get("content-type")?.value;
   const isSinglePartHtml =
     mail.html &&
@@ -118,7 +122,7 @@ function messageText(mail) {
       { selector: "img", format: "imageAlt" },
       { selector: "script", format: "skip" },
       { selector: "style", format: "skip" },
-      // mailparser's default conversion includes this text for single-part mail.
+      // Single-part mail keeps noscript text, as the parser's own text does.
       { selector: "noscript", format: isSinglePartHtml ? "inline" : "skip" },
     ],
   });
