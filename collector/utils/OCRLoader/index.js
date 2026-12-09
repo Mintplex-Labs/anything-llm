@@ -62,9 +62,17 @@ class OCRLoader {
     console.log(`\x1b[36m[OCRLoader]\x1b[0m ${text}`, ...args);
   }
 
+  /**
+   * Starts a Tesseract worker with this loader's languages, downloading the
+   * language data into the cache if it is missing.
+   * @returns {Promise<import("tesseract.js").Worker>}
+   * @throws {Error} When the language data cannot be downloaded or loaded.
+   */
   async #startWorker() {
     const { createWorker, OEM } = require("tesseract.js");
-    // Load languages after startup so download errors reject instead of throwing.
+    // createWorker never settles if its own language load fails, so start the
+    // worker without languages and load them with reinitialize, which rejects.
+    // The no-op errorHandler stops tesseract.js from also rethrowing the error.
     const worker = await createWorker([], OEM.LSTM_ONLY, {
       cachePath: this.cacheDir,
       errorHandler: () => {},
@@ -73,7 +81,8 @@ class OCRLoader {
       await worker.reinitialize(this.language, OEM.LSTM_ONLY);
       return worker;
     } catch (error) {
-      // Tesseract can send a resolve message after initialization fails.
+      // After a failed init tesseract.js still posts a resolve for the job it
+      // already rejected, which crashes its message handler. Detach it first.
       worker.worker.removeAllListeners("message");
       await worker.terminate();
       throw new Error(
@@ -85,8 +94,8 @@ class OCRLoader {
   }
 
   /**
-   * Starts `count` workers. If any fails, the ones that started are terminated
-   * and the first error is thrown.
+   * Starts `count` workers. If any fails to start, the others are terminated
+   * and that error is thrown.
    * @param {number} count
    * @returns {Promise<import("tesseract.js").Worker[]>}
    */
@@ -97,11 +106,10 @@ class OCRLoader {
     const workers = results
       .filter((result) => result.status === "fulfilled")
       .map((result) => result.value);
-    const failure = results.find((result) => result.status === "rejected");
-    if (!failure) return workers;
+    if (workers.length === count) return workers;
 
     await Promise.all(workers.map((worker) => worker.terminate()));
-    throw failure.reason;
+    throw results.find((result) => result.status === "rejected").reason;
   }
 
   /**
@@ -142,12 +150,6 @@ class OCRLoader {
       },
     };
 
-    const BATCH_SIZE = batchSize;
-    const MAX_EXECUTION_TIME = maxExecutionTime;
-    const NUM_WORKERS = maxWorkers ?? Math.min(os.cpus().length, 4);
-    const totalPages = pdfDocument.numPages;
-    const workerPool = await this.#startWorkerPool(NUM_WORKERS);
-
     const pdfSharp = new PDFSharp({
       validOps: [
         pdfjs.OPS.paintJpegXObject,
@@ -156,6 +158,12 @@ class OCRLoader {
       ],
     });
     await pdfSharp.init();
+
+    const BATCH_SIZE = batchSize;
+    const MAX_EXECUTION_TIME = maxExecutionTime;
+    const NUM_WORKERS = maxWorkers ?? Math.min(os.cpus().length, 4);
+    const totalPages = pdfDocument.numPages;
+    const workerPool = await this.#startWorkerPool(NUM_WORKERS);
 
     const startTime = Date.now();
     try {
