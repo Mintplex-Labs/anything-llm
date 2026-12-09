@@ -61,8 +61,6 @@ export default function EmbedChatsView() {
     if (!!chats) {
       const { name, mimeType, fileExtension, filenameFunc } =
         exportOptions[exportType];
-      // Excel reads a CSV without a byte order mark as ANSI and garbles
-      // non-ASCII text, so mark the CSV as UTF-8.
       const parts = exportType === "csv" ? ["\uFEFF", chats] : [chats];
       const blob = new Blob(parts, { type: mimeType });
       saveAs(blob, `${filenameFunc()}.${fileExtension}`);
