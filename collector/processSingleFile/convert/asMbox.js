@@ -85,27 +85,41 @@ async function asMbox({
   return { success: true, reason: null, documents };
 }
 
-/**
- * The readable text of a parsed message. mailparser derives `text` from the
- * HTML part only when that part is the whole message, so an HTML-only message
- * that carries an attachment (`multipart/mixed` with an HTML body and a file)
- * has `html` and no `text`. Its text is taken from the HTML then.
- */
+/** HTML-only multipart messages with attachments can have no parser text. */
 function messageText(mail) {
-  if (mail.text?.trim()) return mail.text;
+  // mailparser synthesizes text for a single-part HTML message. Trust the
+  // root Content-Type only when there is one header, since the MIME splitter
+  // and parsed header map can pick different values from duplicate headers.
+  const contentType = mail.headers?.get("content-type")?.value;
+  const isSinglePartHtml =
+    mail.html &&
+    typeof contentType === "string" &&
+    contentType.toLowerCase() === "text/html" &&
+    mail.headerLines?.filter(({ key }) => key === "content-type").length === 1;
+  if (mail.text?.trim() && !isSinglePartHtml) return mail.text;
   if (!mail.html) return "";
   return htmlToText(mail.html, {
     wordwrap: false,
     preserveNewlines: true,
-    // Deeply nested markup overflows the call stack without a depth cap.
-    limits: { maxDepth: 100 },
-    // Link targets are kept so they can be cited in responses. Images are
-    // dropped since their sources are tracking pixels or inline base64 data.
+    // Leave headroom below the stack limit measured on deeply nested mail.
+    limits: { maxDepth: 512 },
+    formatters: {
+      imageAlt(elem, _walk, builder) {
+        const alt = elem.attribs?.alt;
+        if (alt?.trim()) builder.addInline(alt);
+      },
+    },
     selectors: [
-      { selector: "img", format: "skip" },
+      ...["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
+        selector,
+        options: { uppercase: false },
+      })),
+      // Keep image descriptions and omit tracking or inline image URLs.
+      { selector: "img", format: "imageAlt" },
       { selector: "script", format: "skip" },
       { selector: "style", format: "skip" },
-      { selector: "noscript", format: "skip" },
+      // mailparser's default conversion includes this text for single-part mail.
+      { selector: "noscript", format: isSinglePartHtml ? "inline" : "skip" },
     ],
   });
 }
