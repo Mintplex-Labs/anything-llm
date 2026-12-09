@@ -1,4 +1,19 @@
 /* eslint-env jest */
+/**
+ * API key scopes: which developer API routes a key may call.
+ *
+ * Every route behind `validApiKey` needs an entry in `ROUTE_SCOPES`
+ * (server/utils/middleware/apiKeyScopes.js). A route left out of the table is
+ * full access only, so a forgotten route is locked to scoped keys, never
+ * opened. The "route table" tests below fail CI until a new route has an
+ * entry. When one fails after you add an endpoint, add a line to
+ * `ROUTE_SCOPES`: give the route the scope it belongs to, or
+ * `FULL_ACCESS_ONLY` and add it to the expected list in "leaves only the
+ * expected routes as full access only".
+ *
+ * The rest of the file checks what each kind of key can reach: scopes,
+ * workspace limits, uploads and user routes.
+ */
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
