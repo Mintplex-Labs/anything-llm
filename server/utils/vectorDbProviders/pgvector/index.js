@@ -34,10 +34,12 @@ class PGVector extends VectorDatabase {
     hamming: "<~>",
     jaccard: "<%>",
   };
-  getTablesSql =
-    "SELECT * FROM pg_catalog.pg_tables WHERE schemaname = 'public'";
+  getTablesSql = `SELECT c.relname AS tablename, n.nspname AS schemaname
+    FROM pg_catalog.pg_class c
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relkind IN ('r', 'p') AND pg_catalog.pg_table_is_visible(c.oid)`;
   getEmbeddingTableSchemaSql =
-    "SELECT column_name,data_type FROM information_schema.columns WHERE table_name = $1";
+    "SELECT column_name,data_type FROM information_schema.columns WHERE table_name = $1 AND table_schema = $2";
   createExtensionSql = "CREATE EXTENSION IF NOT EXISTS vector;";
 
   /**
@@ -121,11 +123,13 @@ class PGVector extends VectorDatabase {
    * Validate the existing embedding table schema.
    * @param {pgsql.Client} pgClient
    * @param {string} tableName
+   * @param {string} schemaName
    * @returns {Promise<boolean>}
    */
-  async validateExistingEmbeddingTableSchema(pgClient, tableName) {
+  async validateExistingEmbeddingTableSchema(pgClient, tableName, schemaName) {
     const result = await pgClient.query(this.getEmbeddingTableSchemaSql, [
       tableName,
+      schemaName,
     ]);
 
     // Minimum expected schema for an embedding table.
@@ -225,14 +229,15 @@ class PGVector extends VectorDatabase {
           await pgClient.connect();
           const result = await pgClient.query(instance.getTablesSql);
 
-          if (result.rows.length !== 0 && !!tableName) {
-            const tableExists = result.rows.some(
+          if (tableName) {
+            const table = result.rows.find(
               (row) => row.tablename === tableName
             );
-            if (tableExists)
+            if (table)
               await instance.validateExistingEmbeddingTableSchema(
                 pgClient,
-                tableName
+                tableName,
+                table.schemaname
               );
           }
           resolve({ error: null, success: true });

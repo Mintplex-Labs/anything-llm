@@ -1,4 +1,6 @@
-const { PGVector: PGVectorClass } = require("../../../../utils/vectorDbProviders/pgvector");
+const {
+  PGVector: PGVectorClass,
+} = require("../../../../utils/vectorDbProviders/pgvector");
 
 const PGVector = new PGVectorClass();
 
@@ -96,4 +98,35 @@ describe("PGVector.performSimilaritySearch", () => {
     ).rejects.toThrow("embedder down");
     expect(client.end).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("PGVector workspace vectors", () => {
+  it.each(["public", "anythingllm"])(
+    "counts and resets vectors in the %s schema",
+    async (schema) => {
+      const pgvector = new PGVectorClass();
+      const tablename = PGVectorClass.tableName();
+      const slug = "employee-handbook";
+      const query = jest.fn(async (sql) => {
+        if (sql.includes("COUNT(id)")) return { rows: [{ count: "1" }] };
+        if (sql.startsWith("DELETE")) return { rows: [] };
+        return {
+          rows:
+            schema === "public" || sql.includes("pg_table_is_visible")
+              ? [{ tablename, schemaname: schema }]
+              : [],
+        };
+      });
+      jest
+        .spyOn(pgvector, "connect")
+        .mockResolvedValue({ query, end: jest.fn() });
+
+      expect(await pgvector.namespaceCount(slug)).toBe("1");
+      await pgvector["delete-namespace"]({ namespace: slug });
+      expect(query).toHaveBeenCalledWith(
+        `DELETE FROM "${tablename}" WHERE namespace = $1`,
+        [slug]
+      );
+    }
+  );
 });

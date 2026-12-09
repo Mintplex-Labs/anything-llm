@@ -33,6 +33,9 @@ eg: `postgresql://dbuser:dbuserpass@localhost:5432/yourdb`
 
 _optional_ - set a table name you wish to have AnythingLLM store vectors to. By default this is `anythingllm_vectors`
 
+AnythingLLM resolves the table through the PostgreSQL role's search path. If
+the table needs to be created, PostgreSQL creates it in the role's current schema.
+
 ## Common Questions
 
 ### I cannot connect to the DB (Running AnythingLLM in Docker)
