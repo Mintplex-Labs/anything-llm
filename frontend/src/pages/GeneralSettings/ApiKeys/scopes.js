@@ -20,6 +20,8 @@ export const scopeLabel = (t, scope) =>
 export const scopeHint = (t, scope) =>
   t(`api.modal.scope.helper.${scope}`, { defaultValue: "" });
 
+// TODO: have the key list endpoints return each key's parsed scopes and
+// workspace ids, as GET /v1/auth does, so this parsing can be removed.
 /**
  * Stored scopes the server no longer offers grant nothing, so they are left out.
  * @param {{scope: string|null, scopeConfig: string|null}} apiKey

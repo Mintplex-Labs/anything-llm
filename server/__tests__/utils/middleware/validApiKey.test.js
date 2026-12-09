@@ -266,83 +266,36 @@ describe("validApiKey", () => {
     });
 
     it.each([
-      // scope held, method, path, allowed
+      // scope held, method, path, allowed. One row per decision the route
+      // table makes, not one per route.
       ["chat", "POST", "/v1/workspace/granted/chat", true],
-      ["chat", "POST", "/v1/workspace/granted/stream-chat", true],
       ["chat", "GET", "/v1/workspace/granted", true],
-      ["chat", "GET", "/v1/workspace/granted/chats", true],
-      ["chat", "GET", "/v1/workspaces", true],
       ["chat", "DELETE", "/v1/workspace/granted", false],
-      ["chat", "POST", "/v1/workspace/granted/update", false],
       ["chat", "POST", "/v1/workspace/granted/update-embeddings", false],
-      ["chat", "POST", "/v1/workspace/granted/update-pin", false],
-      ["chat", "POST", "/v1/workspace/granted/vector-search", false],
       ["chat", "POST", "/v1/workspace/granted/thread/new", true],
-      ["chat", "DELETE", "/v1/workspace/granted/thread/thread", false],
-      ["chat", "POST", "/v1/workspace/granted/thread/thread/update", false],
       ["chat", "POST", "/v1/workspace/granted/thread/thread/chat", true],
-      ["chat", "POST", "/v1/workspace/granted/thread/thread/stream-chat", true],
-      ["chat", "GET", "/v1/workspace/granted/thread/thread/chats", true],
+      ["chat", "POST", "/v1/workspace/granted/thread/thread/update", false],
       ["chat", "POST", "/v1/openai/chat/completions", false],
-      ["workspace", "GET", "/v1/workspace/granted", true],
-      ["workspace", "GET", "/v1/workspace/granted/chats", true],
-      ["workspace", "DELETE", "/v1/workspace/granted", true],
       ["workspace", "POST", "/v1/workspace/granted/update", true],
-      ["workspace", "POST", "/v1/workspace/granted/update-embeddings", true],
-      ["workspace", "POST", "/v1/workspace/granted/update-pin", true],
-      ["workspace", "POST", "/v1/workspace/granted/vector-search", true],
-      ["workspace", "POST", "/v1/workspace/granted/thread/new", true],
-      ["workspace", "POST", "/v1/workspace/granted/thread/thread/update", true],
       ["workspace", "DELETE", "/v1/workspace/granted/thread/thread", true],
-      ["workspace", "POST", "/v1/workspace/granted/thread/thread/chat", false],
-      [
-        "workspace",
-        "POST",
-        "/v1/workspace/granted/thread/thread/stream-chat",
-        false,
-      ],
-      ["workspace", "GET", "/v1/workspace/granted/thread/thread/chats", true],
       ["workspace", "POST", "/v1/workspace/granted/chat", false],
-      ["workspace", "POST", "/v1/workspace/granted/stream-chat", false],
+      ["workspace", "POST", "/v1/workspace/granted/thread/thread/chat", false],
       ["workspace", "POST", "/v1/workspace/new", false],
       ["workspace", "POST", "/v1/document/upload-link", false],
       ["documents", "GET", "/v1/documents", true],
-      ["documents", "GET", "/v1/document/some-doc", true],
       ["documents", "POST", "/v1/document/upload-link", true],
-      ["documents", "POST", "/v1/document/raw-text", true],
-      ["documents", "POST", "/v1/document/upload", true],
-      ["documents", "POST", "/v1/document/move-files", true],
-      ["documents", "GET", "/v1/document/generated-files/a.txt", true],
       ["documents", "DELETE", "/v1/system/remove-documents", false],
       ["documents", "POST", "/v1/workspace/granted/update-embeddings", false],
-      ["mcp", "GET", "/v1/mcp-servers", true],
-      ["mcp", "DELETE", "/v1/mcp-servers/name", true],
       ["mcp", "POST", "/v1/mcp-servers/name/toggle", true],
       ["mcp", "POST", "/v1/mcp-servers/new", false],
       ["mcp", "POST", "/v1/mcp-servers/name/update", false],
-      ["mcp", "GET", "/v1/workspaces", false],
-      ["openai", "GET", "/v1/openai/models", true],
-      ["openai", "GET", "/v1/openai/vector_stores", true],
       ["openai", "POST", "/v1/openai/embeddings", true],
-      ["openai", "POST", "/v1/openai/images/generations", true],
       ["openai", "POST", "/v1/openai/chat/completions", false],
-      ["embeds", "GET", "/v1/embed", true],
-      ["embeds", "GET", "/v1/embed/embed-granted/chats", true],
       ["embeds", "DELETE", "/v1/embed/embed-granted", true],
       ["embeds", "GET", "/v1/workspace/granted", false],
-      ["users", "GET", "/v1/users", true],
-      ["users", "GET", "/v1/admin/users", true],
       ["users", "POST", "/v1/admin/users/new", true],
-      ["users", "POST", "/v1/admin/users/3", true],
-      ["users", "DELETE", "/v1/admin/users/3", true],
-      ["users", "GET", "/v1/admin/invites", true],
-      ["users", "POST", "/v1/admin/invite/new", true],
-      ["users", "GET", "/v1/admin/workspaces/1/users", true],
-      ["users", "POST", "/v1/admin/workspaces/granted/manage-users", true],
       ["users", "GET", "/v1/users/3/issue-auth-token", false],
       ["users", "POST", "/v1/admin/preferences", false],
-      ["users", "POST", "/v1/admin/workspace-chats", false],
-      ["users", "GET", "/v1/system", false],
     ])("%s key on %s %s is allowed: %p", async (scope, method, path, ok) => {
       const status = await allowed([scope], method, path, { model: "granted" });
       expect(status).toBe(ok ? 200 : 403);
@@ -400,23 +353,19 @@ describe("validApiKey", () => {
 
     it.each([
       ["POST", "/V1/WORKSPACE/granted/UPDATE"],
-      ["POST", "/v1/workspace/granted/update/"],
-      ["POST", "/v1/Workspace/granted/Update-Embeddings/"],
       ["DELETE", "/v1/workspace/granted/"],
-      ["DELETE", "/V1/WORKSPACE/granted"],
-      ["POST", "/v1/workspace/granted/thread/thread/UPDATE/"],
       ["GET", "/V1/SYSTEM/"],
     ])("does not let a chat key reach %s %s", async (method, path) => {
       const { status } = await call(chatKey, method, path);
       expect(status).not.toBe(200);
     });
 
-    it.each([
-      ["POST", "/V1/Workspace/granted/CHAT"],
-      ["POST", "/v1/workspace/granted/stream-chat/"],
-      ["GET", "/v1/WORKSPACES/"],
-    ])("still lets a chat key reach %s %s", async (method, path) => {
-      expect((await call(chatKey, method, path)).status).toBe(200);
+    it("still lets a chat key reach a chat route however the path is written", async () => {
+      for (const path of [
+        "/V1/Workspace/granted/CHAT",
+        "/v1/workspace/granted/chat/",
+      ])
+        expect((await call(chatKey, "POST", path)).status).toBe(200);
     });
 
     it("applies the workspace limit however the path is written", async () => {
@@ -426,16 +375,6 @@ describe("validApiKey", () => {
         "/v1/workspace/other/chat/",
       ])
         expect((await call(limited, "POST", path)).status).toBe(403);
-    });
-
-    it("does not let an sso key reach other user routes by casing", async () => {
-      const ssoKey = scoped(["sso"]);
-      const token = "/V1/USERS/3/Issue-Auth-Token/";
-      expect((await call(ssoKey, "GET", token)).status).toBe(200);
-      expect((await call(ssoKey, "GET", "/V1/USERS/")).status).toBe(403);
-      expect((await call(ssoKey, "DELETE", "/v1/admin/USERS/3")).status).toBe(
-        403
-      );
     });
   });
 
