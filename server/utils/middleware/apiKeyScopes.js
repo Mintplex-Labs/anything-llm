@@ -97,20 +97,22 @@ const ROUTE_SCOPES = {
   "POST /v1/workspace/:slug/update-pin": { any: [SCOPES.workspace] },
   "POST /v1/workspace/:slug/vector-search": { any: [SCOPES.workspace] },
 
-  "POST /v1/workspace/:slug/thread/new": { any: [SCOPES.workspace] },
+  // A chat key can open a thread and chat in it. Renaming or deleting a thread
+  // changes the workspace, so those need the workspace scope.
+  "POST /v1/workspace/:slug/thread/new": {
+    any: [SCOPES.chat, SCOPES.workspace],
+  },
+  "GET /v1/workspace/:slug/thread/:threadSlug/chats": {
+    any: [SCOPES.chat, SCOPES.workspace],
+  },
+  "POST /v1/workspace/:slug/thread/:threadSlug/chat": { any: [SCOPES.chat] },
+  "POST /v1/workspace/:slug/thread/:threadSlug/stream-chat": {
+    any: [SCOPES.chat],
+  },
   "POST /v1/workspace/:slug/thread/:threadSlug/update": {
     any: [SCOPES.workspace],
   },
   "DELETE /v1/workspace/:slug/thread/:threadSlug": { any: [SCOPES.workspace] },
-  "GET /v1/workspace/:slug/thread/:threadSlug/chats": {
-    any: [SCOPES.workspace],
-  },
-  "POST /v1/workspace/:slug/thread/:threadSlug/chat": {
-    any: [SCOPES.workspace],
-  },
-  "POST /v1/workspace/:slug/thread/:threadSlug/stream-chat": {
-    any: [SCOPES.workspace],
-  },
 
   "POST /v1/document/upload": { any: [SCOPES.documents] },
   "POST /v1/document/upload/:folderName": { any: [SCOPES.documents] },

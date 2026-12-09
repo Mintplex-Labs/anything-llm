@@ -282,17 +282,12 @@ describe("validApiKey", () => {
       ["chat", "POST", "/v1/workspace/granted/update-embeddings", false],
       ["chat", "POST", "/v1/workspace/granted/update-pin", false],
       ["chat", "POST", "/v1/workspace/granted/vector-search", false],
-      ["chat", "POST", "/v1/workspace/granted/thread/new", false],
+      ["chat", "POST", "/v1/workspace/granted/thread/new", true],
       ["chat", "DELETE", "/v1/workspace/granted/thread/thread", false],
       ["chat", "POST", "/v1/workspace/granted/thread/thread/update", false],
-      ["chat", "POST", "/v1/workspace/granted/thread/thread/chat", false],
-      [
-        "chat",
-        "POST",
-        "/v1/workspace/granted/thread/thread/stream-chat",
-        false,
-      ],
-      ["chat", "GET", "/v1/workspace/granted/thread/thread/chats", false],
+      ["chat", "POST", "/v1/workspace/granted/thread/thread/chat", true],
+      ["chat", "POST", "/v1/workspace/granted/thread/thread/stream-chat", true],
+      ["chat", "GET", "/v1/workspace/granted/thread/thread/chats", true],
       ["chat", "POST", "/v1/openai/chat/completions", false],
       ["workspace", "GET", "/v1/workspace/granted", true],
       ["workspace", "GET", "/v1/workspace/granted/chats", true],
@@ -304,12 +299,12 @@ describe("validApiKey", () => {
       ["workspace", "POST", "/v1/workspace/granted/thread/new", true],
       ["workspace", "POST", "/v1/workspace/granted/thread/thread/update", true],
       ["workspace", "DELETE", "/v1/workspace/granted/thread/thread", true],
-      ["workspace", "POST", "/v1/workspace/granted/thread/thread/chat", true],
+      ["workspace", "POST", "/v1/workspace/granted/thread/thread/chat", false],
       [
         "workspace",
         "POST",
         "/v1/workspace/granted/thread/thread/stream-chat",
-        true,
+        false,
       ],
       ["workspace", "GET", "/v1/workspace/granted/thread/thread/chats", true],
       ["workspace", "POST", "/v1/workspace/granted/chat", false],
@@ -414,7 +409,7 @@ describe("validApiKey", () => {
       ["POST", "/v1/Workspace/granted/Update-Embeddings/"],
       ["DELETE", "/v1/workspace/granted/"],
       ["DELETE", "/V1/WORKSPACE/granted"],
-      ["POST", "/v1/workspace/granted/thread/NEW/"],
+      ["POST", "/v1/workspace/granted/thread/thread/UPDATE/"],
       ["GET", "/V1/SYSTEM/"],
     ])("does not let a chat key reach %s %s", async (method, path) => {
       const { status } = await call(chatKey, method, path);
@@ -454,7 +449,7 @@ describe("validApiKey", () => {
 
     it("loads the workspace and thread into response.locals", async () => {
       const { body } = await call(
-        limited(["workspace"]),
+        limited(["chat"]),
         "POST",
         "/v1/workspace/granted/thread/thread/chat"
       );
@@ -473,7 +468,7 @@ describe("validApiKey", () => {
 
     it("returns a 404 for a missing thread", async () => {
       const path = "/v1/workspace/granted/thread/missing/chat";
-      for (const apiKey of [{ scope: null }, limited(["workspace"])])
+      for (const apiKey of [{ scope: null }, limited(["chat"])])
         expect((await call(apiKey, "POST", path)).status).toBe(404);
     });
 

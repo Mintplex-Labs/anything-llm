@@ -1010,9 +1010,9 @@ const TRANSLATIONS = {
         label: "Scopes",
         helper: {
           full: "Can access and manage everything on this instance.",
-          chat: "Chat with workspaces and read their chat history.",
+          chat: "Chat with workspaces and in threads, start new threads, and read chat history.",
           workspace:
-            "Update or delete workspaces and their embedded documents. Includes every thread action, such as chatting in threads.",
+            "Update or delete workspaces, their embedded documents, and their threads. Chatting needs Chat.",
           documents:
             "Upload, read, and organize documents in the shared document store.",
           openai:
