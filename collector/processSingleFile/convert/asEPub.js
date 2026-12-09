@@ -1,5 +1,6 @@
 const { v4 } = require("uuid");
-const { EPubLoader } = require("langchain/document_loaders/fs/epub");
+const { EPub } = require("epub2");
+const { htmlToText } = require("html-to-text");
 const { tokenizeString } = require("../../utils/tokenizer");
 const {
   createdDate,
@@ -7,6 +8,18 @@ const {
   writeToServerDocuments,
 } = require("../../utils/files");
 const { default: slugify } = require("slugify");
+
+async function readEPubText(fullFilePath) {
+  const epub = await EPub.createAsync(fullFilePath);
+  const chapters = await Promise.all(
+    epub.flow.map(async (chapter) => {
+      if (!chapter.id) return null;
+      const html = await epub.getChapterRawAsync(chapter.id);
+      return html ? htmlToText(html) : null;
+    })
+  );
+  return chapters.filter((chapter) => chapter !== null).join("\n\n");
+}
 
 async function asEPub({
   fullFilePath = "",
@@ -16,9 +29,7 @@ async function asEPub({
 }) {
   let content = "";
   try {
-    const loader = new EPubLoader(fullFilePath, { splitChapters: false });
-    const docs = await loader.load();
-    docs.forEach((doc) => (content += doc.pageContent));
+    content = await readEPubText(fullFilePath);
   } catch (err) {
     console.error("Could not read epub file!", err);
   }
