@@ -45,13 +45,13 @@ async function executeWebScraping(config, context) {
     return content;
   }
 
-  const tokenCount = new TokenManager(
-    aibitat.defaultProvider.model
-  ).countFromString(content);
   const contextLimit = Provider.contextLimit(
     aibitat.defaultProvider.provider,
     aibitat.defaultProvider.model
   );
+  const tokenCount = new TokenManager(
+    aibitat.defaultProvider.model
+  ).countFromString(content, contextLimit);
 
   if (tokenCount < contextLimit) {
     logger(
@@ -61,7 +61,7 @@ async function executeWebScraping(config, context) {
   }
 
   introspect(
-    `This page's content is way too long (${tokenCount} tokens). I will summarize it right now.`
+    `This page's content is way too long (over ${contextLimit} tokens). I will summarize it right now.`
   );
   const summary = await summarizeContent({
     provider: aibitat.defaultProvider.provider,

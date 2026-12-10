@@ -116,13 +116,14 @@ const webScraping = {
 
             this.reportUrlCitation(url, content);
             const { TokenManager } = require("../../../helpers/tiktoken");
+            const contextLimit = Provider.contextLimit(
+              this.super.provider,
+              this.super.model
+            );
             const tokenEstimate = new TokenManager(
               this.super.model
-            ).countFromString(content);
-            if (
-              tokenEstimate <
-              Provider.contextLimit(this.super.provider, this.super.model)
-            ) {
+            ).countFromString(content, contextLimit);
+            if (tokenEstimate < contextLimit) {
               this.super.introspect(
                 `${this.caller}: Looking over the content of the page. ~${tokenEstimate} tokens.`
               );
