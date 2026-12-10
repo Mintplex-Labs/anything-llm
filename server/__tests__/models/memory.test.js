@@ -406,7 +406,7 @@ describe("Memory.replaceWorkspaceMemories", () => {
     tx = {
       memories: {
         deleteMany: jest.fn().mockResolvedValue({}),
-        create: jest.fn().mockResolvedValue({}),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
     };
     prisma.$transaction.mockImplementation((cb) => cb(tx));
@@ -421,13 +421,20 @@ describe("Memory.replaceWorkspaceMemories", () => {
     expect(tx.memories.deleteMany).toHaveBeenCalledWith({
       where: { userId: 1, workspaceId: 2, scope: "workspace" },
     });
-    expect(tx.memories.create).toHaveBeenCalledTimes(2);
+    expect(tx.memories.createMany).toHaveBeenCalledWith({
+      data: [
+        { userId: 1, workspaceId: 2, scope: "workspace", content: "fact one" },
+        { userId: 1, workspaceId: 2, scope: "workspace", content: "fact two" },
+      ],
+    });
   });
 
   it("caps at WORKSPACE_LIMIT", async () => {
     const tooMany = Array.from({ length: 30 }, (_, i) => `fact ${i}`);
     await Memory.replaceWorkspaceMemories(1, 2, tooMany);
-    expect(tx.memories.create).toHaveBeenCalledTimes(Memory.WORKSPACE_LIMIT);
+    expect(tx.memories.createMany.mock.calls[0][0].data).toHaveLength(
+      Memory.WORKSPACE_LIMIT
+    );
   });
 
   it("filters out non-string and empty entries", async () => {
@@ -439,7 +446,9 @@ describe("Memory.replaceWorkspaceMemories", () => {
       null,
       "also valid",
     ]);
-    expect(tx.memories.create).toHaveBeenCalledTimes(2);
+    expect(
+      tx.memories.createMany.mock.calls[0][0].data.map((m) => m.content)
+    ).toEqual(["valid", "also valid"]);
   });
 
   it("returns false on transaction error", async () => {
@@ -457,7 +466,7 @@ describe("Memory.applyExtractedMemories", () => {
   beforeEach(() => {
     tx = {
       memories: {
-        create: jest.fn().mockResolvedValue({}),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
@@ -477,7 +486,13 @@ describe("Memory.applyExtractedMemories", () => {
       globalCount: 1,
       updatedCount: 0,
     });
-    expect(tx.memories.create).toHaveBeenCalledTimes(2);
+    expect(tx.memories.createMany).toHaveBeenCalledTimes(1);
+    expect(tx.memories.createMany).toHaveBeenCalledWith({
+      data: [
+        { userId: 1, workspaceId: 2, scope: "workspace", content: "ws fact" },
+        { userId: 1, workspaceId: null, scope: "global", content: "global fact" },
+      ],
+    });
   });
 
   it("scopes updates to the current user's workspace or global memories", async () => {
@@ -548,7 +563,7 @@ describe("Memory.applyExtractedMemories", () => {
       { content: "Third fact", scope: "WORKSPACE", action: "create" },
     ], Memory.GLOBAL_LIMIT);
 
-    expect(tx.memories.create).toHaveBeenCalledTimes(1);
+    expect(tx.memories.createMany.mock.calls[0][0].data).toHaveLength(1);
     expect(result.workspaceCount).toBe(1);
   });
 
@@ -560,6 +575,7 @@ describe("Memory.applyExtractedMemories", () => {
     ], Memory.GLOBAL_LIMIT);
 
     expect(result.workspaceCount).toBe(0);
+    expect(tx.memories.createMany).not.toHaveBeenCalled();
   });
 
   it("respects globalSlots parameter", async () => {
@@ -587,7 +603,7 @@ describe("Memory.applyExtractedMemories", () => {
     ], Memory.GLOBAL_LIMIT);
 
     expect(result.workspaceCount).toBe(1);
-    expect(tx.memories.create).toHaveBeenCalledTimes(1);
+    expect(tx.memories.createMany.mock.calls[0][0].data).toHaveLength(1);
   });
 
   it("handles non-array input gracefully", async () => {
