@@ -47,6 +47,7 @@ import Hindi from "./hi/common.js";
 import Bulgarian from "./bg/common.js";
 import Hungarian from "./hu/common.js";
 import Urdu from "./ur/common.js";
+import Basque from "./eu/common.js";
 
 export const defaultNS = "common";
 export const resources = {
@@ -148,5 +149,8 @@ export const resources = {
   },
   ur: {
     common: Urdu,
+  },
+  eu: {
+  common: Basque,
   },
 };
