@@ -43,8 +43,11 @@ class RuntimeSettings {
     },
     pageLoadTimeout: {
       default: 180_000,
-      // Milliseconds - anything but a positive number keeps the default
-      validate: (value) => (Number(value) > 0 ? Number(value) : 180_000),
+      // Value must be a positive number of milliseconds that fits a timer
+      validate: (value) => {
+        const ms = Number(value);
+        return ms > 0 && ms < 2 ** 31 ? ms : 180_000;
+      },
     },
   };
 
