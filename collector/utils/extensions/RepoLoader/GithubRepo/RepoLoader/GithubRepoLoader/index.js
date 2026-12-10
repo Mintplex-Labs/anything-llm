@@ -17,7 +17,8 @@ function isBinaryPath(name) {
 /**
  * Loads the files of a GitHub repository as documents.
  * A replica of LangChain's GithubRepoLoader (@langchain/community@0.2.33,
- * document_loaders/web/github). Used by GitHubRepoLoader in ../index.js.
+ * document_loaders/web/github), plus the later upstream fix that URL encodes
+ * contents API paths. Used by GitHubRepoLoader in ../index.js.
  */
 class GithubRepoLoader {
   /**
@@ -63,7 +64,7 @@ class GithubRepoLoader {
     this.maxConcurrency = maxConcurrency;
     this.maxRetries = maxRetries;
     this.headers = {
-      "User-Agent": "langchain",
+      "User-Agent": "anythingllm",
     };
     this.caller = new AsyncCaller({ maxConcurrency, maxRetries });
     this.ignorePaths = ignorePaths;
@@ -446,7 +447,9 @@ class GithubRepoLoader {
    * @returns {Promise<Object[]>}
    */
   async fetchRepoFiles(path) {
-    const url = `${this.apiUrl}/repos/${this.owner}/${this.repo}/contents/${path}?ref=${this.branch}`;
+    const url = `${this.apiUrl}/repos/${this.owner}/${
+      this.repo
+    }/contents/${encodeURIComponent(path)}?ref=${this.branch}`;
     return this.caller.call(async () => {
       this.log(`Fetching ${url}`);
       const response = await fetch(url, { headers: this.headers });
