@@ -250,14 +250,14 @@ const webBrowsing = {
                     snippet,
                   });
                 });
-                response.local_results?.forEach((searchResult) => {
+                response.local_results?.places?.forEach((searchResult) => {
                   const {
                     title,
                     rating,
                     reviews,
                     description,
                     address,
-                    website,
+                    links,
                     extensions,
                   } = searchResult;
                   data.push({
@@ -266,7 +266,7 @@ const webBrowsing = {
                     reviews,
                     description,
                     address,
-                    website,
+                    website: links?.website,
                     extensions,
                   });
                 });
