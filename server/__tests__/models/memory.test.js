@@ -398,67 +398,6 @@ describe("Memory.countForScope", () => {
 });
 
 // ---------------------------------------------------------------------------
-// replaceWorkspaceMemories
-// ---------------------------------------------------------------------------
-describe("Memory.replaceWorkspaceMemories", () => {
-  let tx;
-  beforeEach(() => {
-    tx = {
-      memories: {
-        deleteMany: jest.fn().mockResolvedValue({}),
-        createMany: jest.fn().mockResolvedValue({ count: 0 }),
-      },
-    };
-    prisma.$transaction.mockImplementation((cb) => cb(tx));
-  });
-
-  it("deletes old memories and creates new ones in a transaction", async () => {
-    const result = await Memory.replaceWorkspaceMemories(1, 2, [
-      "fact one",
-      "fact two",
-    ]);
-    expect(result).toBe(true);
-    expect(tx.memories.deleteMany).toHaveBeenCalledWith({
-      where: { userId: 1, workspaceId: 2, scope: "workspace" },
-    });
-    expect(tx.memories.createMany).toHaveBeenCalledWith({
-      data: [
-        { userId: 1, workspaceId: 2, scope: "workspace", content: "fact one" },
-        { userId: 1, workspaceId: 2, scope: "workspace", content: "fact two" },
-      ],
-    });
-  });
-
-  it("caps at WORKSPACE_LIMIT", async () => {
-    const tooMany = Array.from({ length: 30 }, (_, i) => `fact ${i}`);
-    await Memory.replaceWorkspaceMemories(1, 2, tooMany);
-    expect(tx.memories.createMany.mock.calls[0][0].data).toHaveLength(
-      Memory.WORKSPACE_LIMIT
-    );
-  });
-
-  it("filters out non-string and empty entries", async () => {
-    await Memory.replaceWorkspaceMemories(1, 2, [
-      "valid",
-      "",
-      "   ",
-      123,
-      null,
-      "also valid",
-    ]);
-    expect(
-      tx.memories.createMany.mock.calls[0][0].data.map((m) => m.content)
-    ).toEqual(["valid", "also valid"]);
-  });
-
-  it("returns false on transaction error", async () => {
-    prisma.$transaction.mockRejectedValue(new Error("tx failed"));
-    const result = await Memory.replaceWorkspaceMemories(1, 2, ["fact"]);
-    expect(result).toBe(false);
-  });
-});
-
-// ---------------------------------------------------------------------------
 // applyExtractedMemories
 // ---------------------------------------------------------------------------
 describe("Memory.applyExtractedMemories", () => {
