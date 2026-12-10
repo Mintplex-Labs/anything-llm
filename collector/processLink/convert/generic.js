@@ -17,7 +17,7 @@ const { htmlToMarkdown } = require("../helpers/htmlToMarkdown");
 const { decodePathname } = require("../../utils/url");
 
 const FETCH_TIMEOUT_MS = 30_000;
-const FETCH_MAX_BYTES = 10 * 1024 * 1024;
+const MAX_PAGE_BYTES = 10 * 1024 * 1024;
 
 /**
  * Scrape a generic URL and return the content in the specified format
@@ -220,23 +220,23 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
 }
 
 /**
- * Read a fetched page as text, only if it is HTML or plain text and no larger than FETCH_MAX_BYTES.
+ * Read a fetched page as text, only if it is a text type and no larger than MAX_PAGE_BYTES.
  * @param {Response} response
  * @returns {Promise<string>}
  */
 async function readPageText(response) {
   try {
     const contentType = parseContentType(response.headers.get("Content-Type"));
-    if (contentType && !["text/html", "text/plain"].includes(contentType))
+    if (contentType && !/^text\/|[+/](xml|json)$/.test(contentType))
       throw new Error(`Unsupported content type ${contentType}`);
-    if (Number(response.headers.get("Content-Length")) > FETCH_MAX_BYTES)
+    if (Number(response.headers.get("Content-Length")) > MAX_PAGE_BYTES)
       throw new Error("Page is too large");
 
     const chunks = [];
     let size = 0;
-    for await (const chunk of response.body ?? []) {
+    for await (const chunk of response.body) {
       size += chunk.length;
-      if (size > FETCH_MAX_BYTES) throw new Error("Page is too large");
+      if (size > MAX_PAGE_BYTES) throw new Error("Page is too large");
       chunks.push(chunk);
     }
     return new TextDecoder().decode(Buffer.concat(chunks));
