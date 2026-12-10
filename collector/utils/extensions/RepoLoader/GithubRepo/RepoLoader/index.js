@@ -173,16 +173,14 @@ class GitHubRepoLoader {
    */
   async recursiveLoader() {
     if (!this.ready) throw new Error("[GitHub Loader]: not in ready state!");
-    const {
-      GithubRepoLoader: LCGithubLoader,
-    } = require("@langchain/community/document_loaders/web/github");
+    const { GithubRepoLoader: GithubLoader } = require("./GithubRepoLoader");
 
     if (this.accessToken)
       console.log(
         `[GitHub Loader]: Access token set! Recursive loading enabled!`
       );
 
-    const loader = new LCGithubLoader(this.repo, {
+    const loader = new GithubLoader(this.repo, {
       baseUrl: new URL(this.repo).origin,
       apiUrl: this.apiBase,
       branch: this.branch,
