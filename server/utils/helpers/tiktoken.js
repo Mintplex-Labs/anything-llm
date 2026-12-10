@@ -74,17 +74,16 @@ class TokenManager {
 
   /**
    * Counts the number of tokens in a string.
-   * With a limit, only a prefix long enough to reach it is tokenized (a token is rarely
-   * over 8 characters), so a count at or above the limit may be short of the full count.
    * @param {string} input
-   * @param {number|null} limit
+   * @param {number|null} [limit] - Stop early once the count reaches this, so counts at or over it are not exact.
    * @returns {number}
    */
   countFromString(input = "", limit = null) {
+    if (!(limit > 0)) return this.tokensFromString(input).length;
     const text = String(input);
-    const sample = limit > 0 ? text.slice(0, limit * 8) : text;
-    const count = this.tokensFromString(sample).length;
-    if (sample.length === text.length || count >= limit) return count;
+    const head = text.slice(0, limit * 8);
+    const count = this.tokensFromString(head).length;
+    if (head.length === text.length || count >= limit) return count;
     return this.tokensFromString(text).length;
   }
 
