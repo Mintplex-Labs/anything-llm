@@ -1,7 +1,7 @@
 /* eslint-env jest, node */
 const {
   PuppeteerWebBaseLoader,
-} = require("langchain/document_loaders/web/puppeteer");
+} = require("../../../utils/puppeteer/PuppeteerWebBaseLoader");
 const { PuppeteerLoader } = require("../../../utils/puppeteer");
 
 const URL = "https://example.com";
@@ -26,7 +26,7 @@ function mockBrowser(page = mockPage(), overrides = {}) {
 }
 
 /**
- * Stubs puppeteer's launch (only the real langchain loader's dynamic import is
+ * Stubs puppeteer's launch (only the base loader's dynamic import is
  * replaced) so each launch call hands out the next browser in the list.
  */
 function mockLaunch(...browsers) {
