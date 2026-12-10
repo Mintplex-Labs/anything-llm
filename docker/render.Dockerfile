@@ -88,10 +88,6 @@ RUN yarn install --production --network-timeout 100000 && yarn cache clean
 FROM backend-build AS production-build
 WORKDIR /app
 COPY --chown=anythingllm:anythingllm --from=frontend-build /app/frontend/dist /app/server/public
-USER root
-RUN chown -R anythingllm:anythingllm /app/server && \
-    chown -R anythingllm:anythingllm /app/collector
-USER anythingllm
 
 # Chrome scraping fixes for puppeteer
 # Fix path to chrome executable as the runner will assume the file is in `/root/.cache`
