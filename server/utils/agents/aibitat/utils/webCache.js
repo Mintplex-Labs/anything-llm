@@ -25,7 +25,6 @@ const webCache = {
   set(key, value) {
     const ttl = Number(process.env.AGENT_WEB_CACHE_TTL_MS);
     if (!(ttl > 0)) return;
-    cache.delete(key);
     cache.set(key, { expiresAt: Date.now() + ttl, value });
     if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value);
   },

@@ -99,9 +99,10 @@ const webScraping = {
             this.super.introspect(
               `${this.caller}: Scraping the content of ${url}`
             );
+            const cacheKey = `scrape:${url}`;
+            const cached = webCache.get(cacheKey);
             const { success, content } =
-              webCache.get(`scrape:${url}`) ??
-              (await new CollectorApi().getLinkContent(url));
+              cached ?? (await new CollectorApi().getLinkContent(url));
 
             if (!success) {
               this.super.introspect(
@@ -116,7 +117,7 @@ const webScraping = {
               throw new Error("There was no content to be collected or read.");
             }
 
-            webCache.set(`scrape:${url}`, { success, content });
+            if (!cached) webCache.set(cacheKey, { success, content });
             this.reportUrlCitation(url, content);
             const { TokenManager } = require("../../../helpers/tiktoken");
             const tokenEstimate = new TokenManager(
