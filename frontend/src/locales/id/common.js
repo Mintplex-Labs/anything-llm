@@ -122,6 +122,7 @@ const TRANSLATIONS = {
       telegram: "Telegram",
     },
     "image-generation": "Pembuatan Gambar",
+    roles: "Peran",
   },
   login: {
     "multi-user": {
@@ -1000,6 +1001,35 @@ const TRANSLATIONS = {
         helper:
           "Opsional. Gunakan nama yang mudah dikenali sehingga Anda dapat mengidentifikasi kunci ini nanti.",
       },
+      editTitle: "Edit cakupan kunci API",
+      save: "Simpan",
+      scope: {
+        label: "Cakupan",
+        helper: {
+          full: "Dapat mengakses dan mengelola semua hal di instans ini.",
+          chat: "Mengobrol dengan ruang kerja dan di utas, memulai utas baru, dan membaca riwayat obrolan.",
+          workspace:
+            'Memperbarui atau menghapus ruang kerja beserta dokumen tersemat dan utasnya. Mengobrol memerlukan "Obrolan".',
+          documents:
+            "Mengunggah, membaca, dan mengatur dokumen di penyimpanan dokumen bersama. Kunci yang dibatasi ke ruang kerja tertentu hanya dapat mengunggah ke ruang kerja tersebut.",
+          openai:
+            "Menggunakan endpoint yang kompatibel dengan OpenAI, termasuk Chat completions dengan ruang kerja milik kunci.",
+          embeds: "Mengelola sematan obrolan dan membaca obrolannya.",
+          mcp: 'Menampilkan, memulai, menghentikan, dan menghapus server MCP serta mengaktifkan atau menonaktifkan alatnya. Menambah atau mengedit server memerlukan "Akses penuh".',
+          users:
+            "Mengelola pengguna, undangan, dan keanggotaan ruang kerja. Tidak dapat membuat atau mengubah admin.",
+          sso: "Menerbitkan token masuk yang dapat masuk sebagai pengguna mana pun, termasuk admin. Perlakukan kunci ini seperti kunci akses penuh.",
+        },
+      },
+      workspaces: {
+        label: "Batasi ke ruang kerja tertentu",
+        placeholder: "Pilih ruang kerja",
+        empty: "Tidak ada ruang kerja yang ditemukan",
+        helper:
+          "Jika tidak dibatasi, cakupan kunci berlaku untuk semua ruang kerja.",
+        instanceWide:
+          "Cakupan ini berlaku untuk seluruh instans dan tidak terbatas pada ruang kerja yang dipilih: {{scopes}}",
+      },
     },
     row: {
       copy: "Salin Kunci API",
@@ -1007,12 +1037,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Apakah Anda yakin ingin menonaktifkan kunci api ini?\nSetelah Anda melakukannya, kunci ini tidak akan dapat digunakan lagi.\n\nTindakan ini tidak dapat dibatalkan.",
+      edit: "Edit cakupan",
+      noScopes: "Tidak ada cakupan",
+      noWorkspaces: "Tidak ada ruang kerja",
     },
     table: {
       name: "Nama",
       key: "Kunci API",
       by: "Dibuat Oleh",
       created: "Dibuat",
+      scope: "Cakupan",
+    },
+    scopes: {
+      full: "Akses penuh",
+      chat: "Obrolan",
+      workspace: "Ruang Kerja",
+      documents: "Dokumen",
+      openai: "Kompatibel dengan OpenAI",
+      embeds: "Sematan obrolan",
+      mcp: "Server MCP",
+      users: "Pengguna",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2119,6 +2164,179 @@ const TRANSLATIONS = {
       description:
         "Ini mungkin membutuhkan waktu beberapa saat. Informasi ini akan muncul di sini segera setelah tersedia.",
       aborted: "Pembuatan gambar telah dihentikan.",
+    },
+  },
+  roles: {
+    title: "Peran",
+    description:
+      "Setiap pengguna memiliki satu peran. Peran bawaan tidak dapat diubah. Peran kustom dapat mengobrol di ruang kerja tempat penggunanya ditambahkan, ditambah izin yang Anda pilih. Hanya admin yang dapat mengelola peran. Menghapus peran kustom akan memindahkan penggunanya kembali ke peran Standar.",
+    "new-role": "Peran baru",
+    table: {
+      role: "Peran",
+      permissions: "Izin",
+      users: "Pengguna",
+    },
+    "built-in": "Bawaan",
+    "chat-only": "Hanya obrolan.",
+    edit: "Edit",
+    delete: "Hapus",
+    "delete-confirm": "Yakin ingin menghapus peran {{role}}?",
+    "delete-users-note":
+      "Pengguna dengan peran ini: {{count}}. Mereka akan menjadi pengguna Standar.",
+    "delete-irreversible": "Tindakan ini tidak dapat dibatalkan.",
+    deleted: "Peran dihapus.",
+    builtin: {
+      admin: {
+        label: "Administrator",
+        summary: "Dapat melihat dan melakukan semua hal di seluruh sistem.",
+      },
+      manager: {
+        label: "Manajer",
+        summary:
+          "Memiliki semua izin ruang kerja dan pengguna. Tidak dapat mengubah koneksi LLM, vectorDB, embedding, atau koneksi lainnya.",
+      },
+      default: {
+        label: "Standar",
+        summary:
+          "Hanya dapat mengirim obrolan, dengan lampiran file, di ruang kerja tempat mereka ditambahkan.",
+      },
+    },
+    modal: {
+      "create-title": "Buat peran",
+      "edit-title": "Edit peran {{role}}",
+      name: "Nama peran",
+      "name-placeholder": "Pengunggah dokumen",
+      permissions: "Izin",
+      "permissions-hint":
+        "Pengguna dengan peran ini selalu dapat mengobrol di ruang kerja tempat mereka ditambahkan. Pilih apa lagi yang boleh mereka lakukan.",
+      error: "Error: {{error}}",
+      cancel: "Batal",
+      save: "Simpan peran",
+      create: "Buat peran",
+    },
+    hint: {
+      title: "Izin",
+      chat: "Dapat mengirim obrolan di ruang kerja tempat mereka ditambahkan.",
+      "no-providers":
+        "Tidak dapat mengubah koneksi LLM, vectorDB, embedding, atau koneksi lainnya.",
+    },
+    groups: {
+      workspace: {
+        title: "Ruang kerja dan pengguna",
+        description:
+          "Manajer memiliki semua ini. Pengguna Standar hanya melampirkan file ke obrolan.",
+      },
+      system: {
+        title: "Administrasi sistem",
+        description:
+          "Secara default hanya administrator yang memiliki ini. Berikan dengan hati-hati.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Akses semua ruang kerja",
+        description:
+          "Buka setiap ruang kerja tanpa harus ditambahkan ke dalamnya. Tanpa ini, peran hanya menjangkau ruang kerja tempat pengguna menjadi anggota, dan izin ruang kerja lainnya hanya berlaku di sana.",
+      },
+      workspacesCreate: {
+        title: "Buat ruang kerja",
+        description: "Membuat ruang kerja baru. Pembuatnya menjadi anggota.",
+      },
+      workspacesManage: {
+        title: "Kelola pengaturan ruang kerja",
+        description:
+          "Ubah pengaturan dan prompt ruang kerja, reset basis data vektornya, atau hapus ruang kerja.",
+      },
+      workspacesMembers: {
+        title: "Kelola anggota ruang kerja",
+        description: "Pilih pengguna mana yang menjadi anggota ruang kerja.",
+      },
+      documentsAttach: {
+        title: "Lampirkan file ke obrolan",
+        description:
+          "Lampirkan file dan gambar ke obrolan. File dibaca hanya untuk obrolan tersebut dan tidak ditambahkan ke dokumen ruang kerja. Pengguna Standar memiliki izin ini.",
+      },
+      documentsManage: {
+        title: "Kelola dokumen ruang kerja",
+        description:
+          "Unggah dan embed dokumen ke basis pengetahuan ruang kerja, hapus dokumen, dan gunakan konektor data. Pustaka dokumen bersifat bersama, jadi peran ini melihat setiap dokumen yang diunggah di instance.",
+      },
+      usersManage: {
+        title: "Kelola pengguna",
+        description:
+          "Buat, edit, tangguhkan, dan hapus pengguna. Mereka hanya dapat memberikan peran yang tidak memiliki izin lebih banyak dari miliknya, dan tidak pernah dapat mengubah administrator.",
+      },
+      invitesManage: {
+        title: "Kelola undangan",
+        description: "Buat dan nonaktifkan tautan undangan.",
+      },
+      chatsViewAll: {
+        title: "Lihat semua obrolan",
+        description: "Lihat, ekspor, dan hapus obrolan dari setiap pengguna.",
+      },
+      customizationManage: {
+        title: "Sesuaikan instance",
+        description:
+          "Ubah nama instance, logo, tautan footer, dan pengaturan tampilan lainnya.",
+      },
+      browserExtensionManage: {
+        title: "Gunakan ekstensi browser",
+        description: "Buat dan gunakan kunci API ekstensi browser.",
+      },
+      localModelsManage: {
+        title: "Kelola model bawaan",
+        description:
+          "Unduh dan hapus model untuk mesin LLM bawaan, jika diaktifkan.",
+      },
+      aiProvidersManage: {
+        title: "Kelola penyedia AI",
+        description:
+          "Ubah pengaturan LLM, basis data vektor, embedder, pemecahan teks, pembuatan gambar, suara dan transkripsi, serta model router.",
+        warning:
+          "Ini menentukan ke mana setiap obrolan dan dokumen di instance dikirim, dan menampilkan pengaturan penyedia.",
+      },
+      defaultSystemPromptManage: {
+        title: "Kelola system prompt default",
+        description:
+          "Ubah system prompt yang digunakan ruang kerja baru saat dimulai.",
+      },
+      promptVariablesManage: {
+        title: "Kelola variabel system prompt",
+        description: "Buat, edit, dan hapus variabel system prompt.",
+      },
+      agentSkillsManage: {
+        title: "Kelola keterampilan agen",
+        description:
+          "Aktifkan dan nonaktifkan keterampilan agen untuk instance serta konfigurasinya, dan kelola alur agen, server MCP, dan keterampilan yang diimpor.",
+        warning:
+          "Server MCP dan keterampilan yang diimpor menjalankan kode di server, sehingga ini mendekati akses administrator.",
+      },
+      communityHubManage: {
+        title: "Gunakan Community Hub",
+        description:
+          "Hubungkan instance ke Community Hub dan impor atau publikasikan item.",
+        warning: "Keterampilan agen yang diimpor menjalankan kode di server.",
+      },
+      embedsManage: {
+        title: "Kelola chat embed",
+        description:
+          "Buat, edit, dan hapus widget chat embed untuk ruang kerja mana pun, serta lihat dan ekspor obrolannya.",
+      },
+      eventLogsManage: {
+        title: "Lihat log peristiwa",
+        description: "Lihat dan hapus log peristiwa instance.",
+      },
+      apiKeysManage: {
+        title: "Kelola API key pengembang",
+        description: "Buat dan hapus API key pengembang.",
+        warning:
+          "API key pengembang dapat melakukan semua yang dapat dilakukan administrator, termasuk membuat administrator.",
+      },
+      mobileManage: {
+        title: "Kelola AnythingLLM Mobile",
+        description:
+          "Pasangkan dan hapus perangkat AnythingLLM Mobile. Perangkat yang dipasangkan bertindak sebagai pengguna yang memasangkannya.",
+      },
     },
   },
 };

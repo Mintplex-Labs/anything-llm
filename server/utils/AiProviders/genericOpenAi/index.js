@@ -353,6 +353,7 @@ class GenericOpenAiLLM {
 
           // Reasoning models will always return the reasoning text before the token text.
           if (reasoningToken) {
+            if (!hasUsageMetrics) usage.completion_tokens++;
             // If the reasoning text is empty (''), we need to initialize it
             // and send the first chunk of reasoning text.
             if (reasoningText.length === 0) {

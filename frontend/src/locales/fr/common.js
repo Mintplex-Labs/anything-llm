@@ -113,6 +113,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Tâches planifiées",
     "model-router": "Routeur modèle",
     "image-generation": "Génération d'images",
+    roles: "Rôles",
   },
   login: {
     "multi-user": {
@@ -855,6 +856,35 @@ const TRANSLATIONS = {
         helper:
           "Facultatif. Utilisez un nom explicite pour pouvoir retrouver facilement cette clé plus tard.",
       },
+      editTitle: "Modifier les portées de la clé API",
+      save: "Enregistrer",
+      scope: {
+        label: "Portées",
+        helper: {
+          full: "Peut accéder à tout et tout gérer sur cette instance.",
+          chat: "Discuter avec les espaces de travail et dans les fils, créer de nouveaux fils et lire l'historique des discussions.",
+          workspace:
+            "Mettre à jour ou supprimer des espaces de travail, leurs documents intégrés et leurs fils. Discuter nécessite « Chat ».",
+          documents:
+            "Téléverser, lire et organiser les documents de la bibliothèque partagée. Une clé limitée à certains espaces de travail ne peut téléverser que dans ces espaces de travail.",
+          openai:
+            "Utiliser les points de terminaison compatibles OpenAI, y compris Chat completions avec les espaces de travail de la clé.",
+          embeds: "Gérer les widgets de chat et lire leurs conversations.",
+          mcp: "Lister, démarrer, arrêter et supprimer des serveurs MCP, et activer ou désactiver leurs outils. Ajouter ou modifier un serveur nécessite « Accès complet ».",
+          users:
+            "Gérer les utilisateurs, les invitations et l'appartenance aux espaces de travail. Ne peut pas créer ni modifier d'administrateurs.",
+          sso: "Émettre des jetons de connexion permettant de se connecter en tant que n'importe quel utilisateur, administrateurs compris. Traitez cette clé comme une clé à accès complet.",
+        },
+      },
+      workspaces: {
+        label: "Limiter à certains espaces de travail",
+        placeholder: "Sélectionner des espaces de travail",
+        empty: "Aucun espace de travail trouvé",
+        helper:
+          "Sans limite, les portées de la clé s'appliquent à tous les espaces de travail.",
+        instanceWide:
+          "Ces portées agissent sur toute l'instance et ne sont pas limitées aux espaces de travail sélectionnés : {{scopes}}",
+      },
     },
     row: {
       copy: "Copier la clé API",
@@ -862,12 +892,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Voulez-vous vraiment désactiver cette clé API ?\nAprès cela, elle ne pourra plus être utilisée.\n\nCette action est irréversible.",
+      edit: "Modifier les portées",
+      noScopes: "Aucune portée",
+      noWorkspaces: "Aucun espace de travail",
     },
     table: {
       name: "Nom",
       key: "Clé API",
       by: "Créé par",
       created: "Créé",
+      scope: "Portée",
+    },
+    scopes: {
+      full: "Accès complet",
+      chat: "Chat",
+      workspace: "Espaces de travail",
+      documents: "Documents",
+      openai: "Compatible OpenAI",
+      embeds: "Widgets de chat",
+      mcp: "Serveurs MCP",
+      users: "Utilisateurs",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2150,6 +2195,185 @@ const TRANSLATIONS = {
       description:
         "Cela peut prendre un certain temps. Il apparaîtra ici dès qu'il sera prêt.",
       aborted: "La génération d'images a été interrompue.",
+    },
+  },
+  roles: {
+    title: "Rôles",
+    description:
+      "Chaque utilisateur a un rôle. Les rôles intégrés ne peuvent pas être modifiés. Un rôle personnalisé peut discuter dans les espaces de travail auxquels ses utilisateurs sont ajoutés, ainsi que selon les autorisations que vous choisissez. Seuls les administrateurs peuvent gérer les rôles. Supprimer un rôle personnalisé rattache ses utilisateurs au rôle standard.",
+    "new-role": "Nouveau rôle",
+    table: {
+      role: "Rôle",
+      permissions: "Autorisations",
+      users: "Utilisateurs",
+    },
+    "built-in": "Intégré",
+    "chat-only": "Chat uniquement.",
+    edit: "Modifier",
+    delete: "Supprimer",
+    "delete-confirm": "Voulez-vous vraiment supprimer le rôle {{role}} ?",
+    "delete-users-note":
+      "Utilisateurs ayant ce rôle : {{count}}. Ils deviendront des utilisateurs standard.",
+    "delete-irreversible": "Cette action est irréversible.",
+    deleted: "Rôle supprimé.",
+    builtin: {
+      admin: {
+        label: "Administrateur",
+        summary: "Peut tout voir et tout faire dans le système.",
+      },
+      manager: {
+        label: "Gestionnaire",
+        summary:
+          "Dispose de toutes les autorisations sur les espaces de travail et les utilisateurs. Ne peut pas modifier les connexions LLM, vectorDB, d'embedding ou d'autres connexions.",
+      },
+      default: {
+        label: "Standard",
+        summary:
+          "Peut uniquement envoyer des chats, avec des fichiers joints, dans les espaces de travail auxquels il est ajouté.",
+      },
+    },
+    modal: {
+      "create-title": "Créer un rôle",
+      "edit-title": "Modifier le rôle {{role}}",
+      name: "Nom du rôle",
+      "name-placeholder": "Importateur de documents",
+      permissions: "Autorisations",
+      "permissions-hint":
+        "Les utilisateurs ayant ce rôle peuvent toujours discuter dans les espaces de travail auxquels ils sont ajoutés. Choisissez ce qu'ils peuvent faire d'autre.",
+      error: "Erreur : {{error}}",
+      cancel: "Annuler",
+      save: "Enregistrer le rôle",
+      create: "Créer le rôle",
+    },
+    hint: {
+      title: "Autorisations",
+      chat: "Peut envoyer des chats dans les espaces de travail auxquels il est ajouté.",
+      "no-providers":
+        "Ne peut pas modifier les connexions LLM, vectorDB, d'embedding ou d'autres connexions.",
+    },
+    groups: {
+      workspace: {
+        title: "Espaces de travail et utilisateurs",
+        description:
+          "Un gestionnaire dispose de toutes ces autorisations. Un utilisateur standard se contente de joindre des fichiers aux chats.",
+      },
+      system: {
+        title: "Administration du système",
+        description:
+          "Seuls les administrateurs disposent de ces autorisations par défaut. Accordez-les avec prudence.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Accéder à tous les espaces de travail",
+        description:
+          "Ouvrir tous les espaces de travail sans y être ajouté. Sans cela, le rôle n'atteint que les espaces de travail dont l'utilisateur est membre, et ses autres autorisations sur les espaces de travail ne s'appliquent qu'à ceux-ci.",
+      },
+      workspacesCreate: {
+        title: "Créer des espaces de travail",
+        description:
+          "Créer de nouveaux espaces de travail. Le créateur en devient membre.",
+      },
+      workspacesManage: {
+        title: "Gérer les paramètres des espaces de travail",
+        description:
+          "Modifier les paramètres et le prompt d'un espace de travail, réinitialiser sa base de données vectorielle ou le supprimer.",
+      },
+      workspacesMembers: {
+        title: "Gérer les membres des espaces de travail",
+        description:
+          "Choisir les utilisateurs qui appartiennent à un espace de travail.",
+      },
+      documentsAttach: {
+        title: "Joindre des fichiers aux chats",
+        description:
+          "Joindre des fichiers et des images à un chat. Ils ne sont lus que pour ce chat et ne sont pas ajoutés aux documents de l'espace de travail. Les utilisateurs standard disposent de cette autorisation.",
+      },
+      documentsManage: {
+        title: "Gérer les documents de l'espace de travail",
+        description:
+          "Importer et intégrer des documents dans la base de connaissances d'un espace de travail, les supprimer et utiliser les connecteurs de données. La bibliothèque de documents est partagée : ce rôle voit tous les documents importés sur l'instance.",
+      },
+      usersManage: {
+        title: "Gérer les utilisateurs",
+        description:
+          "Créer, modifier, suspendre et supprimer des utilisateurs. Ils ne peuvent attribuer que des rôles qui ne disposent pas de plus d'autorisations que les leurs, et ne peuvent jamais modifier un administrateur.",
+      },
+      invitesManage: {
+        title: "Gérer les invitations",
+        description: "Créer et désactiver des liens d'invitation.",
+      },
+      chatsViewAll: {
+        title: "Voir tous les chats",
+        description:
+          "Voir, exporter et supprimer les chats de tous les utilisateurs.",
+      },
+      customizationManage: {
+        title: "Personnaliser l'instance",
+        description:
+          "Modifier le nom, le logo, les liens de pied de page et les autres paramètres d'apparence de l'instance.",
+      },
+      browserExtensionManage: {
+        title: "Utiliser l'extension de navigateur",
+        description:
+          "Créer et utiliser des clés API d'extension de navigateur.",
+      },
+      localModelsManage: {
+        title: "Gérer les modèles intégrés",
+        description:
+          "Télécharger et supprimer des modèles pour le moteur LLM intégré, lorsqu'il est activé.",
+      },
+      aiProvidersManage: {
+        title: "Gérer les fournisseurs d'IA",
+        description:
+          "Modifier les paramètres du LLM, de la base de données vectorielle, de l'embedder, du découpage de texte, de la génération d'images, de la voix et de la transcription, ainsi que les routeurs de modèles.",
+        warning:
+          "Cela détermine où sont envoyés tous les chats et documents de l'instance, et expose les paramètres des fournisseurs.",
+      },
+      defaultSystemPromptManage: {
+        title: "Gérer le prompt système par défaut",
+        description:
+          "Modifier le prompt système avec lequel démarrent les nouveaux espaces de travail.",
+      },
+      promptVariablesManage: {
+        title: "Gérer les variables de prompt système",
+        description:
+          "Créer, modifier et supprimer des variables de prompt système.",
+      },
+      agentSkillsManage: {
+        title: "Gérer les compétences de l'agent",
+        description:
+          "Activer et désactiver les compétences de l'agent pour l'instance et les configurer, et gérer les flux d'agents, les serveurs MCP et les compétences importées.",
+        warning:
+          "Les serveurs MCP et les compétences importées exécutent du code sur le serveur, ce qui se rapproche de l'accès administrateur.",
+      },
+      communityHubManage: {
+        title: "Utiliser le Community Hub",
+        description:
+          "Connecter l'instance au Community Hub et importer ou publier des éléments.",
+        warning:
+          "Les compétences d'agent importées exécutent du code sur le serveur.",
+      },
+      embedsManage: {
+        title: "Gérer les widgets de chat intégrés",
+        description:
+          "Créer, modifier et supprimer des widgets de chat intégrés pour n'importe quel espace de travail, et voir et exporter leurs chats.",
+      },
+      eventLogsManage: {
+        title: "Voir les journaux d'événements",
+        description: "Voir et effacer les journaux d'événements de l'instance.",
+      },
+      apiKeysManage: {
+        title: "Gérer les clés API pour développeurs",
+        description: "Créer et supprimer des clés API pour développeurs.",
+        warning:
+          "Une clé API pour développeurs peut tout ce qu'un administrateur peut faire, y compris créer des administrateurs.",
+      },
+      mobileManage: {
+        title: "Gérer AnythingLLM Mobile",
+        description:
+          "Associer et supprimer des appareils AnythingLLM Mobile. Un appareil associé agit comme l'utilisateur qui l'a associé.",
+      },
     },
   },
 };

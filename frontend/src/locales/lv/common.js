@@ -113,6 +113,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Plānotas darba uzdevumi",
     "model-router": "Modeļa routers",
     "image-generation": "Attēlu ģenerēšana",
+    roles: "Lomas",
   },
   login: {
     "multi-user": {
@@ -1002,6 +1003,35 @@ const TRANSLATIONS = {
         helper:
           "Nav obligāti. Izmantojiet saprotamu nosaukumu, lai vēlāk šo atslēgu būtu viegli atpazīt.",
       },
+      editTitle: "Rediģēt API atslēgas atļaujas",
+      save: "Saglabāt",
+      scope: {
+        label: "Atļaujas",
+        helper: {
+          full: "Var piekļūt visam šajā instancē un to pārvaldīt.",
+          chat: "Tērzēt ar darba telpām un pavedienos, sākt jaunus pavedienus un lasīt tērzēšanas vēsturi.",
+          workspace:
+            "Atjaunināt vai dzēst darba telpas, to iegultos dokumentus un pavedienus. Tērzēšanai nepieciešama atļauja “Tērzēšana”.",
+          documents:
+            "Augšupielādēt, lasīt un kārtot dokumentus kopīgajā dokumentu krātuvē. Atslēga, kas ierobežota ar noteiktām darba telpām, var augšupielādēt tikai šajās darba telpās.",
+          openai:
+            "Izmantot ar OpenAI saderīgos galapunktus, tostarp Chat completions ar atslēgas darba telpām.",
+          embeds: "Pārvaldīt sarunu ietveres un lasīt to sarunas.",
+          mcp: "Uzskaitīt, palaist, apturēt un noņemt MCP serverus, kā arī ieslēgt un izslēgt to rīkus. Servera pievienošanai vai rediģēšanai nepieciešama “Pilna piekļuve”.",
+          users:
+            "Pārvaldīt lietotājus, ielūgumus un darba telpu dalību. Nevar izveidot vai mainīt administratorus.",
+          sso: "Izsniegt pieteikšanās pilnvaras, ar kurām var pieteikties kā jebkurš lietotājs, arī administrators. Uzskatiet šo atslēgu par pilnas piekļuves atslēgu.",
+        },
+      },
+      workspaces: {
+        label: "Ierobežot ar noteiktām darba telpām",
+        placeholder: "Atlasīt darba telpas",
+        empty: "Darba telpas netika atrastas",
+        helper:
+          "Bez ierobežojuma atslēgas atļaujas attiecas uz visām darba telpām.",
+        instanceWide:
+          "Šīs atļaujas darbojas visā instancē un neaprobežojas ar atlasītajām darba telpām: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopēt API atslēgu",
@@ -1009,12 +1039,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Vai tiešām vēlaties deaktivizēt šo API atslēgu?\nPēc tam to vairs nevarēs izmantot.\n\nŠo darbību nevar atsaukt.",
+      edit: "Rediģēt atļaujas",
+      noScopes: "Nav atļauju",
+      noWorkspaces: "Nav darba telpu",
     },
     table: {
       name: "Nosaukums",
       key: "API atslēga",
       by: "Izveidoja",
       created: "Izveidots",
+      scope: "Atļaujas",
+    },
+    scopes: {
+      full: "Pilna piekļuve",
+      chat: "Tērzēšana",
+      workspace: "Darba telpas",
+      documents: "Dokumenti",
+      openai: "Saderīgs ar OpenAI",
+      embeds: "Sarunu ietveres",
+      mcp: "MCP serveri",
+      users: "Lietotāji",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2134,6 +2179,180 @@ const TRANSLATIONS = {
       description:
         "Tam varbūt būs nepieciešams laiks. Tas tiks publicēts šeit, kad tas būs gatavs.",
       aborted: "Attēla izveide tika pārtraukta.",
+    },
+  },
+  roles: {
+    title: "Lomas",
+    description:
+      "Katram lietotājam ir viena loma. Iebūvētās lomas nevar mainīt. Pielāgotā loma var sarunāties darba telpās, kurām lietotāji ir pievienoti, papildus izvēlētajām atļaujām. Lomas var pārvaldīt tikai administratori. Pielāgotas lomas dzēšana pārvieto tās lietotājus atpakaļ uz standarta lomu.",
+    "new-role": "Jauna loma",
+    table: {
+      role: "Loma",
+      permissions: "Atļaujas",
+      users: "Lietotāji",
+    },
+    "built-in": "Iebūvētā",
+    "chat-only": "Tikai sarunas.",
+    edit: "Rediģēt",
+    delete: "Dzēst",
+    "delete-confirm": "Vai tiešām vēlaties dzēst lomu {{role}}?",
+    "delete-users-note":
+      "Lietotāji ar šo lomu: {{count}}. Viņi kļūs par standarta lietotājiem.",
+    "delete-irreversible": "Šo darbību nevar atsaukt.",
+    deleted: "Loma dzēsta.",
+    builtin: {
+      admin: {
+        label: "Administrators",
+        summary: "Var redzēt un darīt visu sistēmā.",
+      },
+      manager: {
+        label: "Vadītājs",
+        summary:
+          "Ir visas darba telpu un lietotāju atļaujas. Nevar mainīt LLM, vectorDB, embedder vai citus savienojumus.",
+      },
+      default: {
+        label: "Standarta",
+        summary:
+          "Var sūtīt sarunas ar failu pielikumiem tikai darba telpās, kurām tas ir pievienots.",
+      },
+    },
+    modal: {
+      "create-title": "Izveidot lomu",
+      "edit-title": "Rediģēt lomu {{role}}",
+      name: "Lomas nosaukums",
+      "name-placeholder": "Dokumentu augšupielādētājs",
+      permissions: "Atļaujas",
+      "permissions-hint":
+        "Lietotāji ar šo lomu vienmēr var sarunāties darba telpās, kurām viņi ir pievienoti. Izvēlieties, ko viņi vēl var darīt.",
+      error: "Kļūda: {{error}}",
+      cancel: "Atcelt",
+      save: "Saglabāt lomu",
+      create: "Izveidot lomu",
+    },
+    hint: {
+      title: "Atļaujas",
+      chat: "Var sūtīt sarunas darba telpās, kurām tie ir pievienoti.",
+      "no-providers":
+        "Nevar mainīt LLM, vectorDB, embedder vai citus savienojumus.",
+    },
+    groups: {
+      workspace: {
+        title: "Darba telpas un lietotāji",
+        description:
+          "Vadītājs patur visas šīs atļaujas. Standarta lietotājs tikai pievieno failus sarunām.",
+      },
+      system: {
+        title: "Sistēmas administrēšana",
+        description:
+          "Pēc noklusējuma šīs atļaujas patur tikai administratori. Piešķiriet tās uzmanīgi.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Piekļūt visām darba telpām",
+        description:
+          "Atvērt jebkuru darba telpu, nebūdams tās dalībnieks. Bez šīs atļaujas loma sasniedz tikai darba telpas, kurās lietotājs ir dalībnieks, un citas darba telpu atļaujas attiecas tikai uz tām.",
+      },
+      workspacesCreate: {
+        title: "Izveidot darba telpas",
+        description:
+          "Izveidot jaunas darba telpas. Veidotājs kļūst par dalībnieku.",
+      },
+      workspacesManage: {
+        title: "Pārvaldīt darba telpas iestatījumus",
+        description:
+          "Mainīt darba telpas iestatījumus un uzvedni, atiestatīt tās vectorDB vai dzēst to.",
+      },
+      workspacesMembers: {
+        title: "Pārvaldīt darba telpas dalībniekus",
+        description: "Izvēlēties, kuri lietotāji pieder darba telpai.",
+      },
+      documentsAttach: {
+        title: "Pievienot failus sarunām",
+        description:
+          "Pievienot failus un attēlus sarunai. Tie tiek nolasīti tikai šai sarunai un netiek pievienoti darba telpas dokumentiem. Standarta lietotājiem šī atļauja ir.",
+      },
+      documentsManage: {
+        title: "Pārvaldīt darba telpas dokumentus",
+        description:
+          "Augšupielādēt un ievietot dokumentus darba telpas zināšanu bāzē, noņemt tos un izmantot datu savienotājus. Dokumentu bibliotēka ir kopīga, tāpēc šī loma redz visus instancē augšupielādētos dokumentus.",
+      },
+      usersManage: {
+        title: "Pārvaldīt lietotājus",
+        description:
+          "Izveidot, rediģēt, apturēt un dzēst lietotājus. Viņi var piešķirt tikai tādas lomas, kurās nav vairāk atļauju nekā viņu pašu, un nekad nevar skart administratoru.",
+      },
+      invitesManage: {
+        title: "Pārvaldīt ielūgumus",
+        description: "Izveidot un deaktivizēt ielūgumu saites.",
+      },
+      chatsViewAll: {
+        title: "Skatīt visas sarunas",
+        description: "Skatīt, eksportēt un dzēst visu lietotāju sarunas.",
+      },
+      customizationManage: {
+        title: "Pielāgot instanci",
+        description:
+          "Mainīt instances nosaukumu, logotipu, kājenes saites un citus izskata iestatījumus.",
+      },
+      browserExtensionManage: {
+        title: "Izmantot pārlūka paplašinājumu",
+        description: "Izveidot un izmantot pārlūka paplašinājuma API atslēgas.",
+      },
+      localModelsManage: {
+        title: "Pārvaldīt iebūvētos modeļus",
+        description:
+          "Lejupielādēt un noņemt modeļus iebūvētajam LLM dzinējam, ja tas ir iespējots.",
+      },
+      aiProvidersManage: {
+        title: "Pārvaldīt AI nodrošinātājus",
+        description:
+          "Mainīt LLM, vectorDB, embedder, teksta sadalīšanas, attēlu ģenerēšanas, balss un transkripcijas iestatījumus, kā arī modeļu maršrutētājus.",
+        warning:
+          "Tas nosaka, kur tiek sūtīta katra saruna un dokuments instancē, un atklāj nodrošinātāju iestatījumus.",
+      },
+      defaultSystemPromptManage: {
+        title: "Pārvaldīt noklusējuma sistēmas uzvedni",
+        description:
+          "Mainīt sistēmas uzvedni, ar kuru sākas jaunas darba telpas.",
+      },
+      promptVariablesManage: {
+        title: "Pārvaldīt sistēmas uzvednes mainīgos",
+        description: "Izveidot, rediģēt un dzēst sistēmas uzvednes mainīgos.",
+      },
+      agentSkillsManage: {
+        title: "Pārvaldīt aģenta prasmes",
+        description:
+          "Ieslēgt un izslēgt aģenta prasmes instancei un tās konfigurēt, kā arī pārvaldīt aģenta plūsmas, MCP serverus un importētās prasmes.",
+        warning:
+          "MCP serveri un importētās prasmes izpilda kodu serverī, tāpēc tas ir tuvu administratora piekļuvei.",
+      },
+      communityHubManage: {
+        title: "Izmantot Sabiedrisko centru",
+        description:
+          "Savienot instanci ar Sabiedrisko centru un importēt vai publicēt vienumus.",
+        warning: "Importētās aģenta prasmes izpilda kodu serverī.",
+      },
+      embedsManage: {
+        title: "Pārvaldīt sarunas ietveres",
+        description:
+          "Izveidot, rediģēt un dzēst sarunas ietveres logrīkus jebkurai darba telpai, kā arī skatīt un eksportēt to sarunas.",
+      },
+      eventLogsManage: {
+        title: "Skatīt notikumu žurnālus",
+        description: "Skatīt un notīrīt instances notikumu žurnālus.",
+      },
+      apiKeysManage: {
+        title: "Pārvaldīt izstrādātāja API atslēgas",
+        description: "Izveidot un dzēst izstrādātāja API atslēgas.",
+        warning:
+          "Izstrādātāja API atslēga var darīt visu, ko var administrators, tostarp izveidot administratorus.",
+      },
+      mobileManage: {
+        title: "Pārvaldīt AnythingLLM Mobile",
+        description:
+          "Savienot pārī un noņemt AnythingLLM Mobile ierīces. Savienota ierīce darbojas kā lietotājs, kurš to savienoja pārī.",
+      },
     },
   },
 };

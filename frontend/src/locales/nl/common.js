@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Geplande taken",
     "model-router": "Modelrouter",
     "image-generation": "Afbeelding genereren",
+    roles: "Rollen",
   },
   login: {
     "multi-user": {
@@ -839,6 +840,35 @@ const TRANSLATIONS = {
         helper:
           "Optioneel. Gebruik een duidelijke naam zodat je deze sleutel later makkelijk kunt herkennen.",
       },
+      editTitle: "Rechten van API-sleutel bewerken",
+      save: "Opslaan",
+      scope: {
+        label: "Rechten",
+        helper: {
+          full: "Heeft toegang tot alles op deze instantie en kan alles beheren.",
+          chat: "Chatten met werkruimten en in threads, nieuwe threads starten en de chatgeschiedenis lezen.",
+          workspace:
+            'Werkruimten, hun ingesloten documenten en hun threads bijwerken of verwijderen. Voor chatten is "Chat" nodig.',
+          documents:
+            "Documenten uploaden, lezen en ordenen in de gedeelde documentopslag. Een sleutel die beperkt is tot bepaalde werkruimten kan alleen naar die werkruimten uploaden.",
+          openai:
+            "De OpenAI-compatibele endpoints gebruiken, inclusief Chat completions met de werkruimten van de sleutel.",
+          embeds: "Chat-embeds beheren en hun chats lezen.",
+          mcp: 'MCP-servers weergeven, starten, stoppen en verwijderen, en hun tools in- of uitschakelen. Een server toevoegen of bewerken vereist "Volledige toegang".',
+          users:
+            "Gebruikers, uitnodigingen en lidmaatschap van werkruimten beheren. Kan geen beheerders aanmaken of wijzigen.",
+          sso: "Inlogtokens uitgeven waarmee je inlogt als elke gebruiker, ook beheerders. Behandel deze sleutel als een sleutel met volledige toegang.",
+        },
+      },
+      workspaces: {
+        label: "Beperken tot specifieke werkruimten",
+        placeholder: "Werkruimten selecteren",
+        empty: "Geen werkruimten gevonden",
+        helper:
+          "Zonder beperking gelden de rechten van de sleutel voor alle werkruimten.",
+        instanceWide:
+          "Deze rechten werken op de hele instantie en zijn niet beperkt tot de geselecteerde werkruimten: {{scopes}}",
+      },
     },
     row: {
       copy: "API-sleutel kopiëren",
@@ -846,12 +876,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Weet je zeker dat je deze API-sleutel wilt uitschakelen?\nDaarna kan deze niet meer worden gebruikt.\n\nDeze actie kan niet ongedaan worden gemaakt.",
+      edit: "Rechten bewerken",
+      noScopes: "Geen rechten",
+      noWorkspaces: "Geen werkruimten",
     },
     table: {
       name: "Naam",
       key: "API-sleutel",
       by: "Aangemaakt Door",
       created: "Aangemaakt",
+      scope: "Rechten",
+    },
+    scopes: {
+      full: "Volledige toegang",
+      chat: "Chat",
+      workspace: "Werkruimten",
+      documents: "Documenten",
+      openai: "OpenAI-compatibel",
+      embeds: "Chat-embeds",
+      mcp: "MCP-servers",
+      users: "Gebruikers",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2144,6 +2189,182 @@ const TRANSLATIONS = {
       description:
         "Dit kan even duren. Het zal hier verschijnen zodra het klaar is.",
       aborted: "Het genereren van het beeld is afgebroken.",
+    },
+  },
+  roles: {
+    title: "Rollen",
+    description:
+      "Elke gebruiker heeft één rol. De ingebouwde rollen kunnen niet worden gewijzigd. Een aangepaste rol kan chatten in de werkruimten waaraan de gebruikers zijn toegevoegd, plus de rechten die je kiest. Alleen beheerders kunnen rollen beheren. Als je een aangepaste rol verwijdert, worden de gebruikers teruggezet naar de standaardrol.",
+    "new-role": "Nieuwe rol",
+    table: {
+      role: "Rol",
+      permissions: "Rechten",
+      users: "Gebruikers",
+    },
+    "built-in": "Ingebouwd",
+    "chat-only": "Alleen chatten.",
+    edit: "Bewerken",
+    delete: "Verwijderen",
+    "delete-confirm": "Weet je zeker dat je de rol {{role}} wilt verwijderen?",
+    "delete-users-note":
+      "Gebruikers met deze rol: {{count}}. Zij worden standaardgebruikers.",
+    "delete-irreversible": "Deze actie kan niet ongedaan worden gemaakt.",
+    deleted: "Rol verwijderd.",
+    builtin: {
+      admin: {
+        label: "Beheerder",
+        summary: "Kan alles in het systeem zien en doen.",
+      },
+      manager: {
+        label: "Manager",
+        summary:
+          "Heeft alle werkruimte- en gebruikersrechten. Kan LLM-, vectordatabase-, embedder- of andere verbindingen niet wijzigen.",
+      },
+      default: {
+        label: "Standaard",
+        summary:
+          "Kan alleen chats met bestandsbijlagen versturen in werkruimten waaraan ze zijn toegevoegd.",
+      },
+    },
+    modal: {
+      "create-title": "Een rol maken",
+      "edit-title": "Rol {{role}} bewerken",
+      name: "Rolnaam",
+      "name-placeholder": "Documentuploader",
+      permissions: "Rechten",
+      "permissions-hint":
+        "Gebruikers met deze rol kunnen altijd chatten in de werkruimten waaraan ze zijn toegevoegd. Kies wat ze daarnaast kunnen doen.",
+      error: "Fout: {{error}}",
+      cancel: "Annuleren",
+      save: "Rol opslaan",
+      create: "Rol maken",
+    },
+    hint: {
+      title: "Rechten",
+      chat: "Kan chatten in werkruimten waaraan ze zijn toegevoegd.",
+      "no-providers":
+        "Kan LLM-, vectordatabase-, embedder- of andere verbindingen niet wijzigen.",
+    },
+    groups: {
+      workspace: {
+        title: "Werkruimten en gebruikers",
+        description:
+          "Een manager heeft al deze rechten. Een standaardgebruiker voegt alleen bestanden toe aan chats.",
+      },
+      system: {
+        title: "Systeembeheer",
+        description:
+          "Alleen beheerders hebben deze rechten standaard. Geef ze zorgvuldig uit.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Alle werkruimten openen",
+        description:
+          "Elke werkruimte openen zonder eraan toegevoegd te zijn. Zonder dit recht bereikt de rol alleen de werkruimten waarvan een gebruiker lid is, en gelden de andere werkruimterechten alleen daar.",
+      },
+      workspacesCreate: {
+        title: "Werkruimten maken",
+        description: "Nieuwe werkruimten maken. De maker wordt lid.",
+      },
+      workspacesManage: {
+        title: "Werkruimte-instellingen beheren",
+        description:
+          "De instellingen en prompt van een werkruimte wijzigen, de vectordatabase opnieuw instellen of de werkruimte verwijderen.",
+      },
+      workspacesMembers: {
+        title: "Werkruimteleden beheren",
+        description: "Kiezen welke gebruikers bij een werkruimte horen.",
+      },
+      documentsAttach: {
+        title: "Bestanden aan chats toevoegen",
+        description:
+          "Bestanden en afbeeldingen aan een chat toevoegen. Ze worden alleen voor die chat gelezen en niet aan de documenten van de werkruimte toegevoegd. Standaardgebruikers hebben dit recht.",
+      },
+      documentsManage: {
+        title: "Werkruimtedocumenten beheren",
+        description:
+          "Documenten uploaden en in de kennisbank van een werkruimte inbedden, ze verwijderen en datconnectors gebruiken. De documentbibliotheek is gedeeld, dus deze rol ziet elk geüpload document op de instantie.",
+      },
+      usersManage: {
+        title: "Gebruikers beheren",
+        description:
+          "Gebruikers maken, bewerken, opschorten en verwijderen. Ze kunnen alleen rollen toekennen met niet meer rechten dan hun eigen rol, en kunnen nooit een beheerder aanpassen.",
+      },
+      invitesManage: {
+        title: "Uitnodigingen beheren",
+        description: "Uitnodigingslinks maken en deactiveren.",
+      },
+      chatsViewAll: {
+        title: "Alle chats bekijken",
+        description:
+          "De chats van elke gebruiker bekijken, exporteren en verwijderen.",
+      },
+      customizationManage: {
+        title: "De instantie aanpassen",
+        description:
+          "De naam, het logo, de voettekstlinks en andere weergave-instellingen van de instantie wijzigen.",
+      },
+      browserExtensionManage: {
+        title: "De browserextensie gebruiken",
+        description: "Browserextensie-API-sleutels maken en gebruiken.",
+      },
+      localModelsManage: {
+        title: "Ingebouwde modellen beheren",
+        description:
+          "Modellen voor de ingebouwde LLM-engine downloaden en verwijderen, waar die is ingeschakeld.",
+      },
+      aiProvidersManage: {
+        title: "AI-providers beheren",
+        description:
+          "De instellingen voor LLM, vectordatabase, embedder, tekst splitsen, afbeeldingsgeneratie, spraak en transcriptie wijzigen, en modelrouters.",
+        warning:
+          "Dit bepaalt waarheen elke chat en elk document op de instantie wordt gestuurd, en laat de providerinstellingen zien.",
+      },
+      defaultSystemPromptManage: {
+        title: "Standaard systeemprompt beheren",
+        description:
+          "De systeemprompt wijzigen waarmee nieuwe werkruimten beginnen.",
+      },
+      promptVariablesManage: {
+        title: "Systeempromptvariabelen beheren",
+        description: "Systeempromptvariabelen maken, bewerken en verwijderen.",
+      },
+      agentSkillsManage: {
+        title: "Agent Vaardigheden beheren",
+        description:
+          "Agent Vaardigheden voor de instantie aan- en uitzetten en configureren, en agentstromen, MCP-servers en geïmporteerde vaardigheden beheren.",
+        warning:
+          "MCP-servers en geïmporteerde vaardigheden voeren code uit op de server, dus dit komt dicht bij beheerderstoegang.",
+      },
+      communityHubManage: {
+        title: "De Community Hub gebruiken",
+        description:
+          "De instantie verbinden met de Community Hub en items importeren of publiceren.",
+        warning:
+          "Geïmporteerde Agent Vaardigheden voeren code uit op de server.",
+      },
+      embedsManage: {
+        title: "Chat Inbedden beheren",
+        description:
+          "Chat-inbedwidgets voor elke werkruimte maken, bewerken en verwijderen, en hun chats bekijken en exporteren.",
+      },
+      eventLogsManage: {
+        title: "Gebeurtenislogboeken bekijken",
+        description:
+          "De gebeurtenislogboeken van de instantie bekijken en wissen.",
+      },
+      apiKeysManage: {
+        title: "Ontwikkelaar API-sleutels beheren",
+        description: "Ontwikkelaar API-sleutels maken en verwijderen.",
+        warning:
+          "Een ontwikkelaar API-sleutel kan alles wat een beheerder kan, inclusief beheerders aanmaken.",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobile beheren",
+        description:
+          "AnythingLLM Mobile-apparaten koppelen en verwijderen. Een gekoppeld apparaat handelt als de gebruiker die het heeft gekoppeld.",
+      },
     },
   },
 };

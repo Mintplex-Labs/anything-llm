@@ -3,7 +3,7 @@ const { Telemetry } = require("../../../../models/telemetry");
 const { v4: uuidv4 } = require("uuid");
 const { safeJsonParse } = require("../../../http");
 const { skillIsAutoApproved } = require("../../../helpers/agents");
-const { ROLES } = require("../../../middleware/multiUserProtected");
+const { PERMISSIONS, userCan } = require("../../../permissions");
 
 /**
  * Toggling an agent's tools mid-session is an admin-only action, mirroring the
@@ -19,7 +19,7 @@ async function userCanToggleTools(userId = null) {
 
   const { User } = require("../../../../models/user");
   const user = await User.get({ id: Number(userId) });
-  return user?.role === ROLES.admin;
+  return userCan(user, PERMISSIONS.agentSkillsManage);
 }
 
 /**

@@ -121,6 +121,7 @@ const TRANSLATIONS = {
     "available-channels": {
       telegram: "Telegram",
     },
+    roles: "Roller",
   },
   login: {
     "multi-user": {
@@ -994,6 +995,35 @@ const TRANSLATIONS = {
         helper:
           "Valfritt. Använd ett beskrivande namn så att du kan identifiera nyckeln senare.",
       },
+      editTitle: "Redigera API-nyckelns behörigheter",
+      save: "Spara",
+      scope: {
+        label: "Behörigheter",
+        helper: {
+          full: "Kan komma åt och hantera allt på den här instansen.",
+          chat: "Chatta med arbetsytor och i trådar, starta nya trådar och läs chatthistoriken.",
+          workspace:
+            'Uppdatera eller ta bort arbetsytor, deras inbäddade dokument och deras trådar. För att chatta krävs "Chatt".',
+          documents:
+            "Ladda upp, läs och organisera dokument i det delade dokumentlagret. En nyckel som är begränsad till vissa arbetsytor kan bara ladda upp till de arbetsytorna.",
+          openai:
+            "Använd de OpenAI-kompatibla slutpunkterna, inklusive Chat completions med nyckelns arbetsytor.",
+          embeds: "Hantera inbäddade chattar och läs deras chattar.",
+          mcp: 'Lista, starta, stoppa och ta bort MCP-servrar samt slå på och av deras verktyg. Att lägga till eller redigera en server kräver "Full åtkomst".',
+          users:
+            "Hantera användare, inbjudningar och medlemskap i arbetsytor. Kan inte skapa eller ändra administratörer.",
+          sso: "Utfärda inloggningstokens som loggar in som vilken användare som helst, även administratörer. Behandla den här nyckeln som en nyckel med full åtkomst.",
+        },
+      },
+      workspaces: {
+        label: "Begränsa till vissa arbetsytor",
+        placeholder: "Välj arbetsytor",
+        empty: "Inga arbetsytor hittades",
+        helper:
+          "Utan begränsning gäller nyckelns behörigheter alla arbetsytor.",
+        instanceWide:
+          "Dessa behörigheter gäller hela instansen och begränsas inte till de valda arbetsytorna: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopiera API-nyckel",
@@ -1001,12 +1031,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Är du säker på att du vill inaktivera denna API-nyckel?\nEfter det kan den inte längre användas.\n\nÅtgärden går inte att ångra.",
+      edit: "Redigera behörigheter",
+      noScopes: "Inga behörigheter",
+      noWorkspaces: "Inga arbetsytor",
     },
     table: {
       name: "Namn",
       key: "API-nyckel",
       by: "Skapad av",
       created: "Skapad",
+      scope: "Behörigheter",
+    },
+    scopes: {
+      full: "Full åtkomst",
+      chat: "Chatt",
+      workspace: "Arbetsytor",
+      documents: "Dokument",
+      openai: "OpenAI-kompatibel",
+      embeds: "Inbäddade chattar",
+      mcp: "MCP-servrar",
+      users: "Användare",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2101,6 +2146,178 @@ const TRANSLATIONS = {
         word: "Word-dokument",
         spreadsheet: "Kalkylblad",
         generic: "Fil",
+      },
+    },
+  },
+  roles: {
+    title: "Roller",
+    description:
+      "Varje användare har en roll. De inbyggda rollerna kan inte ändras. En anpassad roll kan chatta i de arbetsytor dess användare läggs till i, plus de behörigheter du väljer. Endast administratörer kan hantera roller. Om du tar bort en anpassad roll flyttas dess användare tillbaka till rollen Standard.",
+    "new-role": "Ny roll",
+    table: {
+      role: "Roll",
+      permissions: "Behörigheter",
+      users: "Användare",
+    },
+    "built-in": "Inbyggd",
+    "chat-only": "Endast chatt.",
+    edit: "Redigera",
+    delete: "Ta bort",
+    "delete-confirm": "Är du säker på att du vill ta bort rollen {{role}}?",
+    "delete-users-note":
+      "Användare med den här rollen: {{count}}. De blir standardanvändare.",
+    "delete-irreversible": "Den här åtgärden kan inte ångras.",
+    deleted: "Rollen togs bort.",
+    builtin: {
+      admin: {
+        label: "Administratör",
+        summary: "Kan se och göra allt i systemet.",
+      },
+      manager: {
+        label: "Chef",
+        summary:
+          "Har alla behörigheter för arbetsytor och användare. Kan inte ändra LLM-, vectorDB-, inbäddnings- eller andra anslutningar.",
+      },
+      default: {
+        label: "Standard",
+        summary:
+          "Kan bara skicka chattar, med filbilagor, i de arbetsytor de läggs till i.",
+      },
+    },
+    modal: {
+      "create-title": "Skapa en roll",
+      "edit-title": "Redigera rollen {{role}}",
+      name: "Rollnamn",
+      "name-placeholder": "Dokumentuppladdare",
+      permissions: "Behörigheter",
+      "permissions-hint":
+        "Användare med den här rollen kan alltid chatta i de arbetsytor de läggs till i. Välj vad de annars kan göra.",
+      error: "Fel: {{error}}",
+      cancel: "Avbryt",
+      save: "Spara roll",
+      create: "Skapa roll",
+    },
+    hint: {
+      title: "Behörigheter",
+      chat: "Kan skicka chattar i de arbetsytor de läggs till i.",
+      "no-providers":
+        "Kan inte ändra LLM-, vectorDB-, inbäddnings- eller andra anslutningar.",
+    },
+    groups: {
+      workspace: {
+        title: "Arbetsytor och användare",
+        description:
+          "En chef har alla dessa. En standardanvändare bifogar bara filer till chattar.",
+      },
+      system: {
+        title: "Systemadministration",
+        description:
+          "Endast administratörer har dessa som standard. Dela ut dem med försiktighet.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Åtkomst till alla arbetsytor",
+        description:
+          "Öppna alla arbetsytor utan att vara med i dem. Utan detta når rollen bara de arbetsytor där användaren är medlem, och dess övriga arbetsytbehörigheter gäller bara där.",
+      },
+      workspacesCreate: {
+        title: "Skapa arbetsytor",
+        description: "Skapa nya arbetsytor. Skaparen blir medlem.",
+      },
+      workspacesManage: {
+        title: "Hantera arbetsytans inställningar",
+        description:
+          "Ändra en arbetsytas inställningar och prompt, återställ dess vektordatabas eller ta bort den.",
+      },
+      workspacesMembers: {
+        title: "Hantera arbetsytans medlemmar",
+        description: "Välj vilka användare som tillhör en arbetsyta.",
+      },
+      documentsAttach: {
+        title: "Bifoga filer till chattar",
+        description:
+          "Bifoga filer och bilder till en chatt. De läses endast för den chatten och läggs inte till i arbetsytans dokument. Standardanvändare har den här behörigheten.",
+      },
+      documentsManage: {
+        title: "Hantera arbetsytans dokument",
+        description:
+          "Ladda upp och bädda in dokument i en arbetsytas kunskapsbas, ta bort dem och använd datakopplingar. Dokumentbiblioteket delas, så den här rollen ser alla uppladdade dokument på instansen.",
+      },
+      usersManage: {
+        title: "Hantera användare",
+        description:
+          "Skapa, redigera, stäng av och ta bort användare. De kan bara dela ut roller som inte har fler behörigheter än deras egna och kan aldrig ändra en administratör.",
+      },
+      invitesManage: {
+        title: "Hantera inbjudningar",
+        description: "Skapa och inaktivera inbjudningslänkar.",
+      },
+      chatsViewAll: {
+        title: "Visa alla chattar",
+        description: "Visa, exportera och ta bort alla användares chattar.",
+      },
+      customizationManage: {
+        title: "Anpassa instansen",
+        description:
+          "Ändra instansens namn, logotyp, sidfotslänkar och andra utseendeinställningar.",
+      },
+      browserExtensionManage: {
+        title: "Använd webbläsartillägget",
+        description: "Skapa och använd API-nycklar för webbläsartillägget.",
+      },
+      localModelsManage: {
+        title: "Hantera inbyggda modeller",
+        description:
+          "Ladda ned och ta bort modeller för den inbyggda LLM-motorn, där den är aktiverad.",
+      },
+      aiProvidersManage: {
+        title: "Hantera AI-leverantörer",
+        description:
+          "Ändra inställningarna för LLM, vektordatabas, inbäddningsmodell, textuppdelning, bildgenerering, röst och transkribering samt modellrouterar.",
+        warning:
+          "Detta avgör vart alla chattar och dokument på instansen skickas, och exponerar leverantörsinställningarna.",
+      },
+      defaultSystemPromptManage: {
+        title: "Hantera standardsystemprompten",
+        description: "Ändra systemprompten som nya arbetsytor börjar med.",
+      },
+      promptVariablesManage: {
+        title: "Hantera variabler för systemprompt",
+        description: "Skapa, redigera och ta bort variabler för systemprompt.",
+      },
+      agentSkillsManage: {
+        title: "Hantera agentfärdigheter",
+        description:
+          "Aktivera och inaktivera agentfärdigheter för instansen och konfigurera dem, samt hantera agentflöden, MCP-servrar och importerade färdigheter.",
+        warning:
+          "MCP-servrar och importerade färdigheter kör kod på servern, så den här behörigheten ligger nära administratörsåtkomst.",
+      },
+      communityHubManage: {
+        title: "Använd Community Hub",
+        description:
+          "Anslut instansen till Community Hub och importera eller publicera objekt.",
+        warning: "Importerade agentfärdigheter kör kod på servern.",
+      },
+      embedsManage: {
+        title: "Hantera chattinbäddningar",
+        description:
+          "Skapa, redigera och ta bort chattinbäddningar för vilken arbetsyta som helst, samt visa och exportera deras chattar.",
+      },
+      eventLogsManage: {
+        title: "Visa händelseloggar",
+        description: "Visa och rensa instansens händelseloggar.",
+      },
+      apiKeysManage: {
+        title: "Hantera utvecklar-API-nycklar",
+        description: "Skapa och ta bort utvecklar-API-nycklar.",
+        warning:
+          "En utvecklar-API-nyckel kan göra allt en administratör kan, inklusive att skapa administratörer.",
+      },
+      mobileManage: {
+        title: "Hantera AnythingLLM Mobile",
+        description:
+          "Para ihop och ta bort AnythingLLM Mobile-enheter. En ihopkopplad enhet agerar som användaren som kopplade ihop den.",
       },
     },
   },

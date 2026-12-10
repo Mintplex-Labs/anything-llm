@@ -303,7 +303,7 @@ class GitHubRepoLoader {
         .split("/")
         .map((segment) => encodeURIComponent(segment))
         .join("/");
-      return fetch(
+      return await fetch(
         `${this.apiBase}/repos/${this.author}/${
           this.project
         }/contents/${encodedFilePath}?ref=${encodeURIComponent(this.branch)}`,

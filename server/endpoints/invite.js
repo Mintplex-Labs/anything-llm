@@ -1,5 +1,6 @@
 const { EventLogs } = require("../models/eventLogs");
 const { Invite } = require("../models/invite");
+const { Role } = require("../models/role");
 const { User } = require("../models/user");
 const { reqBody } = require("../utils/http");
 const {
@@ -62,10 +63,16 @@ function inviteEndpoints(app) {
           return;
         }
 
+        // An invite can carry a custom role. If that role is gone or the
+        // value is anything else, the new user is a default user.
+        const role =
+          Role.isValidName(invite.role) && (await Role.exists(invite.role))
+            ? invite.role
+            : Role.FALLBACK_ROLE;
         const { user, error } = await User.create({
           username,
           password,
-          role: "default",
+          role,
         });
         if (!user) {
           console.error("Accepting invite:", error);

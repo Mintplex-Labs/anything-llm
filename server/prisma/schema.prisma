@@ -13,6 +13,8 @@ model api_keys {
   id            Int      @id @default(autoincrement())
   name          String?
   secret        String?  @unique
+  scope         String?
+  scopeConfig   String?
   createdBy     Int?
   createdAt     DateTime @default(now())
   lastUpdatedAt DateTime @default(now())
@@ -42,8 +44,20 @@ model invites {
   status        String   @default("pending")
   claimedBy     Int?
   workspaceIds  String?
+  role          String?
   createdAt     DateTime @default(now())
   createdBy     Int
+  lastUpdatedAt DateTime @default(now())
+}
+
+// A custom role for multi-user mode. `users.role` holds a role's `name`.
+// The built-in roles (admin, manager, default) are not stored here.
+model roles {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  label         String
+  permissions   String   @default("[]")
+  createdAt     DateTime @default(now())
   lastUpdatedAt DateTime @default(now())
 }
 

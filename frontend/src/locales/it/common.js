@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Lavori pianificati",
     "model-router": "Router dei modelli",
     "image-generation": "Generazione di immagini",
+    roles: "Ruoli",
   },
   login: {
     "multi-user": {
@@ -852,6 +853,35 @@ const TRANSLATIONS = {
         helper:
           "Facoltativo. Usa un nome descrittivo così potrai riconoscere questa chiave in seguito.",
       },
+      editTitle: "Modifica gli ambiti della chiave API",
+      save: "Salva",
+      scope: {
+        label: "Ambiti",
+        helper: {
+          full: "Può accedere a tutto e gestire tutto in questa istanza.",
+          chat: "Chattare con le aree di lavoro e nei thread, avviare nuovi thread e leggere la cronologia della chat.",
+          workspace:
+            'Aggiornare o eliminare le aree di lavoro, i relativi documenti incorporati e i thread. Per chattare serve "Chat".',
+          documents:
+            "Caricare, leggere e organizzare i documenti nell'archivio condiviso. Una chiave limitata a determinate aree di lavoro può caricare solo in quelle aree di lavoro.",
+          openai:
+            "Usare gli endpoint compatibili con OpenAI, incluso Chat completions con le aree di lavoro della chiave.",
+          embeds: "Gestire le chat incorporate e leggerne le conversazioni.",
+          mcp: 'Elencare, avviare, arrestare e rimuovere server MCP e attivare o disattivare i loro strumenti. Aggiungere o modificare un server richiede "Accesso completo".',
+          users:
+            "Gestire utenti, inviti e appartenenza alle aree di lavoro. Non può creare né modificare amministratori.",
+          sso: "Emettere token di accesso che consentono di entrare come qualsiasi utente, amministratori compresi. Tratta questa chiave come una chiave ad accesso completo.",
+        },
+      },
+      workspaces: {
+        label: "Limita a specifiche aree di lavoro",
+        placeholder: "Seleziona aree di lavoro",
+        empty: "Nessuna area di lavoro trovata",
+        helper:
+          "Se non è limitata, gli ambiti della chiave valgono per tutte le aree di lavoro.",
+        instanceWide:
+          "Questi ambiti agiscono sull'intera istanza e non sono limitati alle aree di lavoro selezionate: {{scopes}}",
+      },
     },
     row: {
       copy: "Copia chiave API",
@@ -859,12 +889,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Sei sicuro di voler disattivare questa chiave API?\nDopo questa azione non potrà più essere utilizzata.\n\nQuesta azione è irreversibile.",
+      edit: "Modifica ambiti",
+      noScopes: "Nessun ambito",
+      noWorkspaces: "Nessuna area di lavoro",
     },
     table: {
       name: "Nome",
       key: "Chiave API",
       by: "Creato da",
       created: "Creato",
+      scope: "Ambito",
+    },
+    scopes: {
+      full: "Accesso completo",
+      chat: "Chat",
+      workspace: "Aree di lavoro",
+      documents: "Documenti",
+      openai: "Compatibile con OpenAI",
+      embeds: "Chat incorporate",
+      mcp: "Server MCP",
+      users: "Utenti",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2169,6 +2214,181 @@ const TRANSLATIONS = {
       description:
         "Questo potrebbe richiedere un po' di tempo. Apparirà qui non appena sarà disponibile.",
       aborted: "La generazione dell'immagine è stata interrotta.",
+    },
+  },
+  roles: {
+    title: "Ruoli",
+    description:
+      "Ogni utente ha un ruolo. I ruoli integrati non possono essere modificati. Un ruolo personalizzato può chattare nelle aree di lavoro a cui vengono aggiunti i suoi utenti, oltre ai permessi che scegli. Solo gli amministratori possono gestire i ruoli. Eliminando un ruolo personalizzato, i suoi utenti tornano al ruolo Standard.",
+    "new-role": "Nuovo ruolo",
+    table: {
+      role: "Ruolo",
+      permissions: "Permessi",
+      users: "Utenti",
+    },
+    "built-in": "Integrato",
+    "chat-only": "Solo chat.",
+    edit: "Modifica",
+    delete: "Elimina",
+    "delete-confirm": "Sei sicuro di voler eliminare il ruolo {{role}}?",
+    "delete-users-note":
+      "Utenti con questo ruolo: {{count}}. Diventeranno utenti Standard.",
+    "delete-irreversible": "Questa azione è irreversibile.",
+    deleted: "Ruolo eliminato.",
+    builtin: {
+      admin: {
+        label: "Amministratore",
+        summary: "Può vedere e fare tutto nel sistema.",
+      },
+      manager: {
+        label: "Gestore",
+        summary:
+          "Ha tutti i permessi su aree di lavoro e utenti. Non può modificare le connessioni LLM, vectorDB, embedding o altre connessioni.",
+      },
+      default: {
+        label: "Standard",
+        summary:
+          "Può solo inviare chat, con allegati, nelle aree di lavoro a cui viene aggiunto.",
+      },
+    },
+    modal: {
+      "create-title": "Crea un ruolo",
+      "edit-title": "Modifica il ruolo {{role}}",
+      name: "Nome del ruolo",
+      "name-placeholder": "Caricatore di documenti",
+      permissions: "Permessi",
+      "permissions-hint":
+        "Gli utenti con questo ruolo possono sempre chattare nelle aree di lavoro a cui vengono aggiunti. Scegli cos'altro possono fare.",
+      error: "Errore: {{error}}",
+      cancel: "Annulla",
+      save: "Salva ruolo",
+      create: "Crea ruolo",
+    },
+    hint: {
+      title: "Permessi",
+      chat: "Può inviare chat nelle aree di lavoro a cui viene aggiunto.",
+      "no-providers":
+        "Non può modificare le connessioni LLM, vectorDB, embedding o altre connessioni.",
+    },
+    groups: {
+      workspace: {
+        title: "Aree di lavoro e utenti",
+        description:
+          "Un gestore ha tutti questi permessi. Un utente Standard allega solo file alle chat.",
+      },
+      system: {
+        title: "Amministrazione del sistema",
+        description:
+          "Per impostazione predefinita, solo gli amministratori hanno questi permessi. Assegnali con cura.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Accedi a tutte le aree di lavoro",
+        description:
+          "Apri ogni area di lavoro senza esserne membro. Senza questo permesso, il ruolo raggiunge solo le aree di lavoro di cui l'utente è membro, e gli altri permessi sulle aree di lavoro valgono solo lì.",
+      },
+      workspacesCreate: {
+        title: "Crea aree di lavoro",
+        description:
+          "Crea nuove aree di lavoro. Chi le crea ne diventa membro.",
+      },
+      workspacesManage: {
+        title: "Gestisci le impostazioni delle aree di lavoro",
+        description:
+          "Modifica le impostazioni e il prompt di un'area di lavoro, reimposta il suo database vettoriale o eliminala.",
+      },
+      workspacesMembers: {
+        title: "Gestisci i membri delle aree di lavoro",
+        description: "Scegli quali utenti appartengono a un'area di lavoro.",
+      },
+      documentsAttach: {
+        title: "Allega file alle chat",
+        description:
+          "Allega file e immagini a una chat. Vengono letti solo per quella chat e non vengono aggiunti ai documenti dell'area di lavoro. Gli utenti Standard hanno questo permesso.",
+      },
+      documentsManage: {
+        title: "Gestisci i documenti dell'area di lavoro",
+        description:
+          "Carica e incorpora documenti nella base di conoscenza di un'area di lavoro, rimuovili e usa i connettori dati. La libreria dei documenti è condivisa, quindi questo ruolo vede ogni documento caricato sull'istanza.",
+      },
+      usersManage: {
+        title: "Gestisci utenti",
+        description:
+          "Crea, modifica, sospendi ed elimina utenti. Possono assegnare solo ruoli che non hanno più permessi dei propri, e non possono mai intervenire su un amministratore.",
+      },
+      invitesManage: {
+        title: "Gestisci inviti",
+        description: "Crea e disattiva link di invito.",
+      },
+      chatsViewAll: {
+        title: "Visualizza tutte le chat",
+        description: "Visualizza, esporta ed elimina le chat di ogni utente.",
+      },
+      customizationManage: {
+        title: "Personalizza l'istanza",
+        description:
+          "Modifica il nome, il logo, i link del footer e le altre impostazioni grafiche dell'istanza.",
+      },
+      browserExtensionManage: {
+        title: "Usa l'estensione del browser",
+        description: "Crea e usa chiavi API dell'estensione del browser.",
+      },
+      localModelsManage: {
+        title: "Gestisci i modelli integrati",
+        description:
+          "Scarica e rimuovi i modelli per il motore LLM integrato, dove è abilitato.",
+      },
+      aiProvidersManage: {
+        title: "Gestisci i provider AI",
+        description:
+          "Modifica le impostazioni di LLM, database vettoriale, embedder, suddivisione del testo, generazione di immagini, voce e trascrizione, e i router dei modelli.",
+        warning:
+          "Questo decide dove vengono inviate tutte le chat e i documenti dell'istanza, ed espone le impostazioni dei provider.",
+      },
+      defaultSystemPromptManage: {
+        title: "Gestisci il prompt di sistema predefinito",
+        description:
+          "Modifica il prompt di sistema con cui partono le nuove aree di lavoro.",
+      },
+      promptVariablesManage: {
+        title: "Gestisci le variabili del prompt di sistema",
+        description:
+          "Crea, modifica ed elimina le variabili del prompt di sistema.",
+      },
+      agentSkillsManage: {
+        title: "Gestisci le abilità dell'agente",
+        description:
+          "Attiva e disattiva le abilità dell'agente per l'istanza e configurale, e gestisci i flussi degli agenti, i server MCP e le abilità importate.",
+        warning:
+          "I server MCP e le abilità importate eseguono codice sul server, quindi è quasi come avere accesso amministratore.",
+      },
+      communityHubManage: {
+        title: "Usa il Community Hub",
+        description:
+          "Collega l'istanza al Community Hub e importa o pubblica elementi.",
+        warning: "Le abilità dell'agente importate eseguono codice sul server.",
+      },
+      embedsManage: {
+        title: "Gestisci le chat incorporate",
+        description:
+          "Crea, modifica ed elimina i widget di chat incorporate per qualsiasi area di lavoro, e visualizza ed esporta le loro chat.",
+      },
+      eventLogsManage: {
+        title: "Visualizza i log degli eventi",
+        description: "Visualizza e cancella i log degli eventi dell'istanza.",
+      },
+      apiKeysManage: {
+        title: "Gestisci le chiavi API Sviluppatore",
+        description: "Crea ed elimina le chiavi API Sviluppatore.",
+        warning:
+          "Una chiave API Sviluppatore può fare tutto ciò che può fare un amministratore, inclusa la creazione di amministratori.",
+      },
+      mobileManage: {
+        title: "Gestisci AnythingLLM Mobile",
+        description:
+          "Associa e rimuovi i dispositivi AnythingLLM Mobile. Un dispositivo associato agisce come l'utente che lo ha associato.",
+      },
     },
   },
 };

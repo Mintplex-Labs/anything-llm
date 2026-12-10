@@ -149,6 +149,73 @@ async function fetchImage(src, log) {
   return { ...image, width, height };
 }
 
+// Text indent added by each list level and blockquote, in twips.
+const INDENT_STEP = 720;
+// Word lists support nine levels (0-8).
+const MAX_LIST_LEVEL = 8;
+const LINK_COLOR = "0563C1";
+
+const HEADING_SIZES = { h1: 48, h2: 40, h3: 32, h4: 28, h5: 24, h6: 22 };
+
+// GitHub alert callouts, written as `> [!NOTE]` on the quote's first line.
+const ALERTS = {
+  NOTE: { title: "Note", color: "0969DA" },
+  TIP: { title: "Tip", color: "1A7F37" },
+  IMPORTANT: { title: "Important", color: "8250DF" },
+  WARNING: { title: "Warning", color: "9A6700" },
+  CAUTION: { title: "Caution", color: "CF222E" },
+};
+
+// Elements that become their own paragraphs; anything else is inline content.
+const BLOCK_TAGS = new Set([
+  "p",
+  "pre",
+  "ul",
+  "ol",
+  "table",
+  "blockquote",
+  "hr",
+  ...Object.keys(HEADING_SIZES),
+]);
+
+/**
+ * Creates a text run in the given inline styles.
+ * @param {Object} docx - The docx library
+ * @param {string} text - The run's text
+ * @param {Object} styles - Inline styles (bold, italics, font, size, color...)
+ * @returns {Object} A docx TextRun
+ */
+function textRun(docx, text, styles = {}) {
+  return new docx.TextRun({
+    text,
+    bold: styles.bold || false,
+    italics: styles.italics || false,
+    strike: styles.strike || false,
+    underline: styles.underline ? { type: "single" } : undefined,
+    subScript: styles.subScript,
+    superScript: styles.superScript,
+    highlight: styles.highlight,
+    shading: styles.shading,
+    font: styles.font || DOCUMENT_STYLES.fonts.body,
+    size: styles.size || 24,
+    color: styles.color,
+  });
+}
+
+/**
+ * Creates an image run from loaded image data.
+ * @param {Object} docx - The docx library
+ * @param {Object} imageData - Result of fetchImage
+ * @returns {Object} A docx ImageRun
+ */
+function imageRun(docx, imageData) {
+  return new docx.ImageRun({
+    data: imageData.buffer,
+    transformation: { width: imageData.width, height: imageData.height },
+    type: imageData.type,
+  });
+}
+
 /**
  * Converts HTML to docx paragraph children (TextRun, etc.)
  * @param {Element} element - DOM element to process
@@ -158,123 +225,101 @@ async function fetchImage(src, log) {
  * @returns {Promise<Array>} Array of docx elements
  */
 async function processInlineElements(element, docx, styles = {}, log) {
-  const { TextRun, ExternalHyperlink, ImageRun } = docx;
   const children = [];
+  const addNested = async (node, extraStyles) =>
+    children.push(
+      ...(await processInlineElements(
+        node,
+        docx,
+        { ...styles, ...extraStyles },
+        log
+      ))
+    );
 
   for (const node of element.childNodes) {
     if (node.nodeType === 3) {
       const text = node.textContent;
-      if (text && text.trim()) {
+      if (text && text.trim()) children.push(textRun(docx, text, styles));
+      else if (text && text.includes(" "))
+        children.push(textRun(docx, " ", styles));
+      continue;
+    }
+    if (node.nodeType !== 1) continue;
+
+    switch (node.tagName.toLowerCase()) {
+      case "strong":
+      case "b":
+        await addNested(node, { bold: true });
+        break;
+      case "em":
+      case "i":
+        await addNested(node, { italics: true });
+        break;
+      case "del":
+      case "s":
+      case "strike":
+        await addNested(node, { strike: true });
+        break;
+      case "u":
+      case "ins":
+        await addNested(node, { underline: true });
+        break;
+      case "sub":
+        await addNested(node, { subScript: true });
+        break;
+      case "sup":
+        await addNested(node, { superScript: true });
+        break;
+      case "mark":
+        await addNested(node, { highlight: "yellow" });
+        break;
+      case "code":
+      case "kbd":
         children.push(
-          new TextRun({
-            text,
-            bold: styles.bold || false,
-            italics: styles.italics || false,
-            strike: styles.strike || false,
-            font: styles.font || "Calibri",
-            size: styles.size || 24,
-            color: styles.color,
+          textRun(docx, node.textContent, {
+            ...styles,
+            font: DOCUMENT_STYLES.fonts.mono,
+            size: (styles.size || 24) - 4,
+            shading: { fill: "E8E8E8" },
           })
         );
-      } else if (text && text.includes(" ")) {
-        children.push(new TextRun({ text: " " }));
-      }
-    } else if (node.nodeType === 1) {
-      const tagName = node.tagName.toLowerCase();
-
-      switch (tagName) {
-        case "strong":
-        case "b":
-          children.push(
-            ...(await processInlineElements(
-              node,
-              docx,
-              { ...styles, bold: true },
-              log
-            ))
-          );
-          break;
-        case "em":
-        case "i":
-          children.push(
-            ...(await processInlineElements(
-              node,
-              docx,
-              { ...styles, italics: true },
-              log
-            ))
-          );
-          break;
-        case "del":
-        case "s":
-          children.push(
-            ...(await processInlineElements(
-              node,
-              docx,
-              { ...styles, strike: true },
-              log
-            ))
-          );
-          break;
-        case "code":
-          children.push(
-            new TextRun({
-              text: node.textContent,
-              font: "Consolas",
-              size: 20,
-              shading: { fill: "E8E8E8" },
-            })
-          );
-          break;
-        case "a": {
-          const href = node.getAttribute("href");
-          const isValidHref = href && /^https?:\/\//i.test(href);
-          if (isValidHref) {
-            children.push(
-              new ExternalHyperlink({
-                children: [
-                  new TextRun({
-                    text: node.textContent,
-                    style: "Hyperlink",
-                    color: "0563C1",
-                    underline: { type: "single" },
-                  }),
-                ],
-                link: href,
-              })
-            );
-          } else {
-            children.push(new TextRun({ text: node.textContent }));
-          }
+        break;
+      case "a": {
+        const href = node.getAttribute("href");
+        if (!href || !/^(https?|mailto):/i.test(href)) {
+          await addNested(node, {});
           break;
         }
-        case "img": {
-          const src = node.getAttribute("src");
-          if (src) {
-            const imageData = await fetchImage(src, log);
-            if (imageData) {
-              children.push(
-                new ImageRun({
-                  data: imageData.buffer,
-                  transformation: {
-                    width: imageData.width,
-                    height: imageData.height,
-                  },
-                  type: imageData.type,
-                })
-              );
-            }
-          }
-          break;
-        }
-        case "br":
-          children.push(new TextRun({ break: 1 }));
-          break;
-        default:
+        const linkChildren = await processInlineElements(
+          node,
+          docx,
+          { ...styles, color: LINK_COLOR, underline: true },
+          log
+        );
+        if (linkChildren.length > 0)
           children.push(
-            ...(await processInlineElements(node, docx, styles, log))
+            new docx.ExternalHyperlink({ children: linkChildren, link: href })
           );
+        break;
       }
+      case "input":
+        // GFM task list checkbox.
+        if (node.getAttribute("type") === "checkbox")
+          children.push(
+            textRun(docx, node.hasAttribute("checked") ? "☑" : "☐", styles)
+          );
+        break;
+      case "img": {
+        const src = node.getAttribute("src");
+        const imageData = src ? await fetchImage(src, log) : null;
+        if (imageData) children.push(imageRun(docx, imageData));
+        break;
+      }
+      case "br":
+        children.push(new docx.TextRun({ break: 1 }));
+        break;
+      default:
+        await addNested(node, {});
     }
   }
 
@@ -287,9 +332,10 @@ async function processInlineElements(element, docx, styles = {}, log) {
  * @param {Object} docx - The docx library
  * @param {Function} log - Logging function
  * @param {Object} theme - Theme color configuration
+ * @param {number} indent - Left indent in twips, for tables inside lists and quotes
  * @returns {Promise<Object>} A docx Table
  */
-async function processTable(tableElement, docx, log, theme = null) {
+async function processTable(tableElement, docx, log, theme = null, indent = 0) {
   const {
     Table,
     TableRow,
@@ -303,6 +349,10 @@ async function processTable(tableElement, docx, log, theme = null) {
   } = docx;
 
   const colors = theme || DOCUMENT_STYLES.themes.neutral;
+  const alignments = {
+    center: AlignmentType.CENTER,
+    right: AlignmentType.RIGHT,
+  };
   const rows = [];
   const tableRows = tableElement.querySelectorAll("tr");
 
@@ -324,7 +374,15 @@ async function processTable(tableElement, docx, log, theme = null) {
     }
 
     for (const cell of cellElements) {
-      const cellChildren = await processInlineElements(cell, docx, {}, log);
+      const cellChildren = await processInlineElements(
+        cell,
+        docx,
+        cell.tagName === "TH" ? { bold: true } : {},
+        log
+      );
+      // marked writes a column's alignment as `align` or as a text-align style.
+      const align =
+        cell.getAttribute("align") || cell.style?.textAlign || "left";
       cells.push(
         new TableCell({
           children: [
@@ -333,7 +391,7 @@ async function processTable(tableElement, docx, log, theme = null) {
                 cellChildren.length > 0
                   ? cellChildren
                   : [new TextRun({ text: "" })],
-              alignment: AlignmentType.LEFT,
+              alignment: alignments[align] || AlignmentType.LEFT,
             }),
           ],
           width: { size: columnWidthPercent, type: WidthType.PERCENTAGE },
@@ -353,7 +411,7 @@ async function processTable(tableElement, docx, log, theme = null) {
 
   return new Table({
     rows,
-    width: { size: 100, type: WidthType.PERCENTAGE },
+    ...tablePlacement(docx, indent),
     layout: TableLayoutType.FIXED,
     borders: {
       top: { style: BorderStyle.SINGLE, size: 1, color: colors.border },
@@ -375,305 +433,427 @@ async function processTable(tableElement, docx, log, theme = null) {
 }
 
 /**
- * Processes a list element (ul/ol) into docx paragraphs.
- * @param {Element} listElement - The list DOM element
+ * Width and indent of a table that starts `indent` twips from the margin,
+ * narrowed so it still ends at the right margin.
  * @param {Object} docx - The docx library
- * @param {boolean} isOrdered - Whether the list is ordered
- * @param {number} level - Nesting level
- * @param {Function} log - Logging function
- * @param {number} instance - Numbering instance shared by this list and its nested lists
- * @returns {Promise<Array>} Array of docx Paragraphs
+ * @param {number} indent - Left indent in twips
+ * @returns {Object} docx Table `width` and `indent` options
  */
-async function processList(
-  listElement,
-  docx,
-  isOrdered,
-  level = 0,
-  log,
-  instance = 0
-) {
-  const { Paragraph } = docx;
-  const paragraphs = [];
-  // Direct <li> children only; jsdom's `:scope > li` also matches nested items.
-  const items = Array.from(listElement.children).filter(
-    (child) => child.tagName.toLowerCase() === "li"
-  );
-
-  for (const li of items) {
-    const inlineChildren = [];
-    const nestedLists = [];
-
-    for (const child of li.childNodes) {
-      if (child.nodeType === 1) {
-        const tagName = child.tagName.toLowerCase();
-        if (tagName === "ul" || tagName === "ol") {
-          nestedLists.push({ element: child, ordered: tagName === "ol" });
-        } else {
-          const wrapper = li.ownerDocument.createElement("span");
-          wrapper.appendChild(child.cloneNode(true));
-          inlineChildren.push(
-            ...(await processInlineElements(wrapper, docx, {}, log))
-          );
-        }
-      } else if (child.nodeType === 3 && child.textContent) {
-        const wrapper = li.ownerDocument.createElement("span");
-        wrapper.textContent = child.textContent;
-        inlineChildren.push(
-          ...(await processInlineElements(wrapper, docx, {}, log))
-        );
-      }
-    }
-
-    if (inlineChildren.length > 0) {
-      paragraphs.push(
-        new Paragraph({
-          children: inlineChildren,
-          bullet: isOrdered ? undefined : { level },
-          numbering: isOrdered
-            ? { reference: "default-numbering", level, instance }
-            : undefined,
-        })
-      );
-    }
-
-    for (const nested of nestedLists) {
-      paragraphs.push(
-        ...(await processList(
-          nested.element,
-          docx,
-          nested.ordered,
-          level + 1,
-          log,
-          instance
-        ))
-      );
-    }
-  }
-
-  return paragraphs;
+function tablePlacement(docx, indent) {
+  const { WidthType } = docx;
+  return {
+    width: {
+      size: indent ? Math.max(50, 100 - Math.ceil(indent / 60)) : 100,
+      type: WidthType.PERCENTAGE,
+    },
+    indent: indent ? { size: indent, type: WidthType.DXA } : undefined,
+  };
 }
 
 /**
- * Converts HTML content to an array of docx elements.
- * @param {string} html - The HTML content
- * @param {Object} libs - The loaded libraries
- * @param {Function} log - Logging function
- * @param {Object} theme - Theme color configuration
- * @returns {Promise<Array>} Array of docx elements for sections
+ * Where a run of blocks is laid out: the document body, a list item or a blockquote.
+ * @typedef {Object} Frame
+ * @property {number} indent - Left indent of the frame's text, in twips
+ * @property {number} listLevel - Nesting level of lists that start in this frame
+ * @property {Object} textStyles - Inline styles for the frame's text
+ * @property {Object} [spacing] - Spacing of the frame's text paragraphs
+ * @property {{marker: Object|null}} [item] - The list item being filled: its
+ *   bullet or number goes on the item's first paragraph
+ * @property {boolean} [isBody] - Whether this is the top level of the document
  */
-async function htmlToDocxElements(html, libs, log, theme = null) {
-  const { JSDOM, docx } = libs;
-  const { Paragraph, TextRun, HeadingLevel, AlignmentType, ImageRun } = docx;
 
-  const colors = theme || DOCUMENT_STYLES.themes.neutral;
-  const dom = new JSDOM(html);
-  const body = dom.window.document.body;
-  const elements = [];
+/**
+ * Creates a paragraph placed in a frame: indented to the frame's text, with the
+ * list item's bullet or number if no paragraph has taken it yet.
+ * @param {Object} docx - The docx library
+ * @param {Frame} frame - The frame the paragraph belongs to
+ * @param {Object} options - docx Paragraph options
+ * @returns {Object} A docx Paragraph
+ */
+function framedParagraph(docx, frame, options) {
+  const marker = frame.item?.marker;
+  if (marker) frame.item.marker = null;
+  return new docx.Paragraph({
+    ...options,
+    ...(marker || (frame.indent ? { indent: { left: frame.indent } } : {})),
+  });
+}
 
-  const headingSizes = {
-    h1: { level: HeadingLevel.HEADING_1, size: 48 },
-    h2: { level: HeadingLevel.HEADING_2, size: 40 },
-    h3: { level: HeadingLevel.HEADING_3, size: 32 },
-    h4: { level: HeadingLevel.HEADING_4, size: 28 },
-    h5: { level: HeadingLevel.HEADING_5, size: 24 },
-    h6: { level: HeadingLevel.HEADING_6, size: 22 },
+/**
+ * Lays out a sequence of DOM nodes in a frame. Each block element becomes its
+ * own paragraphs; text and inline elements between blocks are kept together.
+ * @param {NodeList|Array} nodes - The nodes to lay out
+ * @param {Frame} frame - Where they go
+ * @param {Object} ctx - Conversion state shared by the whole document
+ * @returns {Promise<Array>} docx Paragraphs and Tables
+ */
+async function renderBlocks(nodes, frame, ctx) {
+  const { docx, log } = ctx;
+  const out = [];
+  let inline = null;
+
+  const flushInline = async () => {
+    const group = inline;
+    inline = null;
+    // Skip the newlines and indentation that sit between block elements.
+    if (
+      !group ||
+      (!group.textContent.trim() && !group.querySelector("br, img, input"))
+    )
+      return;
+    const children = await processInlineElements(
+      group,
+      docx,
+      frame.textStyles,
+      log
+    );
+    if (children.length > 0)
+      out.push(
+        framedParagraph(docx, frame, { children, spacing: frame.spacing })
+      );
   };
 
-  // Each top-level list gets its own numbering instance so ordered lists restart at 1.
-  let listInstance = 0;
-  // A numbered list that a code block or paragraph interrupted comes back from
-  // marked as <ol start="N">, so it keeps counting in the previous list's instance.
-  let lastOrdered = null;
-
-  for (const child of body.children) {
-    const tagName = child.tagName.toLowerCase();
-
-    try {
-      if (headingSizes[tagName]) {
-        const { level, size } = headingSizes[tagName];
-        const inlineChildren = await processInlineElements(
-          child,
-          docx,
-          { size, bold: true, color: colors.heading },
-          log
-        );
-        elements.push(
-          new Paragraph({
-            children:
-              inlineChildren.length > 0
-                ? inlineChildren
-                : [
-                    new TextRun({
-                      text: child.textContent,
-                      bold: true,
-                      size,
-                      color: colors.heading,
-                    }),
-                  ],
-            heading: level,
-            spacing: { before: 240, after: 120 },
-          })
-        );
-      } else if (tagName === "p") {
-        const inlineChildren = await processInlineElements(
-          child,
-          docx,
-          {},
-          log
-        );
-        if (inlineChildren.length > 0) {
-          elements.push(
-            new Paragraph({
-              children: inlineChildren,
-              spacing: { after: 200 },
-            })
-          );
-        }
-      } else if (tagName === "ul" || tagName === "ol") {
-        const start = Number(child.getAttribute("start")) || 1;
-        const continues = tagName === "ol" && lastOrdered?.next === start;
-        const instance = continues ? lastOrdered.instance : ++listInstance;
-        if (tagName === "ol")
-          lastOrdered = { instance, next: start + child.children.length };
-        elements.push(
-          ...(await processList(
-            child,
-            docx,
-            tagName === "ol",
-            0,
-            log,
-            instance
-          ))
-        );
-      } else if (tagName === "table") {
-        elements.push(await processTable(child, docx, log, colors));
-        elements.push(new Paragraph({ children: [] }));
-      } else if (tagName === "blockquote") {
-        for (const block of quoteParagraphs(child)) {
-          const inlineChildren = await processInlineElements(
-            block,
-            docx,
-            { italics: true, color: "666666" },
-            log
-          );
-          if (
-            block.nodeType === block.DOCUMENT_FRAGMENT_NODE &&
-            !inlineChildren.length
-          )
-            continue;
-          elements.push(
-            new Paragraph({
-              children: inlineChildren,
-              indent: { left: 720 },
-              border: {
-                left: { style: "single", size: 24, color: colors.accent },
-              },
-              spacing: { before: 200, after: 200 },
-            })
-          );
-        }
-      } else if (tagName === "pre") {
-        const codeElement = child.querySelector("code");
-        const codeText = codeElement
-          ? codeElement.textContent
-          : child.textContent;
-        const lines = codeText.split("\n");
-
-        for (const line of lines) {
-          elements.push(
-            new Paragraph({
-              children: [
-                new TextRun({
-                  text: line || " ",
-                  font: DOCUMENT_STYLES.fonts.mono,
-                  size: 20,
-                }),
-              ],
-              shading: { fill: "F5F5F5" },
-              spacing: { before: 0, after: 0 },
-            })
-          );
-        }
-        elements.push(new Paragraph({ children: [], spacing: { after: 200 } }));
-      } else if (tagName === "hr") {
-        elements.push(
-          new Paragraph({
-            children: [],
-            border: {
-              bottom: { style: "single", size: 6, color: colors.border },
-            },
-            spacing: { before: 200, after: 200 },
-          })
-        );
-      } else if (tagName === "img") {
-        const src = child.getAttribute("src");
-        if (src) {
-          const imageData = await fetchImage(src, log);
-          if (imageData) {
-            elements.push(
-              new Paragraph({
-                children: [
-                  new ImageRun({
-                    data: imageData.buffer,
-                    transformation: {
-                      width: imageData.width,
-                      height: imageData.height,
-                    },
-                    type: imageData.type,
-                  }),
-                ],
-                alignment: AlignmentType.CENTER,
-                spacing: { before: 200, after: 200 },
-              })
-            );
-          }
-        }
-      } else {
-        const inlineChildren = await processInlineElements(
-          child,
-          docx,
-          {},
-          log
-        );
-        if (inlineChildren.length > 0) {
-          elements.push(new Paragraph({ children: inlineChildren }));
-        }
+  for (const node of Array.from(nodes)) {
+    const tagName = node.nodeType === 1 ? node.tagName.toLowerCase() : "";
+    const isBlock =
+      BLOCK_TAGS.has(tagName) || (tagName === "img" && frame.isBody);
+    if (!isBlock) {
+      if (node.nodeType === 1 || node.nodeType === 3) {
+        inline ??= node.ownerDocument.createElement("span");
+        inline.appendChild(node.cloneNode(true));
       }
+      continue;
+    }
+
+    await flushInline();
+    try {
+      out.push(...(await renderBlock(node, tagName, frame, ctx)));
     } catch (err) {
       log(
         `create-docx-file: Error processing element ${tagName}: ${err.message}`
       );
     }
   }
+  await flushInline();
 
-  return elements;
+  return out;
 }
 
 /**
- * Splits a blockquote into the nodes that should each become one quoted Word paragraph:
- * every direct <p>, plus a fragment for any loose content between them.
- * A blockquote with no direct <p> is yielded whole.
- * @param {Element} quote - The blockquote DOM element
- * @returns {Generator<Element|DocumentFragment>}
+ * Converts one block element to docx elements.
+ * @param {Element} node - The block element
+ * @param {string} tagName - Its lowercase tag name
+ * @param {Frame} frame - Where it goes
+ * @param {Object} ctx - Conversion state shared by the whole document
+ * @returns {Promise<Array>} docx Paragraphs and Tables
  */
-function* quoteParagraphs(quote) {
-  if (!Array.from(quote.children).some((node) => node.tagName === "P")) {
-    yield quote;
-    return;
+async function renderBlock(node, tagName, frame, ctx) {
+  const { docx, log, colors } = ctx;
+
+  if (HEADING_SIZES[tagName]) {
+    const styles = {
+      size: HEADING_SIZES[tagName],
+      bold: true,
+      color: colors.heading,
+    };
+    const children = await processInlineElements(node, docx, styles, log);
+    return [
+      framedParagraph(docx, frame, {
+        children:
+          children.length > 0
+            ? children
+            : [textRun(docx, node.textContent, styles)],
+        heading: docx.HeadingLevel[`HEADING_${tagName[1]}`],
+        spacing: { before: 240, after: 120 },
+      }),
+    ];
   }
-  let inline = quote.ownerDocument.createDocumentFragment();
-  const hasContent = () =>
-    inline.textContent.trim() || inline.querySelector("br, img");
-  for (const node of Array.from(quote.childNodes)) {
-    if (node.nodeName === "P") {
-      if (hasContent()) yield inline;
-      yield node;
-      inline = quote.ownerDocument.createDocumentFragment();
-    } else {
-      inline.append(node);
+
+  switch (tagName) {
+    case "p": {
+      const children = await processInlineElements(
+        node,
+        docx,
+        frame.textStyles,
+        log
+      );
+      if (children.length === 0) return [];
+      return [
+        framedParagraph(docx, frame, { children, spacing: frame.spacing }),
+      ];
     }
+    case "pre": {
+      const code = (node.querySelector("code") || node).textContent.replace(
+        /\n$/,
+        ""
+      );
+      if (!code) return [];
+      const lines = code.split("\n");
+      return lines.map((line, i) =>
+        framedParagraph(docx, frame, {
+          children: [
+            textRun(docx, line || " ", {
+              font: DOCUMENT_STYLES.fonts.mono,
+              size: 20,
+            }),
+          ],
+          shading: { fill: "F5F5F5" },
+          spacing: {
+            before: 0,
+            after: i === lines.length - 1 ? frame.spacing?.after || 0 : 0,
+          },
+        })
+      );
+    }
+    case "ul":
+    case "ol":
+      return renderList(node, tagName === "ol", frame, ctx);
+    case "table": {
+      const out = [];
+      // A table can't carry a list item's number, so give it a line of its own.
+      if (frame.item?.marker)
+        out.push(framedParagraph(docx, frame, { children: [] }));
+      out.push(await processTable(node, docx, log, colors, frame.indent));
+      out.push(new docx.Paragraph({ children: [] }));
+      return out;
+    }
+    case "blockquote":
+      return renderQuote(node, frame, ctx);
+    case "hr":
+      return [
+        framedParagraph(docx, frame, {
+          children: [],
+          border: {
+            bottom: { style: "single", size: 6, color: colors.border },
+          },
+          spacing: { before: 200, after: 200 },
+        }),
+      ];
+    case "img": {
+      const src = node.getAttribute("src");
+      const imageData = src ? await fetchImage(src, log) : null;
+      if (!imageData) return [];
+      return [
+        new docx.Paragraph({
+          children: [imageRun(docx, imageData)],
+          alignment: docx.AlignmentType.CENTER,
+          spacing: { before: 200, after: 200 },
+        }),
+      ];
+    }
+    default:
+      return [];
   }
-  if (hasContent()) yield inline;
+}
+
+/**
+ * Converts a list (ul/ol) to docx paragraphs. Each item's first paragraph
+ * carries its bullet or number; the item's other paragraphs, code blocks and
+ * nested lists are indented under its text.
+ * @param {Element} listElement - The list DOM element
+ * @param {boolean} isOrdered - Whether the list is ordered
+ * @param {Frame} frame - The frame the list sits in
+ * @param {Object} ctx - Conversion state shared by the whole document
+ * @returns {Promise<Array>} docx Paragraphs and Tables
+ */
+async function renderList(listElement, isOrdered, frame, ctx) {
+  const level = Math.min(frame.listLevel, MAX_LIST_LEVEL);
+  // Direct <li> children only; jsdom's `:scope > li` also matches nested items.
+  const items = Array.from(listElement.children).filter(
+    (child) => child.tagName.toLowerCase() === "li"
+  );
+
+  let reference;
+  if (isOrdered) {
+    const start = Number(listElement.getAttribute("start")) || 1;
+    // A numbered list that a code block or paragraph interrupted comes back from
+    // marked as <ol start="N">, so it keeps counting in the previous list.
+    const continues = frame.isBody && ctx.lastOrdered?.next === start;
+    reference = continues
+      ? ctx.lastOrdered.reference
+      : addNumbering(ctx, level, start);
+    if (frame.isBody)
+      ctx.lastOrdered = { reference, next: start + items.length };
+  }
+
+  const out = [];
+  const indent = frame.indent + INDENT_STEP;
+  for (const li of items) {
+    // A task item's checkbox stands in for its bullet, as on GitHub.
+    const checkbox = li.querySelector("input[type=checkbox]");
+    const isTask =
+      !!checkbox && [li, li.firstElementChild].includes(checkbox.parentElement);
+    const item = {
+      marker: {
+        ...(isOrdered
+          ? { numbering: { reference, level } }
+          : !isTask && { bullet: { level } }),
+        indent: { left: indent, hanging: 360 },
+      },
+    };
+    const itemFrame = {
+      ...frame,
+      indent,
+      listLevel: level + 1,
+      item,
+      spacing: undefined,
+      isBody: false,
+    };
+    out.push(...(await renderBlocks(li.childNodes, itemFrame, ctx)));
+    // An item with no content keeps its bullet or number, so later items keep theirs.
+    if (item.marker)
+      out.push(framedParagraph(ctx.docx, itemFrame, { children: [] }));
+  }
+  return out;
+}
+
+/**
+ * Converts a blockquote, including GitHub alerts such as `> [!NOTE]`, to a
+ * one-cell table whose colored left border runs down the whole quote, past any
+ * lists and code blocks in it.
+ * @param {Element} quote - The blockquote DOM element
+ * @param {Frame} frame - The frame the quote sits in
+ * @param {Object} ctx - Conversion state shared by the whole document
+ * @returns {Promise<Array>} docx Paragraphs and Tables
+ */
+async function renderQuote(quote, frame, ctx) {
+  const { docx } = ctx;
+  const { Table, TableRow, TableCell, Paragraph, BorderStyle, WidthType } =
+    docx;
+  const alert = takeAlert(quote);
+  const color = alert?.color || ctx.colors.accent;
+  const quoteFrame = {
+    indent: 0,
+    listLevel: 0,
+    textStyles: alert
+      ? frame.textStyles
+      : { ...frame.textStyles, italics: true, color: "666666" },
+    spacing: { before: 60, after: 60 },
+  };
+
+  const children = [];
+  if (alert)
+    children.push(
+      new Paragraph({
+        children: [textRun(docx, alert.title, { bold: true, color })],
+        spacing: quoteFrame.spacing,
+      })
+    );
+  children.push(...(await renderBlocks(quote.childNodes, quoteFrame, ctx)));
+  if (children.length === 0) return [];
+
+  const out = [];
+  // A table can't carry a list item's number, so give it a line of its own.
+  if (frame.item?.marker)
+    out.push(framedParagraph(docx, frame, { children: [] }));
+  const none = DOCUMENT_STYLES.borders.none;
+  out.push(
+    new Table({
+      ...tablePlacement(docx, frame.indent + INDENT_STEP),
+      borders: {
+        ...none,
+        insideHorizontal: { style: "none" },
+        insideVertical: { style: "none" },
+      },
+      rows: [
+        new TableRow({
+          children: [
+            new TableCell({
+              children,
+              width: { size: 100, type: WidthType.PERCENTAGE },
+              borders: {
+                ...none,
+                left: { style: BorderStyle.SINGLE, size: 24, color },
+              },
+              margins: { left: 180, right: 0, top: 0, bottom: 0 },
+            }),
+          ],
+        }),
+      ],
+    })
+  );
+  // Keeps the next table from joining this one, and spaces the quote from what follows.
+  out.push(new Paragraph({ children: [] }));
+  return out;
+}
+
+/**
+ * Removes a GitHub alert marker (`[!NOTE]`, `[!WARNING]`...) from the start
+ * of a blockquote and returns the alert it names.
+ * @param {Element} quote - The blockquote DOM element
+ * @returns {{title: string, color: string}|null}
+ */
+function takeAlert(quote) {
+  const first = quote.firstElementChild;
+  const text = first?.tagName === "P" ? first.firstChild : null;
+  const match =
+    text?.nodeType === 3 &&
+    text.textContent.match(/^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/i);
+  if (!match) return null;
+  text.textContent = text.textContent.slice(match[0].length);
+  if (!text.textContent && text.nextSibling?.nodeName === "BR")
+    text.nextSibling.remove();
+  return ALERTS[match[1].toUpperCase()];
+}
+
+/**
+ * Adds a numbering definition for one ordered list, so it counts on its own
+ * from its own start (a sub-list under each bullet starts again at "a.").
+ * @param {Object} ctx - Conversion state shared by the whole document
+ * @param {number} level - The list's nesting level
+ * @param {number} start - The list's first number
+ * @returns {string} The numbering reference
+ */
+function addNumbering(ctx, level, start) {
+  const reference = `ordered-list-${ctx.numbering.length + 1}`;
+  const formats = ["decimal", "lowerLetter", "lowerRoman"];
+  ctx.numbering.push({
+    reference,
+    levels: Array.from({ length: MAX_LIST_LEVEL + 1 }, (_, i) => ({
+      level: i,
+      format: formats[i % formats.length],
+      text: `%${i + 1}.`,
+      alignment: "start",
+      start: i === level ? start : 1,
+      style: {
+        paragraph: { indent: { left: INDENT_STEP * (i + 1), hanging: 360 } },
+      },
+    })),
+  });
+  return reference;
+}
+
+/**
+ * Converts HTML content to docx elements and the numbering their lists use.
+ * @param {string} html - The HTML content
+ * @param {Object} libs - The loaded libraries
+ * @param {Function} log - Logging function
+ * @param {Object} theme - Theme color configuration
+ * @returns {Promise<{children: Array, numbering: Object}>} Section children,
+ *   and the `numbering` option for the docx Document
+ */
+async function htmlToDocxElements(html, libs, log, theme = null) {
+  const { JSDOM, docx } = libs;
+  const dom = new JSDOM(html);
+  const ctx = {
+    docx,
+    log,
+    colors: theme || DOCUMENT_STYLES.themes.neutral,
+    numbering: [],
+    lastOrdered: null,
+  };
+  const children = await renderBlocks(
+    dom.window.document.body.childNodes,
+    {
+      indent: 0,
+      listLevel: 0,
+      textStyles: {},
+      spacing: { after: 200 },
+      isBody: true,
+    },
+    ctx
+  );
+  return { children, numbering: { config: ctx.numbering } };
 }
 
 /**
@@ -967,37 +1147,13 @@ function createRunningFooter(docx, logoBuffer, theme) {
 }
 
 /**
- * Default numbering configuration for ordered lists.
+ * Document-wide defaults, so runs without their own font (list numbers and
+ * bullets, empty paragraphs) use the body font instead of Word's Times New Roman.
  */
-const DEFAULT_NUMBERING_CONFIG = {
-  config: [
-    {
-      reference: "default-numbering",
-      levels: [
-        {
-          level: 0,
-          format: "decimal",
-          text: "%1.",
-          alignment: "start",
-          style: { paragraph: { indent: { left: 720, hanging: 360 } } },
-        },
-        {
-          level: 1,
-          format: "lowerLetter",
-          text: "%2.",
-          alignment: "start",
-          style: { paragraph: { indent: { left: 1440, hanging: 360 } } },
-        },
-        {
-          level: 2,
-          format: "lowerRoman",
-          text: "%3.",
-          alignment: "start",
-          style: { paragraph: { indent: { left: 2160, hanging: 360 } } },
-        },
-      ],
-    },
-  ],
+const DEFAULT_DOCUMENT_STYLES = {
+  default: {
+    document: { run: { font: DOCUMENT_STYLES.fonts.body, size: 24 } },
+  },
 };
 
 module.exports = {
@@ -1009,5 +1165,5 @@ module.exports = {
   createCoverPageSection,
   createRunningHeader,
   createRunningFooter,
-  DEFAULT_NUMBERING_CONFIG,
+  DEFAULT_DOCUMENT_STYLES,
 };

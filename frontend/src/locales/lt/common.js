@@ -120,6 +120,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Planuojami darbai",
     "model-router": "Modelio maršrutizatorius",
     "image-generation": "Vaizdų kūrimas",
+    roles: "Vaidmenys",
   },
   login: {
     "multi-user": {
@@ -1005,6 +1006,34 @@ const TRANSLATIONS = {
         helper:
           "Neprivaloma. Naudokite aiškų pavadinimą, kad vėliau lengvai atpažintumėte šį raktą.",
       },
+      editTitle: "Redaguoti API rakto teises",
+      save: "Išsaugoti",
+      scope: {
+        label: "Teisės",
+        helper: {
+          full: "Gali pasiekti ir valdyti viską šiame egzemplioriuje.",
+          chat: "Kalbėtis su darbo sritimis ir gijose, pradėti naujas gijas ir skaityti pokalbių istoriją.",
+          workspace:
+            "Atnaujinti arba ištrinti darbo sritis, jų įterptus dokumentus ir gijas. Pokalbiams reikia teisės „Pokalbiai“.",
+          documents:
+            "Įkelti, skaityti ir tvarkyti dokumentus bendroje dokumentų saugykloje. Raktas, apribotas konkrečiomis darbo sritimis, gali įkelti tik į tas darbo sritis.",
+          openai:
+            "Naudoti su OpenAI suderinamus galinius taškus, įskaitant Chat completions su rakto darbo sritimis.",
+          embeds: "Valdyti pokalbių įskiepius ir skaityti jų pokalbius.",
+          mcp: "Rodyti, paleisti, sustabdyti ir pašalinti MCP serverius bei įjungti ar išjungti jų įrankius. Serveriui pridėti ar redaguoti reikia „Visiškos prieigos“.",
+          users:
+            "Valdyti vartotojus, kvietimus ir narystę darbo srityse. Negali kurti ar keisti administratorių.",
+          sso: "Išduoti prisijungimo žetonus, su kuriais galima prisijungti kaip bet kuris vartotojas, įskaitant administratorius. Laikykite šį raktą visiškos prieigos raktu.",
+        },
+      },
+      workspaces: {
+        label: "Apriboti konkrečiomis darbo sritimis",
+        placeholder: "Pasirinkite darbo sritis",
+        empty: "Darbo sričių nerasta",
+        helper: "Jei neapribota, rakto teisės galioja visoms darbo sritims.",
+        instanceWide:
+          "Šios teisės veikia visą egzempliorių ir neapsiriboja pasirinktomis darbo sritimis: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopijuoti API raktą",
@@ -1012,12 +1041,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Ar tikrai norite išjungti šį API raktą?\nPo to jo nebebus galima naudoti.\n\nŠio veiksmo atšaukti negalima.",
+      edit: "Redaguoti teises",
+      noScopes: "Teisių nėra",
+      noWorkspaces: "Darbo sričių nėra",
     },
     table: {
       name: "Pavadinimas",
       key: "API raktas",
       by: "Sukūrė",
       created: "Sukurta",
+      scope: "Teisės",
+    },
+    scopes: {
+      full: "Visiška prieiga",
+      chat: "Pokalbiai",
+      workspace: "Darbo sritys",
+      documents: "Dokumentai",
+      openai: "Suderinama su OpenAI",
+      embeds: "Pokalbių įskiepiai",
+      mcp: "MCP serveriai",
+      users: "Vartotojai",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2126,6 +2170,181 @@ const TRANSLATIONS = {
       description:
         "Tai gali užtrukti keletą minučių. Ji pasirodys čia, kai bus pasiruošusi.",
       aborted: "Vaizdo kūrimas buvo nutrauktas.",
+    },
+  },
+  roles: {
+    title: "Vaidmenys",
+    description:
+      "Kiekvienas vartotojas turi vieną vaidmenį. Įmontuotų vaidmenų keisti negalima. Pasirinktinis vaidmuo gali pokalbiauti darbo srityse, į kurias pridėti jo vartotojai, ir turi pasirinktas teises. Vaidmenis gali tvarkyti tik administratoriai. Ištrynus pasirinktinį vaidmenį, jo vartotojai grįžta prie standartinio vaidmens.",
+    "new-role": "Naujas vaidmuo",
+    table: {
+      role: "Vaidmuo",
+      permissions: "Teisės",
+      users: "Vartotojai",
+    },
+    "built-in": "Įmontuotas",
+    "chat-only": "Tik pokalbiai.",
+    edit: "Redaguoti",
+    delete: "Ištrinti",
+    "delete-confirm": "Ar tikrai norite ištrinti vaidmenį {{role}}?",
+    "delete-users-note":
+      "Šį vaidmenį turintys vartotojai: {{count}}. Jie taps standartiniais vartotojais.",
+    "delete-irreversible": "Šis veiksmas negrįžtamas.",
+    deleted: "Vaidmuo ištrintas.",
+    builtin: {
+      admin: {
+        label: "Administratorius",
+        summary: "Gali matyti ir atlikti visus veiksmus visoje sistemoje.",
+      },
+      manager: {
+        label: "Vadybininkas",
+        summary:
+          "Turi visas darbo srities ir vartotojų teises. Negali keisti LLM, vektorių duomenų bazės, vektorių modelio ar kitų jungčių.",
+      },
+      default: {
+        label: "Standartinis",
+        summary:
+          "Gali siųsti pokalbius su failų priedais tik į darbo sritis, į kurias yra pridėtas.",
+      },
+    },
+    modal: {
+      "create-title": "Sukurti vaidmenį",
+      "edit-title": "Redaguoti vaidmenį {{role}}",
+      name: "Vaidmens pavadinimas",
+      "name-placeholder": "Dokumentų įkėlėjas",
+      permissions: "Teisės",
+      "permissions-hint":
+        "Šį vaidmenį turintys vartotojai visada gali pokalbiauti darbo srityse, į kurias yra pridėti. Pasirinkite, ką dar jie gali daryti.",
+      error: "Klaida: {{error}}",
+      cancel: "Atšaukti",
+      save: "Išsaugoti vaidmenį",
+      create: "Sukurti vaidmenį",
+    },
+    hint: {
+      title: "Teisės",
+      chat: "Gali siųsti pokalbius darbo srityse, į kurias yra pridėtas.",
+      "no-providers":
+        "Negali keisti LLM, vektorių duomenų bazės, vektorių modelio ar kitų jungčių.",
+    },
+    groups: {
+      workspace: {
+        title: "Darbo sritys ir vartotojai",
+        description:
+          "Vadybininkas turi visas šias teises. Standartinis vartotojas tik prideda failus prie pokalbių.",
+      },
+      system: {
+        title: "Sistemos administravimas",
+        description:
+          "Pagal numatytuosius nustatymus šias teises turi tik administratoriai. Suteikite jas atsargiai.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Pasiekti visas darbo sritis",
+        description:
+          "Atidaryti bet kurią darbo sritį, nesant jos narys. Be šios teisės vaidmuo pasiekia tik darbo sritis, kuriose vartotojas yra narys, o kitos darbo srities teisės galioja tik ten.",
+      },
+      workspacesCreate: {
+        title: "Kurti darbo sritis",
+        description: "Kurti naujas darbo sritis. Kūrėjas tampa nariu.",
+      },
+      workspacesManage: {
+        title: "Tvarkyti darbo srities nustatymus",
+        description:
+          "Keisti darbo srities nustatymus ir užklausą, iš naujo nustatyti jos vektorių duomenų bazę arba ją ištrinti.",
+      },
+      workspacesMembers: {
+        title: "Tvarkyti darbo srities narius",
+        description: "Pasirinkti, kurie vartotojai priklauso darbo sričiai.",
+      },
+      documentsAttach: {
+        title: "Pridėti failus prie pokalbių",
+        description:
+          "Pridėti failus ir paveikslėlius prie pokalbio. Jie perskaitomi tik tam pokalbiui ir nepridedami prie darbo srities dokumentų. Standartiniai vartotojai turi šią teisę.",
+      },
+      documentsManage: {
+        title: "Valdyti darbo srities dokumentus",
+        description:
+          "Įkelti ir įterpti dokumentus į darbo srities žinių bazę, šalinti juos ir naudoti duomenų jungtis. Dokumentų biblioteka bendra, todėl šis vaidmuo mato visus sistemoje įkeltus dokumentus.",
+      },
+      usersManage: {
+        title: "Tvarkyti vartotojus",
+        description:
+          "Kurti, redaguoti, sustabdyti ir ištrinti vartotojus. Jie gali suteikti tik tokius vaidmenis, kurių teisės neviršija jų pačių, ir niekada negali liesti administratoriaus.",
+      },
+      invitesManage: {
+        title: "Tvarkyti kvietimus",
+        description: "Kurti ir deaktyvuoti kvietimų nuorodas.",
+      },
+      chatsViewAll: {
+        title: "Peržiūrėti visus pokalbius",
+        description:
+          "Peržiūrėti, eksportuoti ir ištrinti visų vartotojų pokalbius.",
+      },
+      customizationManage: {
+        title: "Pritaikyti sistemą",
+        description:
+          "Keisti sistemos pavadinimą, logotipą, poraštės nuorodas ir kitus išvaizdos nustatymus.",
+      },
+      browserExtensionManage: {
+        title: "Naudoti naršyklės plėtinį",
+        description: "Kurti ir naudoti naršyklės plėtinio API raktus.",
+      },
+      localModelsManage: {
+        title: "Tvarkyti įmontuotus modelius",
+        description:
+          "Atsisiųsti ir pašalinti modelius įmontuotam LLM varikliui, kai jis įjungtas.",
+      },
+      aiProvidersManage: {
+        title: "Tvarkyti AI teikėjus",
+        description:
+          "Keisti LLM, vektorių duomenų bazės, vektorių modelio, teksto skaidymo, vaizdų generavimo, balso ir transkripcijos nustatymus bei modelių maršrutizatorius.",
+        warning:
+          "Tai nusprendžia, kur siunčiami visi sistemos pokalbiai ir dokumentai, ir atskleidžia teikėjų nustatymus.",
+      },
+      defaultSystemPromptManage: {
+        title: "Tvarkyti numatytąją sistemos užklausą",
+        description:
+          "Keisti sistemos užklausą, su kuria pradeda naujos darbo sritys.",
+      },
+      promptVariablesManage: {
+        title: "Tvarkyti sistemos užklausų kintamuosius",
+        description:
+          "Kurti, redaguoti ir ištrinti sistemos užklausų kintamuosius.",
+      },
+      agentSkillsManage: {
+        title: "Tvarkyti agento įgūdžius",
+        description:
+          "Įjungti, išjungti ir konfigūruoti agento įgūdžius sistemai, taip pat tvarkyti agentų srautus, MCP serverius ir importuotus įgūdžius.",
+        warning:
+          "MCP serveriai ir importuoti įgūdžiai vykdo kodą serveryje, todėl tai beveik administratoriaus prieiga.",
+      },
+      communityHubManage: {
+        title: "Naudoti Community Hub",
+        description:
+          "Prijungti sistemą prie Community Hub ir importuoti arba skelbti elementus.",
+        warning: "Importuoti agento įgūdžiai vykdo kodą serveryje.",
+      },
+      embedsManage: {
+        title: "Tvarkyti pokalbių įskiepius",
+        description:
+          "Kurti, redaguoti ir ištrinti pokalbių įskiepių valdiklius bet kuriai darbo sričiai, taip pat peržiūrėti ir eksportuoti jų pokalbius.",
+      },
+      eventLogsManage: {
+        title: "Peržiūrėti įvykių žurnalus",
+        description: "Peržiūrėti ir išvalyti sistemos įvykių žurnalus.",
+      },
+      apiKeysManage: {
+        title: "Tvarkyti programuotojų API raktus",
+        description: "Kurti ir ištrinti programuotojų API raktus.",
+        warning:
+          "Programuotojų API raktas gali viską, ką gali administratorius, įskaitant administratorių kūrimą.",
+      },
+      mobileManage: {
+        title: "Tvarkyti AnythingLLM mobiliesiems",
+        description:
+          "Susieti ir pašalinti AnythingLLM mobiliuosius įrenginius. Susietas įrenginys veikia kaip vartotojas, kuris jį susiejo.",
+      },
     },
   },
 };

@@ -2602,7 +2602,7 @@ make-dir@^1.0.0:
   dependencies:
     pify "^3.0.0"
 
-mammoth@^1.6.0:
+mammoth@1.11.0:
   version "1.11.0"
   resolved "https://registry.yarnpkg.com/mammoth/-/mammoth-1.11.0.tgz#f6c68624eaffcf56728a792fcccd3495d688bac5"
   integrity sha512-BcEqqY/BOwIcI1iR5tqyVlqc3KIaMRa4egSoK83YAVrBf6+yqdAAbtUcFDCWX8Zef8/fgNZ6rl4VUv+vVX8ddQ==

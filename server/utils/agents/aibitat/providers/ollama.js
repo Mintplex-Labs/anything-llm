@@ -311,7 +311,6 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
     if (history[history.length - 1].role !== "user") return null;
 
     const msgUUID = v4();
-    let token = "";
     let textResponse = "";
     let reasoningText = "";
     const historyMessages = this.buildToolCallMessages(history, functions);
@@ -329,6 +328,7 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
 
       const content = chunk.message?.content;
       const reasoningToken = chunk.message?.thinking;
+      let token = "";
       if (reasoningToken) {
         if (reasoningText.length === 0) {
           reasoningText = `Thinking:\n\n${reasoningToken}`;
@@ -346,6 +346,8 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
         }
         textResponse += content;
       }
+
+      if (!token) continue;
 
       eventHandler?.("reportStreamEvent", {
         type: "statusResponse",
@@ -584,7 +586,6 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
         const msgUUID = v4();
         completion = { content: "" };
         let reasoningText = "";
-        let token = "";
         const stream = await this.#handleFunctionCallStream({
           messages: this.cleanMsgs(messages),
         });
@@ -595,6 +596,7 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
 
           const content = chunk.message?.content;
           const reasoningToken = chunk.message?.thinking;
+          let token = "";
           if (reasoningToken) {
             if (reasoningText.length === 0) {
               reasoningText = `<think>${reasoningToken}`;
@@ -612,6 +614,7 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
             }
           }
 
+          if (!token) continue;
           completion.content += token;
           eventHandler?.("reportStreamEvent", {
             type: "textResponseChunk",

@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Geplante Aufgaben",
     "model-router": "Modell-Router",
     "image-generation": "Bildgenerierung",
+    roles: "Rollen",
   },
   login: {
     "multi-user": {
@@ -1017,6 +1018,35 @@ const TRANSLATIONS = {
         helper:
           "Optional. Verwenden Sie einen leicht verständlichen Namen, damit Sie diesen Schlüssel später wiedererkennen.",
       },
+      editTitle: "Berechtigungen des API-Schlüssels bearbeiten",
+      save: "Speichern",
+      scope: {
+        label: "Berechtigungen",
+        helper: {
+          full: "Kann auf alles in dieser Instanz zugreifen und alles verwalten.",
+          chat: "Mit Arbeitsbereichen und in Threads chatten, neue Threads starten und den Chatverlauf lesen.",
+          workspace:
+            "Arbeitsbereiche sowie ihre eingebetteten Dokumente und Threads aktualisieren oder löschen. Zum Chatten wird „Chat“ benötigt.",
+          documents:
+            "Dokumente im gemeinsamen Dokumentenspeicher hochladen, lesen und organisieren. Ein auf bestimmte Arbeitsbereiche beschränkter Schlüssel kann nur in diese Arbeitsbereiche hochladen.",
+          openai:
+            "Die OpenAI-kompatiblen Endpunkte verwenden, einschließlich Chat Completions mit den Arbeitsbereichen des Schlüssels.",
+          embeds: "Chat-Einbettungen verwalten und ihre Chats lesen.",
+          mcp: "MCP-Server auflisten, starten, stoppen und entfernen sowie ihre Tools ein- und ausschalten. Zum Hinzufügen oder Bearbeiten eines Servers wird „Vollzugriff“ benötigt.",
+          users:
+            "Benutzer, Einladungen und Mitgliedschaften in Arbeitsbereichen verwalten. Kann keine Administratoren anlegen oder ändern.",
+          sso: "Anmeldetokens ausstellen, mit denen man sich als beliebiger Benutzer anmelden kann, auch als Administrator. Behandeln Sie diesen Schlüssel wie einen Schlüssel mit Vollzugriff.",
+        },
+      },
+      workspaces: {
+        label: "Auf bestimmte Arbeitsbereiche beschränken",
+        placeholder: "Arbeitsbereiche auswählen",
+        empty: "Keine Arbeitsbereiche gefunden",
+        helper:
+          "Ohne Beschränkung gelten die Berechtigungen des Schlüssels für alle Arbeitsbereiche.",
+        instanceWide:
+          "Diese Berechtigungen wirken auf die gesamte Instanz und sind nicht auf die ausgewählten Arbeitsbereiche beschränkt: {{scopes}}",
+      },
     },
     row: {
       copy: "API-Schlüssel kopieren",
@@ -1024,12 +1054,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Möchten Sie diesen API-Schlüssel wirklich deaktivieren?\nDanach kann er nicht mehr verwendet werden.\n\nDiese Aktion kann nicht rückgängig gemacht werden.",
+      edit: "Berechtigungen bearbeiten",
+      noScopes: "Keine Berechtigungen",
+      noWorkspaces: "Keine Arbeitsbereiche",
     },
     table: {
       name: "Name",
       key: "API-Schlüssel",
       by: "Erstellt von",
       created: "Erstellt",
+      scope: "Berechtigungen",
+    },
+    scopes: {
+      full: "Vollzugriff",
+      chat: "Chat",
+      workspace: "Arbeitsbereiche",
+      documents: "Dokumente",
+      openai: "OpenAI-kompatibel",
+      embeds: "Chat-Einbettungen",
+      mcp: "MCP-Server",
+      users: "Benutzer",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2165,6 +2210,182 @@ const TRANSLATIONS = {
       description:
         "Dies kann etwas Zeit in Anspruch nehmen. Es wird hier erscheinen, sobald es fertig ist.",
       aborted: "Die Bildgenerierung wurde abgebrochen.",
+    },
+  },
+  roles: {
+    title: "Rollen",
+    description:
+      "Jeder Benutzer hat genau eine Rolle. Die integrierten Rollen können nicht geändert werden. Eine benutzerdefinierte Rolle kann in den Workspaces chatten, denen ihre Benutzer hinzugefügt sind, und hat zusätzlich die von Ihnen ausgewählten Berechtigungen. Nur Administratoren können Rollen verwalten. Beim Löschen einer benutzerdefinierten Rolle werden ihre Benutzer wieder der Standardrolle zugeordnet.",
+    "new-role": "Neue Rolle",
+    table: {
+      role: "Rolle",
+      permissions: "Berechtigungen",
+      users: "Benutzer",
+    },
+    "built-in": "Integriert",
+    "chat-only": "Nur Chat.",
+    edit: "Bearbeiten",
+    delete: "Löschen",
+    "delete-confirm": "Möchten Sie die Rolle {{role}} wirklich löschen?",
+    "delete-users-note":
+      "Benutzer mit dieser Rolle: {{count}}. Sie werden zu Standardbenutzern.",
+    "delete-irreversible": "Diese Aktion kann nicht rückgängig gemacht werden.",
+    deleted: "Rolle gelöscht.",
+    builtin: {
+      admin: {
+        label: "Administrator",
+        summary: "Kann im gesamten System alles sehen und tun.",
+      },
+      manager: {
+        label: "Manager",
+        summary:
+          "Besitzt alle Workspace- und Benutzerberechtigungen. Kann LLM-, vectorDB-, Einbettungs- oder andere Verbindungen nicht ändern.",
+      },
+      default: {
+        label: "Standard",
+        summary:
+          "Kann nur Chats mit Dateianhängen in Workspaces senden, denen sie hinzugefügt wurden.",
+      },
+    },
+    modal: {
+      "create-title": "Rolle erstellen",
+      "edit-title": "Rolle {{role}} bearbeiten",
+      name: "Rollenname",
+      "name-placeholder": "Dokumenten-Uploader",
+      permissions: "Berechtigungen",
+      "permissions-hint":
+        "Benutzer mit dieser Rolle können immer in den Workspaces chatten, denen sie hinzugefügt sind. Wählen Sie, was sie darüber hinaus tun dürfen.",
+      error: "Fehler: {{error}}",
+      cancel: "Abbrechen",
+      save: "Rolle speichern",
+      create: "Rolle erstellen",
+    },
+    hint: {
+      title: "Berechtigungen",
+      chat: "Kann Chats mit Workspaces senden, denen sie hinzugefügt sind.",
+      "no-providers":
+        "Kann LLM-, vectorDB-, Einbettungs- oder andere Verbindungen nicht ändern.",
+    },
+    groups: {
+      workspace: {
+        title: "Workspaces und Benutzer",
+        description:
+          "Ein Manager besitzt all diese Berechtigungen. Ein Standardbenutzer hängt lediglich Dateien an Chats an.",
+      },
+      system: {
+        title: "Systemverwaltung",
+        description:
+          "Standardmäßig besitzen nur Administratoren diese Berechtigungen. Vergeben Sie sie mit Bedacht.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Auf alle Workspaces zugreifen",
+        description:
+          "Jeden Workspace öffnen, ohne ihm hinzugefügt zu sein. Ohne diese Berechtigung erreicht die Rolle nur die Workspaces, deren Mitglied der Benutzer ist, und ihre übrigen Workspace-Berechtigungen gelten nur dort.",
+      },
+      workspacesCreate: {
+        title: "Workspaces erstellen",
+        description: "Neue Workspaces erstellen. Der Ersteller wird Mitglied.",
+      },
+      workspacesManage: {
+        title: "Workspace-Einstellungen verwalten",
+        description:
+          "Einstellungen und Prompt eines Workspaces ändern, seine vectorDB zurücksetzen oder ihn löschen.",
+      },
+      workspacesMembers: {
+        title: "Workspace-Mitglieder verwalten",
+        description: "Auswählen, welche Benutzer einem Workspace angehören.",
+      },
+      documentsAttach: {
+        title: "Dateien an Chats anhängen",
+        description:
+          "Dateien und Bilder an einen Chat anhängen. Sie werden nur für diesen Chat gelesen und nicht den Dokumenten des Workspaces hinzugefügt. Standardbenutzer besitzen diese Berechtigung.",
+      },
+      documentsManage: {
+        title: "Workspace-Dokumente verwalten",
+        description:
+          "Dokumente in die Wissensdatenbank eines Workspaces hochladen und einbetten, sie entfernen und Datenconnectors verwenden. Die Dokumentbibliothek ist gemeinsam genutzt, daher sieht diese Rolle jedes hochgeladene Dokument der Instanz.",
+      },
+      usersManage: {
+        title: "Benutzer verwalten",
+        description:
+          "Benutzer erstellen, bearbeiten, sperren und löschen. Sie können nur Rollen vergeben, die nicht mehr Berechtigungen haben als ihre eigene, und niemals einen Administrator verändern.",
+      },
+      invitesManage: {
+        title: "Einladungen verwalten",
+        description: "Einladungslinks erstellen und deaktivieren.",
+      },
+      chatsViewAll: {
+        title: "Alle Chats ansehen",
+        description:
+          "Die Chats aller Benutzer ansehen, exportieren und löschen.",
+      },
+      customizationManage: {
+        title: "Instanz anpassen",
+        description:
+          "Name, Logo, Footer-Links und andere Darstellungseinstellungen der Instanz ändern.",
+      },
+      browserExtensionManage: {
+        title: "Browser-Extension verwenden",
+        description: "Browser-Extension-API-Schlüssel erstellen und verwenden.",
+      },
+      localModelsManage: {
+        title: "Integrierte Modelle verwalten",
+        description:
+          "Modelle für die integrierte LLM-Engine herunterladen und entfernen, sofern sie aktiviert ist.",
+      },
+      aiProvidersManage: {
+        title: "KI-Anbieter verwalten",
+        description:
+          "LLM-, vectorDB-, Einbettungs-, Textaufteilungs-, Bildgenerierungs-, Sprach- und Transkriptionseinstellungen sowie Modell-Router ändern.",
+        warning:
+          "Damit wird festgelegt, wohin jeder Chat und jedes Dokument der Instanz gesendet wird, und die Anbietereinstellungen werden offengelegt.",
+      },
+      defaultSystemPromptManage: {
+        title: "Standard-Systemprompt verwalten",
+        description:
+          "Den Systemprompt ändern, mit dem neue Workspaces starten.",
+      },
+      promptVariablesManage: {
+        title: "Systemprompt-Variablen verwalten",
+        description:
+          "Systemprompt-Variablen erstellen, bearbeiten und löschen.",
+      },
+      agentSkillsManage: {
+        title: "Agentenfähigkeiten verwalten",
+        description:
+          "Agentenfähigkeiten für die Instanz ein- und ausschalten und konfigurieren sowie Agenten-Flows, MCP-Server und importierte Fähigkeiten verwalten.",
+        warning:
+          "MCP-Server und importierte Fähigkeiten führen Code auf dem Server aus, daher kommt dies einem Administratorzugriff nahe.",
+      },
+      communityHubManage: {
+        title: "Community Hub verwenden",
+        description:
+          "Die Instanz mit dem Community Hub verbinden und Elemente importieren oder veröffentlichen.",
+        warning:
+          "Importierte Agentenfähigkeiten führen Code auf dem Server aus.",
+      },
+      embedsManage: {
+        title: "Chat-Einbettungen verwalten",
+        description:
+          "Chat-Einbettungs-Widgets für beliebige Workspaces erstellen, bearbeiten und löschen sowie deren Chats ansehen und exportieren.",
+      },
+      eventLogsManage: {
+        title: "Ereignisprotokolle ansehen",
+        description: "Die Ereignisprotokolle der Instanz ansehen und leeren.",
+      },
+      apiKeysManage: {
+        title: "Entwickler-API-Schlüssel verwalten",
+        description: "Entwickler-API-Schlüssel erstellen und löschen.",
+        warning:
+          "Ein Entwickler-API-Schlüssel kann alles, was ein Administrator kann, einschließlich der Erstellung von Administratoren.",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobile verwalten",
+        description:
+          "AnythingLLM-Mobile-Geräte koppeln und entfernen. Ein gekoppeltes Gerät handelt als der Benutzer, der es gekoppelt hat.",
+      },
     },
   },
 };

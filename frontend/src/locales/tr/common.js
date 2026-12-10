@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Zamanlanmış Görevler",
     "model-router": "Model Yönlendirici",
     "image-generation": "Görsel Oluşturma",
+    roles: "Roller",
   },
   login: {
     "multi-user": {
@@ -846,6 +847,35 @@ const TRANSLATIONS = {
         helper:
           "İsteğe bağlıdır. Bu anahtarı daha sonra kolayca tanıyabilmek için açıklayıcı bir ad kullanın.",
       },
+      editTitle: "API anahtarı kapsamlarını düzenle",
+      save: "Kaydet",
+      scope: {
+        label: "Kapsamlar",
+        helper: {
+          full: "Bu örnekteki her şeye erişebilir ve her şeyi yönetebilir.",
+          chat: "Çalışma alanlarıyla ve konu dizilerinde sohbet edin, yeni diziler başlatın ve sohbet geçmişini okuyun.",
+          workspace:
+            'Çalışma alanlarını, gömülü belgelerini ve dizilerini güncelleyin veya silin. Sohbet için "Sohbet" kapsamı gerekir.',
+          documents:
+            "Ortak belge deposunda belge yükleyin, okuyun ve düzenleyin. Belirli çalışma alanlarıyla sınırlı bir anahtar yalnızca o çalışma alanlarına yükleme yapabilir.",
+          openai:
+            "Anahtarın çalışma alanlarıyla Chat completions dahil, OpenAI uyumlu uç noktaları kullanın.",
+          embeds: "Sohbet gömmelerini yönetin ve sohbetlerini okuyun.",
+          mcp: 'MCP sunucularını listeleyin, başlatın, durdurun ve kaldırın; araçlarını açıp kapatın. Sunucu eklemek veya düzenlemek "Tam erişim" gerektirir.',
+          users:
+            "Kullanıcıları, davetleri ve çalışma alanı üyeliklerini yönetin. Yönetici oluşturamaz veya değiştiremez.",
+          sso: "Yöneticiler dahil herhangi bir kullanıcı olarak oturum açan giriş belirteçleri verin. Bu anahtara tam erişimli bir anahtar gibi davranın.",
+        },
+      },
+      workspaces: {
+        label: "Belirli çalışma alanlarıyla sınırla",
+        placeholder: "Çalışma alanlarını seçin",
+        empty: "Çalışma alanı bulunamadı",
+        helper:
+          "Sınırlanmadığında anahtarın kapsamları tüm çalışma alanlarında geçerlidir.",
+        instanceWide:
+          "Bu kapsamlar tüm örnek üzerinde çalışır ve seçilen çalışma alanlarıyla sınırlı değildir: {{scopes}}",
+      },
     },
     row: {
       copy: "API anahtarını kopyala",
@@ -853,12 +883,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Bu API anahtarını devre dışı bırakmak istediğinizden emin misiniz?\nBunu yaptıktan sonra artık kullanılamaz.\n\nBu işlem geri alınamaz.",
+      edit: "Kapsamları düzenle",
+      noScopes: "Kapsam yok",
+      noWorkspaces: "Çalışma alanı yok",
     },
     table: {
       name: "Ad",
       key: "API Anahtarı",
       by: "Oluşturan",
       created: "Oluşturulma Tarihi",
+      scope: "Kapsam",
+    },
+    scopes: {
+      full: "Tam erişim",
+      chat: "Sohbet",
+      workspace: "Çalışma Alanları",
+      documents: "Belgeler",
+      openai: "OpenAI uyumlu",
+      embeds: "Sohbet gömmeleri",
+      mcp: "MCP sunucuları",
+      users: "Kullanıcılar",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2131,6 +2176,183 @@ const TRANSLATIONS = {
       description:
         "Bu işlem biraz zaman alabilir. Hazır olduğunda burada görüntülenecektir.",
       aborted: "Görsel oluşturma iptal edildi.",
+    },
+  },
+  roles: {
+    title: "Roller",
+    description:
+      "Her kullanıcının bir rolü vardır. Yerleşik roller değiştirilemez. Özel bir rol, kullanıcılarının eklendiği çalışma alanlarında sohbet edebilir ve seçtiğiniz izinlere sahip olur. Rolleri yalnızca yöneticiler yönetebilir. Özel bir rolü silmek, kullanıcılarını Standart role geri taşır.",
+    "new-role": "Yeni rol",
+    table: {
+      role: "Rol",
+      permissions: "İzinler",
+      users: "Kullanıcılar",
+    },
+    "built-in": "Yerleşik",
+    "chat-only": "Yalnızca sohbet.",
+    edit: "Düzenle",
+    delete: "Sil",
+    "delete-confirm": "{{role}} rolünü silmek istediğinizden emin misiniz?",
+    "delete-users-note":
+      "Bu role sahip kullanıcılar: {{count}}. Standart kullanıcı olacaklar.",
+    "delete-irreversible": "Bu işlem geri alınamaz.",
+    deleted: "Rol silindi.",
+    builtin: {
+      admin: {
+        label: "Yönetici",
+        summary: "Sistemdeki her şeyi görebilir ve yapabilir.",
+      },
+      manager: {
+        label: "Müdür",
+        summary:
+          "Çalışma alanlarıyla ve kullanıcılarla ilgili tüm izinlere sahiptir. LLM, vectorDB, gömme veya diğer bağlantıları değiştiremez.",
+      },
+      default: {
+        label: "Standart",
+        summary:
+          "Eklendikleri çalışma alanlarında yalnızca dosya ekleriyle sohbet gönderebilir.",
+      },
+    },
+    modal: {
+      "create-title": "Rol oluştur",
+      "edit-title": "{{role}} rolünü düzenle",
+      name: "Rol adı",
+      "name-placeholder": "Belge yükleyici",
+      permissions: "İzinler",
+      "permissions-hint":
+        "Bu role sahip kullanıcılar, eklendikleri çalışma alanlarında her zaman sohbet edebilir. Başka neler yapabileceklerini seçin.",
+      error: "Hata: {{error}}",
+      cancel: "İptal",
+      save: "Rolü kaydet",
+      create: "Rol oluştur",
+    },
+    hint: {
+      title: "İzinler",
+      chat: "Eklendikleri çalışma alanlarında sohbet gönderebilir.",
+      "no-providers":
+        "LLM, vectorDB, gömme veya diğer bağlantıları değiştiremez.",
+    },
+    groups: {
+      workspace: {
+        title: "Çalışma alanları ve kullanıcılar",
+        description:
+          "Bir müdür bunların hepsine sahiptir. Standart bir kullanıcı yalnızca sohbetlere dosya ekler.",
+      },
+      system: {
+        title: "Sistem yönetimi",
+        description:
+          "Bunlara varsayılan olarak yalnızca yöneticiler sahiptir. Dikkatli verin.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Tüm çalışma alanlarına eriş",
+        description:
+          "Bir çalışma alanına eklenmeden onu açın. Bu izin olmadan rol yalnızca kullanıcının üyesi olduğu çalışma alanlarına ulaşır ve diğer çalışma alanı izinleri yalnızca orada geçerli olur.",
+      },
+      workspacesCreate: {
+        title: "Çalışma alanları oluştur",
+        description:
+          "Yeni çalışma alanları oluşturun. Oluşturan kişi üye olur.",
+      },
+      workspacesManage: {
+        title: "Çalışma alanı ayarlarını yönet",
+        description:
+          "Bir çalışma alanının ayarlarını ve istemini değiştirin, vektör veritabanını sıfırlayın veya silin.",
+      },
+      workspacesMembers: {
+        title: "Çalışma alanı üyelerini yönet",
+        description:
+          "Hangi kullanıcıların bir çalışma alanına ait olacağını seçin.",
+      },
+      documentsAttach: {
+        title: "Sohbetlere dosya ekle",
+        description:
+          "Bir sohbete dosya ve resim ekleyin. Bunlar yalnızca o sohbet için okunur ve çalışma alanının belgelerine eklenmez. Standart kullanıcılar bu izne sahiptir.",
+      },
+      documentsManage: {
+        title: "Çalışma alanı belgelerini yönet",
+        description:
+          "Bir çalışma alanının bilgi tabanına belge yükleyin ve gömün, bunları kaldırın ve veri bağlayıcılarını kullanın. Belge kitaplığı paylaşımlıdır, bu yüzden bu rol örnekteki her yüklenen belgeyi görür.",
+      },
+      usersManage: {
+        title: "Kullanıcıları yönet",
+        description:
+          "Kullanıcıları oluşturun, düzenleyin, askıya alın ve silin. Yalnızca kendi izinlerini aşmayan roller verebilirler ve bir yöneticiye asla dokunamazlar.",
+      },
+      invitesManage: {
+        title: "Davetleri yönet",
+        description: "Davet bağlantıları oluşturun ve devre dışı bırakın.",
+      },
+      chatsViewAll: {
+        title: "Tüm sohbetleri görüntüle",
+        description:
+          "Her kullanıcının sohbetlerini görüntüleyin, dışa aktarın ve silin.",
+      },
+      customizationManage: {
+        title: "Örneği özelleştir",
+        description:
+          "Örneğin adını, logosunu, altbilgi bağlantılarını ve diğer görünüm ayarlarını değiştirin.",
+      },
+      browserExtensionManage: {
+        title: "Tarayıcı uzantısını kullan",
+        description: "Tarayıcı uzantısı API anahtarları oluşturun ve kullanın.",
+      },
+      localModelsManage: {
+        title: "Yerleşik modelleri yönet",
+        description:
+          "Etkinleştirildiği yerlerde yerleşik LLM motoru için modelleri indirin ve kaldırın.",
+      },
+      aiProvidersManage: {
+        title: "Yapay zeka sağlayıcılarını yönet",
+        description:
+          "LLM, vektör veritabanı, gömme aracı, metin bölme, görsel oluşturma, ses ve transkripsiyon ayarlarını ve model yönlendiricilerini değiştirin.",
+        warning:
+          "Bu, örnekteki her sohbetin ve belgenin nereye gönderileceğini belirler ve sağlayıcı ayarlarını açığa çıkarır.",
+      },
+      defaultSystemPromptManage: {
+        title: "Varsayılan sistem istemini yönet",
+        description:
+          "Yeni çalışma alanlarının başlayacağı sistem istemini değiştirin.",
+      },
+      promptVariablesManage: {
+        title: "Sistem istemi değişkenlerini yönet",
+        description:
+          "Sistem istemi değişkenleri oluşturun, düzenleyin ve silin.",
+      },
+      agentSkillsManage: {
+        title: "Ajan becerilerini yönet",
+        description:
+          "Örnek için ajan becerilerini açıp kapatın ve yapılandırın; ajan akışlarını, MCP sunucularını ve içe aktarılan becerileri yönetin.",
+        warning:
+          "MCP sunucuları ve içe aktarılan beceriler sunucuda kod çalıştırır, bu nedenle bu rol yönetici erişimine yakındır.",
+      },
+      communityHubManage: {
+        title: "Community Hub'ı kullan",
+        description:
+          "Örneği Community Hub'a bağlayın ve öğeleri içe aktarın veya yayımlayın.",
+        warning: "İçe aktarılan ajan becerileri sunucuda kod çalıştırır.",
+      },
+      embedsManage: {
+        title: "Sohbet gömmelerini yönet",
+        description:
+          "Herhangi bir çalışma alanı için sohbet gömme widget'ları oluşturun, düzenleyin ve silin; sohbetlerini görüntüleyin ve dışa aktarın.",
+      },
+      eventLogsManage: {
+        title: "Olay kayıtlarını görüntüle",
+        description: "Örneğin olay kayıtlarını görüntüleyin ve temizleyin.",
+      },
+      apiKeysManage: {
+        title: "Geliştirici API anahtarlarını yönet",
+        description: "Geliştirici API anahtarları oluşturun ve silin.",
+        warning:
+          "Bir geliştirici API anahtarı, yöneticinin yapabildiği her şeyi, yönetici oluşturmayı da dahil olmak üzere yapabilir.",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobil'i yönet",
+        description:
+          "AnythingLLM Mobil cihazlarını eşleştirin ve kaldırın. Eşleştirilmiş bir cihaz, onu eşleştiren kullanıcı gibi davranır.",
+      },
     },
   },
 };

@@ -61,7 +61,8 @@ export default function EmbedChatsView() {
     if (!!chats) {
       const { name, mimeType, fileExtension, filenameFunc } =
         exportOptions[exportType];
-      const blob = new Blob([chats], { type: mimeType });
+      const parts = exportType === "csv" ? ["\uFEFF", chats] : [chats];
+      const blob = new Blob(parts, { type: mimeType });
       saveAs(blob, `${filenameFunc()}.${fileExtension}`);
       showToast(`Embed chats exported successfully as ${name}.`, "success");
     } else {

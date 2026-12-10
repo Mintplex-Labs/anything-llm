@@ -12,6 +12,7 @@ export const USER_PROMPT_INPUT_MAP = "anythingllm_user_prompt_input_map";
 export const PENDING_HOME_MESSAGE = "anythingllm_pending_home_message";
 export const SESSION_REASONING_EFFORT_MAP =
   "anythingllm_session_reasoning_effort_map";
+export const LAST_CHAT_LOCATION = "anythingllm_last_chat_location";
 
 export const APPEARANCE_SETTINGS = "anythingllm_appearance_settings";
 

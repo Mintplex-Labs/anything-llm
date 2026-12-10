@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { isAdmin } from "@/utils/permissions";
 import { useTranslation } from "react-i18next";
 import useUser from "@/hooks/useUser";
 import System from "@/models/system";
@@ -11,7 +12,7 @@ export default function MemoriesRow({ onClose }) {
   const { closeSidebar } = useSourcesSidebar();
   const [memoryEnabled, setMemoryEnabled] = useState(null);
 
-  const isAdmin = !user || user?.role === "admin";
+  const canManage = isAdmin(user);
 
   useEffect(() => {
     System.keys().then((settings) => {
@@ -26,7 +27,7 @@ export default function MemoriesRow({ onClose }) {
   }
 
   if (memoryEnabled === null) return null;
-  if (!isAdmin && !memoryEnabled) return null;
+  if (!canManage && !memoryEnabled) return null;
 
   return (
     <div

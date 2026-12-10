@@ -25,6 +25,8 @@ const { Telemetry } = require("../models/telemetry");
 const {
   flexUserRoleValid,
   ROLES,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../utils/middleware/multiUserProtected");
 const { EventLogs } = require("../models/eventLogs");
 const {
@@ -54,7 +56,7 @@ function workspaceEndpoints(app) {
 
   app.post(
     "/workspace/new",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.workspacesCreate)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -90,7 +92,7 @@ function workspaceEndpoints(app) {
 
   app.post(
     "/workspace/:slug/update",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.workspacesManage)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -122,7 +124,7 @@ function workspaceEndpoints(app) {
     "/workspace/:slug/upload",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       handleFileUpload,
     ],
     async function (request, response) {
@@ -190,7 +192,7 @@ function workspaceEndpoints(app) {
 
   app.post(
     "/workspace/:slug/upload-link",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.documentsManage)],
     async (request, response) => {
       try {
         const Collector = new CollectorApi();
@@ -233,7 +235,7 @@ function workspaceEndpoints(app) {
 
   app.post(
     "/workspace/:slug/update-embeddings",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.documentsManage)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -301,7 +303,7 @@ function workspaceEndpoints(app) {
     "/workspace/:slug",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.workspacesManage),
       workspaceDeletionProtection,
     ],
     async (request, response) => {
@@ -346,7 +348,7 @@ function workspaceEndpoints(app) {
 
   app.delete(
     "/workspace/:slug/reset-vector-db",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.workspacesManage)],
     async (request, response) => {
       try {
         const { slug = "" } = request.params;
@@ -628,7 +630,11 @@ function workspaceEndpoints(app) {
 
   app.post(
     "/workspace/:slug/suggested-messages",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [
+      validatedRequest,
+      flexPermissionValid(PERMISSIONS.workspacesManage),
+      validWorkspaceSlug,
+    ],
     async (request, response) => {
       try {
         const { messages = [] } = reqBody(request);
@@ -665,7 +671,7 @@ function workspaceEndpoints(app) {
     "/workspace/:slug/update-pin",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       validWorkspaceSlug,
     ],
     async (request, response) => {
@@ -871,7 +877,7 @@ function workspaceEndpoints(app) {
     "/workspace/:slug/upload-and-embed",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       handleFileUpload,
     ],
     async function (request, response) {
@@ -952,7 +958,7 @@ function workspaceEndpoints(app) {
     "/workspace/:slug/remove-and-unembed",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       handleFileUpload,
     ],
     async function (request, response) {
@@ -981,7 +987,7 @@ function workspaceEndpoints(app) {
     "/workspace/:slug/prompt-history",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.workspacesManage),
       validWorkspaceSlug,
     ],
     async (_, response) => {
@@ -1002,7 +1008,7 @@ function workspaceEndpoints(app) {
     "/workspace/:slug/prompt-history",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.workspacesManage),
       validWorkspaceSlug,
     ],
     async (_, response) => {
@@ -1023,7 +1029,7 @@ function workspaceEndpoints(app) {
     "/workspace/:slug/prompt-history/:id",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.workspacesManage),
       validWorkspaceSlug,
     ],
     async (request, response) => {
@@ -1069,7 +1075,7 @@ function workspaceEndpoints(app) {
     "/workspace/:slug/embed-progress",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       validWorkspaceSlug,
     ],
     async (request, response) => {
@@ -1100,7 +1106,7 @@ function workspaceEndpoints(app) {
     "/workspace/:slug/embed-queue",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       validWorkspaceSlug,
     ],
     async (request, response) => {

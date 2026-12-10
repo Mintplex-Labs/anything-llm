@@ -31,13 +31,27 @@ async function workspacesWithDocuments(docpaths = []) {
 }
 
 async function purgeDocument(filename = null) {
-  if (!filename || !normalizePath(filename)) return;
+  return await purgeDocuments([filename]);
+}
 
-  await purgeVectorCache(filename);
-  await purgeSourceDocument(filename);
-  const workspaces = await workspacesWithDocuments([filename]);
+/**
+ * Purge documents and remove them from the workspaces that have them embedded,
+ * one removal per workspace instead of one per document.
+ * @param {string[]} filenames - Document paths relative to the documents folder.
+ * @returns {Promise<void>}
+ */
+async function purgeDocuments(filenames = []) {
+  const valid = filenames.filter(
+    (filename) => filename && normalizePath(filename)
+  );
+
+  for (const filename of valid) {
+    await purgeVectorCache(filename);
+    await purgeSourceDocument(filename);
+  }
+  const workspaces = await workspacesWithDocuments(valid);
   for (const workspace of workspaces) {
-    await Document.removeDocuments(workspace, [filename]);
+    await Document.removeDocuments(workspace, valid);
   }
   return;
 }
@@ -93,5 +107,6 @@ async function purgeFolder(folderName = null) {
 
 module.exports = {
   purgeDocument,
+  purgeDocuments,
   purgeFolder,
 };

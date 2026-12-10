@@ -114,6 +114,17 @@ class VectorDatabase {
   }
 
   /**
+   * Delete several documents from namespace
+   * @param {string} namespace - Namespace to delete documents from
+   * @param {string[]} docIds - Document ids
+   * @returns {Promise<void>}
+   */
+  async deleteDocumentsFromNamespace(namespace, docIds = []) {
+    for (const docId of docIds)
+      await this.deleteDocumentFromNamespace(namespace, docId);
+  }
+
+  /**
    * Perform a similarity search
    * @param {Object} params - Search parameters
    * @param {string} params.namespace - Namespace to search in

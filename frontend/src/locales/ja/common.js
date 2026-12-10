@@ -113,6 +113,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "計画された作業",
     "model-router": "モデルルーター",
     "image-generation": "画像生成",
+    roles: "ロール",
   },
   login: {
     "multi-user": {
@@ -818,6 +819,35 @@ const TRANSLATIONS = {
         placeholder: "本番環境の統合",
         helper: "任意です。後でこのキーを識別しやすい名前を付けてください。",
       },
+      editTitle: "API キーのスコープを編集",
+      save: "保存",
+      scope: {
+        label: "スコープ",
+        helper: {
+          full: "このインスタンス上のすべてにアクセスし、管理できます。",
+          chat: "ワークスペースやスレッドでのチャット、新しいスレッドの作成、チャット履歴の閲覧ができます。",
+          workspace:
+            "ワークスペースと、その埋め込み済みドキュメントやスレッドを更新または削除できます。チャットには「チャット」が必要です。",
+          documents:
+            "共有ドキュメントストアでドキュメントをアップロード、閲覧、整理できます。特定のワークスペースに限定されたキーは、それらのワークスペースにのみアップロードできます。",
+          openai:
+            "OpenAI 互換のエンドポイントを使用できます。キーのワークスペースでの Chat completions も含みます。",
+          embeds: "チャット埋め込みを管理し、そのチャットを閲覧できます。",
+          mcp: "MCP サーバーの一覧表示、起動、停止、削除と、ツールの有効化・無効化ができます。サーバーの追加や編集には「フルアクセス」が必要です。",
+          users:
+            "ユーザー、招待、ワークスペースのメンバーを管理できます。管理者の作成や変更はできません。",
+          sso: "管理者を含む任意のユーザーとしてサインインできるログイントークンを発行します。このキーはフルアクセスキーと同等に扱ってください。",
+        },
+      },
+      workspaces: {
+        label: "特定のワークスペースに限定",
+        placeholder: "ワークスペースを選択",
+        empty: "ワークスペースが見つかりません",
+        helper:
+          "限定しない場合、キーのスコープはすべてのワークスペースに適用されます。",
+        instanceWide:
+          "次のスコープはインスタンス全体に作用し、選択したワークスペースに限定されません：{{scopes}}",
+      },
     },
     row: {
       copy: "APIキーをコピー",
@@ -825,12 +855,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "このAPIキーを無効化してもよろしいですか？\n無効化すると、以後このキーは使用できなくなります。\n\nこの操作は元に戻せません。",
+      edit: "スコープを編集",
+      noScopes: "スコープなし",
+      noWorkspaces: "ワークスペースなし",
     },
     table: {
       name: "名前",
       key: "APIキー",
       by: "作成者",
       created: "作成日",
+      scope: "スコープ",
+    },
+    scopes: {
+      full: "フルアクセス",
+      chat: "チャット",
+      workspace: "ワークスペース",
+      documents: "ドキュメント",
+      openai: "OpenAI 互換",
+      embeds: "チャット埋め込み",
+      mcp: "MCP サーバー",
+      users: "ユーザー",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2108,6 +2153,182 @@ const TRANSLATIONS = {
       description:
         "これには少し時間がかかる場合があります。準備が整ったら、こちらに表示されます。",
       aborted: "画像の生成は中止されました。",
+    },
+  },
+  roles: {
+    title: "ロール",
+    description:
+      "すべてのユーザーには1つのロールがあります。組み込みロールは変更できません。カスタムロールは、そのユーザーが追加されたワークスペースでチャットでき、選択した権限を持ちます。ロールを管理できるのは管理者のみです。カスタムロールを削除すると、そのユーザーは標準ユーザーに戻ります。",
+    "new-role": "新しいロール",
+    table: {
+      role: "ロール",
+      permissions: "権限",
+      users: "ユーザー",
+    },
+    "built-in": "組み込み",
+    "chat-only": "チャットのみ。",
+    edit: "編集",
+    delete: "削除",
+    "delete-confirm": "ロール {{role}} を削除してもよろしいですか？",
+    "delete-users-note":
+      "このロールのユーザー: {{count}}人。標準ユーザーになります。",
+    "delete-irreversible": "この操作は元に戻せません。",
+    deleted: "ロールを削除しました。",
+    builtin: {
+      admin: {
+        label: "管理者",
+        summary: "システム全体のすべてを閲覧・操作できます。",
+      },
+      manager: {
+        label: "マネージャー",
+        summary:
+          "ワークスペースとユーザーに関するすべての権限を持ちます。LLM、vectorDB、埋め込みエンジン、その他の接続は変更できません。",
+      },
+      default: {
+        label: "標準",
+        summary:
+          "追加されたワークスペースで、ファイル添付付きのチャットのみ送信できます。",
+      },
+    },
+    modal: {
+      "create-title": "ロールを作成",
+      "edit-title": "ロール {{role}} を編集",
+      name: "ロール名",
+      "name-placeholder": "ドキュメントアップローダー",
+      permissions: "権限",
+      "permissions-hint":
+        "このロールのユーザーは、追加されたワークスペースではいつでもチャットできます。その他に行える操作を選択してください。",
+      error: "エラー: {{error}}",
+      cancel: "キャンセル",
+      save: "ロールを保存",
+      create: "ロールを作成",
+    },
+    hint: {
+      title: "権限",
+      chat: "追加されたワークスペースでチャットを送信できます。",
+      "no-providers":
+        "LLM、vectorDB、埋め込みエンジン、その他の接続は変更できません。",
+    },
+    groups: {
+      workspace: {
+        title: "ワークスペースとユーザー",
+        description:
+          "マネージャーはこれらすべてを持ちます。標準ユーザーはチャットにファイルを添付するだけです。",
+      },
+      system: {
+        title: "システム管理",
+        description:
+          "デフォルトでは管理者のみがこれらを持ちます。慎重に付与してください。",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "すべてのワークスペースにアクセス",
+        description:
+          "追加されていなくても、すべてのワークスペースを開けます。この権限がない場合、このロールは所属するワークスペースにのみ届き、ほかのワークスペース権限もそこでのみ有効になります。",
+      },
+      workspacesCreate: {
+        title: "ワークスペースを作成",
+        description:
+          "新しいワークスペースを作成します。作成者はメンバーになります。",
+      },
+      workspacesManage: {
+        title: "ワークスペースの設定を管理",
+        description:
+          "ワークスペースの設定とプロンプトを変更し、ベクターデータベースをリセットまたは削除します。",
+      },
+      workspacesMembers: {
+        title: "ワークスペースのメンバーを管理",
+        description: "どのユーザーをワークスペースに所属させるかを選択します。",
+      },
+      documentsAttach: {
+        title: "チャットにファイルを添付",
+        description:
+          "チャットにファイルや画像を添付します。それらはそのチャットでのみ読み取られ、ワークスペースのドキュメントには追加されません。標準ユーザーはこの権限を持ちます。",
+      },
+      documentsManage: {
+        title: "ワークスペースのドキュメントを管理",
+        description:
+          "ワークスペースのナレッジベースにドキュメントをアップロードして埋め込み、削除し、データコネクタを使用します。ドキュメントライブラリは共有されるため、このロールはインスタンス上のアップロード済みのすべてのドキュメントを見ることができます。",
+      },
+      usersManage: {
+        title: "ユーザーを管理",
+        description:
+          "ユーザーの作成、編集、停止、削除を行います。付与できるロールは自分以下の権限のものに限られ、管理者には一切触れられません。",
+      },
+      invitesManage: {
+        title: "招待を管理",
+        description: "招待リンクを作成および無効化します。",
+      },
+      chatsViewAll: {
+        title: "すべてのチャットを表示",
+        description:
+          "すべてのユーザーのチャットを表示、エクスポート、削除します。",
+      },
+      customizationManage: {
+        title: "インスタンスをカスタマイズ",
+        description:
+          "インスタンスの名前、ロゴ、フッターのリンク、その他の外観設定を変更します。",
+      },
+      browserExtensionManage: {
+        title: "ブラウザ拡張を使用",
+        description: "ブラウザ拡張用のAPIキーを作成して使用します。",
+      },
+      localModelsManage: {
+        title: "組み込みモデルを管理",
+        description:
+          "組み込みLLMエンジン（有効な場合）のモデルをダウンロードおよび削除します。",
+      },
+      aiProvidersManage: {
+        title: "AIプロバイダーを管理",
+        description:
+          "LLM、ベクターデータベース、埋め込みエンジン、テキスト分割、画像生成、音声と文字起こしの設定、およびモデルルーターを変更します。",
+        warning:
+          "すべてのチャットとドキュメントの送信先が決まり、プロバイダーの設定が公開されます。",
+      },
+      defaultSystemPromptManage: {
+        title: "デフォルトのシステムプロンプトを管理",
+        description:
+          "新しいワークスペースが最初に使用するシステムプロンプトを変更します。",
+      },
+      promptVariablesManage: {
+        title: "システムプロンプト変数を管理",
+        description: "システムプロンプト変数を作成、編集、削除します。",
+      },
+      agentSkillsManage: {
+        title: "エージェントスキルを管理",
+        description:
+          "インスタンスのエージェントスキルを有効・無効にして設定し、エージェントフロー、MCPサーバー、インポート済みのスキルを管理します。",
+        warning:
+          "MCPサーバーとインポート済みのスキルはサーバー上でコードを実行するため、管理者権限に近い権限です。",
+      },
+      communityHubManage: {
+        title: "Community Hubを使用",
+        description:
+          "インスタンスをCommunity Hubに接続し、アイテムをインポートまたは公開します。",
+        warning:
+          "インポートしたエージェントスキルはサーバー上でコードを実行します。",
+      },
+      embedsManage: {
+        title: "チャット埋め込みを管理",
+        description:
+          "任意のワークスペースのチャット埋め込みウィジェットを作成、編集、削除し、そのチャットを表示およびエクスポートします。",
+      },
+      eventLogsManage: {
+        title: "イベントログを表示",
+        description: "インスタンスのイベントログを表示およびクリアします。",
+      },
+      apiKeysManage: {
+        title: "開発者APIキーを管理",
+        description: "開発者APIキーを作成および削除します。",
+        warning:
+          "開発者APIキーは、管理者を作成することを含め、管理者にできるすべてのことを実行できます。",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobileを管理",
+        description:
+          "AnythingLLM Mobileのデバイスをペアリングおよび削除します。ペアリングされたデバイスは、ペアリングしたユーザーとして動作します。",
+      },
     },
   },
 };
