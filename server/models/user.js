@@ -85,6 +85,9 @@ const User = {
         return Number(Boolean(value));
       case "dailyMessageLimit":
         return value === null ? null : Number(value);
+      // Left as sent so the role validation rejects anything but a string.
+      case "role":
+        return value;
       default:
         return String(value);
     }
