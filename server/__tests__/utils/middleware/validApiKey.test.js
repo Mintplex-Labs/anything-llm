@@ -76,9 +76,24 @@ jest.mock("../../../models/user", () => ({
     get: finder([
       { id: 3, username: "target", role: "default" },
       { id: 4, username: "boss", role: "admin" },
+      { id: 5, username: "ops", role: "ops" },
     ]),
   },
 }));
+// "ops" holds an admin permission, "reader" does not.
+jest.mock("../../../models/role", () => {
+  const { BUILT_IN_ROLE_PERMISSIONS } = jest.requireActual(
+    "../../../utils/permissions"
+  );
+  const custom = { ops: ["apiKeys.manage"], reader: ["workspaces.chat"] };
+  return {
+    Role: {
+      permissionsOf: jest.fn(
+        async (name) => BUILT_IN_ROLE_PERMISSIONS[name] ?? custom[name] ?? null
+      ),
+    },
+  };
+});
 
 // Workspace 1 holds a.json, workspace 2 holds b.json.
 const HELD_DOCUMENTS = { 1: ["docs/a.json"], 2: ["docs/b.json"] };
@@ -615,6 +630,10 @@ describe("validApiKey", () => {
       ["users", "DELETE", "/v1/admin/users/4", undefined],
       ["users", "POST", "/v1/admin/users/new", { role: "admin" }],
       ["users", "POST", "/v1/admin/users/3", { role: "admin" }],
+      ["users", "POST", "/v1/admin/users/new", { role: "ops" }],
+      ["users", "POST", "/v1/admin/users/3", { role: "ops" }],
+      ["users", "POST", "/v1/admin/users/5", {}],
+      ["users", "DELETE", "/v1/admin/users/5", undefined],
     ])(
       "only lets a full access key reach admins: %s key %s %s %p",
       async (scope, method, path, body) => {
@@ -635,11 +654,21 @@ describe("validApiKey", () => {
     });
 
     it("lets a users key give a user any role below admin", async () => {
-      for (const role of ["default", "manager"])
+      for (const role of ["default", "manager", "reader"])
         expect(
           (await call(usersKey, "POST", "/v1/admin/users/3", { role })).status
         ).toBe(200);
     });
+
+    it.each([["admin"], 1])(
+      "rejects a role that is not a string: %p",
+      async (role) => {
+        for (const path of ["/v1/admin/users/new", "/v1/admin/users/3"]) {
+          const { status } = await call(usersKey, "POST", path, { role });
+          expect(status).toBe(400);
+        }
+      }
+    );
 
     it.each(["99", "abc"])(
       "returns a 404 when user %s does not exist",
