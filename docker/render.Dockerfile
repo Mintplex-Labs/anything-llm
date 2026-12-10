@@ -22,7 +22,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get update && \
         xdg-utils git build-essential ffmpeg && \
     mkdir -p /etc/apt/keyrings && \
     curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg && \
-    echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_18.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list && \
+    echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list && \
     apt-get update && \
     apt-get install -yq --no-install-recommends nodejs && \
     curl -LO https://github.com/yarnpkg/yarn/releases/download/v1.22.19/yarn_1.22.19_all.deb \
@@ -57,7 +57,7 @@ WORKDIR /app
 # The output (static HTML/CSS/JS) is platform-independent.
 # Note on render we dont even use QEMU, but we keep this here for consistency
 # with the primary dockerfile as well as future handling of arm64 images on Render/Railway.
-FROM --platform=$BUILDPLATFORM node:18-slim AS frontend-build
+FROM --platform=$BUILDPLATFORM node:24-slim AS frontend-build
 WORKDIR /app/frontend
 COPY ./frontend/package.json ./frontend/yarn.lock ./
 RUN yarn install --network-timeout 100000 && yarn cache clean
@@ -69,7 +69,14 @@ WORKDIR /app
 FROM base AS backend-build
 COPY --chown=anythingllm:anythingllm ./server /app/server/
 WORKDIR /app/server
-RUN yarn install --production --network-timeout 100000 && yarn cache clean
+# Same as docker/Dockerfile: the image ships only the generated Prisma client and prisma/migrate.js applies
+# migrations at boot, so the Prisma CLI is dropped from package.json here and a one-off npx copy generates the client.
+RUN PRISMA_VERSION=$(node -p "require('./package.json').dependencies.prisma") && \
+    node -e "const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json'));delete p.dependencies.prisma;fs.writeFileSync('package.json',JSON.stringify(p,null,2))" && \
+    yarn install --production --network-timeout 100000 && \
+    CHECKPOINT_DISABLE=1 npx --yes prisma@$PRISMA_VERSION generate && \
+    rm -rf "$(npm config get cache)" "$HOME/.cache/prisma" node_modules/@prisma/client/runtime/query_compiler_* && \
+    yarn cache clean
 WORKDIR /app
 
 # Install collector dependencies (& puppeteer)
@@ -93,7 +100,7 @@ ENV PUPPETEER_EXECUTABLE_PATH=/app/.cache/puppeteer/chrome/linux-119.0.6045.105/
 ENV NODE_ENV=production
 ENV ANYTHING_LLM_RUNTIME=docker
 ENV STORAGE_DIR=$STORAGE_DIR
-ENV DEPLOYMENT_VERSION=1.20.0
+ENV DEPLOYMENT_VERSION=1.21.0
 
 # Expose the server port
 EXPOSE 3001

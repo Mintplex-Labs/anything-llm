@@ -75,10 +75,10 @@ async function processDocumentAttachments(attachments = []) {
   const parsedDocuments = [];
   for (const attachment of documentAttachments) {
     try {
-      let base64Data = attachment.contentString;
-      const dataUriMatch = base64Data.match(/^data:[^;]+;base64,(.+)$/);
-      if (dataUriMatch) base64Data = dataUriMatch[1];
-
+      const base64Data = attachment.contentString.replace(
+        /^data:[^,]*;base64,/,
+        ""
+      );
       const buffer = Buffer.from(base64Data, "base64");
       const filename = sanitizeFileName(
         normalizePath(attachment.name || `attachment-${uuidv4()}`)

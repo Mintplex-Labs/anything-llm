@@ -1,4 +1,5 @@
 import React, { useState, useEffect, memo } from "react";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import { createPortal } from "react-dom";
 import { X } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
@@ -79,7 +80,7 @@ const ManageWorkspace = ({ hideModal = noop, providedSlug = null }) => {
             </button>
           </div>
 
-          {user?.role !== "default" && (
+          {userCan(user, PERMISSIONS.documentsManage) && (
             <ModalTabSwitcher
               selectedTab={selectedTab}
               setSelectedTab={setSelectedTab}
@@ -136,7 +137,7 @@ export function useManageWorkspaceModal() {
   const [showing, setShowing] = useState(false);
 
   function showModal() {
-    if (user?.role !== "default") {
+    if (userCan(user, PERMISSIONS.documentsManage)) {
       setShowing(true);
     }
   }

@@ -133,32 +133,56 @@ const webBrowsing = {
 
           /**
            * Report citations for an array of search results.
-           * Uses title, link, and snippet directly from result data.
-           * @param {Array<{title?: string, link?: string, snippet?: string}>} results - Search results to report as citations
+           * The URL comes from the first top-level link field, then an http(s)
+           * `source_link`, then the first http(s) `apply_options` link (Google Jobs).
+           * Results with no URL are not cited.
+           * @param {Array<Object>} results - Search results to report as citations
            */
           reportSearchResultsCitations: function (results) {
             if (!Array.isArray(results)) return;
+            const isHttpUrl = (value) => {
+              try {
+                const parsed = new URL(value);
+                return (
+                  parsed.protocol === "http:" || parsed.protocol === "https:"
+                );
+              } catch {
+                return false;
+              }
+            };
             const citations = [];
             for (const result of results) {
-              const fallbackUrl =
+              const directUrl =
                 result.link ||
                 result.url ||
                 result.website ||
                 result.product_link ||
                 result.patent_link ||
                 result.link_clean;
-
+              let chosenUrl = directUrl;
+              if (!chosenUrl && isHttpUrl(result.source_link)) {
+                chosenUrl = result.source_link;
+              }
+              if (!chosenUrl && Array.isArray(result.apply_options)) {
+                for (const option of result.apply_options) {
+                  if (isHttpUrl(option?.link)) {
+                    chosenUrl = option.link;
+                    break;
+                  }
+                }
+              }
+              if (!chosenUrl) continue;
               citations.push({
-                id: result.link || fallbackUrl,
-                title: result.title || fallbackUrl,
+                id: result.link || chosenUrl,
+                title: result.title || chosenUrl,
                 text: result.snippet || result.description || result.text || "",
                 chunkSource: result.link
                   ? `link://${result.link}`
-                  : `link://${fallbackUrl}`,
+                  : `link://${chosenUrl}`,
                 score: null,
               });
             }
-            this.super.addCitation?.(citations);
+            if (citations.length > 0) this.super.addCitation?.(citations);
           },
 
           /**
@@ -331,6 +355,7 @@ const webBrowsing = {
                     description,
                     apply_options,
                     extensions,
+                    source_link,
                   } = searchResult;
                   data.push({
                     title,
@@ -339,6 +364,7 @@ const webBrowsing = {
                     description,
                     apply_options,
                     extensions,
+                    source_link,
                   });
                 });
                 break;

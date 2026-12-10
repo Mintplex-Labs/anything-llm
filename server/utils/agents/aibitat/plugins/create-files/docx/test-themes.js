@@ -17,7 +17,7 @@ const {
   createCoverPageSection,
   createRunningHeader,
   createRunningFooter,
-  DEFAULT_NUMBERING_CONFIG,
+  DEFAULT_DOCUMENT_STYLES,
 } = require("./utils.js");
 
 const OUTPUT_DIR = path.resolve(
@@ -109,7 +109,7 @@ async function generateThemePreview(themeName, themeConfig, options = {}) {
   const title = `${themeConfig.name || themeName} Theme Preview`;
 
   const html = marked.parse(content);
-  const docElements = await htmlToDocxElements(
+  const { children: docElements, numbering } = await htmlToDocxElements(
     html,
     libs,
     console.log,
@@ -174,7 +174,8 @@ async function generateThemePreview(themeName, themeConfig, options = {}) {
     title,
     creator: "AnythingLLM Theme Tester",
     description: `Theme preview for ${themeName}`,
-    numbering: DEFAULT_NUMBERING_CONFIG,
+    numbering,
+    styles: DEFAULT_DOCUMENT_STYLES,
     sections,
   });
 

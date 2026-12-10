@@ -1,4 +1,5 @@
 import System from "@/models/system";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import Workspace from "@/models/workspace";
 import showToast from "@/utils/toast";
 import { castToType } from "@/utils/types";
@@ -70,7 +71,7 @@ export default function WorkspaceAgentConfiguration({ workspace }) {
         className="w-full xl:w-1/2 flex flex-col gap-y-6"
       >
         <AgentLLMSelection settings={settings} workspace={workspace} />
-        {(!user || user?.role === "admin") && (
+        {userCan(user, PERMISSIONS.agentSkillsManage) && (
           <div className="flex flex-col gap-y-4">
             <a
               className="w-fit transition-all duration-300 border border-slate-200 px-5 py-2.5 rounded-lg text-white text-sm items-center flex gap-x-2 hover:bg-slate-200 hover:text-slate-800 focus:ring-gray-800"
