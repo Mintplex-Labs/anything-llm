@@ -43,6 +43,7 @@ function mockFetch({ contentType = "text/html", body = PAGE, finalUrl } = {}) {
     url: finalUrl ?? url,
     headers: { get: () => contentType },
     text: async () => body,
+    body: new Response(body).body,
   }));
 }
 
