@@ -55,6 +55,19 @@ const LEGACY_ENCODED = [
     "오늘 회의에서는 내년도 예산안을 검토하고 각 부서의 의견을 수렴하였습니다. 다음 회의는 다음 주 월요일에 진행합니다.",
   ],
   [
+    // Windows saves Korean as CP949 (Unified Hangul Code), which adds the
+    // 8,822 syllables EUC-KR lacks (똠, 햏, 쌰 ...) under lead bytes 0x81-0xC6.
+    "Korean (CP949) with syllables outside EUC-KR",
+    "jGO55rCix88gyLjAx7fPOiDBZMDaILjwwNO/obytIJtYsKXAuyCz7cDHx9+9wLTPtNku",
+    "똠방각하 회의록: 햏자 모임에서 쌰갈을 논의했습니다.",
+  ],
+  [
+    // Every pair of these bytes is also an extended CP949 syllable.
+    "Japanese (Shift_JIS) that also reads as CP949",
+    "l7mJ8IK1gtyCtYK9",
+    "了解しました",
+  ],
+  [
     "Korean (EUC-KR) with standalone jamo",
     "vsiz58fPvLy/5CCku6S7pLsgud2wqb3AtM+02Q==",
     "안녕하세요 ㅋㅋㅋ 반갑습니다",

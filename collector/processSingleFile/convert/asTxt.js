@@ -1,6 +1,7 @@
 const { v4 } = require("uuid");
 const fs = require("fs");
 const chardet = require("chardet");
+const iconv = require("iconv-lite");
 const { tokenizeString } = require("../../utils/tokenizer");
 const {
   createdDate,
@@ -166,11 +167,52 @@ function decodeLegacy(buffer) {
  * this Node build cannot decode it.
  */
 function decodeStrict(encoding, buffer) {
+  if (encoding === "EUC-KR") return decodeCp949(buffer);
+  return decodeIcu(encoding, buffer);
+}
+
+/**
+ * @param {string} encoding
+ * @param {Buffer} buffer
+ * @returns {string|null}
+ */
+function decodeIcu(encoding, buffer) {
   try {
     return new TextDecoder(encoding, { fatal: true }).decode(buffer);
   } catch {
     return null;
   }
+}
+
+/**
+ * Korean text from Windows is CP949 (Unified Hangul Code): EUC-KR plus the
+ * 8,822 Hangul syllables EUC-KR lacks, such as 똠, 햏 and 쌰. The WHATWG
+ * "euc-kr" decoder is CP949, but Node's ICU decoder knows only EUC-KR: it
+ * reads an extended syllable as a C1 control character and an ASCII letter
+ * (똠 as "\x8Cc"), or rejects the file. iconv-lite decodes CP949 as browsers do.
+ *
+ * The extended syllables are rare in Korean text, while Shift_JIS and Big5
+ * text is made of byte pairs in the same range ("了解しました" in Shift_JIS
+ * reads as six extended syllables). So CP949 counts only when most of its
+ * pairs are the common syllables of EUC-KR (lead byte B0-C8, trail A1-FE);
+ * otherwise the bytes are decoded as EUC-KR, as before.
+ * @param {Buffer} buffer
+ * @returns {string|null} null when the bytes are not valid in the encoding.
+ */
+function decodeCp949(buffer) {
+  let pairs = 0;
+  let common = 0;
+  for (let i = 0; i < buffer.length; i++) {
+    if (buffer[i] < 0x80) continue;
+    const lead = buffer[i];
+    const trail = buffer[++i];
+    pairs++;
+    if (lead >= 0xb0 && lead <= 0xc8 && trail >= 0xa1 && trail <= 0xfe)
+      common++;
+  }
+  if (common * 2 < pairs) return decodeIcu("EUC-KR", buffer);
+  const text = iconv.decode(buffer, "cp949");
+  return text.includes("\ufffd") ? null : text;
 }
 
 /**

@@ -26,6 +26,7 @@
     "express": "^4.21.2",
     "fix-path": "^4.0.0",
     "html-to-text": "^9.0.5",
+    "iconv-lite": "^0.6.3",
     "ignore": "^5.3.0",
     "js-tiktoken": "^1.0.8",
     "langchain": "0.1.36",
