@@ -41,6 +41,11 @@ class RuntimeSettings {
         return args;
       },
     },
+    pageLoadTimeout: {
+      default: 180_000,
+      // Milliseconds - anything but a positive number keeps the default
+      validate: (value) => (Number(value) > 0 ? Number(value) : 180_000),
+    },
   };
 
   constructor() {
