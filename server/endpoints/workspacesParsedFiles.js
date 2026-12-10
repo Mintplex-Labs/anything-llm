@@ -195,25 +195,22 @@ function workspaceParsedFilesEndpoints(app) {
               user_id: user?.id || null,
             })
           : null;
-        const files = await Promise.all(
-          documents.map(async (doc) => {
+        const { files, error: dbError } = await WorkspaceParsedFiles.createMany(
+          documents.map((doc) => {
             const metadata = { ...doc };
             // Strip out pageContent
             delete metadata.pageContent;
-            const filename = `${originalname}-${doc.id}.json`;
-            const { file, error: dbError } = await WorkspaceParsedFiles.create({
-              filename,
+            return {
+              filename: `${originalname}-${doc.id}.json`,
               workspaceId: workspace.id,
               userId: user?.id || null,
               threadId: thread?.id || null,
               metadata: JSON.stringify(metadata),
               tokenCountEstimate: doc.token_count_estimate || 0,
-            });
-
-            if (dbError) throw new Error(dbError);
-            return file;
+            };
           })
         );
+        if (dbError) throw new Error(dbError);
 
         Collector.log(`Document ${originalname} parsed successfully.`);
         await EventLogs.logEvent(
