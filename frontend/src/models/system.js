@@ -139,11 +139,11 @@ const System = {
       method: "POST",
       body: JSON.stringify({ ...body }),
     })
-      .then((res) => {
-        if (!res.ok) throw new Error("Could not validate login.");
-        return res.json();
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (data) return data;
+        throw new Error("Could not validate login.");
       })
-      .then((res) => res)
       .catch((e) => {
         return { valid: false, message: e.message };
       });
