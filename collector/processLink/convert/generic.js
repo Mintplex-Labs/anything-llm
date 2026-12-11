@@ -219,6 +219,11 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
   return null;
 }
 
+// Text-like types the fetch fallback reads. Script types are text too, but are
+// refused so a page cannot put raw code into the agent's context.
+const READABLE_CONTENT_TYPE =
+  /^text\/(?!(x-)?(java|ecma)script$)|[+/](xml|json)$/;
+
 /**
  * Read a fetched page as text, only if it is a text type and no larger than MAX_PAGE_BYTES.
  * @param {Response} response
@@ -227,7 +232,7 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
 async function readPageText(response) {
   try {
     const contentType = parseContentType(response.headers.get("Content-Type"));
-    if (contentType && !/^text\/|[+/](xml|json)$/.test(contentType))
+    if (contentType && !READABLE_CONTENT_TYPE.test(contentType))
       throw new Error(`Unsupported content type ${contentType}`);
     if (Number(response.headers.get("Content-Length")) > MAX_PAGE_BYTES)
       throw new Error("Page is too large");
