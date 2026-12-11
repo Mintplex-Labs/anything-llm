@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { PERMISSIONS, userCan } from "@/utils/permissions";
 import { X, CircleNotch, Warning } from "@phosphor-icons/react";
 import Workspace from "@/models/workspace";
@@ -19,10 +20,12 @@ export default function ParsedFilesMenu({
   contextWindow,
   contextUsage = null,
   setContextUsage,
+  onCompact = null,
   isLoading,
   workspaceSlug,
   threadSlug = null,
 }) {
+  const { t } = useTranslation();
   const { user } = useUser();
   const canEmbed = userCan(user, PERMISSIONS.documentsManage);
   const initialContextWindowLimitExceeded =
@@ -114,10 +117,13 @@ export default function ParsedFilesMenu({
       <ContextBreakdown
         contextUsage={contextUsage}
         contextWindow={contextWindow}
+        onCompact={onCompact}
       />
       <div className="flex items-center justify-between pt-1">
         <div className="text-sm font-medium text-theme-text-primary">
-          Attached files ({files.length})
+          {t("chat_window.context_window.attached_files", {
+            count: files.length,
+          })}
         </div>
         <div
           // If the user cannot see the embed CTA, show a tooltip
@@ -135,7 +141,9 @@ export default function ParsedFilesMenu({
           <div
             className={`text-xs ${contextWindowLimitExceeded ? "text-orange-600" : "text-theme-text-secondary"}`}
           >
-            {nFormatter(currentTokens)} tokens
+            {t("chat_window.context_window.tokens", {
+              tokens: nFormatter(currentTokens),
+            })}
           </div>
         </div>
       </div>
@@ -197,7 +205,7 @@ export default function ParsedFilesMenu({
         )}
         {!isLoading && files.length === 0 && (
           <div className="text-xs text-theme-text-secondary text-center py-2">
-            No files attached
+            {t("chat_window.context_window.no_files")}
           </div>
         )}
       </div>

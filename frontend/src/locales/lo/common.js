@@ -1597,6 +1597,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "ສະຫຼຸບການສົນທະນານີ້ເພື່ອປ່ອຍພື້ນທີ່ໃນ context window",
+    compaction: {
+      compact_chat: "ສະຫຼຸບແຊັດເພື່ອປ່ອຍພື້ນທີ່",
+      summarized: "ການສົນທະນາຖືກສະຫຼຸບແລ້ວ",
+      tokens: "~{{tokens}} Token",
+      summarizing: "ກຳລັງສະຫຼຸບການສົນທະນາ...",
+      summarizing_step: "ກຳລັງສະຫຼຸບການສົນທະນາ ({{step}} ຈາກ {{steps}})...",
+      title: "ສະຫຼຸບການສົນທະນາ",
+      description:
+        "ຂໍ້ຄວາມຂ້າງເທິງຍັງສະແດງຢູ່, ແຕ່ໂມເດວຈະໄດ້ຮັບບົດສະຫຼຸບນີ້ແທນຂໍ້ຄວາມເຫຼົ່ານັ້ນ.",
+      chats_summarized: "ການສົນທະນາທີ່ຖືກສະຫຼຸບ",
+      tokens_saved: "Token ທີ່ປະຢັດໄດ້",
+      before: "ກ່ອນສະຫຼຸບ",
+      after: "ຫຼັງສະຫຼຸບ",
+      stopped: "ການສະຫຼຸບຖືກຢຸດແລ້ວ. ການສົນທະນາຂອງທ່ານບໍ່ໄດ້ຖືກປ່ຽນແປງ.",
+      failed: "ບໍ່ສາມາດສະຫຼຸບການສົນທະນານີ້ໄດ້.",
+    },
     loading_chat_history: "ກຳລັງໂຫຼດປະຫວັດການສົນທະນາ...",
     loading_chat_recalling: "ກຳລັງທົບທວນການສົນທະນາຂອງພວກເຮົາ...",
     loading_chat_remembering: "ກຳລັງຈື່ສິ່ງທີ່ພວກເຮົາໄດ້ລົມກັນ...",
@@ -1774,6 +1792,21 @@ const TRANSLATIONS = {
         "ເຈົ້າ ກຳ ລັງຈະອອກຈາກການສົນทະນານີ້, ດັ່ງນັ້ນມັນຈະຢຸດ ໂໝດ ໃຫ້ສຳເລັດ ແລະບໍ່ສາມາດຟື້ນຟູໄດ້।",
       cancel: "ຍົກເລີດ",
       confirm: "ຊື່ຕໍ່",
+    },
+    context_window: {
+      title: "Context window",
+      usage: "{{used}} / {{window}} Token",
+      estimates: "ຈຳນວນ Token ແມ່ນຄ່າປະມານ.",
+      parts: {
+        system: "ຄຳສັ່ງຂອງລະບົບ",
+        tools: "ນິຍາມເຄື່ອງມື",
+        chat: "ຂໍ້ຄວາມໃນການສົນທະນາ",
+        files: "ໄຟລ໌ ແລະ ເອກະສານ",
+        other: "ອື່ນໆ (ເຄື່ອງມື ແລະຜົນການຄົ້ນຫາ, ຄວາມຊົງຈຳ)",
+      },
+      attached_files: "ໄຟລ໌ທີ່ແນບມາ ({{count}})",
+      tokens: "{{tokens}} Token",
+      no_files: "ບໍ່ມີໄຟລ໌ແນບ",
     },
   },
   profile_settings: {

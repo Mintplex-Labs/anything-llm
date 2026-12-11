@@ -1433,6 +1433,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Shrňte tento chat a uvolněte jeho kontextové okno",
+    compaction: {
+      compact_chat: "Shrnout chat a uvolnit místo",
+      summarized: "Chat byl shrnut",
+      tokens: "~{{tokens}} tokenů",
+      summarizing: "Chat se shrnuje...",
+      summarizing_step: "Chat se shrnuje ({{step}} z {{steps}})...",
+      title: "Shrnutí chatu",
+      description:
+        "Zprávy nad tímto bodem jsou stále zobrazeny, ale model místo nich dostává toto shrnutí.",
+      chats_summarized: "Shrnuté zprávy",
+      tokens_saved: "Ušetřené tokeny",
+      before: "Před",
+      after: "Po",
+      stopped: "Shrnování bylo zastaveno. Váš chat nebyl změněn.",
+      failed: "Chat se nepodařilo shrnout.",
+    },
     loading_chat_history: "Načítání historie chatu...",
     loading_chat_recalling: "Obnovuji náš rozhovor...",
     loading_chat_remembering: "Vzpomínám, o čem jsme mluvili...",
@@ -1614,6 +1632,21 @@ const TRANSLATIONS = {
         "Chystáte se tuto konverzaci ukončit. To způsobí zastavení generování odpovědí modelem a není možné ji obnovit.",
       cancel: "Zrušit",
       confirm: "Pokračujte",
+    },
+    context_window: {
+      title: "Kontextové okno",
+      usage: "{{used}} / {{window}} tokenů",
+      estimates: "Počty tokenů jsou odhady.",
+      parts: {
+        system: "Systémová výzva",
+        tools: "Definice nástrojů",
+        chat: "Zprávy v chatu",
+        files: "Soubory a dokumenty",
+        other: "Ostatní (výsledky nástrojů a vyhledávání, vzpomínky)",
+      },
+      attached_files: "Přiložené soubory ({{count}})",
+      tokens: "{{tokens}} tokenů",
+      no_files: "Žádné přiložené soubory",
     },
   },
   profile_settings: {

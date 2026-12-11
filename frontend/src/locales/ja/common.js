@@ -1224,6 +1224,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "このチャットを要約して、コンテキストウィンドウを解放します。",
+    compaction: {
+      compact_chat: "チャットを要約して空きを確保",
+      summarized: "チャットを要約しました",
+      tokens: "約{{tokens}} トークン",
+      summarizing: "チャットを要約中...",
+      summarizing_step: "チャットを要約中 ({{step}} / {{steps}})...",
+      title: "チャットの要約",
+      description:
+        "上のメッセージは引き続き表示されますが、モデルにはそれらの代わりにこの要約が渡されます。",
+      chats_summarized: "要約したチャット数",
+      tokens_saved: "節約したトークン",
+      before: "要約前",
+      after: "要約後",
+      stopped: "要約を中止しました。チャットは変更されていません。",
+      failed: "チャットを要約できませんでした。",
+    },
     loading_chat_history: "チャット履歴を読み込み中...",
     loading_chat_recalling: "会話を呼び出しています...",
     loading_chat_remembering: "何を話したか思い出しています...",
@@ -1408,6 +1426,21 @@ const TRANSLATIONS = {
         "あなたは今、このチャットを終了します。これにより、モデルが応答を生成できなくなり、もう回復することはできません。",
       cancel: "キャンセル",
       confirm: "続き",
+    },
+    context_window: {
+      title: "コンテキストウィンドウ",
+      usage: "{{used}} / {{window}} トークン",
+      estimates: "トークンの数は概算です。",
+      parts: {
+        system: "システムプロンプト",
+        tools: "ツールの定義",
+        chat: "チャットのメッセージ",
+        files: "ファイルとドキュメント",
+        other: "その他（ツール・検索結果、記憶）",
+      },
+      attached_files: "添付ファイル ({{count}})",
+      tokens: "{{tokens}} トークン",
+      no_files: "添付ファイルはありません",
     },
   },
   profile_settings: {

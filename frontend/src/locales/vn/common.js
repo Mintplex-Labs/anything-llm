@@ -1242,6 +1242,25 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Tóm tắt cuộc trò chuyện này để giải phóng cửa sổ ngữ cảnh.",
+    compaction: {
+      compact_chat: "Tóm tắt cuộc trò chuyện để giải phóng dung lượng",
+      summarized: "Đã tóm tắt cuộc trò chuyện",
+      tokens: "~{{tokens}} token",
+      summarizing: "Đang tóm tắt cuộc trò chuyện...",
+      summarizing_step:
+        "Đang tóm tắt cuộc trò chuyện ({{step}} / {{steps}})...",
+      title: "Tóm tắt cuộc trò chuyện",
+      description:
+        "Các tin nhắn phía trên vẫn được hiển thị, nhưng mô hình sẽ nhận bản tóm tắt này thay vì các tin nhắn đó.",
+      chats_summarized: "Các cuộc trò chuyện đã tóm tắt",
+      tokens_saved: "Token đã tiết kiệm",
+      before: "Trước",
+      after: "Sau",
+      stopped: "Đã dừng tóm tắt. Cuộc trò chuyện của bạn không bị thay đổi.",
+      failed: "Không thể tóm tắt cuộc trò chuyện.",
+    },
     loading_chat_history: "Đang tải lịch sử trò chuyện...",
     loading_chat_recalling: "Đang khôi phục cuộc trò chuyện của chúng ta...",
     loading_chat_remembering: "Đang nhớ lại những gì chúng ta đã nói...",
@@ -1424,6 +1443,21 @@ const TRANSLATIONS = {
         "Bạn sắp rời khỏi cuộc trò chuyện này, điều này sẽ ngăn mô hình tạo ra câu trả lời và không thể khôi phục lại.",
       cancel: "Hủy",
       confirm: "Tiếp tục",
+    },
+    context_window: {
+      title: "Cửa sổ ngữ cảnh",
+      usage: "{{used}} / {{window}} token",
+      estimates: "Số lượng token là ước tính.",
+      parts: {
+        system: "System Prompt",
+        tools: "Định nghĩa công cụ",
+        chat: "Tin nhắn trò chuyện",
+        files: "Tệp và tài liệu",
+        other: "Khác (kết quả công cụ và tìm kiếm, bộ nhớ)",
+      },
+      attached_files: "Tệp đính kèm ({{count}})",
+      tokens: "{{tokens}} token",
+      no_files: "Chưa đính kèm tệp nào",
     },
   },
   profile_settings: {

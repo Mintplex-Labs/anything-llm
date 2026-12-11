@@ -1695,6 +1695,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "اس گفتگو کا خلاصہ کریں تاکہ اس کی کانٹیکسٹ ونڈو خالی ہو جائے",
+    compaction: {
+      compact_chat: "جگہ خالی کرنے کے لیے چیٹ کا خلاصہ کریں",
+      summarized: "چیٹ کا خلاصہ کیا گیا",
+      tokens: "~{{tokens}} ٹوکن",
+      summarizing: "چیٹ کا خلاصہ کیا جا رہا ہے...",
+      summarizing_step: "چیٹ کا خلاصہ کیا جا رہا ہے ({{step}} از {{steps}})...",
+      title: "چیٹ کا خلاصہ",
+      description:
+        "اوپر والے پیغامات اب بھی نظر آتے ہیں، لیکن ماڈل کو ان کی جگہ یہ خلاصہ دیا جاتا ہے۔",
+      chats_summarized: "خلاصہ شدہ چیٹس",
+      tokens_saved: "بچائے گئے ٹوکن",
+      before: "پہلے",
+      after: "بعد",
+      stopped: "خلاصہ کرنا روک دیا گیا۔ آپ کی چیٹ میں کوئی تبدیلی نہیں کی گئی۔",
+      failed: "چیٹ کا خلاصہ نہیں کیا جا سکا۔",
+    },
     loading_chat_history: "چیٹ ہسٹری لوڈ ہو رہی ہے...",
     loading_chat_recalling: "ہماری گفتگو یاد کی جا رہی ہے...",
     loading_chat_remembering: "یاد کر رہا ہوں کہ ہم نے کیا بات کی تھی...",
@@ -1877,6 +1895,21 @@ const TRANSLATIONS = {
         "آپ یہ چیٹ چھوڑنے والے ہیں۔ اس سے ماڈل جواب بنانا بند کر دے گا اور اسے بحال نہیں کیا جا سکے گا۔",
       cancel: "منسوخ کریں",
       confirm: "جاری رکھیں",
+    },
+    context_window: {
+      title: "کانٹیکسٹ ونڈو",
+      usage: "{{used}} / {{window}} ٹوکن",
+      estimates: "ٹوکن کی تعداد تخمینی ہے۔",
+      parts: {
+        system: "سسٹم پرامپٹ",
+        tools: "ٹولز کی تعریفیں",
+        chat: "چیٹ کے پیغامات",
+        files: "فائلیں اور دستاویزات",
+        other: "دیگر (ٹولز اور تلاش کے نتائج، یادداشتیں)",
+      },
+      attached_files: "منسلک فائلیں ({{count}})",
+      tokens: "{{tokens}} ٹوکن",
+      no_files: "کوئی فائل منسلک نہیں ہے",
     },
   },
   profile_settings: {

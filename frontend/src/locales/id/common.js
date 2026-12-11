@@ -1677,6 +1677,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Ringkas obrolan ini untuk mengosongkan jendela konteksnya",
+    compaction: {
+      compact_chat: "Ringkas obrolan untuk menghemat ruang",
+      summarized: "Obrolan diringkas",
+      tokens: "~{{tokens}} token",
+      summarizing: "Meringkas obrolan...",
+      summarizing_step: "Meringkas obrolan ({{step}} dari {{steps}})...",
+      title: "Ringkasan obrolan",
+      description:
+        "Pesan-pesan di atas titik ini masih ditampilkan, tetapi model diberikan ringkasan ini sebagai gantinya.",
+      chats_summarized: "Pesan yang diringkas",
+      tokens_saved: "Token yang dihemat",
+      before: "Sebelum",
+      after: "Setelah",
+      stopped: "Peringkasan dihentikan. Obrolan Anda tidak diubah.",
+      failed: "Obrolan tidak dapat diringkas.",
+    },
     loading_chat_history: "Memuat riwayat obrolan...",
     loading_chat_recalling: "Memanggil kembali percakapan kita...",
     loading_chat_remembering: "Mengingat apa yang kita bicarakan...",
@@ -1860,6 +1878,21 @@ const TRANSLATIONS = {
         "Anda akan segera keluar dari obrolan ini, hal ini akan menghentikan model untuk menghasilkan respons dan tidak dapat dipulihkan.",
       cancel: "Batalkan",
       confirm: "Lanjutkan",
+    },
+    context_window: {
+      title: "Jendela konteks",
+      usage: "{{used}} / {{window}} token",
+      estimates: "Jumlah token hanyalah perkiraan.",
+      parts: {
+        system: "System Prompt",
+        tools: "Definisi alat",
+        chat: "Pesan obrolan",
+        files: "File dan dokumen",
+        other: "Lainnya (hasil alat dan pencarian, memori)",
+      },
+      attached_files: "File terlampir ({{count}})",
+      tokens: "{{tokens}} token",
+      no_files: "Tidak ada file terlampir",
     },
   },
   profile_settings: {

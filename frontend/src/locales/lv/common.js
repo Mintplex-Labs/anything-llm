@@ -1415,6 +1415,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Apkopojiet šo sarunu, lai atbrīvotu tās konteksta logu.",
+    compaction: {
+      compact_chat: "Apkopot sarunu, lai atbrīvotu vietu",
+      summarized: "Saruna apkopota",
+      tokens: "~{{tokens}} tokeni",
+      summarizing: "Sarunas apkopošana...",
+      summarizing_step: "Sarunas apkopošana ({{step}} no {{steps}})...",
+      title: "Sarunas kopsavilkums",
+      description:
+        "Iepriekš redzamie ziņojumi joprojām tiek rādīti, taču modelim to vietā tiek nodots šis kopsavilkums.",
+      chats_summarized: "Apkopotās sarunas",
+      tokens_saved: "Ietaupītie tokeni",
+      before: "Pirms",
+      after: "Pēc",
+      stopped: "Apkopošana ir apturēta. Jūsu saruna nav mainīta.",
+      failed: "Sarunu nevarēja apkopot.",
+    },
     loading_chat_history: "Ielādē tērzēšanas vēsturi...",
     loading_chat_recalling: "Atjaunoju mūsu sarunu...",
     loading_chat_remembering: "Atceros, par ko runājām...",
@@ -1600,6 +1618,21 @@ const TRANSLATIONS = {
         "Jūs gatavojaties iziet no šīs sarunas, un tas apturēs modeli, kas varētu atbildēt, un šo nevarēs atkāties.",
       cancel: "Atcelt",
       confirm: "Turpināt",
+    },
+    context_window: {
+      title: "Konteksta logs",
+      usage: "{{used}} / {{window}} tokeni",
+      estimates: "Tokenu skaits ir aptuvens.",
+      parts: {
+        system: "Sistēmas norādījumi",
+        tools: "Rīku definīcijas",
+        chat: "Sarunas ziņojumi",
+        files: "Faili un dokumenti",
+        other: "Citi (rīku un meklēšanas rezultāti, atmiņas)",
+      },
+      attached_files: "Pievienotie faili ({{count}})",
+      tokens: "{{tokens}} tokeni",
+      no_files: "Nav pievienoti faili",
     },
   },
   profile_settings: {

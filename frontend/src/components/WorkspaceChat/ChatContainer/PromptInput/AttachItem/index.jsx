@@ -26,6 +26,7 @@ export default function AttachItem({
   workspaceSlug = null,
   workspaceThreadSlug = null,
   isStreaming = false,
+  sendCommand = null,
 }) {
   const { t } = useTranslation();
   const { user } = useUser();
@@ -106,6 +107,12 @@ export default function AttachItem({
 
   const usageRatio = contextUsageRatio(contextUsage?.total, contextWindow);
 
+  /** Does what sending /compact does. */
+  function compactChat() {
+    tooltipRef.current?.close();
+    sendCommand({ text: "/compact", autoSubmit: true });
+  }
+
   if (!userCan(user, PERMISSIONS.documentsAttach)) return null;
 
   return (
@@ -161,6 +168,7 @@ export default function AttachItem({
           contextWindow={contextWindow}
           contextUsage={contextUsage}
           setContextUsage={setContextUsage}
+          onCompact={sendCommand && !isStreaming ? compactChat : null}
           workspaceSlug={slug}
           threadSlug={threadSlug}
         />

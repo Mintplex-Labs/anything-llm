@@ -2,6 +2,12 @@ const { v4: uuidv4 } = require("uuid");
 const { WorkspaceChats } = require("../../models/workspaceChats");
 const { resetMemory } = require("./commands/reset");
 const { generateImage } = require("./commands/img");
+const {
+  compactChat,
+  afterSummary,
+  appendChatSummary,
+} = require("./compaction");
+const { WorkspaceChatSummary } = require("../../models/workspaceChatSummary");
 const { convertToPromptHistory } = require("../helpers/chat/responses");
 const { SlashCommandPresets } = require("../../models/slashCommandsPresets");
 const { SystemPromptVariables } = require("../../models/systemPromptVariables");
@@ -9,6 +15,7 @@ const { SystemPromptVariables } = require("../../models/systemPromptVariables");
 const VALID_COMMANDS = {
   "/reset": resetMemory,
   "/img": generateImage,
+  "/compact": compactChat,
 };
 
 /**
@@ -87,6 +94,12 @@ function expandPresetCommands(message, presets = []) {
   return updatedMessage;
 }
 
+/**
+ * The chats that are sent to the LLM as history. When the conversation was
+ * compacted these are only the chats after the summary, and the summary is
+ * returned to be added to the system prompt (see `chatPrompt`).
+ * @returns {Promise<{rawHistory: object[], chatHistory: object[], summary: import("../../models/workspaceChatSummary").ChatSummary|null}>}
+ */
 async function recentChatHistory({
   user = null,
   workspace,
@@ -94,6 +107,10 @@ async function recentChatHistory({
   messageLimit = 20,
   apiSessionId = null,
 }) {
+  // API sessions have no UI to compact them from.
+  const summary = apiSessionId
+    ? null
+    : await WorkspaceChatSummary.latest({ workspace, thread, user });
   const rawHistory = (
     await WorkspaceChats.where(
       {
@@ -102,12 +119,17 @@ async function recentChatHistory({
         thread_id: thread?.id || null,
         api_session_id: apiSessionId || null,
         include: true,
+        ...afterSummary(summary),
       },
       messageLimit,
       { id: "desc" }
     )
   ).reverse();
-  return { rawHistory, chatHistory: convertToPromptHistory(rawHistory) };
+  return {
+    rawHistory,
+    chatHistory: convertToPromptHistory(rawHistory),
+    summary,
+  };
 }
 
 /**
@@ -116,6 +138,8 @@ async function recentChatHistory({
  * @property {object[]} [rawHistory] - Recent chat history rows. Used to rerank injected memories.
  * @property {boolean} [skipMemories] - When true, no stored memories are looked up or injected.
  * Set this for unauthenticated contexts (eg: embeds) where there is no real user identity.
+ * @property {import("../../models/workspaceChatSummary").ChatSummary|null} [summary] - The summary
+ * of a compacted conversation, as returned by `recentChatHistory`. It is added to the end of the prompt.
  */
 
 /**
@@ -139,15 +163,19 @@ async function chatPrompt(workspace, user = null, opts = {}) {
 
   // Memories are scoped per-user, but in single-user mode they are stored with a
   // null userId. Never inject them into anonymous/unauthenticated contexts.
-  if (opts.skipMemories === true) return systemPrompt;
+  if (opts.skipMemories === true)
+    return appendChatSummary(systemPrompt, opts.summary);
 
-  return promptWithMemories({
-    systemPrompt,
-    userId: user?.id ?? null,
-    workspaceId: workspace?.id,
-    prompt: opts.prompt ?? "",
-    rawHistory: opts.rawHistory ?? [],
-  });
+  return appendChatSummary(
+    await promptWithMemories({
+      systemPrompt,
+      userId: user?.id ?? null,
+      workspaceId: workspace?.id,
+      prompt: opts.prompt ?? "",
+      rawHistory: opts.rawHistory ?? [],
+    }),
+    opts.summary
+  );
 }
 
 // We use this util function to deduplicate sources from similarity searching

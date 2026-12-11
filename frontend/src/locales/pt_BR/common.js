@@ -1407,6 +1407,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Resuma esta conversa para liberar a janela de contexto.",
+    compaction: {
+      compact_chat: "Resumir a conversa para liberar espaço",
+      summarized: "Conversa resumida",
+      tokens: "~{{tokens}} tokens",
+      summarizing: "Resumindo a conversa...",
+      summarizing_step: "Resumindo a conversa ({{step}} de {{steps}})...",
+      title: "Resumo da conversa",
+      description:
+        "As mensagens acima deste ponto ainda são exibidas, mas o modelo recebe este resumo em vez delas.",
+      chats_summarized: "Conversas resumidas",
+      tokens_saved: "Tokens economizados",
+      before: "Antes",
+      after: "Após",
+      stopped: "O resumo foi interrompido. Sua conversa não foi alterada.",
+      failed: "Não foi possível resumir a conversa.",
+    },
     loading_chat_history: "Carregando histórico do chat...",
     loading_chat_recalling: "Recuperando nossa conversa...",
     loading_chat_remembering: "Lembrando do que conversamos...",
@@ -1591,6 +1609,21 @@ const TRANSLATIONS = {
         "Você está prestes a sair deste bate-papo. Isso impedirá que o modelo gere uma resposta e não poderá ser recuperado.",
       cancel: "Cancelar",
       confirm: "Continue",
+    },
+    context_window: {
+      title: "Janela de contexto",
+      usage: "{{used}} / {{window}} tokens",
+      estimates: "Os números de tokens são estimativas.",
+      parts: {
+        system: "Prompt do sistema",
+        tools: "Definições de ferramentas",
+        chat: "Mensagens da conversa",
+        files: "Arquivos e documentos",
+        other: "Outros (ferramentas e resultados de pesquisa, memórias)",
+      },
+      attached_files: "Arquivos anexados ({{count}})",
+      tokens: "{{tokens}} tokens",
+      no_files: "Nenhum arquivo anexado",
     },
   },
   profile_settings: {

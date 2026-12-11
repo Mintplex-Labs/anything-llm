@@ -1236,6 +1236,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "این گفتگو را خلاصه کنید تا پنجره زمینه آن آزاد شود",
+    compaction: {
+      compact_chat: "خلاصه‌سازی گفتگو برای آزاد کردن فضا",
+      summarized: "گفتگو خلاصه شد",
+      tokens: "~{{tokens}} توکن",
+      summarizing: "در حال خلاصه‌سازی گفتگو...",
+      summarizing_step: "در حال خلاصه‌سازی گفتگو ({{step}} از {{steps}})...",
+      title: "خلاصه گفتگو",
+      description:
+        "پیام‌های بالای این نقطه همچنان نمایش داده می‌شوند، اما مدل به جای آن‌ها این خلاصه را دریافت می‌کند.",
+      chats_summarized: "پیام‌های خلاصه‌شده",
+      tokens_saved: "توکن‌های صرفه‌جویی‌شده",
+      before: "قبل",
+      after: "بعد",
+      stopped: "خلاصه‌سازی متوقف شد. گفتگوی شما تغییر نکرد.",
+      failed: "خلاصه کردن گفتگو ممکن نشد.",
+    },
     loading_chat_history: "در حال بارگذاری تاریخچه گفتگو...",
     loading_chat_recalling: "در حال بازیابی گفتگوی ما...",
     loading_chat_remembering: "در حال به خاطر آوردن صحبت‌هایمان...",
@@ -1418,6 +1436,21 @@ const TRANSLATIONS = {
         "شما در حال خروج از این گفتگو هستید، این کار باعث خواهد شد مدل دیگر پاسخ تولید نکند و امکان بازگشت به حالت قبلی وجود ندارد.",
       cancel: "لغو کردن",
       confirm: "ادامه بده",
+    },
+    context_window: {
+      title: "پنجره زمینه",
+      usage: "{{used}} / {{window}} توکن",
+      estimates: "تعداد توکن‌ها تخمینی است.",
+      parts: {
+        system: "اعلان سیستم",
+        tools: "تعریف ابزارها",
+        chat: "پیام‌های گفتگو",
+        files: "فایل‌ها و اسناد",
+        other: "سایر (نتایج ابزارها و جستجو، یادها)",
+      },
+      attached_files: "فایل‌های پیوست‌شده ({{count}})",
+      tokens: "{{tokens}} توکن",
+      no_files: "هیچ فایلی پیوست نشده است",
     },
   },
   profile_settings: {

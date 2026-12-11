@@ -1693,6 +1693,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Összefoglalja ezt a csevegést, hogy felszabadítsa a kontextusablakot",
+    compaction: {
+      compact_chat: "Csevegés összefoglalása a hely felszabadításához",
+      summarized: "Csevegés összefoglalva",
+      tokens: "~{{tokens}} token",
+      summarizing: "Csevegés összefoglalása...",
+      summarizing_step: "Csevegés összefoglalása ({{step}}/{{steps}})...",
+      title: "Csevegés összefoglalója",
+      description:
+        "A fenti üzenetek továbbra is láthatók, de a modell ezek helyett ezt az összefoglalót kapja.",
+      chats_summarized: "Összefoglalt üzenetek",
+      tokens_saved: "Megtakarított tokenek",
+      before: "Előtte",
+      after: "Utána",
+      stopped: "Az összefoglalás leállt. A csevegés nem változott.",
+      failed: "A csevegést nem sikerült összefoglalni.",
+    },
     loading_chat_history: "Csevegési előzmények betöltése...",
     loading_chat_recalling: "Betöltöm a beszélgetésünket...",
     loading_chat_remembering: "Felidézem, miről beszélgettünk...",
@@ -1877,6 +1895,21 @@ const TRANSLATIONS = {
         "Ha elhagyja ezt a csevegést, a modell leállítja a válasz generálását, és az nem állítható helyre.",
       cancel: "Mégse",
       confirm: "Folytatás",
+    },
+    context_window: {
+      title: "Kontextusablak",
+      usage: "{{used}} / {{window}} token",
+      estimates: "A tokenszám becsült érték.",
+      parts: {
+        system: "Rendszerprompt",
+        tools: "Eszközdefiníciók",
+        chat: "Csevegésüzenetek",
+        files: "Fájlok és dokumentumok",
+        other: "Egyéb (eszköz- és keresési eredmények, emlékek)",
+      },
+      attached_files: "Csatolt fájlok ({{count}})",
+      tokens: "{{tokens}} token",
+      no_files: "Nincsenek csatolt fájlok",
     },
   },
   profile_settings: {

@@ -19,6 +19,7 @@ const {
 const { WorkspaceChats } = require("../models/workspaceChats");
 const { User } = require("../models/user");
 const { convertToChatHistory } = require("../utils/helpers/chat/responses");
+const { withSummaryMarkers } = require("../utils/chats/compaction");
 const { getModelTag } = require("./utils");
 
 function workspaceThreadEndpoints(app) {
@@ -157,7 +158,13 @@ function workspaceThreadEndpoints(app) {
           { id: "asc" }
         );
 
-        response.status(200).json({ history: convertToChatHistory(history) });
+        response.status(200).json({
+          history: await withSummaryMarkers(convertToChatHistory(history), {
+            workspace,
+            thread,
+            user,
+          }),
+        });
       } catch (e) {
         console.error(e.message, e);
         response.sendStatus(500).end();

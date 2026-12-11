@@ -17,6 +17,8 @@ import ManageWorkspace from "../../../Modals/ManageWorkspace";
 import { ArrowDown } from "@phosphor-icons/react";
 import Chartable from "./Chartable";
 import ModelRouteNotification from "./ModelRouteNotification";
+import ChatCompaction from "./ChatCompaction";
+import { CHAT_COMPACTION } from "@/utils/chat/compaction";
 import Workspace from "@/models/workspace";
 import { useNavigate, useParams } from "react-router-dom";
 import paths from "@/utils/paths";
@@ -267,6 +269,11 @@ function buildMessages({
           isStreaming={isStreaming}
         />
       );
+      return acc;
+    }
+
+    if (props.type === CHAT_COMPACTION) {
+      acc.push(<ChatCompaction key={props.uuid} compaction={props} />);
       return acc;
     }
 

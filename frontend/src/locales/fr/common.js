@@ -1267,6 +1267,25 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Résumez cette conversation pour libérer sa fenêtre de contexte",
+    compaction: {
+      compact_chat: "Résumer la conversation pour libérer de l'espace",
+      summarized: "Conversation résumée",
+      tokens: "~{{tokens}} tokens",
+      summarizing: "Résumé de la conversation en cours...",
+      summarizing_step: "Résumé de la conversation ({{step}} sur {{steps}})...",
+      title: "Résumé de la conversation",
+      description:
+        "Les messages au-dessus de ce point restent affichés, mais le modèle reçoit ce résumé à leur place.",
+      chats_summarized: "Messages résumés",
+      tokens_saved: "Tokens économisés",
+      before: "Avant",
+      after: "Après",
+      stopped:
+        "Le résumé a été interrompu. Votre conversation n'a pas été modifiée.",
+      failed: "Impossible de résumer la conversation.",
+    },
     loading_chat_history: "Chargement de l'historique du chat...",
     loading_chat_recalling: "Je retrouve notre conversation...",
     loading_chat_remembering: "Je me souviens de ce dont nous avons parlé...",
@@ -1455,6 +1474,21 @@ const TRANSLATIONS = {
         "Vous allez bientôt quitter cette conversation. Cela empêchera le modèle de générer une réponse et il ne sera plus possible de récupérer la conversation.",
       cancel: "Annuler",
       confirm: "Continuer",
+    },
+    context_window: {
+      title: "Fenêtre de contexte",
+      usage: "{{used}} / {{window}} tokens",
+      estimates: "Le nombre de tokens est une estimation.",
+      parts: {
+        system: "Prompt système",
+        tools: "Définitions des outils",
+        chat: "Messages de la conversation",
+        files: "Fichiers et documents",
+        other: "Autres (résultats des outils et de recherche, souvenirs)",
+      },
+      attached_files: "Fichiers joints ({{count}})",
+      tokens: "{{tokens}} tokens",
+      no_files: "Aucun fichier joint",
     },
   },
   profile_settings: {

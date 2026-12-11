@@ -1680,6 +1680,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Sažmite ovaj razgovor kako biste oslobodili njegov kontekstni prozor",
+    compaction: {
+      compact_chat: "Sažmite razgovor kako biste oslobodili prostor",
+      summarized: "Razgovor je sažet",
+      tokens: "~{{tokens}} tokena",
+      summarizing: "Sažimanje razgovora...",
+      summarizing_step: "Sažimanje razgovora ({{step}} od {{steps}})...",
+      title: "Sažetak razgovora",
+      description:
+        "Poruke iznad ove točke i dalje se prikazuju, ali model umjesto njih dobiva ovaj sažetak.",
+      chats_summarized: "Sažete poruke",
+      tokens_saved: "Uštedeni tokeni",
+      before: "Prije",
+      after: "Poslije",
+      stopped: "Sažimanje je zaustavljeno. Vaš razgovor nije promijenjen.",
+      failed: "Razgovor nije moguće sažeti.",
+    },
     loading_chat_history: "Učitavanje povijesti razgovora...",
     loading_chat_recalling: "Dohvaćam naš razgovor...",
     loading_chat_remembering: "Prisjećam se o čemu smo razgovarali...",
@@ -1862,6 +1880,21 @@ const TRANSLATIONS = {
         "O trenutno napuštate ovu razgovornu sesiju. To će zaustaviti generiranje odgovora i ne postoji mogućnost da se to vrati.",
       cancel: "Otkazati",
       confirm: "Nastavite",
+    },
+    context_window: {
+      title: "Kontekstni prozor",
+      usage: "{{used}} / {{window}} tokena",
+      estimates: "Broj tokena je procjena.",
+      parts: {
+        system: "Sistemski upit",
+        tools: "Definicije alata",
+        chat: "Poruke u razgovoru",
+        files: "Datoteke i dokumenti",
+        other: "Ostalo (rezultati alata i pretraživanja, memorije)",
+      },
+      attached_files: "Priložene datoteke ({{count}})",
+      tokens: "{{tokens}} tokena",
+      no_files: "Nema priloženih datoteka",
     },
   },
   profile_settings: {

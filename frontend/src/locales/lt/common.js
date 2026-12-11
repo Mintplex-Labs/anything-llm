@@ -1436,6 +1436,25 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Apibendrinkite šį pokalbį, kad atlaisvintumėte jo konteksto langą.",
+    compaction: {
+      compact_chat: "Apibendrinti pokalbį ir atlaisvinti vietos",
+      summarized: "Pokalbis apibendrintas",
+      tokens: "~{{tokens}} žetonų",
+      summarizing: "Pokalbio apibendrinimas...",
+      summarizing_step: "Pokalbio apibendrinimas ({{step}} iš {{steps}})...",
+      title: "Pokalbio santrauka",
+      description:
+        "Aukščiau esančios žinutės vis dar rodomos, tačiau modeliui vietoje jų pateikiama ši santrauka.",
+      chats_summarized: "Apibendrinti pokalbiai",
+      tokens_saved: "Sutaupyti žetonai",
+      before: "Prieš",
+      after: "Po",
+      stopped:
+        "Apibendrinimas buvo sustabdytas. Jūsų pokalbis nebuvo pakeistas.",
+      failed: "Pokalbio apibendrinti nepavyko.",
+    },
     loading_chat_history: "Įkeliama pokalbių istorija...",
     loading_chat_recalling: "Atkuriu mūsų pokalbį...",
     loading_chat_remembering: "Prisimenu, apie ką kalbėjome...",
@@ -1619,6 +1638,21 @@ const TRANSLATIONS = {
         "Jūs šiuo metu pasirenkate išeiti iš šio pokalbio, o tai sustabdys modelį ir jį nebegalės atnaujinti.",
       cancel: "Anuliu",
       confirm: "Toliau",
+    },
+    context_window: {
+      title: "Konteksto langas",
+      usage: "{{used}} / {{window}} žetonų",
+      estimates: "Žetonų skaičius yra apytikslis.",
+      parts: {
+        system: "Sistemos nurodymai",
+        tools: "Įrankių apibrėžimai",
+        chat: "Pokalbio žinutės",
+        files: "Failai ir dokumentai",
+        other: "Kita (įrankių ir paieškos rezultatai, atsiminimai)",
+      },
+      attached_files: "Pridėti failai ({{count}})",
+      tokens: "{{tokens}} žetonų",
+      no_files: "Failų nepridėta",
     },
   },
   profile_settings: {

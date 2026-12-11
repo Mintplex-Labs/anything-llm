@@ -1232,6 +1232,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "لخّص هذه المحادثة لتحرير نافذة السياق الخاصة بها",
+    compaction: {
+      compact_chat: "لخّص المحادثة لتوفير مساحة",
+      summarized: "تم تلخيص المحادثة",
+      tokens: "~{{tokens}} رمز",
+      summarizing: "جارٍ تلخيص المحادثة...",
+      summarizing_step: "جارٍ تلخيص المحادثة ({{step}} من {{steps}})...",
+      title: "ملخص المحادثة",
+      description:
+        "لا تزال الرسائل الواقعة أعلى هذه النقطة معروضة، لكن النموذج يتلقى هذا الملخص بدلاً منها.",
+      chats_summarized: "المحادثات الملخَّصة",
+      tokens_saved: "الرموز المُوفَّرة",
+      before: "قبل",
+      after: "بعد",
+      stopped: "تم إيقاف التلخيص. لم يتم تغيير محادثتك.",
+      failed: "تعذّر تلخيص المحادثة.",
+    },
     loading_chat_history: "جارٍ تحميل سجل الدردشة...",
     loading_chat_recalling: "جارٍ استرجاع محادثتنا...",
     loading_chat_remembering: "أتذكّر ما تحدثنا عنه...",
@@ -1410,6 +1428,21 @@ const TRANSLATIONS = {
         "أنت على وشك الخروج من هذا المحادثة، وهذا سيمنع النموذج من إنشاء الرد، ولا يمكن استعادته.",
       cancel: "إلغاء",
       confirm: "استمر",
+    },
+    context_window: {
+      title: "نافذة السياق",
+      usage: "{{used}} / {{window}} رمز",
+      estimates: "أعداد الرموز تقديرية.",
+      parts: {
+        system: "نداء النظام",
+        tools: "تعريفات الأدوات",
+        chat: "رسائل الدردشة",
+        files: "الملفات والمستندات",
+        other: "أخرى (نتائج الأدوات والبحث، الذكريات)",
+      },
+      attached_files: "الملفات المرفقة ({{count}})",
+      tokens: "{{tokens}} رمز",
+      no_files: "لا توجد ملفات مرفقة",
     },
   },
   profile_settings: {

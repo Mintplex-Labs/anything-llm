@@ -34,6 +34,7 @@ const {
 } = require("../models/workspacesSuggestedMessages");
 const { validWorkspaceSlug } = require("../utils/middleware/validWorkspace");
 const { convertToChatHistory } = require("../utils/helpers/chat/responses");
+const { withSummaryMarkers } = require("../utils/chats/compaction");
 const { CollectorApi } = require("../utils/collectorApi");
 const { getTTSProvider } = require("../utils/TextToSpeech");
 const { TTSAudioCache } = require("../utils/TextToSpeech/audioCache");
@@ -469,7 +470,12 @@ function workspaceEndpoints(app) {
         const history = multiUserMode(response)
           ? await WorkspaceChats.forWorkspaceByUser(workspace.id, user.id)
           : await WorkspaceChats.forWorkspace(workspace.id);
-        response.status(200).json({ history: convertToChatHistory(history) });
+        response.status(200).json({
+          history: await withSummaryMarkers(convertToChatHistory(history), {
+            workspace,
+            user,
+          }),
+        });
       } catch (e) {
         console.error(e.message, e);
         response.sendStatus(500).end();

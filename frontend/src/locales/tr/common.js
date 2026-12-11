@@ -1256,6 +1256,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Bağlam penceresini boşaltmak için bu sohbeti özetle.",
+    compaction: {
+      compact_chat: "Yer açmak için sohbeti özetle",
+      summarized: "Sohbet özetlendi",
+      tokens: "~{{tokens}} token",
+      summarizing: "Sohbet özetleniyor...",
+      summarizing_step: "Sohbet özetleniyor ({{step}}/{{steps}})...",
+      title: "Sohbet özeti",
+      description:
+        "Yukarıdaki mesajlar hâlâ görüntülenir, ancak model bunların yerine bu özeti kullanır.",
+      chats_summarized: "Özetlenen sohbetler",
+      tokens_saved: "Tasarruf edilen token",
+      before: "Önce",
+      after: "Sonra",
+      stopped: "Özetleme durduruldu. Sohbetiniz değiştirilmedi.",
+      failed: "Sohbet özetlenemedi.",
+    },
     loading_chat_history: "Sohbet geçmişi yükleniyor...",
     loading_chat_recalling: "Sohbetimizi geri getiriyorum...",
     loading_chat_remembering: "Ne konuştuğumuzu hatırlıyorum...",
@@ -1438,6 +1456,21 @@ const TRANSLATIONS = {
         "Şu anda bu sohbetten çıkıyorsunuz. Bu, modelin yanıt oluşturmasını durduracak ve bu durumun geri alınamayacağını ifade eder.",
       cancel: "İptal et",
       confirm: "Devam et",
+    },
+    context_window: {
+      title: "Bağlam penceresi",
+      usage: "{{used}} / {{window}} token",
+      estimates: "Token sayıları tahminidir.",
+      parts: {
+        system: "Sistem istemi",
+        tools: "Araç tanımları",
+        chat: "Sohbet mesajları",
+        files: "Dosyalar ve belgeler",
+        other: "Diğer (araç ve arama sonuçları, anılar)",
+      },
+      attached_files: "Ekli dosyalar ({{count}})",
+      tokens: "{{tokens}} token",
+      no_files: "Ekli dosya yok",
     },
   },
   profile_settings: {

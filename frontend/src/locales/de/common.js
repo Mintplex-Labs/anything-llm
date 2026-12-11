@@ -1432,6 +1432,25 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Diesen Chat zusammenfassen, um sein Kontextfenster freizugeben",
+    compaction: {
+      compact_chat: "Chat zusammenfassen, um Platz zu schaffen",
+      summarized: "Chat zusammengefasst",
+      tokens: "~{{tokens}} Token",
+      summarizing: "Chat wird zusammengefasst...",
+      summarizing_step: "Chat wird zusammengefasst ({{step}} von {{steps}})...",
+      title: "Chat-Zusammenfassung",
+      description:
+        "Die Nachrichten oberhalb dieser Stelle werden weiterhin angezeigt, das Modell erhält jedoch stattdessen diese Zusammenfassung.",
+      chats_summarized: "Zusammengefasste Nachrichten",
+      tokens_saved: "Eingesparte Token",
+      before: "Vorher",
+      after: "Nachher",
+      stopped:
+        "Das Zusammenfassen wurde abgebrochen. Ihr Chat wurde nicht verändert.",
+      failed: "Der Chat konnte nicht zusammengefasst werden.",
+    },
     loading_chat_history: "Chatverlauf wird geladen...",
     loading_chat_recalling: "Unser Gespräch wird abgerufen...",
     loading_chat_remembering:
@@ -1619,6 +1638,21 @@ const TRANSLATIONS = {
         "Sie werden diesen Chat jetzt verlassen. Dadurch wird verhindert, dass das Modell eine Antwort generiert, und dies kann nicht rückgängig gemacht werden.",
       cancel: "Abbrechen",
       confirm: "Weiter",
+    },
+    context_window: {
+      title: "Kontextfenster",
+      usage: "{{used}} / {{window}} Token",
+      estimates: "Die Token-Anzahlen sind Schätzwerte.",
+      parts: {
+        system: "Systemprompt",
+        tools: "Werkzeugdefinitionen",
+        chat: "Chat-Nachrichten",
+        files: "Dateien und Dokumente",
+        other: "Sonstiges (Werkzeug- und Suchergebnisse, Erinnerungen)",
+      },
+      attached_files: "Angehängte Dateien ({{count}})",
+      tokens: "{{tokens}} Token",
+      no_files: "Keine Dateien angehängt",
     },
   },
   profile_settings: {

@@ -1240,6 +1240,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Opsummer denne chat for at frigøre dens kontekstvindue",
+    compaction: {
+      compact_chat: "Opsummer chatten for at frigøre plads",
+      summarized: "Chat opsummeret",
+      tokens: "~{{tokens}} tokens",
+      summarizing: "Opsummerer chatten...",
+      summarizing_step: "Opsummerer chatten ({{step}} af {{steps}})...",
+      title: "Chatopsummering",
+      description:
+        "Beskederne ovenfor vises stadig, men modellen får denne opsummering i stedet for dem.",
+      chats_summarized: "Opsummerede chatbeskeder",
+      tokens_saved: "Sparede tokens",
+      before: "Før",
+      after: "Efter",
+      stopped: "Opsummeringen blev stoppet. Din chat blev ikke ændret.",
+      failed: "Chatten kunne ikke opsummeres.",
+    },
     loading_chat_history: "Indlæser chathistorik...",
     loading_chat_recalling: "Henter vores samtale...",
     loading_chat_remembering: "Husker, hvad vi talte om...",
@@ -1426,6 +1444,21 @@ const TRANSLATIONS = {
         "Du er ved at forlade denne samtale. Dette vil stoppe modellen fra at generere et svar, og det kan ikke gendannes.",
       cancel: "Annullér",
       confirm: "Fortsæt",
+    },
+    context_window: {
+      title: "Kontekstvindue",
+      usage: "{{used}} / {{window}} tokens",
+      estimates: "Antallet af tokens er et estimat.",
+      parts: {
+        system: "Systemprompt",
+        tools: "Værktøjsdefinitioner",
+        chat: "Chatbeskeder",
+        files: "Filer og dokumenter",
+        other: "Andet (resultater fra værktøjer og søgning, erindringer)",
+      },
+      attached_files: "Vedhæftede filer ({{count}})",
+      tokens: "{{tokens}} tokens",
+      no_files: "Ingen vedhæftede filer",
     },
   },
   profile_settings: {

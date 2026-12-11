@@ -1684,6 +1684,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Sammanfatta denna chatt för att frigöra dess kontextfönster.",
+    compaction: {
+      compact_chat: "Sammanfatta chatten för att frigöra utrymme",
+      summarized: "Chatten har sammanfattats",
+      tokens: "~{{tokens}} tokens",
+      summarizing: "Sammanfattar chatten...",
+      summarizing_step: "Sammanfattar chatten ({{step}} av {{steps}})...",
+      title: "Sammanfattning av chatt",
+      description:
+        "Meddelandena ovan denna punkt visas fortfarande, men modellen får istället denna sammanfattning.",
+      chats_summarized: "Sammanfattade chattar",
+      tokens_saved: "Sparade tokens",
+      before: "Före",
+      after: "Efter",
+      stopped: "Sammanfattningen har avbrutits. Din chatt har inte ändrats.",
+      failed: "Chatten kunde inte sammanfattas.",
+    },
     loading_chat_history: "Laddar chatthistorik...",
     loading_chat_recalling: "Hämtar vårt samtal...",
     loading_chat_remembering: "Minns vad vi pratade om...",
@@ -1863,6 +1881,21 @@ const TRANSLATIONS = {
         "Du håller på att lämna chatten. Det stoppar modellen från att generera svaret och svaret kan inte återställas.",
       cancel: "Avbryt",
       confirm: "Fortsätt",
+    },
+    context_window: {
+      title: "Kontextfönster",
+      usage: "{{used}} / {{window}} tokens",
+      estimates: "Antalet tokens är en uppskattning.",
+      parts: {
+        system: "Systemprompt",
+        tools: "Verktygsdefinitioner",
+        chat: "Chattmeddelanden",
+        files: "Filer och dokument",
+        other: "Övrigt (verktyg och sökresultat, minnen)",
+      },
+      attached_files: "Bifogade filer ({{count}})",
+      tokens: "{{tokens}} tokens",
+      no_files: "Inga filer bifogade",
     },
   },
   profile_settings: {

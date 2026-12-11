@@ -4,6 +4,8 @@ const { WorkspaceChats } = require("../../models/workspaceChats");
 const { WorkspaceParsedFiles } = require("../../models/workspaceParsedFiles");
 const { safeJsonParse } = require("../http");
 const { chatPrompt } = require("./index");
+const { afterSummary } = require("./compaction");
+const { WorkspaceChatSummary } = require("../../models/workspaceChatSummary");
 
 /**
  * @typedef {Object} ContextUsage
@@ -25,7 +27,7 @@ const { chatPrompt } = require("./index");
  * the text and the recorded usage are needed here.
  * @returns {Promise<{prompt: string, createdAt: Date, response: object}[]>}
  */
-async function recentChats({ workspace, thread, user }) {
+async function recentChats({ workspace, thread, user, summary = null }) {
   const chats = await WorkspaceChats.where(
     {
       workspaceId: workspace.id,
@@ -33,6 +35,7 @@ async function recentChats({ workspace, thread, user }) {
       thread_id: thread?.id || null,
       api_session_id: null,
       include: true,
+      ...afterSummary(summary),
     },
     workspace.openAiHistory ?? 20,
     { id: "desc" }
@@ -103,10 +106,18 @@ async function estimateContextUsage({
   fileTokens = 0,
 }) {
   try {
+    // A compacted conversation is sent as its summary, in the system prompt,
+    // and the chats after it. The usage recorded for chats before the summary
+    // no longer says anything about the context window.
+    const summary = await WorkspaceChatSummary.latest({
+      workspace,
+      thread,
+      user,
+    });
     const [chats, systemPrompt, pinnedDocuments] = await Promise.all([
-      recentChats({ workspace, thread, user }),
+      recentChats({ workspace, thread, user, summary }),
       // Memories are skipped: looking them up marks them as used.
-      chatPrompt(workspace, user, { skipMemories: true }),
+      chatPrompt(workspace, user, { skipMemories: true, summary }),
       Document.where({ workspaceId: Number(workspace.id), pinned: true }),
     ]);
 

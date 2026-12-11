@@ -417,16 +417,21 @@ describe("websocket plugin session exit notice", () => {
     expect(sentTypes(socket)).not.toContain("agentSessionExited");
   });
 
-  it("sends no notice for /reset, which clears the chat", async () => {
-    const { socket, done } = await interrupt();
-    await socket.handleFeedback(
-      JSON.stringify({ type: "awaitingFeedback", feedback: "/reset" })
-    );
-    await done;
+  // The frontend follows both with a chat request that shows its own result.
+  it.each(["/reset", "/compact"])(
+    "ends the session without a notice for %s",
+    async (feedback) => {
+      const { socket, aibitat, done } = await interrupt();
+      await socket.handleFeedback(
+        JSON.stringify({ type: "awaitingFeedback", feedback })
+      );
+      await done;
 
-    expect(socket.close).toHaveBeenCalled();
-    expect(sentTypes(socket)).not.toContain("agentSessionExited");
-  });
+      expect(socket.close).toHaveBeenCalled();
+      expect(aibitat.continue).not.toHaveBeenCalled();
+      expect(sentTypes(socket)).not.toContain("agentSessionExited");
+    }
+  );
 
   it.each(["/EXIT", " /exit", "exit please", "", null])(
     "treats %p as a normal reply, not an exit",

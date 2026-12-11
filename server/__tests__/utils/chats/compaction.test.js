@@ -1,0 +1,486 @@
+/* eslint-env jest, node */
+const { EventEmitter } = require("events");
+
+jest.mock("../../../models/workspaceChats", () => ({
+  WorkspaceChats: { where: jest.fn() },
+}));
+jest.mock("../../../models/workspaceChatSummary", () => ({
+  WorkspaceChatSummary: {
+    latest: jest.fn(),
+    forConversation: jest.fn(),
+    create: jest.fn(),
+  },
+}));
+jest.mock("../../../utils/helpers", () => ({
+  ...jest.requireActual("../../../utils/helpers"),
+  resolveProviderConnector: jest.fn(),
+}));
+
+const { WorkspaceChats } = require("../../../models/workspaceChats");
+const {
+  WorkspaceChatSummary,
+} = require("../../../models/workspaceChatSummary");
+const { resolveProviderConnector } = require("../../../utils/helpers");
+const {
+  handleDefaultStreamResponseV2,
+} = require("../../../utils/helpers/chat/responses");
+const {
+  compactChat,
+  afterSummary,
+  appendChatSummary,
+  withSummaryMarkers,
+} = require("../../../utils/chats/compaction");
+
+const workspace = { id: 1, slug: "workspace-one" };
+const thread = { id: 5 };
+const user = { id: 10 };
+
+const chat = (id, prompt, text) => ({
+  id,
+  prompt,
+  response: JSON.stringify({ text }),
+});
+
+/** The SSE response of the chat request, recording the chunks sent to the client. */
+function fakeResponse() {
+  const response = new EventEmitter();
+  response.chunks = [];
+  response.write = (data) =>
+    response.chunks.push(JSON.parse(data.replace(/^data: /, "")));
+  return response;
+}
+
+/** An OpenAI-style stream of the given text, one token per word. */
+function streamOf(text) {
+  const tokens = text.split(/(?<= )/);
+  const stream = (async function* () {
+    for (const [i, content] of tokens.entries())
+      yield {
+        choices: [
+          {
+            delta: { content },
+            finish_reason: i === tokens.length - 1 ? "stop" : null,
+          },
+        ],
+      };
+  })();
+  stream.endMeasurement = jest.fn();
+  return stream;
+}
+
+/**
+ * A connector that streams the given replies in order, through the stream
+ * handler most providers use.
+ * @param {(string|object)[]} replies - text, or a ready-made stream
+ */
+function fakeConnector(replies, { promptWindowLimit = 8_000 } = {}) {
+  const queue = [...replies];
+  const connector = {
+    model: "gpt-4o",
+    streamingEnabled: () => true,
+    promptWindowLimit: () => promptWindowLimit,
+    constructPrompt: ({ systemPrompt, userPrompt }) => [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ],
+    streamGetChatCompletion: jest.fn(async () => {
+      const reply = queue.shift();
+      return typeof reply === "string" ? streamOf(reply) : reply;
+    }),
+    handleStream: handleDefaultStreamResponseV2,
+  };
+  resolveProviderConnector.mockResolvedValue({ connector });
+  return connector;
+}
+
+const sentPrompt = (connector, call = 0) =>
+  connector.streamGetChatCompletion.mock.calls[call][0][1].content;
+
+describe("compactChat", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    WorkspaceChatSummary.latest.mockResolvedValue(null);
+    WorkspaceChatSummary.create.mockImplementation(async (_scope, data) => ({
+      summary: { id: 3, createdAt: new Date(), ...data },
+      message: null,
+    }));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("saves a streamed summary that covers every chat of the conversation", async () => {
+    WorkspaceChats.where.mockResolvedValue([
+      chat(7, "Where is the Eiffel Tower?", "It is in Paris."),
+      chat(8, "How tall is it?", "<think>metres</think>About 330 metres."),
+      chat(9, "This one never got a reply", ""),
+    ]);
+    const connector = fakeConnector([
+      "<think>short</think>The user asked about the Eiffel Tower.",
+    ]);
+    const response = fakeResponse();
+
+    const result = await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      user,
+      thread,
+      response
+    );
+
+    expect(WorkspaceChats.where).toHaveBeenCalledWith(
+      {
+        workspaceId: 1,
+        user_id: 10,
+        thread_id: 5,
+        api_session_id: null,
+        include: true,
+      },
+      null,
+      { id: "asc" }
+    );
+    const prompt = sentPrompt(connector);
+    expect(prompt).toContain("User: How tall is it?");
+    expect(prompt).toContain("Assistant: About 330 metres.");
+    expect(prompt).not.toContain("never got a reply");
+
+    expect(WorkspaceChatSummary.create).toHaveBeenCalledWith(
+      { workspace, thread, user },
+      expect.objectContaining({
+        summary: "The user asked about the Eiffel Tower.",
+        lastChatId: 9, // the unanswered chat is above the break too
+        chatCount: 2,
+      })
+    );
+    const saved = WorkspaceChatSummary.create.mock.calls[0][1];
+    expect(saved.originalTokens).toBeGreaterThan(saved.summaryTokens);
+
+    expect(result).toMatchObject({
+      uuid: "uuid-1",
+      type: "chatCompaction",
+      close: true,
+      summary: {
+        type: "chatCompaction",
+        content: "The user asked about the Eiffel Tower.",
+        chatCount: 2,
+      },
+    });
+    // The summary is not streamed to the chat window.
+    expect(response.chunks).toEqual([
+      { uuid: "uuid-1", type: "chatCompactionPending", close: false },
+    ]);
+  });
+
+  it("extends the previous summary with only the chats after it", async () => {
+    WorkspaceChatSummary.latest.mockResolvedValue({
+      id: 2,
+      summary: "They talked about Paris.",
+      lastChatId: 9,
+      chatCount: 3,
+      originalTokens: 900,
+    });
+    WorkspaceChats.where.mockResolvedValue([
+      chat(12, "And Rome?", "Rome has the Colosseum."),
+    ]);
+    const connector = fakeConnector(["They talked about Paris and Rome."]);
+
+    await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      null,
+      null,
+      fakeResponse()
+    );
+
+    expect(WorkspaceChats.where.mock.calls[0][0]).toMatchObject({
+      id: { gt: 9 },
+      user_id: null,
+      thread_id: null,
+    });
+    expect(sentPrompt(connector)).toContain(
+      "<previous_summary>\nThey talked about Paris.\n</previous_summary>"
+    );
+    const saved = WorkspaceChatSummary.create.mock.calls[0][1];
+    expect(saved).toMatchObject({ lastChatId: 12, chatCount: 4 });
+    expect(saved.originalTokens).toBeGreaterThan(900);
+  });
+
+  it("summarizes a conversation that does not fit the context window piece by piece", async () => {
+    const longReply = "word ".repeat(120).trim();
+    WorkspaceChats.where.mockResolvedValue([
+      chat(1, "First question", longReply),
+      chat(2, "Second question", longReply),
+      chat(3, "Third question", longReply),
+    ]);
+    const connector = fakeConnector(
+      ["Summary one.", "Summary two.", "Summary three."],
+      { promptWindowLimit: 250 } // room for one chat per completion
+    );
+    const response = fakeResponse();
+
+    const result = await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      null,
+      null,
+      response
+    );
+
+    expect(connector.streamGetChatCompletion).toHaveBeenCalledTimes(3);
+    expect(sentPrompt(connector, 0)).not.toContain("<previous_summary>");
+    expect(sentPrompt(connector, 1)).toContain("Summary one.");
+    expect(sentPrompt(connector, 2)).toContain("Summary two.");
+    expect(sentPrompt(connector, 2)).toContain("Third question");
+    expect(result.summary.content).toBe("Summary three.");
+    expect(
+      response.chunks.filter((chunk) => chunk.steps).map((c) => c.step)
+    ).toEqual([1, 2, 3]);
+  });
+
+  it("tells the model how long the summary may be", async () => {
+    WorkspaceChats.where.mockResolvedValue([chat(1, "Hello", "Hi there.")]);
+    // 10% of the window, but never more than 2,000 tokens: 1,200 words.
+    const connector = fakeConnector(["A summary."], {
+      promptWindowLimit: 200_000,
+    });
+
+    await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      null,
+      null,
+      fakeResponse()
+    );
+
+    const [systemMessage] = connector.streamGetChatCompletion.mock.calls[0][0];
+    expect(systemMessage.content).toContain("must be under 1200 words");
+  });
+
+  it("has an oversized summary shortened, and cuts it when it is still too long", async () => {
+    WorkspaceChats.where.mockResolvedValue([chat(1, "Hello", "Hi there.")]);
+    // A 3,000 token window allows a 300 token summary.
+    const tooLong = "word ".repeat(900).trim();
+    const stillTooLong = "term ".repeat(500).trim();
+    const connector = fakeConnector([tooLong, stillTooLong], {
+      promptWindowLimit: 3_000,
+    });
+
+    const result = await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      null,
+      null,
+      fakeResponse()
+    );
+
+    expect(connector.streamGetChatCompletion).toHaveBeenCalledTimes(2);
+    expect(sentPrompt(connector, 1)).toContain("over the word limit");
+    const saved = WorkspaceChatSummary.create.mock.calls[0][1];
+    expect(saved.summary.startsWith("term term")).toBe(true);
+    expect(saved.summary.endsWith("[...cut short]")).toBe(true);
+    expect(saved.summaryTokens).toBeLessThanOrEqual(310);
+    expect(result.type).toBe("chatCompaction");
+  });
+
+  it("keeps a shortened summary that fits", async () => {
+    WorkspaceChats.where.mockResolvedValue([chat(1, "Hello", "Hi there.")]);
+    fakeConnector(["word ".repeat(900).trim(), "A short summary."], {
+      promptWindowLimit: 3_000,
+    });
+
+    await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      null,
+      null,
+      fakeResponse()
+    );
+
+    expect(WorkspaceChatSummary.create.mock.calls[0][1].summary).toBe(
+      "A short summary."
+    );
+  });
+
+  it("saves nothing when the request is stopped while the summary is streaming", async () => {
+    WorkspaceChats.where.mockResolvedValue([chat(1, "Hello", "Hi there.")]);
+    const response = fakeResponse();
+    let release;
+    const stalled = (async function* () {
+      yield { choices: [{ delta: { content: "A partial " } }] };
+      // The user presses stop while the model is still writing.
+      response.emit("close");
+      await new Promise((resolve) => (release = resolve));
+    })();
+    stalled.endMeasurement = jest.fn();
+    fakeConnector([stalled]);
+
+    const result = await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      null,
+      null,
+      response
+    );
+    release();
+
+    expect(result).toEqual({
+      uuid: "uuid-1",
+      type: "chatCompactionCancelled",
+      close: true,
+    });
+    expect(WorkspaceChatSummary.create).not.toHaveBeenCalled();
+  });
+
+  it("treats the provider request being aborted as a stop, not a failure", async () => {
+    const longReply = "word ".repeat(120).trim();
+    WorkspaceChats.where.mockResolvedValue([
+      chat(1, "First question", longReply),
+      chat(2, "Second question", longReply),
+    ]);
+    const connector = fakeConnector([], { promptWindowLimit: 250 });
+    connector.streamGetChatCompletion = jest.fn(async () => {
+      const error = new Error("Request was aborted.");
+      error.name = "AbortError";
+      throw error;
+    });
+
+    const result = await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      null,
+      null,
+      fakeResponse()
+    );
+
+    expect(result.type).toBe("chatCompactionCancelled");
+    expect(connector.streamGetChatCompletion).toHaveBeenCalledTimes(1);
+    expect(WorkspaceChatSummary.create).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed stream and saves nothing", async () => {
+    WorkspaceChats.where.mockResolvedValue([chat(1, "Hello", "Hi there.")]);
+    const failing = (async function* () {
+      yield { choices: [{ delta: { content: "A partial " } }] };
+      throw new Error("model overloaded");
+    })();
+    failing.endMeasurement = jest.fn();
+    fakeConnector([failing]);
+
+    const result = await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      null,
+      null,
+      fakeResponse()
+    );
+
+    expect(result).toMatchObject({
+      type: "abort",
+      error: "The chat could not be summarized: model overloaded",
+    });
+    expect(WorkspaceChatSummary.create).not.toHaveBeenCalled();
+  });
+
+  it("does not call the model when there is nothing to summarize", async () => {
+    WorkspaceChats.where.mockResolvedValue([chat(1, "No reply yet", "")]);
+    fakeConnector([]);
+
+    const result = await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      null,
+      null,
+      fakeResponse()
+    );
+
+    expect(result).toMatchObject({ type: "textResponse", close: true });
+    expect(resolveProviderConnector).not.toHaveBeenCalled();
+    expect(WorkspaceChatSummary.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("sending a compacted conversation to the LLM", () => {
+  const summary = { summary: "They talked about Paris.", lastChatId: 9 };
+
+  it("leaves out the chats the summary covers", () => {
+    expect(afterSummary(summary)).toEqual({ id: { gt: 9 } });
+    expect(afterSummary(null)).toEqual({});
+  });
+
+  it("adds the summary to the end of the system prompt", () => {
+    const prompt = appendChatSummary("You are helpful.", summary);
+    expect(
+      prompt.startsWith("You are helpful.\n\n<conversation_summary>")
+    ).toBe(true);
+    expect(prompt).toContain("They talked about Paris.");
+    expect(appendChatSummary("You are helpful.", null)).toBe(
+      "You are helpful."
+    );
+  });
+});
+
+describe("withSummaryMarkers", () => {
+  const message = (chatId, role) => ({
+    chatId,
+    role,
+    content: `${role} ${chatId}`,
+  });
+  const history = [1, 2, 3, 4].flatMap((id) => [
+    message(id, "user"),
+    message(id, "assistant"),
+  ]);
+  const summaryRow = (id, lastChatId) => ({
+    id,
+    lastChatId,
+    summary: `summary ${id}`,
+    chatCount: lastChatId,
+    originalTokens: 100,
+    summaryTokens: 10,
+    createdAt: new Date(),
+  });
+  const layout = (marked) => marked.map((item) => item.content);
+
+  it("returns the history untouched when the conversation was never compacted", async () => {
+    WorkspaceChatSummary.forConversation.mockResolvedValue([]);
+    expect(await withSummaryMarkers(history, { workspace })).toBe(history);
+  });
+
+  it("places a marker after the last chat of each summary", async () => {
+    WorkspaceChatSummary.forConversation.mockResolvedValue([
+      summaryRow(1, 2),
+      summaryRow(2, 4),
+    ]);
+
+    const marked = await withSummaryMarkers(history, { workspace, thread });
+
+    expect(layout(marked)).toEqual([
+      "user 1",
+      "assistant 1",
+      "user 2",
+      "assistant 2",
+      "summary 1",
+      "user 3",
+      "assistant 3",
+      "user 4",
+      "assistant 4",
+      "summary 2",
+    ]);
+    expect(marked[4]).toMatchObject({
+      type: "chatCompaction",
+      uuid: "chat-compaction-1",
+      chatCount: 2,
+      originalTokens: 100,
+      summaryTokens: 10,
+    });
+  });
+});

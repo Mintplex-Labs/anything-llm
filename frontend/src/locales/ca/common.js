@@ -1523,6 +1523,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Resumeix aquest xat per alliberar la finestra de context",
+    compaction: {
+      compact_chat: "Resumeix el xat per alliberar espai",
+      summarized: "Xat resumit",
+      tokens: "~{{tokens}} tokens",
+      summarizing: "Resumint el xat...",
+      summarizing_step: "Resumint el xat ({{step}} de {{steps}})...",
+      title: "Resum del xat",
+      description:
+        "Els missatges anteriors a aquest punt encara es mostren, però el model rep aquest resum en lloc seu.",
+      chats_summarized: "Missatges resumits",
+      tokens_saved: "Tokens estalviats",
+      before: "Abans",
+      after: "Després",
+      stopped: "S'ha aturat el resum. El xat no s'ha modificat.",
+      failed: "No s'ha pogut resumir el xat.",
+    },
     loading_chat_history: "S'està carregant l'historial del xat...",
     loading_chat_recalling: "Recuperant la nostra conversa...",
     loading_chat_remembering: "Recordant de què vam parlar...",
@@ -1709,6 +1727,21 @@ const TRANSLATIONS = {
         "Estàs a punt de tancar aquesta conversa; això farà que el model deixi d'elaborar la resposta i no es podrà recuperar.",
       cancel: "Cancelar",
       confirm: "Segueix",
+    },
+    context_window: {
+      title: "Finestra de context",
+      usage: "{{used}} / {{window}} tokens",
+      estimates: "Els recomptes de tokens són estimacions.",
+      parts: {
+        system: "Missatge del sistema",
+        tools: "Definicions d'eines",
+        chat: "Missatges del xat",
+        files: "Fitxers i documents",
+        other: "Altres (resultats d'eines i de cerca, records)",
+      },
+      attached_files: "Fitxers adjunts ({{count}})",
+      tokens: "{{tokens}} tokens",
+      no_files: "Cap fitxer adjunt",
     },
   },
   profile_settings: {

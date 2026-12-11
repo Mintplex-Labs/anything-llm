@@ -1377,6 +1377,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Võta see vestlus kokku, et vabastada selle kontekstiaken",
+    compaction: {
+      compact_chat: "Võta vestlus kokku, et ruumi vabastada",
+      summarized: "Vestlus kokku võetud",
+      tokens: "~{{tokens}} tokenit",
+      summarizing: "Vestlust võetakse kokku...",
+      summarizing_step: "Vestlust võetakse kokku ({{step}} / {{steps}})...",
+      title: "Vestluse kokkuvõte",
+      description:
+        "Sellest punktist ülalpool olevad sõnumid on endiselt nähtavad, kuid mudel saab nende asemel selle kokkuvõtte.",
+      chats_summarized: "Kokkuvõetud sõnumeid",
+      tokens_saved: "Säästetud tokenid",
+      before: "Enne",
+      after: "Pärast",
+      stopped: "Kokkuvõtte tegemine peatati. Vestlust ei muudetud.",
+      failed: "Vestlust ei õnnestunud kokku võtta.",
+    },
     loading_chat_history: "Vestluse ajaloo laadimine...",
     loading_chat_recalling: "Taastan meie vestlust...",
     loading_chat_remembering: "Meenutan, millest me rääkisime...",
@@ -1555,6 +1573,21 @@ const TRANSLATIONS = {
         "Te olete valmis loobuma sellest vestlusest, see peatab mudeli vastuste genereerimise ja seda ei saa enam taastada.",
       cancel: "Katkuda",
       confirm: "Jätka",
+    },
+    context_window: {
+      title: "Kontekstiaken",
+      usage: "{{used}} / {{window}} tokenit",
+      estimates: "Tokenite arvud on hinnangulised.",
+      parts: {
+        system: "Süsteemprompt",
+        tools: "Tööriistade definitsioonid",
+        chat: "Vestlussõnumid",
+        files: "Failid ja dokumendid",
+        other: "Muu (tööriistade ja otsingu tulemused, mälestused)",
+      },
+      attached_files: "Lisatud failid ({{count}})",
+      tokens: "{{tokens}} tokenit",
+      no_files: "Lisatud faile pole",
     },
   },
   profile_settings: {

@@ -73,7 +73,7 @@ async function streamResponse({
   const updatedMessage = await grepUserSlashCommands(message);
   const chatMode = workspace.chatMode || "chat";
   const messageLimit = workspace?.openAiHistory ?? 20;
-  const { rawHistory, chatHistory } = await recentChatHistory({
+  const { rawHistory, chatHistory, summary } = await recentChatHistory({
     workspace,
     thread,
     messageLimit,
@@ -141,7 +141,7 @@ async function streamResponse({
   const sources = [...pinnedSources, ...searchSources];
   const messages = await LLMConnector.compressMessages(
     {
-      systemPrompt: await chatPrompt(workspace),
+      systemPrompt: await chatPrompt(workspace, null, { summary }),
       userPrompt: updatedMessage,
       contextTexts,
       chatHistory,

@@ -1423,6 +1423,25 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Podsumuj tę rozmowę, aby zwolnić miejsce w oknie kontekstowym.",
+    compaction: {
+      compact_chat: "Podsumuj rozmowę, aby zwolnić miejsce",
+      summarized: "Rozmowa podsumowana",
+      tokens: "~{{tokens}} tokenów",
+      summarizing: "Podsumowywanie rozmowy...",
+      summarizing_step: "Podsumowywanie rozmowy ({{step}} z {{steps}})...",
+      title: "Podsumowanie rozmowy",
+      description:
+        "Wiadomości znajdujące się powyżej tego punktu nadal są wyświetlane, ale model otrzymuje zamiast nich podsumowanie.",
+      chats_summarized: "Podsumowane rozmowy",
+      tokens_saved: "Zaoszczędzone tokeny",
+      before: "Przed",
+      after: "Po",
+      stopped:
+        "Podsumowywanie zostało zatrzymane. Twoja rozmowa nie została zmieniona.",
+      failed: "Nie udało się podsumować rozmowy.",
+    },
     loading_chat_history: "Ładowanie historii czatu...",
     loading_chat_recalling: "Odtwarzam naszą rozmowę...",
     loading_chat_remembering: "Przypominam sobie, o czym rozmawialiśmy...",
@@ -1607,6 +1626,21 @@ const TRANSLATIONS = {
         "Wkrótce opuścisz tę rozmowę, co spowoduje zatrzymanie działania modelu i uniemożliwi jego odtworzenie.",
       cancel: "Anuluj",
       confirm: "Kontynuuj",
+    },
+    context_window: {
+      title: "Okno kontekstowe",
+      usage: "{{used}} / {{window}} tokenów",
+      estimates: "Liczby tokenów są szacunkowe.",
+      parts: {
+        system: "Prompt systemowy",
+        tools: "Definicje narzędzi",
+        chat: "Wiadomości czatu",
+        files: "Pliki i dokumenty",
+        other: "Pozostałe (narzędzia i wyniki wyszukiwania, wspomnienia)",
+      },
+      attached_files: "Dołączone pliki ({{count}})",
+      tokens: "{{tokens}} tokenów",
+      no_files: "Brak załączonych plików",
     },
   },
   profile_settings: {

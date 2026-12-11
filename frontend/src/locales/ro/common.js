@@ -593,6 +593,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Rezumă această conversație pentru a elibera fereastra de context.",
+    compaction: {
+      compact_chat: "Rezumă conversația pentru a elibera spațiu",
+      summarized: "Conversație rezumată",
+      tokens: "~{{tokens}} token-uri",
+      summarizing: "Se rezumă conversația...",
+      summarizing_step: "Se rezumă conversația ({{step}} din {{steps}})...",
+      title: "Rezumatul conversației",
+      description:
+        "Mesajele de mai sus rămân vizibile, dar modelul primește acest rezumat în loc de ele.",
+      chats_summarized: "Conversații rezumate",
+      tokens_saved: "Token-uri economisite",
+      before: "Înainte",
+      after: "După",
+      stopped: "Rezumarea a fost oprită. Conversația nu a fost modificată.",
+      failed: "Conversația nu a putut fi rezumată.",
+    },
     loading_chat_history: "Se încarcă istoricul conversației...",
     loading_chat_recalling: "Reîncarc conversația noastră...",
     loading_chat_remembering: "Îmi amintesc despre ce am vorbit...",
@@ -778,6 +796,21 @@ const TRANSLATIONS = {
         "În curând veți părăsi această conversație; acest lucru va opri modelul de a genera răspunsul și nu poate fi recuperat.",
       cancel: "Anula",
       confirm: "Continuă",
+    },
+    context_window: {
+      title: "Fereastra de context",
+      usage: "{{used}} / {{window}} token-uri",
+      estimates: "Numărul de token-uri este o estimare.",
+      parts: {
+        system: "System prompt",
+        tools: "Definițiile instrumentelor",
+        chat: "Mesaje în chat",
+        files: "Fișiere și documente",
+        other: "Altele (instrumente și rezultate de căutare, amintiri)",
+      },
+      attached_files: "Fișiere atașate ({{count}})",
+      tokens: "{{tokens}} token-uri",
+      no_files: "Niciun fișier atașat",
     },
   },
   profile_settings: {

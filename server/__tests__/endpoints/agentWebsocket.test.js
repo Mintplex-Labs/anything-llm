@@ -190,14 +190,19 @@ describe("agentWebsocket relayToSocket", () => {
     }
   );
 
-  it.each(["/reset", "/EXIT", " /exit", "exit please", "", undefined])(
-    "sends no exit notice for %p mid-run",
-    (command) => {
-      const { socket, relay } = session;
+  it.each([
+    "/reset",
+    "/compact",
+    "/EXIT",
+    " /exit",
+    "exit please",
+    "",
+    undefined,
+  ])("sends no exit notice for %p mid-run", (command) => {
+    const { socket, relay } = session;
 
-      relay(JSON.stringify({ feedback: command }));
+    relay(JSON.stringify({ feedback: command }));
 
-      expect(socket.send).not.toHaveBeenCalled();
-    }
-  );
+    expect(socket.send).not.toHaveBeenCalled();
+  });
 });

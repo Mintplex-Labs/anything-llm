@@ -150,6 +150,7 @@ async function streamChatWithWorkspace(
   const {
     rawHistory,
     chatHistory,
+    summary,
     pinnedDocs: prefetchedPinnedDocs,
     parsedFiles: prefetchedParsedFiles,
   } = prefetchedContext ??
@@ -294,6 +295,7 @@ async function streamChatWithWorkspace(
     (await chatPrompt(workspace, user, {
       prompt: updatedMessage,
       rawHistory,
+      summary,
     }));
   const messages = await LLMConnector.compressMessages(
     {

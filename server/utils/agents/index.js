@@ -7,6 +7,8 @@ const { WorkspaceParsedFiles } = require("../../models/workspaceParsedFiles");
 const { User } = require("../../models/user");
 const { Workspace } = require("../../models/workspace");
 const { WorkspaceChats } = require("../../models/workspaceChats");
+const { WorkspaceChatSummary } = require("../../models/workspaceChatSummary");
+const { afterSummary, chatSummaryBlock } = require("../chats/compaction");
 const { safeJsonParse } = require("../http");
 const {
   USER_AGENT,
@@ -88,6 +90,11 @@ class AgentHandler {
 
   async #chatHistory(limit = 10) {
     try {
+      const summary = await WorkspaceChatSummary.latest({
+        workspace: { id: this.invocation.workspace_id },
+        thread: { id: this.invocation.thread_id },
+        user: { id: this.invocation.user_id },
+      });
       const rawHistory = (
         await WorkspaceChats.where(
           {
@@ -96,6 +103,7 @@ class AgentHandler {
             thread_id: this.invocation.thread_id || null,
             api_session_id: null,
             include: true,
+            ...afterSummary(summary),
           },
           limit,
           { id: "desc" }
@@ -104,6 +112,23 @@ class AgentHandler {
 
       const { chatHistoryAttachments } = require("../files");
       const agentHistory = [];
+      // The agent's system prompt is built without the conversation, so a
+      // compacted conversation reaches the agent as the opening exchange.
+      if (summary)
+        agentHistory.push(
+          {
+            from: USER_AGENT.name,
+            to: WORKSPACE_AGENT.name,
+            content: chatSummaryBlock(summary),
+            state: "success",
+          },
+          {
+            from: WORKSPACE_AGENT.name,
+            to: USER_AGENT.name,
+            content: "Understood. I will continue from this summary.",
+            state: "success",
+          }
+        );
       rawHistory.forEach((chatLog) => {
         const response = safeJsonParse(chatLog.response, {});
         // A prompt that never got a response is left out of the agent history -

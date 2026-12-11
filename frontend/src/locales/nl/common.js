@@ -1252,6 +1252,24 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Vat deze chat samen om het contextvenster vrij te maken.",
+    compaction: {
+      compact_chat: "Vat de chat samen om ruimte vrij te maken",
+      summarized: "Chat samengevat",
+      tokens: "~{{tokens}} tokens",
+      summarizing: "Chat wordt samengevat...",
+      summarizing_step: "Chat wordt samengevat ({{step}} van {{steps}})...",
+      title: "Samenvatting van de chat",
+      description:
+        "De berichten hierboven worden nog steeds weergegeven, maar het model krijgt in plaats daarvan deze samenvatting.",
+      chats_summarized: "Samengevatte chats",
+      tokens_saved: "Bespaarde tokens",
+      before: "Voor",
+      after: "Na",
+      stopped: "Het samenvatten is gestopt. Je chat is niet gewijzigd.",
+      failed: "De chat kon niet worden samengevat.",
+    },
     loading_chat_history: "Chatgeschiedenis laden...",
     loading_chat_recalling: "Ons gesprek ophalen...",
     loading_chat_remembering: "Herinneren waar we het over hadden...",
@@ -1438,6 +1456,21 @@ const TRANSLATIONS = {
         "U gaat nu deze chat afsluiten. Dit zorgt ervoor dat het model geen antwoord meer genereert en dit kan niet worden teruggedraaid.",
       cancel: "Annuleren",
       confirm: "Vervolg",
+    },
+    context_window: {
+      title: "Contextvenster",
+      usage: "{{used}} / {{window}} tokens",
+      estimates: "Het aantal tokens is een schatting.",
+      parts: {
+        system: "Systeemprompt",
+        tools: "Tooldefinities",
+        chat: "Chatberichten",
+        files: "Bestanden en documenten",
+        other: "Overig (tool- en zoekresultaten, herinneringen)",
+      },
+      attached_files: "Bijgevoegde bestanden ({{count}})",
+      tokens: "{{tokens}} tokens",
+      no_files: "Geen bestanden toegevoegd",
     },
   },
   profile_settings: {

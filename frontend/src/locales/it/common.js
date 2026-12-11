@@ -1264,6 +1264,26 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Riassumi questa chat per liberare la finestra di contesto",
+    compaction: {
+      compact_chat: "Riassumi la chat per liberare spazio",
+      summarized: "Chat riassunta",
+      tokens: "~{{tokens}} token",
+      summarizing: "Riassunto della chat in corso...",
+      summarizing_step:
+        "Riassunto della chat in corso ({{step}} di {{steps}})...",
+      title: "Riepilogo della chat",
+      description:
+        "I messaggi precedenti a questo punto restano visibili, ma al loro posto il modello riceve questo riepilogo.",
+      chats_summarized: "Messaggi riassunti",
+      tokens_saved: "Token risparmiati",
+      before: "Prima",
+      after: "Dopo",
+      stopped:
+        "Il riepilogo è stato interrotto. La chat non è stata modificata.",
+      failed: "Non è stato possibile riassumere la chat.",
+    },
     loading_chat_history: "Caricamento della cronologia chat...",
     loading_chat_recalling: "Recupero la nostra conversazione...",
     loading_chat_remembering: "Ricordo di cosa abbiamo parlato...",
@@ -1456,6 +1476,21 @@ const TRANSLATIONS = {
         "State per uscire da questa conversazione; questo impedirà al modello di generare una risposta e non sarà più possibile recuperarla.",
       cancel: "Annulla",
       confirm: "Continua",
+    },
+    context_window: {
+      title: "Finestra di contesto",
+      usage: "{{used}} / {{window}} token",
+      estimates: "Il conteggio dei token è una stima.",
+      parts: {
+        system: "Prompt di sistema",
+        tools: "Definizioni degli strumenti",
+        chat: "Messaggi della chat",
+        files: "File e documenti",
+        other: "Altro (risultati di strumenti e ricerca, ricordi)",
+      },
+      attached_files: "File allegati ({{count}})",
+      tokens: "{{tokens}} token",
+      no_files: "Nessun file allegato",
     },
   },
   profile_settings: {
