@@ -362,7 +362,7 @@ class ModelRouterService {
 
     const messageLimit = workspace?.openAiHistory ?? 20;
 
-    const { rawHistory, chatHistory } = chatHistoryOverride
+    const { rawHistory, chatHistory, summary } = chatHistoryOverride
       ? chatHistoryOverride
       : await recentChatHistory({
           user,
@@ -375,6 +375,7 @@ class ModelRouterService {
     const systemPrompt = await chatPrompt(workspace, user, {
       prompt: message,
       rawHistory,
+      summary,
     });
 
     const pinnedDocs = await new DocumentManager({ workspace }).pinnedDocs();

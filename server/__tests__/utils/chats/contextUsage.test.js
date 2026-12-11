@@ -2,6 +2,9 @@
 const { estimateContextUsage } = require("../../../utils/chats/contextUsage");
 const { chatPrompt } = require("../../../utils/chats");
 const { WorkspaceChats } = require("../../../models/workspaceChats");
+const {
+  WorkspaceChatSummary,
+} = require("../../../models/workspaceChatSummary");
 const { Document } = require("../../../models/documents");
 const {
   WorkspaceParsedFiles,
@@ -11,6 +14,9 @@ const { TokenManager } = require("../../../utils/helpers/tiktoken");
 jest.mock("../../../utils/chats", () => ({ chatPrompt: jest.fn() }));
 jest.mock("../../../models/workspaceChats", () => ({
   WorkspaceChats: { where: jest.fn() },
+}));
+jest.mock("../../../models/workspaceChatSummary", () => ({
+  WorkspaceChatSummary: { latest: jest.fn() },
 }));
 jest.mock("../../../models/documents", () => ({
   Document: { where: jest.fn() },
@@ -51,6 +57,7 @@ describe("estimateContextUsage", () => {
     jest.clearAllMocks();
     chatPrompt.mockResolvedValue("You are a helpful assistant.");
     WorkspaceChats.where.mockResolvedValue([]);
+    WorkspaceChatSummary.latest.mockResolvedValue(null);
     Document.where.mockResolvedValue([]);
     WorkspaceParsedFiles.totalTokenCount.mockResolvedValue(0);
   });
@@ -152,6 +159,7 @@ describe("estimateContextUsage", () => {
     // Looking up memories would mark them as used.
     expect(chatPrompt).toHaveBeenCalledWith(workspace, null, {
       skipMemories: true,
+      summary: null,
     });
   });
 

@@ -99,6 +99,7 @@ model users {
   desktop_mobile_devices       desktop_mobile_devices[]
   workspace_parsed_files       workspace_parsed_files[]
   memories                     memories[]
+  workspace_chat_summaries     workspace_chat_summaries[]
 }
 
 model recovery_codes {
@@ -163,6 +164,7 @@ model workspaces {
   prompt_history               prompt_history[]
   workspace_parsed_files       workspace_parsed_files[]
   memories                     memories[]
+  workspace_chat_summaries     workspace_chat_summaries[]
 }
 
 model workspace_threads {
@@ -176,6 +178,7 @@ model workspace_threads {
   workspace              workspaces               @relation(fields: [workspace_id], references: [id], onDelete: Cascade)
   user                   users?                   @relation(fields: [user_id], references: [id], onDelete: Cascade)
   workspace_parsed_files workspace_parsed_files[]
+  workspace_chat_summaries workspace_chat_summaries[]
 
   @@index([workspace_id])
   @@index([user_id])
@@ -211,6 +214,28 @@ model workspace_chats {
   @@index([workspaceId, thread_id, api_session_id])
   @@index([user_id, createdAt])
   @@index([thread_id])
+}
+
+// A summary of the older chats of one conversation (workspace + thread + user),
+// made by the /compact command. Every chat of that conversation with an id up to
+// `lastChatId` is still shown in the UI, but is sent to the LLM as this summary.
+model workspace_chat_summaries {
+  id             Int      @id @default(autoincrement())
+  workspaceId    Int      @map("workspace_id")
+  threadId       Int?     @map("thread_id") // null is the default thread of the workspace
+  userId         Int?     @map("user_id") // null in single-user mode
+  summary        String
+  lastChatId     Int      @map("last_chat_id")
+  chatCount      Int      @default(0) @map("chat_count")
+  originalTokens Int      @default(0) @map("original_tokens")
+  summaryTokens  Int      @default(0) @map("summary_tokens")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  workspace workspaces         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  thread    workspace_threads? @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user      users?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, threadId, userId])
 }
 
 model workspace_agent_invocations {

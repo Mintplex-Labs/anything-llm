@@ -142,6 +142,7 @@ describe("isReservedCommand", () => {
   it("reserves exact matches of the built-in commands", () => {
     expect(isReservedCommand("/reset")).toBe(true);
     expect(isReservedCommand("/img")).toBe(true);
+    expect(isReservedCommand("/compact")).toBe(true);
   });
 
   it("is case-insensitive", () => {

@@ -85,17 +85,27 @@ const WEBSOCKET_BAIL_COMMANDS = [
   "halt",
   "/halt",
   "/reset", // Will not reset but will bail. Powerusers always do this and the LLM responds.
+  "/compact", // Will not compact but will bail. The chat is compacted by the chat request that follows.
 ];
 
 /**
+ * Bail commands that the frontend follows with a chat request for the same
+ * command, which shows its own result in the chat.
+ */
+const SILENT_BAIL_COMMANDS = ["/reset", "/compact"];
+
+/**
  * Tells the frontend the user ended the agent session with a bail command so
- * it can note that in the chat. /reset clears the chat right after, so it gets
- * no notice.
+ * it can note that in the chat. /reset clears the chat right after and
+ * /compact puts its own break in the chat, so they get no notice.
  * @param {object} socket
  * @param {string} command - the feedback the user sent
  */
 function notifySessionExited(socket, command) {
-  if (command === "/reset" || !WEBSOCKET_BAIL_COMMANDS.includes(command))
+  if (
+    SILENT_BAIL_COMMANDS.includes(command) ||
+    !WEBSOCKET_BAIL_COMMANDS.includes(command)
+  )
     return;
   socket.send(JSON.stringify({ type: "agentSessionExited", content: command }));
 }

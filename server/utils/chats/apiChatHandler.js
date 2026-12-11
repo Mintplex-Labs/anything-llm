@@ -314,7 +314,7 @@ async function chatSync({
   let contextTexts = [];
   let sources = [];
   let pinnedDocIdentifiers = [];
-  const { rawHistory, chatHistory } = await recentChatHistory({
+  const { rawHistory, chatHistory, summary } = await recentChatHistory({
     user,
     workspace,
     thread,
@@ -440,6 +440,7 @@ async function chatSync({
   const systemPrompt = await chatPrompt(workspace, user, {
     prompt: message,
     rawHistory,
+    summary,
   });
   const messages = await LLMConnector.compressMessages(
     {
@@ -710,7 +711,7 @@ async function streamChat({
   let contextTexts = [];
   let sources = [];
   let pinnedDocIdentifiers = [];
-  const { rawHistory, chatHistory } = await recentChatHistory({
+  const { rawHistory, chatHistory, summary } = await recentChatHistory({
     user,
     workspace,
     thread,
@@ -843,6 +844,7 @@ async function streamChat({
   const streamSystemPrompt = await chatPrompt(workspace, user, {
     prompt: message,
     rawHistory,
+    summary,
   });
   const messages = await LLMConnector.compressMessages(
     {
