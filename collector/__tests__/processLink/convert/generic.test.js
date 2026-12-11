@@ -1,7 +1,7 @@
 /* eslint-env jest, node */
 process.env.STORAGE_DIR = "test-storage"; // needed for tests to run
 
-jest.mock("langchain/document_loaders/web/puppeteer", () => ({
+jest.mock("../../../utils/puppeteer/PuppeteerWebBaseLoader", () => ({
   PuppeteerWebBaseLoader: jest.fn(),
 }));
 jest.mock("../../../utils/files", () => ({
@@ -18,7 +18,7 @@ jest.mock("../../../utils/extensions/YoutubeTranscript", () => ({
 
 const {
   PuppeteerWebBaseLoader,
-} = require("langchain/document_loaders/web/puppeteer");
+} = require("../../../utils/puppeteer/PuppeteerWebBaseLoader");
 const { writeToServerDocuments } = require("../../../utils/files");
 const { processAsFile } = require("../../../processLink/helpers");
 const {
@@ -32,23 +32,24 @@ const {
 const LINK = "http://127.0.0.1:8080/page";
 const PAGE =
   "<html><head><title>T</title></head><body>" +
-  '<div id="target"><h1>Hello</h1><p>Some <a href="https://example.com">link</a></p></div>' +
+  '<div id="target"><h1>Hello</h1><p>Some <a href="install.html">link</a></p></div>' +
   "</body></html>";
 
-function mockFetch({ contentType = "text/html", body = PAGE } = {}) {
-  return jest.spyOn(global, "fetch").mockImplementation(async () => ({
+function mockFetch({ contentType = "text/html", body = PAGE, finalUrl } = {}) {
+  return jest.spyOn(global, "fetch").mockImplementation(async (url) => ({
     ok: true,
     status: 200,
     statusText: "OK",
+    url: finalUrl ?? url,
     headers: { get: () => contentType },
-    text: async () => body,
+    body: new Response(body).body,
   }));
 }
 
-function mockBrowser() {
-  PuppeteerWebBaseLoader.mockImplementation((_url, options) => ({
+function mockBrowser({ body = PAGE, finalUrl } = {}) {
+  PuppeteerWebBaseLoader.mockImplementation((url, options) => ({
     load: async () => {
-      const page = { evaluate: async () => PAGE };
+      const page = { evaluate: async () => body, url: () => finalUrl ?? url };
       const browser = { close: async () => {} };
       return [{ pageContent: await options.evaluate(page, browser) }];
     },
@@ -160,6 +161,161 @@ describe("getPageContent captureAs", () => {
       expect(init.headers).not.toHaveProperty("   ");
       expect(init.headers["User-Agent"]).toMatch(/Mozilla/);
     });
+
+    describe("limits on what the fallback reads", () => {
+      const MAX_PAGE_BYTES = 10 * 1024 * 1024;
+
+      // HEAD fails so the link is scraped as a web page whatever the GET returns.
+      function mockGet({
+        contentType = "text/html",
+        contentLength,
+        body = PAGE,
+      }) {
+        const stream =
+          body instanceof ReadableStream ? body : new Response(body).body;
+        const headers = {
+          "content-type": contentType,
+          "content-length": contentLength,
+        };
+        return jest
+          .spyOn(global, "fetch")
+          .mockImplementation(async (url, init) => {
+            if (init?.method === "HEAD") throw new Error("HEAD not allowed");
+            return {
+              ok: true,
+              status: 200,
+              url,
+              headers: { get: (name) => headers[name.toLowerCase()] ?? null },
+              body: stream,
+            };
+          });
+      }
+
+      const FAILED = { success: false, content: null };
+
+      it.each([
+        "text/html",
+        "text/plain",
+        "text/plain; charset=utf-8",
+        "TEXT/HTML",
+        "text/markdown",
+        "text/csv",
+        "application/json",
+        "application/xml",
+        "application/rss+xml",
+        "application/xhtml+xml",
+        "application/ld+json",
+        null,
+      ])("reads a %p response", async (contentType) => {
+        mockGet({ contentType });
+        expect((await scrape("html")).content).toBe(PAGE);
+      });
+
+      it.each([
+        "image/png",
+        "application/pdf",
+        "application/zip",
+        "application/octet-stream",
+        "application/javascript",
+        "application/x-javascript",
+        "application/ecmascript",
+        "text/javascript",
+        "text/javascript; charset=utf-8",
+        "TEXT/JAVASCRIPT",
+        "text/x-javascript",
+        "text/ecmascript",
+      ])("refuses a %p response", async (contentType) => {
+        mockGet({ contentType });
+        expect(await scrape("html")).toEqual(FAILED);
+      });
+
+      it("still reads text types whose names only start like a script type", async () => {
+        mockGet({ contentType: "text/javascript-notes" });
+        expect((await scrape("html")).content).toBe(PAGE);
+      });
+
+      it("refuses a declared Content-Length over the cap without reading the body", async () => {
+        let pulled = false;
+        const body = new ReadableStream(
+          {
+            pull() {
+              pulled = true;
+            },
+          },
+          { highWaterMark: 0 }
+        );
+        mockGet({ contentLength: String(MAX_PAGE_BYTES + 1), body });
+        expect(await scrape("html")).toEqual(FAILED);
+        expect(pulled).toBe(false);
+      });
+
+      it("reads a page of exactly the cap", async () => {
+        const body = "a".repeat(MAX_PAGE_BYTES);
+        mockGet({ contentType: "text/plain", body });
+        expect((await scrape("html")).content).toBe(body);
+      });
+
+      it("stops an undeclared body one byte over the cap", async () => {
+        mockGet({
+          contentType: "text/plain",
+          body: "a".repeat(MAX_PAGE_BYTES + 1),
+        });
+        expect(await scrape("html")).toEqual(FAILED);
+      });
+
+      it("stops reading a body that never ends once it passes the cap", async () => {
+        const chunk = new Uint8Array(1024 * 1024).fill(97);
+        let sent = 0;
+        let cancelled = false;
+        const body = new ReadableStream({
+          pull(controller) {
+            sent += chunk.length;
+            controller.enqueue(chunk);
+          },
+          cancel() {
+            cancelled = true;
+          },
+        });
+        mockGet({ body });
+        expect(await scrape("html")).toEqual(FAILED);
+        expect(sent).toBeLessThanOrEqual(MAX_PAGE_BYTES + 2 * chunk.length);
+        expect(cancelled).toBe(true);
+      });
+
+      it("fails when the body errors partway, as a timeout abort does", async () => {
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("<html>"));
+            controller.error(new DOMException("timed out", "TimeoutError"));
+          },
+        });
+        mockGet({ body });
+        expect(await scrape("html")).toEqual(FAILED);
+      });
+
+      it("gives the GET a deadline", async () => {
+        const fetchMock = mockGet({});
+        await scrape("html");
+        const [, init] = fetchMock.mock.calls.find(
+          ([, opts]) => opts?.method === "GET"
+        );
+        expect(init.signal).toBeInstanceOf(AbortSignal);
+        expect(init.signal.aborted).toBe(false);
+      });
+
+      it("decodes multi-byte UTF-8 split across chunks", async () => {
+        const bytes = new TextEncoder().encode("<p>北京 café</p>");
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(bytes.slice(0, 5));
+            controller.enqueue(bytes.slice(5));
+            controller.close();
+          },
+        });
+        mockGet({ body });
+        expect((await scrape("html")).content).toBe("<p>北京 café</p>");
+      });
+    });
   });
 });
 
@@ -231,6 +387,9 @@ describe("scrapeGenericUrl", () => {
         "https://example.com/docs/intro%20page"
       );
       expect(data.pageContent).toBe(markdown);
+      expect(data.pageContent).toContain(
+        "[link](https://example.com/docs/install.html)"
+      );
       expect(data.title).toBe("Intro");
       expect(data.docAuthor).toBe("Ada");
       expect(data.description).toBe("No description found.");
@@ -243,6 +402,31 @@ describe("scrapeGenericUrl", () => {
       expect(typeof data.token_count_estimate).toBe("number");
       expect(filename).toBe(`url-example.com_docs_intro-page-${data.id}`);
     });
+
+    it.each([
+      ["Puppeteer", mockBrowser, false],
+      ["fetch fallback", mockBrowserFailure, true],
+    ])(
+      "stores relative links from the final page URL via %s",
+      async (_transport, setupBrowser, usesFetch) => {
+        const link = "https://docs.python.org/tutorial";
+        const finalUrl = "https://docs.python.org/3/tutorial/";
+        const body =
+          '<p><a href="appetite.html">Whetting Your Appetite</a></p>';
+        setupBrowser({ body, finalUrl });
+        const fetchMock = mockFetch({ body, finalUrl });
+        writeToServerDocuments.mockImplementation(({ data }) => data);
+
+        const result = await scrapeGenericUrl({ link });
+
+        expect(result.documents[0].pageContent).toBe(
+          "[Whetting Your Appetite](https://docs.python.org/3/tutorial/appetite.html)"
+        );
+        expect(
+          fetchMock.mock.calls.some(([, init]) => init.method === "GET")
+        ).toBe(usesFetch);
+      }
+    );
 
     it.each([
       ["a % that starts no escape", "https://example.com/deals/50%-off"],
@@ -350,7 +534,7 @@ describe("scrapeGenericUrl", () => {
 
       expect(result).toBe(expected);
       expect(loadYouTubeTranscript).toHaveBeenCalledWith(
-        { url: youtube },
+        { url: youtube, metadata: {} },
         { parseOnly: true }
       );
       expect(fetchMock).not.toHaveBeenCalled();
@@ -359,7 +543,21 @@ describe("scrapeGenericUrl", () => {
       loadYouTubeTranscript.mockClear();
       await scrapeGenericUrl({ link: youtube, saveAsDocument: true });
       expect(loadYouTubeTranscript).toHaveBeenCalledWith(
-        { url: youtube },
+        { url: youtube, metadata: {} },
+        { parseOnly: false }
+      );
+    });
+
+    it("passes the caller's metadata on to the transcript loader", async () => {
+      mockFetch();
+      const youtube = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+      const metadata = { title: "Onboarding talk", docAuthor: "HR" };
+      loadYouTubeTranscript.mockResolvedValue({ success: true });
+
+      await scrapeGenericUrl({ link: youtube, metadata });
+
+      expect(loadYouTubeTranscript).toHaveBeenCalledWith(
+        { url: youtube, metadata },
         { parseOnly: false }
       );
     });

@@ -7,11 +7,14 @@ jest.mock("../../../../processLink", () => ({
 }));
 
 // Stubbed so the options the recursive loader is constructed with can be asserted.
-jest.mock("@langchain/community/document_loaders/web/github", () => ({
-  GithubRepoLoader: jest.fn().mockImplementation(() => ({
-    load: jest.fn().mockResolvedValue([]),
-  })),
-}));
+jest.mock(
+  "../../../../utils/extensions/RepoLoader/GithubRepo/RepoLoader/GithubRepoLoader",
+  () => ({
+    GithubRepoLoader: jest.fn().mockImplementation(() => ({
+      load: jest.fn().mockResolvedValue([]),
+    })),
+  })
+);
 
 // Only `fetchGithubFile` is stubbed - `generateChunkSource` stays real for the round trip.
 jest.mock("../../../../utils/extensions/RepoLoader/GithubRepo", () => {
@@ -23,8 +26,8 @@ jest.mock("../../../../utils/extensions/RepoLoader/GithubRepo", () => {
 
 const GitHubRepoLoader = require("../../../../utils/extensions/RepoLoader/GithubRepo/RepoLoader");
 const {
-  GithubRepoLoader: LCGithubLoader,
-} = require("@langchain/community/document_loaders/web/github");
+  GithubRepoLoader: GithubLoader,
+} = require("../../../../utils/extensions/RepoLoader/GithubRepo/RepoLoader/GithubRepoLoader");
 const {
   generateChunkSource,
   fetchGithubFile,
@@ -102,7 +105,7 @@ const requestedUrls = (fetchMock) => fetchMock.mock.calls.map(([url]) => url);
 
 afterEach(() => {
   jest.restoreAllMocks();
-  LCGithubLoader.mockClear();
+  GithubLoader.mockClear();
   fetchGithubFile.mockReset();
 });
 
@@ -535,7 +538,7 @@ describe("GitHubRepoLoader recursive loader options", () => {
     await loader.init();
     await loader.recursiveLoader();
 
-    const [repoUrl, options] = LCGithubLoader.mock.calls[0];
+    const [repoUrl, options] = GithubLoader.mock.calls[0];
     expect(repoUrl).toBe("https://github.com/org/repo");
     expect(options.baseUrl).toBe("https://github.com");
     expect(options.apiUrl).toBe("https://api.github.com");
@@ -550,7 +553,7 @@ describe("GitHubRepoLoader recursive loader options", () => {
     await loader.init();
     await loader.recursiveLoader();
 
-    const [repoUrl, options] = LCGithubLoader.mock.calls[0];
+    const [repoUrl, options] = GithubLoader.mock.calls[0];
     expect(repoUrl).toBe("https://github.mycompany.com/org/repo");
     expect(options.baseUrl).toBe("https://github.mycompany.com");
     expect(options.apiUrl).toBe("https://github.mycompany.com/api/v3");
@@ -565,7 +568,7 @@ describe("GitHubRepoLoader recursive loader options", () => {
     await loader.init();
     await loader.recursiveLoader();
 
-    const [, options] = LCGithubLoader.mock.calls[0];
+    const [, options] = GithubLoader.mock.calls[0];
     expect(options.baseUrl).toBe("https://octocorp.ghe.com");
     expect(options.apiUrl).toBe("https://api.octocorp.ghe.com");
   });
@@ -581,7 +584,7 @@ describe("GitHubRepoLoader recursive loader options", () => {
       await loader.init();
       await loader.recursiveLoader();
 
-      const [repoUrl] = LCGithubLoader.mock.calls[0];
+      const [repoUrl] = GithubLoader.mock.calls[0];
       expect(repoUrl).toBe("https://github.com/org/repo");
     }
   );
@@ -796,5 +799,16 @@ describe("GitHubRepoLoader single file decoding", () => {
     await expect(fetchFile("console.log('hi');")).resolves.toBe(
       "console.log('hi');"
     );
+  });
+
+  test("resolves to null when the file is gone from the repo", async () => {
+    fetchMock = mockGithubApi({ files: {} });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/acme/demo",
+      branch: "main",
+    });
+    await loader.init();
+
+    await expect(loader.fetchSingleFile("README.md")).resolves.toBeNull();
   });
 });

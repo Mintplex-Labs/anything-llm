@@ -39,9 +39,15 @@ async function asPdf({
     console.log(
       `[asPDF] No text content found for ${filename}. Will attempt OCR parse.`
     );
-    docs = await new OCRLoader({
-      targetLanguages: options?.ocr?.langList,
-    }).ocrPDF(fullFilePath);
+    try {
+      docs = await new OCRLoader({
+        targetLanguages: options?.ocr?.langList,
+      }).ocrPDF(fullFilePath);
+    } catch (error) {
+      console.error(`[asPDF] OCR failed for ${filename}: ${error.message}`);
+      if (!options.absolutePath) trashFile(fullFilePath);
+      return { success: false, reason: error.message, documents: [] };
+    }
   }
 
   for (const doc of docs) {

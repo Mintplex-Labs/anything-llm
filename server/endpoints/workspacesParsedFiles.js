@@ -5,12 +5,15 @@ const { Telemetry } = require("../models/telemetry");
 const {
   flexUserRoleValid,
   ROLES,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../utils/middleware/multiUserProtected");
 const { EventLogs } = require("../models/eventLogs");
 const { validWorkspaceSlug } = require("../utils/middleware/validWorkspace");
 const { CollectorApi } = require("../utils/collectorApi");
 const { WorkspaceThread } = require("../models/workspaceThread");
 const { WorkspaceParsedFiles } = require("../models/workspaceParsedFiles");
+const { estimateContextUsage } = require("../utils/chats/contextUsage");
 
 function workspaceParsedFilesEndpoints(app) {
   if (!app) return;
@@ -33,9 +36,19 @@ function workspaceParsedFilesEndpoints(app) {
             multiUserMode(response) ? user : null
           );
 
-        return response
-          .status(200)
-          .json({ files, contextWindow, currentContextTokenCount });
+        const contextUsage = await estimateContextUsage({
+          workspace,
+          thread,
+          user: multiUserMode(response) ? user : null,
+          fileTokens: currentContextTokenCount,
+        });
+
+        return response.status(200).json({
+          files,
+          contextWindow,
+          currentContextTokenCount,
+          contextUsage,
+        });
       } catch (e) {
         console.error(e.message, e);
         return response.sendStatus(500).end();
@@ -72,7 +85,7 @@ function workspaceParsedFilesEndpoints(app) {
     [
       validatedRequest,
       // Embed is still an admin/manager only feature
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       validWorkspaceSlug,
     ],
     async function (request, response) {
@@ -122,7 +135,7 @@ function workspaceParsedFilesEndpoints(app) {
     "/workspace/:slug/move-parsed-files",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       validWorkspaceSlug,
     ],
     async function (request, response) {
@@ -152,7 +165,7 @@ function workspaceParsedFilesEndpoints(app) {
     "/workspace/:slug/parse",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.all]),
+      flexPermissionValid(PERMISSIONS.documentsAttach),
       handleFileUpload,
       validWorkspaceSlug,
     ],
@@ -193,25 +206,22 @@ function workspaceParsedFilesEndpoints(app) {
               user_id: user?.id || null,
             })
           : null;
-        const files = await Promise.all(
-          documents.map(async (doc) => {
+        const { files, error: dbError } = await WorkspaceParsedFiles.createMany(
+          documents.map((doc) => {
             const metadata = { ...doc };
             // Strip out pageContent
             delete metadata.pageContent;
-            const filename = `${originalname}-${doc.id}.json`;
-            const { file, error: dbError } = await WorkspaceParsedFiles.create({
-              filename,
+            return {
+              filename: `${originalname}-${doc.id}.json`,
               workspaceId: workspace.id,
               userId: user?.id || null,
               threadId: thread?.id || null,
               metadata: JSON.stringify(metadata),
               tokenCountEstimate: doc.token_count_estimate || 0,
-            });
-
-            if (dbError) throw new Error(dbError);
-            return file;
+            };
           })
         );
+        if (dbError) throw new Error(dbError);
 
         Collector.log(`Document ${originalname} parsed successfully.`);
         await EventLogs.logEvent(

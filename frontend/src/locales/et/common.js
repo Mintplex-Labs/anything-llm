@@ -113,7 +113,8 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Planeeritud tööd",
     "model-router": "Mudel: reiting",
     "image-generation": "Pildi genereerimine",
-    "model-pricing": null,
+    roles: "Rollid",
+    "model-pricing": "Mudelite hinnad",
   },
   login: {
     "multi-user": {
@@ -765,6 +766,8 @@ const TRANSLATIONS = {
         title: "Loo pildid",
         description:
           "Lase esindajal luua pilte vestluse põhjal või muuta dialoogi külge lisatud pilte, kasutades teie konfigureeritud piltide genereerimisteenust.",
+        noProvider:
+          "Pildiloome teenusepakkujat pole seadistatud, seega see oskus ebaõnnestub, kui agent seda kasutab. <a>Seadista esmalt teenusepakkuja</a>.",
       },
     },
     mcp: {
@@ -829,11 +832,13 @@ const TRANSLATIONS = {
       prompt: "Päring",
       response: "Vastus",
       at: "Saadetud",
-      cost: null,
-      "cost-breakdown": null,
-      "cost-unknown": null,
-      "cost-unknown-hint": null,
-      model: null,
+      model: "Mudel",
+      cost: "Kulu",
+      "cost-breakdown":
+        "Kokku: {{total}} · Sisend: {{input}} · Väljund: {{output}}",
+      "cost-unknown": "Teadmata",
+      "cost-unknown-hint":
+        "Selle mudeli hind pole teada, seega selle kulu ei arvestata. Lisa hind jaotises Mudelite hinnad.",
     },
   },
   customization: {
@@ -959,11 +964,11 @@ const TRANSLATIONS = {
         "save-failed": "Värvipalettide salvestamine ebaõnnestus: {{error}}",
       },
       "display-currency": {
-        title: null,
-        description: null,
-        automatic: null,
-        error: null,
-        "rates-as-of": null,
+        title: "Kuvamisvaluuta",
+        description: "Valuuta, milles kuvatakse LLM-i kasutuskulud.",
+        automatic: "Automaatne ({{currency}})",
+        error: "Kuvamisvaluuta uuendamine ebaõnnestus.",
+        "rates-as-of": "Vahetuskursid seisuga {{date}}.",
       },
     },
   },
@@ -991,6 +996,34 @@ const TRANSLATIONS = {
         helper:
           "Valikuline. Kasuta sõbralikku nime, et saaksid võtme hiljem hõlpsasti ära tunda.",
       },
+      editTitle: "Muuda API-võtme õigusi",
+      save: "Salvesta",
+      scope: {
+        label: "Õigused",
+        helper: {
+          full: "Saab kasutada ja hallata kõike selles instantsis.",
+          chat: "Vestle tööruumides ja lõimedes, alusta uusi lõimi ja loe vestluste ajalugu.",
+          workspace:
+            "Uuenda või kustuta tööruume, nende manustatud dokumente ja lõimi. Vestlemiseks on vaja õigust „Vestlus“.",
+          documents:
+            "Laadi üles, loe ja korralda dokumente ühises dokumendihoidlas. Kindlatele tööruumidele piiratud võti saab üles laadida ainult nendesse tööruumidesse.",
+          openai:
+            "Kasuta OpenAI-ühilduvaid otspunkte, sealhulgas Chat completions võtme tööruumides.",
+          embeds: "Halda manustatud vestlusi ja loe nende vestlusi.",
+          mcp: "Kuva, käivita, peata ja eemalda MCP-servereid ning lülita nende tööriistu sisse ja välja. Serveri lisamiseks või muutmiseks on vaja õigust „Täielik juurdepääs“.",
+          users:
+            "Halda kasutajaid, kutseid ja tööruumide liikmesust. Ei saa administraatoreid luua ega muuta.",
+          sso: "Väljasta sisselogimislubasid, millega saab sisse logida suvalise kasutajana, ka administraatorina. Käsitle seda võtit nagu täieliku juurdepääsuga võtit.",
+        },
+      },
+      workspaces: {
+        label: "Piira kindlate tööruumidega",
+        placeholder: "Vali tööruumid",
+        empty: "Tööruume ei leitud",
+        helper: "Piiramata võtme õigused kehtivad kõigis tööruumides.",
+        instanceWide:
+          "Need õigused toimivad kogu instantsis ega piirdu valitud tööruumidega: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopeeri API võti",
@@ -998,12 +1031,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Kas soovite selle API võtme kindlasti deaktiveerida?\nPärast seda ei saa seda enam kasutada.\n\nSeda toimingut ei saa tagasi võtta.",
+      edit: "Muuda õigusi",
+      noScopes: "Õigusi pole",
+      noWorkspaces: "Tööruume pole",
     },
     table: {
       name: "Nimi",
       key: "API võti",
       by: "Loonud",
       created: "Loodud",
+      scope: "Õigused",
+    },
+    scopes: {
+      full: "Täielik juurdepääs",
+      chat: "Vestlus",
+      workspace: "Tööruumid",
+      documents: "Dokumendid",
+      openai: "OpenAI-ühilduv",
+      embeds: "Manustatud vestlused",
+      mcp: "MCP-serverid",
+      users: "Kasutajad",
+      sso: "SSO",
     },
   },
   llm: {
@@ -1097,6 +1145,7 @@ const TRANSLATIONS = {
       message: "Sõnum",
       response: "Vastus",
       at: "Saadetud",
+      feedback: "Tagasiside",
     },
   },
   event: {
@@ -2090,37 +2139,213 @@ const TRANSLATIONS = {
       aborted: "Pildi genereerimine katkestati.",
     },
   },
-  "model-pricing": {
-    title: null,
-    description: null,
-    add: null,
-    "all-models": null,
-    "no-prices": null,
-    "empty-description": null,
-    "delete-confirm": null,
-    "toast-delete-failed": null,
-    remove: null,
+  roles: {
+    title: "Rollid",
+    description:
+      "Igal kasutajal on üks roll. Sisseehitatud rolle ei saa muuta. Kohandatud roll saab vestelda tööruumides, kuhu selle kasutajad on lisatud, lisaks valitud õigustele. Rolle saavad hallata ainult administraatorid. Kohandatud rolli kustutamisel liiguvad selle kasutajad tagasi tavarolli.",
+    "new-role": "Uus roll",
     table: {
-      provider: null,
-      model: null,
-      input: null,
-      output: null,
+      role: "Roll",
+      permissions: "Õigused",
+      users: "Kasutajad",
+    },
+    "built-in": "Sisseehitatud",
+    "chat-only": "Ainult vestlus.",
+    edit: "Muuda",
+    delete: "Kustuta",
+    "delete-confirm": "Kas oled kindel, et soovid kustutada rolli {{role}}?",
+    "delete-users-note":
+      "Selle rolliga kasutajaid: {{count}}. Neist saavad tavakasutajad.",
+    "delete-irreversible": "Seda toimingut ei saa tagasi võtta.",
+    deleted: "Roll kustutatud.",
+    builtin: {
+      admin: {
+        label: "Administraator",
+        summary: "Näeb ja teeb süsteemis kõike.",
+      },
+      manager: {
+        label: "Haldur",
+        summary:
+          "Omab kõiki tööruumi- ja kasutajaõigusi. Ei saa muuta LLM-i, vectorDB, embeddija ega muid ühendusi.",
+      },
+      default: {
+        label: "Tavakasutaja",
+        summary:
+          "Saab saata vestlusi koos failidega ainult tööruumides, kuhu ta on lisatud.",
+      },
     },
     modal: {
-      "new-title": null,
-      "edit-title": null,
-      "model-label": null,
-      "model-description": null,
-      "input-label": null,
-      "input-hint": null,
-      "output-label": null,
-      "output-hint": null,
-      "listed-note": null,
-      "provider-required": null,
-      cancel: null,
-      create: null,
-      save: null,
-      error: null,
+      "create-title": "Roll loomine",
+      "edit-title": "Rolli {{role}} muutmine",
+      name: "Rolli nimi",
+      "name-placeholder": "Dokumendi üleslaadija",
+      permissions: "Õigused",
+      "permissions-hint":
+        "Selle rolliga kasutajad saavad alati vestelda tööruumides, kuhu nad on lisatud. Vali, mida veel teha tohivad.",
+      error: "Viga: {{error}}",
+      cancel: "Tühista",
+      save: "Salvesta roll",
+      create: "Loo roll",
+    },
+    hint: {
+      title: "Õigused",
+      chat: "Saab saata vestlusi tööruumidega, kuhu ta on lisatud.",
+      "no-providers":
+        "Ei saa muuta LLM-i, vectorDB, embeddija ega muid ühendusi.",
+    },
+    groups: {
+      workspace: {
+        title: "Tööruumid ja kasutajad",
+        description:
+          "Haldur omab kõiki neid. Tavakasutaja lisab vestlustele ainult faile.",
+      },
+      system: {
+        title: "Süsteemihaldus",
+        description:
+          "Vaikimisi on need ainult administraatoritel. Jaga neid ettevaatlikult.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Juurdepääs kõigile tööruumidele",
+        description:
+          "Ava mis tahes tööruum ilma, et oleksid sinna lisatud. Ilma selleta ulatub roll ainult tööruumidesse, mille liige kasutaja on, ja selle muud tööruumiõigused kehtivad ainult seal.",
+      },
+      workspacesCreate: {
+        title: "Tööruumide loomine",
+        description: "Loo uusi tööruume. Looja saab liikmeks.",
+      },
+      workspacesManage: {
+        title: "Tööruumi seadete haldamine",
+        description:
+          "Muuda tööruumi seadeid ja prompti, lähtesta selle vektoriandmebaas või kustuta tööruum.",
+      },
+      workspacesMembers: {
+        title: "Tööruumi liikmete haldamine",
+        description: "Vali, millised kasutajad kuuluvad tööruumi.",
+      },
+      documentsAttach: {
+        title: "Failide lisamine vestlustele",
+        description:
+          "Lisa vestlusele faile ja pilte. Neid loetakse ainult selle vestluse jaoks ega lisata tööruumi dokumentidesse. Tavakasutajatel on see õigus.",
+      },
+      documentsManage: {
+        title: "Tööruumi dokumentide haldamine",
+        description:
+          "Laadi dokumente üles tööruumi teadmusbaasi ja embedi need, eemalda need ning kasuta andmeühendusi. Dokumendikogu on jagatud, seega näeb see roll kõiki instantsi üleslaaditud dokumente.",
+      },
+      usersManage: {
+        title: "Kasutajate haldamine",
+        description:
+          "Loo, muuda, peata ja kustuta kasutajaid. Nad saavad anda ainult rolle, millel pole rohkem õigusi kui nende omal, ega saa kunagi puudutada administraatorit.",
+      },
+      invitesManage: {
+        title: "Kutsete haldamine",
+        description: "Loo ja deaktiveeri kutselinke.",
+      },
+      chatsViewAll: {
+        title: "Kõigi vestluste vaatamine",
+        description: "Vaata, ekspordi ja kustuta kõigi kasutajate vestlusi.",
+      },
+      customizationManage: {
+        title: "Instantsi kohandamine",
+        description:
+          "Muuda instantsi nime, logo, jaluse linke ja muid välimuse seadeid.",
+      },
+      browserExtensionManage: {
+        title: "Brauserilaienduse kasutamine",
+        description: "Loo ja kasuta brauserilaienduse API-võtmeid.",
+      },
+      localModelsManage: {
+        title: "Sisseehitatud mudelite haldamine",
+        description:
+          "Laadi alla ja eemalda sisseehitatud LLM-mootori mudeleid, kui see on lubatud.",
+      },
+      aiProvidersManage: {
+        title: "AI teenusepakkujate haldamine",
+        description:
+          "Muuda LLM-i, vektoriandmebaasi, embeddija, teksti jaotamise, pildi genereerimise, hääle ja transkriptsiooni seadeid ning mudelite marsruutereid.",
+        warning:
+          "See määrab, kuhu saadetakse instantsi iga vestlus ja dokument, ning avab teenusepakkuja seaded.",
+      },
+      defaultSystemPromptManage: {
+        title: "Vaikesüsteemiprompti haldamine",
+        description: "Muuda süsteemiprompti, millega uued tööruumid algavad.",
+      },
+      promptVariablesManage: {
+        title: "Süsteemiprompti muutujate haldamine",
+        description: "Loo, muuda ja kustuta süsteemiprompti muutujaid.",
+      },
+      agentSkillsManage: {
+        title: "Agendi oskuste haldamine",
+        description:
+          "Lülita agendi oskused instantsi jaoks sisse ja välja ning seadista need, ning halda agendi voogusid, MCP-servereid ja imporditud oskusi.",
+        warning:
+          "MCP-serverid ja imporditud oskused käivitavad serveris koodi, seega on see administraatori juurdepääsule lähedal.",
+      },
+      communityHubManage: {
+        title: "Community Hubi kasutamine",
+        description:
+          "Ühenda instants Community Hubiga ning impordi või avalda üksusi.",
+        warning: "Imporditud agendi oskused käivitavad serveris koodi.",
+      },
+      embedsManage: {
+        title: "Vestluse embedide haldamine",
+        description:
+          "Loo, muuda ja kustuta vestluse embed-vidinaid mis tahes tööruumi jaoks ning vaata ja ekspordi nende vestlusi.",
+      },
+      eventLogsManage: {
+        title: "Sündmuste logide vaatamine",
+        description: "Vaata ja tühjenda instantsi sündmuste logi.",
+      },
+      apiKeysManage: {
+        title: "Arendaja API-võtmete haldamine",
+        description: "Loo ja kustuta arendaja API-võtmeid.",
+        warning:
+          "Arendaja API-võti saab teha kõike, mida administraator, sealhulgas luua administraatoreid.",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobile'i haldamine",
+        description:
+          "Seo ja eemalda AnythingLLM Mobile'i seadmeid. Seotud seade tegutseb selle kasutajana, kes seadme seostas.",
+      },
+    },
+  },
+  "model-pricing": {
+    title: "Mudelite hinnad",
+    description:
+      "Määra sisendi ja väljundi hinnad mudelitele, mille hind pole teada, või asenda mudeli avalik hind. Vestlused, millel pole teadaolevat hinda, kuvatakse teadmatana ja neid ei arvestata.",
+    add: "Lisa hind",
+    "all-models": "Kõik mudelid",
+    "no-prices": "Kohandatud hindu pole",
+    "empty-description":
+      "Lisa mudelile hind, et jälgida selle kasutuskulusid, kui avalik hinnainfo puudub.",
+    "delete-confirm":
+      "Kas olete kindel, et soovite eemaldada mudeli {{name}} hinna?",
+    "toast-delete-failed": "Hinna eemaldamine ebaõnnestus: {{error}}",
+    remove: "Eemalda hind",
+    table: {
+      provider: "Pakkuja",
+      model: "Mudel",
+      input: "Sisend / 1 mln",
+      output: "Väljund / 1 mln",
+    },
+    modal: {
+      "new-title": "Lisa mudeli hind",
+      "edit-title": "Muuda mudeli hinda",
+      "model-label": "Pakkuja ja mudel",
+      "model-description":
+        "Jäta mudeliks Kõik mudelid, et määrata hind kõigile pakkuja mudelitele.",
+      "input-label": "Sisendi hind",
+      "input-hint": "{{currency}} 1 miljoni päringutokeni kohta.",
+      "output-label": "Väljundi hind",
+      "output-hint": "{{currency}} 1 miljoni vastusetokeni kohta.",
+      "listed-note": "Täidetud models.dev avaliku hinnaga.",
+      "provider-required": "Pakkuja on kohustuslik.",
+      cancel: "Tühista",
+      create: "Lisa hind",
+      save: "Salvesta",
+      error: "Mudeli hinna salvestamine ebaõnnestus.",
     },
   },
 };

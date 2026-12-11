@@ -9,6 +9,8 @@ const DEFAULT_TTL = 5 * 60 * 1000;
  * - Entries expire after `ttl` and are refreshed on the next lookup.
  * - Concurrent lookups share a single in-flight request.
  * - A failed refresh keeps the last known values.
+ * - A `null` limit from `fetchAll` forgets the model, for providers whose
+ *   models can lose their context window (eg: when unloaded).
  *
  * Providers supply `fetchAll` (one request returns every model's limit) and
  * optionally `fetchOne` (inspect a single model). With `fetchOne`, a chat
@@ -26,7 +28,7 @@ class ContextWindowCache {
 
   /**
    * @param {Object} options
-   * @param {() => Promise<Record<string, number>>} options.fetchAll - Map of model name to context window for every available model.
+   * @param {() => Promise<Record<string, number|null>>} options.fetchAll - Map of model name to context window for every available model. A null forgets the model.
    * @param {((model: string) => Promise<number|null>)|null} [options.fetchOne] - Context window for one model, or null if it has none (eg: embedders).
    * @param {() => string} [options.connection] - Identifies the current connection; a new value discards cached entries.
    * @param {(model: string) => string} [options.normalize] - Maps equivalent model names to one cache key.
@@ -103,8 +105,10 @@ class ContextWindowCache {
     bucket.inventory ??= Promise.resolve()
       .then(() => this.#fetchAll())
       .then((limits = {}) => {
-        for (const [model, limit] of Object.entries(limits))
-          this.#store(bucket, model, limit);
+        for (const [model, limit] of Object.entries(limits)) {
+          if (limit === null) bucket.windows.delete(this.#normalize(model));
+          else this.#store(bucket, model, limit);
+        }
         bucket.inventoryExpiresAt = Date.now() + this.#ttl;
         this.#log(
           `Context windows cached for ${Object.keys(limits).length} model(s)${force ? " (forced refresh)" : ""}.`

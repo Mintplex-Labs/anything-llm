@@ -1,6 +1,5 @@
-const {
-  PuppeteerWebBaseLoader,
-} = require("langchain/document_loaders/web/puppeteer");
+const { PuppeteerWebBaseLoader } = require("./PuppeteerWebBaseLoader");
+const RuntimeSettings = require("../runtimeSettings");
 
 /**
  * Puppeteer page loader for the collector. Always closes the browser, whether the
@@ -24,7 +23,7 @@ class PuppeteerLoader extends PuppeteerWebBaseLoader {
       if (this.options?.headers)
         await page.setExtraHTTPHeaders(this.options.headers);
       await page.goto(this.webPath, {
-        timeout: 180000,
+        timeout: new RuntimeSettings().get("pageLoadTimeout"),
         waitUntil: "domcontentloaded",
         ...this.options?.gotoOptions,
       });

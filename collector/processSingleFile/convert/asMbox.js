@@ -85,29 +85,41 @@ async function asMbox({
   return { success: true, reason: null, documents };
 }
 
+const HTML_TO_TEXT_OPTIONS = {
+  wordwrap: false,
+  preserveNewlines: true,
+  // Deeply nested markup overflows the call stack without a depth cap.
+  limits: { maxDepth: 512 },
+  formatters: {
+    imageAlt(elem, _walk, builder) {
+      if (elem.attribs?.alt?.trim()) builder.addInline(elem.attribs.alt);
+    },
+  },
+  selectors: [
+    ...["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
+      selector,
+      options: { uppercase: false },
+    })),
+    // Image sources are tracking pixels or inline base64 data, so only the
+    // alt text is kept.
+    { selector: "img", format: "imageAlt" },
+    { selector: "script", format: "skip" },
+    { selector: "style", format: "skip" },
+  ],
+};
+
 /**
- * The readable text of a parsed message. mailparser derives `text` from the
- * HTML part only when that part is the whole message, so an HTML-only message
- * that carries an attachment (`multipart/mixed` with an HTML body and a file)
- * has `html` and no `text`. Its text is taken from the HTML then.
+ * The readable text of a parsed message. A real text/plain part is used as is.
+ * HTML-only messages are converted here instead: mailparser's text for a
+ * single-part HTML message has uppercased headings, and an HTML message with
+ * an attachment has no text at all.
  */
 function messageText(mail) {
-  if (mail.text?.trim()) return mail.text;
+  const contentType = mail.headers?.get("content-type")?.value;
+  const singlePartHtml = contentType?.toLowerCase() === "text/html";
+  if (mail.text?.trim() && !singlePartHtml) return mail.text;
   if (!mail.html) return "";
-  return htmlToText(mail.html, {
-    wordwrap: false,
-    preserveNewlines: true,
-    // Deeply nested markup overflows the call stack without a depth cap.
-    limits: { maxDepth: 100 },
-    // Link targets are kept so they can be cited in responses. Images are
-    // dropped since their sources are tracking pixels or inline base64 data.
-    selectors: [
-      { selector: "img", format: "skip" },
-      { selector: "script", format: "skip" },
-      { selector: "style", format: "skip" },
-      { selector: "noscript", format: "skip" },
-    ],
-  });
+  return htmlToText(mail.html, HTML_TO_TEXT_OPTIONS);
 }
 
 module.exports = asMbox;

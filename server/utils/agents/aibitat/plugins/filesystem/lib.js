@@ -360,6 +360,10 @@ class FilesystemManager {
 
         if (position + size === fileSize && chunkLines.at(-1) === "")
           chunkLines.pop();
+        // Before the end of the file, the last line ends right before a \n,
+        // so a trailing \r is the first half of a CRLF.
+        if (position + size < fileSize && chunkLines.length > 0)
+          chunkLines.push(chunkLines.pop().replace(/\r$/, ""));
 
         for (
           let i = chunkLines.length - 1;
@@ -403,7 +407,7 @@ class FilesystemManager {
           const completeLines = buffer.slice(0, newLineIndex).split("\n");
           buffer = buffer.slice(newLineIndex + 1);
           for (const line of completeLines) {
-            lines.push(line);
+            lines.push(line.replace(/\r$/, ""));
             if (lines.length >= numLines) break;
           }
         }

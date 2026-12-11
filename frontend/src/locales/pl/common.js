@@ -114,7 +114,8 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Zaplanowane zadania",
     "model-router": "Przykładowy router",
     "image-generation": "Generowanie obrazów",
-    "model-pricing": null,
+    roles: "Role",
+    "model-pricing": "Ceny modeli",
   },
   login: {
     "multi-user": {
@@ -791,6 +792,8 @@ const TRANSLATIONS = {
         title: "Generuj obrazy",
         description:
           "Pozwól przedstawicielowi generować obrazy na podstawie rozmowy lub edytować dołączone obrazy, korzystając z wybranego dostawcy usług generowania obrazów.",
+        noProvider:
+          "Nie skonfigurowano dostawcy generowania obrazów, więc ta umiejętność zakończy się błędem, gdy agent jej użyje. Najpierw <a>skonfiguruj dostawcę</a>.",
       },
     },
     mcp: {
@@ -856,11 +859,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Odpowiedź",
       at: "Wysłane o",
-      cost: null,
-      "cost-breakdown": null,
-      "cost-unknown": null,
-      "cost-unknown-hint": null,
-      model: null,
+      model: "Model",
+      cost: "Koszt",
+      "cost-breakdown":
+        "Łącznie: {{total}} · Wejście: {{input}} · Wyjście: {{output}}",
+      "cost-unknown": "Nieznany",
+      "cost-unknown-hint":
+        "Cena tego modelu jest nieznana, więc jego koszt nie jest liczony. Dodaj ją w sekcji Ceny modeli.",
     },
   },
   customization: {
@@ -991,11 +996,11 @@ const TRANSLATIONS = {
         "save-failed": "Nie udało się zapisać palet kolorów: {{error}}",
       },
       "display-currency": {
-        title: null,
-        description: null,
-        automatic: null,
-        error: null,
-        "rates-as-of": null,
+        title: "Waluta wyświetlania",
+        description: "Waluta używana do wyświetlania kosztów użycia LLM.",
+        automatic: "Automatycznie ({{currency}})",
+        error: "Nie udało się zaktualizować waluty wyświetlania.",
+        "rates-as-of": "Kursy wymiany z dnia {{date}}.",
       },
     },
   },
@@ -1023,6 +1028,35 @@ const TRANSLATIONS = {
         helper:
           "Opcjonalne. Użyj przyjaznej nazwy, aby później łatwo rozpoznać ten klucz.",
       },
+      editTitle: "Edytuj zakresy klucza API",
+      save: "Zapisz",
+      scope: {
+        label: "Zakresy",
+        helper: {
+          full: "Może uzyskiwać dostęp do wszystkiego w tej instancji i wszystkim zarządzać.",
+          chat: "Czatowanie z obszarami roboczymi i w wątkach, tworzenie nowych wątków i czytanie historii czatu.",
+          workspace:
+            "Aktualizowanie lub usuwanie obszarów roboczych, ich osadzonych dokumentów i wątków. Do czatowania potrzebny jest zakres „Czat”.",
+          documents:
+            "Przesyłanie, czytanie i porządkowanie dokumentów we wspólnym magazynie dokumentów. Klucz ograniczony do wybranych obszarów roboczych może przesyłać tylko do tych obszarów.",
+          openai:
+            "Korzystanie z punktów końcowych zgodnych z OpenAI, w tym z Chat completions w obszarach roboczych klucza.",
+          embeds: "Zarządzanie osadzonymi czatami i czytanie ich rozmów.",
+          mcp: "Wyświetlanie, uruchamianie, zatrzymywanie i usuwanie serwerów MCP oraz włączanie i wyłączanie ich narzędzi. Dodanie lub edycja serwera wymaga „Pełnego dostępu”.",
+          users:
+            "Zarządzanie użytkownikami, zaproszeniami i członkostwem w obszarach roboczych. Nie może tworzyć ani zmieniać administratorów.",
+          sso: "Wydawanie tokenów logowania, które logują jako dowolny użytkownik, także administrator. Traktuj ten klucz jak klucz z pełnym dostępem.",
+        },
+      },
+      workspaces: {
+        label: "Ogranicz do wybranych obszarów roboczych",
+        placeholder: "Wybierz obszary robocze",
+        empty: "Nie znaleziono obszarów roboczych",
+        helper:
+          "Bez ograniczenia zakresy klucza obejmują wszystkie obszary robocze.",
+        instanceWide:
+          "Te zakresy działają na całą instancję i nie są ograniczone do wybranych obszarów roboczych: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopiuj klucz API",
@@ -1030,12 +1064,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Czy na pewno chcesz dezaktywować ten klucz API?\nPo tej operacji nie będzie już można go używać.\n\nTej akcji nie można cofnąć.",
+      edit: "Edytuj zakresy",
+      noScopes: "Brak zakresów",
+      noWorkspaces: "Brak obszarów roboczych",
     },
     table: {
       name: "Nazwa",
       key: "Klucz API",
       by: "Utworzony przez",
       created: "Utworzony o",
+      scope: "Zakres",
+    },
+    scopes: {
+      full: "Pełny dostęp",
+      chat: "Czat",
+      workspace: "Obszary robocze",
+      documents: "Dokumenty",
+      openai: "Zgodne z OpenAI",
+      embeds: "Osadzone czaty",
+      mcp: "Serwery MCP",
+      users: "Użytkownicy",
+      sso: "SSO",
     },
   },
   llm: {
@@ -1134,6 +1183,7 @@ const TRANSLATIONS = {
       message: "Wiadomość",
       response: "Odpowiedź",
       at: "Wysłane o",
+      feedback: "Opinia",
     },
   },
   event: {
@@ -2154,37 +2204,218 @@ const TRANSLATIONS = {
       aborted: "Generowanie obrazu zostało przerwane.",
     },
   },
-  "model-pricing": {
-    title: null,
-    description: null,
-    add: null,
-    "all-models": null,
-    "no-prices": null,
-    "empty-description": null,
-    "delete-confirm": null,
-    "toast-delete-failed": null,
-    remove: null,
+  roles: {
+    title: "Role",
+    description:
+      "Każdy użytkownik ma jedną rolę. Wbudowanych ról nie można zmieniać. Niestandardowa rola może prowadzić czaty w obszarach roboczych, do których dodano jej użytkowników, oraz w ramach wybranych uprawnień. Zarządzać rolami mogą tylko administratorzy. Usunięcie niestandardowej roli przenosi jej użytkowników z powrotem do roli domyślnej.",
+    "new-role": "Nowa rola",
     table: {
-      provider: null,
-      model: null,
-      input: null,
-      output: null,
+      role: "Rola",
+      permissions: "Uprawnienia",
+      users: "Użytkownicy",
+    },
+    "built-in": "Wbudowana",
+    "chat-only": "Tylko czat.",
+    edit: "Edytuj",
+    delete: "Usuń",
+    "delete-confirm": "Czy na pewno chcesz usunąć rolę {{role}}?",
+    "delete-users-note":
+      "Użytkownicy z tą rolą: {{count}}. Staną się zwykłymi użytkownikami.",
+    "delete-irreversible": "Tej operacji nie można cofnąć.",
+    deleted: "Rola została usunięta.",
+    builtin: {
+      admin: {
+        label: "Administrator",
+        summary: "Może widzieć i robić wszystko w systemie.",
+      },
+      manager: {
+        label: "Menedżer",
+        summary:
+          "Ma wszystkie uprawnienia do obszarów roboczych i użytkowników. Nie może zmieniać połączeń LLM, wektorowej bazy danych (vectorDB), embeddings ani innych.",
+      },
+      default: {
+        label: "Standardowa",
+        summary:
+          "Może wysyłać tylko czaty z załącznikami w obszarach roboczych, do których został dodany.",
+      },
     },
     modal: {
-      "new-title": null,
-      "edit-title": null,
-      "model-label": null,
-      "model-description": null,
-      "input-label": null,
-      "input-hint": null,
-      "output-label": null,
-      "output-hint": null,
-      "listed-note": null,
-      "provider-required": null,
-      cancel: null,
-      create: null,
-      save: null,
-      error: null,
+      "create-title": "Utwórz rolę",
+      "edit-title": "Edytuj rolę {{role}}",
+      name: "Nazwa roli",
+      "name-placeholder": "Osoba przesyłająca dokumenty",
+      permissions: "Uprawnienia",
+      "permissions-hint":
+        "Użytkownicy z tą rolą zawsze mogą czatować w obszarach roboczych, do których zostali dodani. Wybierz, co jeszcze mogą robić.",
+      error: "Błąd: {{error}}",
+      cancel: "Anuluj",
+      save: "Zapisz rolę",
+      create: "Utwórz rolę",
+    },
+    hint: {
+      title: "Uprawnienia",
+      chat: "Mogą prowadzić czaty w obszarach roboczych, do których zostali dodani.",
+      "no-providers":
+        "Nie można zmieniać połączeń LLM, wektorowej bazy danych (vectorDB), embeddings ani innych.",
+    },
+    groups: {
+      workspace: {
+        title: "Obszary robocze i użytkownicy",
+        description:
+          "Menedżer ma wszystkie te uprawnienia. Zwykły użytkownik tylko dołącza pliki do czatów.",
+      },
+      system: {
+        title: "Administracja systemem",
+        description:
+          "Domyślnie tylko administratorzy mają te uprawnienia. Przydzielaj je ostrożnie.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Dostęp do wszystkich obszarów roboczych",
+        description:
+          "Otwieranie każdego obszaru roboczego bez bycia jego członkiem. Bez tego uprawnienia rola obejmuje tylko obszary, których użytkownik jest członkiem, a pozostałe uprawnienia do obszarów roboczych działają tylko tam.",
+      },
+      workspacesCreate: {
+        title: "Tworzenie obszarów roboczych",
+        description:
+          "Tworzenie nowych obszarów roboczych. Twórca staje się członkiem.",
+      },
+      workspacesManage: {
+        title: "Zarządzanie ustawieniami obszaru roboczego",
+        description:
+          "Zmiana ustawień i promptu obszaru roboczego, resetowanie jego wektorowej bazy danych (vectorDB) lub usuwanie go.",
+      },
+      workspacesMembers: {
+        title: "Zarządzanie członkami obszaru roboczego",
+        description: "Wybór użytkowników należących do obszaru roboczego.",
+      },
+      documentsAttach: {
+        title: "Dołączanie plików do czatów",
+        description:
+          "Dołączanie plików i obrazów do czatu. Są odczytywane tylko na potrzeby tego czatu i nie są dodawane do dokumentów obszaru roboczego. Domyślni użytkownicy mają to uprawnienie.",
+      },
+      documentsManage: {
+        title: "Zarządzanie dokumentami obszaru roboczego",
+        description:
+          "Przesyłanie dokumentów i osadzanie ich w bazie wiedzy obszaru roboczego, usuwanie ich i korzystanie z konektorów danych. Biblioteka dokumentów jest wspólna, więc ta rola widzi wszystkie przesłane dokumenty w instancji.",
+      },
+      usersManage: {
+        title: "Zarządzanie użytkownikami",
+        description:
+          "Tworzenie, edytowanie, zawieszanie i usuwanie użytkowników. Mogą nadawać tylko role, które nie mają więcej uprawnień niż ich własna, i nigdy nie mogą zmieniać administratora.",
+      },
+      invitesManage: {
+        title: "Zarządzanie zaproszeniami",
+        description: "Tworzenie i dezaktywowanie linków zaproszeń.",
+      },
+      chatsViewAll: {
+        title: "Wyświetlanie wszystkich czatów",
+        description:
+          "Wyświetlanie, eksportowanie i usuwanie czatów wszystkich użytkowników.",
+      },
+      customizationManage: {
+        title: "Dostosowywanie instancji",
+        description:
+          "Zmiana nazwy instancji, logo, linków w stopce i innych ustawień wyglądu.",
+      },
+      browserExtensionManage: {
+        title: "Korzystanie z rozszerzenia przeglądarki",
+        description:
+          "Tworzenie i używanie kluczy API rozszerzenia przeglądarki.",
+      },
+      localModelsManage: {
+        title: "Zarządzanie wbudowanymi modelami",
+        description:
+          "Pobieranie i usuwanie modeli dla wbudowanego silnika LLM, jeśli jest włączony.",
+      },
+      aiProvidersManage: {
+        title: "Zarządzanie dostawcami AI",
+        description:
+          "Zmiana ustawień LLM, wektorowej bazy danych (vectorDB), embeddings, dzielenia tekstu, generowania obrazów, głosu i transkrypcji oraz routerów modeli.",
+        warning:
+          "Określa to, dokąd wysyłany jest każdy czat i dokument w instancji, i ujawnia ustawienia dostawców.",
+      },
+      defaultSystemPromptManage: {
+        title: "Zarządzanie domyślną instrukcją systemową",
+        description:
+          "Zmiana instrukcji systemowej, od której zaczynają się nowe obszary robocze.",
+      },
+      promptVariablesManage: {
+        title: "Zarządzanie zmiennymi instrukcji systemowej",
+        description:
+          "Tworzenie, edytowanie i usuwanie zmiennych instrukcji systemowej.",
+      },
+      agentSkillsManage: {
+        title: "Zarządzanie umiejętnościami agenta",
+        description:
+          "Włączanie i wyłączanie umiejętności agenta dla instancji oraz ich konfigurowanie, a także zarządzanie przepływami agentów, serwerami MCP i zaimportowanymi umiejętnościami.",
+        warning:
+          "Serwery MCP i zaimportowane umiejętności uruchamiają kod na serwerze, więc to niemal dostęp administratora.",
+      },
+      communityHubManage: {
+        title: "Korzystanie z Centrum Społeczności",
+        description:
+          "Połączenie instancji z Centrum Społeczności oraz importowanie lub publikowanie elementów.",
+        warning:
+          "Zaimportowane umiejętności agenta uruchamiają kod na serwerze.",
+      },
+      embedsManage: {
+        title: "Zarządzanie osadzonymi czatami",
+        description:
+          "Tworzenie, edytowanie i usuwanie widżetów osadzonych czatów dla dowolnego obszaru roboczego oraz wyświetlanie i eksportowanie ich czatów.",
+      },
+      eventLogsManage: {
+        title: "Wyświetlanie dzienników zdarzeń",
+        description: "Wyświetlanie i czyszczenie dzienników zdarzeń instancji.",
+      },
+      apiKeysManage: {
+        title: "Zarządzanie kluczami API dla programistów",
+        description: "Tworzenie i usuwanie kluczy API dla programistów.",
+        warning:
+          "Klucz API dla programistów może robić wszystko, co administrator, w tym tworzyć administratorów.",
+      },
+      mobileManage: {
+        title: "Zarządzanie AnythingLLM Mobile",
+        description:
+          "Parowanie i usuwanie urządzeń AnythingLLM Mobile. Sparowane urządzenie działa jako użytkownik, który je sparował.",
+      },
+    },
+  },
+  "model-pricing": {
+    title: "Ceny modeli",
+    description:
+      "Ustaw ceny wejścia i wyjścia dla modeli, których cena jest nieznana, lub zastąp publiczną cenę modelu. Czaty bez znanej ceny są oznaczane jako nieznane i nie są liczone.",
+    add: "Dodaj cenę",
+    "all-models": "Wszystkie modele",
+    "no-prices": "Brak niestandardowych cen",
+    "empty-description":
+      "Dodaj cenę dla modelu, aby śledzić koszty jego użycia, gdy publiczna cena jest niedostępna.",
+    "delete-confirm": "Czy na pewno chcesz usunąć cenę dla {{name}}?",
+    "toast-delete-failed": "Nie udało się usunąć ceny: {{error}}",
+    remove: "Usuń cenę",
+    table: {
+      provider: "Dostawca",
+      model: "Model",
+      input: "Wejście / 1 mln",
+      output: "Wyjście / 1 mln",
+    },
+    modal: {
+      "new-title": "Dodaj cenę modelu",
+      "edit-title": "Edytuj cenę modelu",
+      "model-label": "Dostawca i model",
+      "model-description":
+        "Pozostaw model jako Wszystkie modele, aby ustalić cenę dla wszystkich modeli dostawcy.",
+      "input-label": "Cena wejścia",
+      "input-hint": "{{currency}} za 1 milion tokenów promptu.",
+      "output-label": "Cena wyjścia",
+      "output-hint": "{{currency}} za 1 milion tokenów odpowiedzi.",
+      "listed-note": "Uzupełniono publiczną ceną z models.dev.",
+      "provider-required": "Dostawca jest wymagany.",
+      cancel: "Anuluj",
+      create: "Dodaj cenę",
+      save: "Zapisz",
+      error: "Nie udało się zapisać ceny modelu.",
     },
   },
 };

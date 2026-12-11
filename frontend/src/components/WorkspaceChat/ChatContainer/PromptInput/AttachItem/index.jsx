@@ -10,7 +10,13 @@ import {
   REMOVE_ATTACHMENT_EVENT,
 } from "../../DnDWrapper";
 import { useTheme } from "@/hooks/useTheme";
+import useUser from "@/hooks/useUser";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import ParsedFilesMenu from "./ParsedFilesMenu";
+import ContextUsageRing, {
+  contextUsageRatio,
+  CONTEXT_USAGE_VISIBLE_AT,
+} from "./ContextUsageRing";
 
 /**
  * This is a simple proxy component that clicks on the DnD file uploader for the user.
@@ -19,8 +25,10 @@ import ParsedFilesMenu from "./ParsedFilesMenu";
 export default function AttachItem({
   workspaceSlug = null,
   workspaceThreadSlug = null,
+  isStreaming = false,
 }) {
   const { t } = useTranslation();
+  const { user } = useUser();
   const { theme } = useTheme();
   const params = useParams();
   const slug = workspaceSlug || params.slug;
@@ -30,7 +38,7 @@ export default function AttachItem({
   const [files, setFiles] = useState([]);
   const [currentTokens, setCurrentTokens] = useState(0);
   const [contextWindow, setContextWindow] = useState(Infinity);
-  const [showTooltip, setShowTooltip] = useState(false);
+  const [contextUsage, setContextUsage] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchFiles = () => {
@@ -38,12 +46,19 @@ export default function AttachItem({
     if (isEmbedding) return;
     setIsLoading(true);
     Workspace.getParsedFiles(slug, threadSlug)
-      .then(({ files, contextWindow, currentContextTokenCount }) => {
-        setFiles(files);
-        setShowTooltip(files.length > 0);
-        setContextWindow(contextWindow);
-        setCurrentTokens(currentContextTokenCount);
-      })
+      .then(
+        ({
+          files,
+          contextWindow,
+          currentContextTokenCount,
+          contextUsage = null,
+        }) => {
+          setFiles(files);
+          setContextWindow(contextWindow);
+          setCurrentTokens(currentContextTokenCount);
+          setContextUsage(contextUsage);
+        }
+      )
       .finally(() => {
         setIsLoading(false);
       });
@@ -73,8 +88,9 @@ export default function AttachItem({
     return;
   }
 
+  // Also runs when a response finishes, since the chat history just grew.
   useEffect(() => {
-    fetchFiles();
+    if (!isStreaming) fetchFiles();
     window.addEventListener(ATTACHMENTS_PROCESSED_EVENT, fetchFiles);
     window.addEventListener(PARSED_FILES_UPDATED_EVENT, fetchFiles);
     window.addEventListener(REMOVE_ATTACHMENT_EVENT, handleRemoveAttachment);
@@ -86,24 +102,26 @@ export default function AttachItem({
         handleRemoveAttachment
       );
     };
-  }, [slug, threadSlug]);
+  }, [slug, threadSlug, isStreaming]);
+
+  const usageRatio = contextUsageRatio(contextUsage?.total, contextWindow);
+
+  if (!userCan(user, PERMISSIONS.documentsAttach)) return null;
 
   return (
     <>
       <button
         id="attach-item-btn"
-        data-tooltip-id={
-          showTooltip ? "tooltip-attach-item-btn" : "attach-item-btn"
-        }
-        data-tooltip-content={
-          !showTooltip ? t("chat_window.attach_file") : undefined
-        }
+        data-tooltip-id="tooltip-attach-item-btn"
         aria-label={t("chat_window.attach_file")}
         type="button"
         onClick={handleClick}
         onPointerEnter={fetchFiles}
         className="group border-none relative flex justify-center items-center cursor-pointer w-6 h-6 rounded-full hover:bg-zinc-700 light:hover:bg-slate-200"
       >
+        {usageRatio >= CONTEXT_USAGE_VISIBLE_AT && (
+          <ContextUsageRing ratio={usageRatio} />
+        )}
         <div className="relative">
           <Plus
             size={18}
@@ -117,36 +135,36 @@ export default function AttachItem({
           )}
         </div>
       </button>
-      {showTooltip && (
-        <Tooltip
-          ref={tooltipRef}
-          id="tooltip-attach-item-btn"
-          place="top"
-          opacity={1}
-          clickable={!isEmbedding}
-          delayShow={300}
-          delayHide={isEmbedding ? 999999 : 800} // Prevent tooltip from hiding during embedding
-          arrowColor={
-            theme === "light"
-              ? "var(--theme-modal-border)"
-              : "var(--theme-bg-primary)"
-          }
-          className="z-99 !w-[400px] !bg-theme-bg-primary !px-[5px] !rounded-lg !pointer-events-auto light:border-2 light:border-theme-modal-border"
-        >
-          <ParsedFilesMenu
-            onEmbeddingChange={setIsEmbedding}
-            tooltipRef={tooltipRef}
-            isLoading={isLoading}
-            files={files}
-            setFiles={setFiles}
-            currentTokens={currentTokens}
-            setCurrentTokens={setCurrentTokens}
-            contextWindow={contextWindow}
-            workspaceSlug={slug}
-            threadSlug={threadSlug}
-          />
-        </Tooltip>
-      )}
+      <Tooltip
+        ref={tooltipRef}
+        id="tooltip-attach-item-btn"
+        place="top"
+        opacity={1}
+        clickable={!isEmbedding}
+        delayShow={300}
+        delayHide={isEmbedding ? 999999 : 800} // Prevent tooltip from hiding during embedding
+        arrowColor={
+          theme === "light"
+            ? "var(--theme-modal-border)"
+            : "var(--theme-bg-primary)"
+        }
+        className="z-99 !w-[400px] !bg-theme-bg-primary !px-[5px] !rounded-lg !pointer-events-auto light:border-2 light:border-theme-modal-border"
+      >
+        <ParsedFilesMenu
+          onEmbeddingChange={setIsEmbedding}
+          tooltipRef={tooltipRef}
+          isLoading={isLoading}
+          files={files}
+          setFiles={setFiles}
+          currentTokens={currentTokens}
+          setCurrentTokens={setCurrentTokens}
+          contextWindow={contextWindow}
+          contextUsage={contextUsage}
+          setContextUsage={setContextUsage}
+          workspaceSlug={slug}
+          threadSlug={threadSlug}
+        />
+      </Tooltip>
     </>
   );
 }

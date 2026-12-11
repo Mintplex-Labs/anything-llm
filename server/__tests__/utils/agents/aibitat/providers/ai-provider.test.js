@@ -85,8 +85,28 @@ describe("Provider usage tracking", () => {
     expect(totals.prompt_tokens).toBe(750);
     expect(totals.completion_tokens).toBe(120);
     expect(totals.total_tokens).toBe(870);
+    // ...except the context size, which is the last completion on its own
+    expect(totals.context_tokens).toBe(460);
     expect(totals.model).toBe("test-model");
     expect(totals.provider).toBe("TestProvider");
+  });
+
+  test("recordToolDefinitions reports the size of a run's tool definitions", () => {
+    const provider = new TestProvider();
+    expect(provider.getCumulativeUsage().tool_tokens).toBeUndefined();
+
+    provider.recordToolDefinitions([
+      {
+        name: "web-browsing",
+        description: "Search the web for up to date information.",
+        parameters: { type: "object", properties: { query: {} } },
+        handler: () => {},
+      },
+    ]);
+    expect(provider.getCumulativeUsage().tool_tokens).toBeGreaterThan(10);
+
+    provider.recordToolDefinitions([]);
+    expect(provider.getCumulativeUsage().tool_tokens).toBeUndefined();
   });
 
   test("resetUsage does not clear the accumulated totals", () => {

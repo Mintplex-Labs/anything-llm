@@ -64,11 +64,15 @@ class OpenAiLLM {
   }
 
   static promptWindowLimit(modelName) {
-    return MODEL_MAP.get("openai", modelName) ?? 4_096;
+    const model = String(modelName ?? "");
+    // Custom fine-tunes (ft:<base model>:<org>:<suffix>:<id>) use their base model's window.
+    // Dev note: OpenAI is winding down its fine-tuning platform (closed to new users May 2026).
+    const baseModel = model.startsWith("ft:") ? model.split(":")[1] : model;
+    return MODEL_MAP.get("openai", baseModel) ?? 4_096;
   }
 
   promptWindowLimit() {
-    return MODEL_MAP.get("openai", this.model) ?? 4_096;
+    return OpenAiLLM.promptWindowLimit(this.model);
   }
 
   // Short circuit if name has 'gpt' since we now fetch models from OpenAI API
@@ -142,7 +146,7 @@ class OpenAiLLM {
    */
   static modelSupportsTemperature(modelName = "") {
     // For models that don't support temperature
-    const NO_TEMP_MODELS = ["o", "gpt-5"];
+    const NO_TEMP_MODELS = ["o", "gpt-5", "gpt-6"];
     return !NO_TEMP_MODELS.some((prefix) => modelName.startsWith(prefix));
   }
 

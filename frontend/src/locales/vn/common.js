@@ -114,7 +114,8 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Công việc theo lịch trình",
     "model-router": "Router mẫu",
     "image-generation": "Tạo ảnh",
-    "model-pricing": null,
+    roles: "Vai trò",
+    "model-pricing": "Giá mô hình",
   },
   login: {
     "multi-user": {
@@ -741,6 +742,8 @@ const TRANSLATIONS = {
         title: "Tạo hình ảnh",
         description:
           "Cho phép đại lý tạo ảnh từ cuộc trò chuyện hoặc chỉnh sửa ảnh đính kèm trong cuộc trò chuyện bằng cách sử dụng nhà cung cấp dịch vụ tạo ảnh đã được cấu hình.",
+        noProvider:
+          "Chưa thiết lập nhà cung cấp tạo hình ảnh, vì vậy kỹ năng này sẽ lỗi khi tác tử sử dụng. Hãy <a>thiết lập nhà cung cấp</a> trước.",
       },
     },
     mcp: {
@@ -805,11 +808,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Phản hồi",
       at: "Gửi lúc",
-      cost: null,
-      "cost-breakdown": null,
-      "cost-unknown": null,
-      "cost-unknown-hint": null,
-      model: null,
+      model: "Mô hình",
+      cost: "Chi phí",
+      "cost-breakdown":
+        "Tổng: {{total}} · Đầu vào: {{input}} · Đầu ra: {{output}}",
+      "cost-unknown": "Không xác định",
+      "cost-unknown-hint":
+        "Chưa có giá cho mô hình này nên chi phí của nó không được tính. Hãy thêm giá trong Giá mô hình.",
     },
   },
   api: {
@@ -836,6 +841,36 @@ const TRANSLATIONS = {
         helper:
           "Tùy chọn. Hãy dùng tên dễ nhận biết để bạn có thể xác định khóa này sau này.",
       },
+      editTitle: "Chỉnh sửa phạm vi quyền của khóa API",
+      save: "Lưu",
+      scope: {
+        label: "Phạm vi quyền",
+        helper: {
+          full: "Có thể truy cập và quản lý mọi thứ trên phiên bản này.",
+          chat: "Trò chuyện với không gian làm việc và trong các luồng, tạo luồng mới và đọc lịch sử trò chuyện.",
+          workspace:
+            'Cập nhật hoặc xóa không gian làm việc, tài liệu đã nhúng và các luồng của chúng. Để trò chuyện cần quyền "Trò chuyện".',
+          documents:
+            "Tải lên, đọc và sắp xếp tài liệu trong kho tài liệu dùng chung. Khóa bị giới hạn ở một số không gian làm việc chỉ có thể tải lên các không gian làm việc đó.",
+          openai:
+            "Dùng các endpoint tương thích OpenAI, bao gồm Chat completions với các không gian làm việc của khóa.",
+          embeds:
+            "Quản lý nhúng hội thoại và đọc các cuộc trò chuyện của chúng.",
+          mcp: 'Liệt kê, khởi động, dừng và gỡ máy chủ MCP, đồng thời bật hoặc tắt công cụ của chúng. Thêm hoặc sửa máy chủ cần "Toàn quyền truy cập".',
+          users:
+            "Quản lý người dùng, lời mời và thành viên của không gian làm việc. Không thể tạo hoặc thay đổi quản trị viên.",
+          sso: "Cấp token đăng nhập cho phép đăng nhập với tư cách bất kỳ người dùng nào, kể cả quản trị viên. Hãy coi khóa này như khóa có toàn quyền truy cập.",
+        },
+      },
+      workspaces: {
+        label: "Giới hạn ở một số không gian làm việc",
+        placeholder: "Chọn không gian làm việc",
+        empty: "Không tìm thấy không gian làm việc",
+        helper:
+          "Khi không giới hạn, phạm vi quyền của khóa áp dụng cho mọi không gian làm việc.",
+        instanceWide:
+          "Các phạm vi quyền này tác động lên toàn bộ phiên bản và không bị giới hạn ở các không gian làm việc đã chọn: {{scopes}}",
+      },
     },
     row: {
       copy: "Sao chép khóa API",
@@ -843,12 +878,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Bạn có chắc muốn vô hiệu hóa khóa API này không?\nSau đó khóa sẽ không thể sử dụng được nữa.\n\nHành động này không thể hoàn tác.",
+      edit: "Chỉnh sửa phạm vi quyền",
+      noScopes: "Không có phạm vi quyền",
+      noWorkspaces: "Không có không gian làm việc",
     },
     table: {
       name: "Tên",
       key: "Khóa API",
       by: "Tạo bởi",
       created: "Ngày tạo",
+      scope: "Phạm vi quyền",
+    },
+    scopes: {
+      full: "Toàn quyền truy cập",
+      chat: "Trò chuyện",
+      workspace: "Không gian làm việc",
+      documents: "Tài liệu",
+      openai: "Tương thích OpenAI",
+      embeds: "Nhúng hội thoại",
+      mcp: "Máy chủ MCP",
+      users: "Người dùng",
+      sso: "SSO",
     },
   },
   llm: {
@@ -946,6 +996,7 @@ const TRANSLATIONS = {
       message: "Tin nhắn",
       response: "Phản hồi",
       at: "Gửi lúc",
+      feedback: "Phản hồi",
     },
   },
   event: {
@@ -1531,11 +1582,11 @@ const TRANSLATIONS = {
         "save-failed": "Không thể lưu bảng màu: {{error}}",
       },
       "display-currency": {
-        title: null,
-        description: null,
-        automatic: null,
-        error: null,
-        "rates-as-of": null,
+        title: "Đơn vị tiền tệ hiển thị",
+        description: "Đơn vị tiền tệ dùng để hiển thị chi phí sử dụng LLM.",
+        automatic: "Tự động ({{currency}})",
+        error: "Không thể cập nhật đơn vị tiền tệ hiển thị.",
+        "rates-as-of": "Tỷ giá hối đoái tính đến {{date}}.",
       },
     },
   },
@@ -2132,37 +2183,214 @@ const TRANSLATIONS = {
       aborted: "Việc tạo hình ảnh đã bị hủy bỏ.",
     },
   },
-  "model-pricing": {
-    title: null,
-    description: null,
-    add: null,
-    "all-models": null,
-    "no-prices": null,
-    "empty-description": null,
-    "delete-confirm": null,
-    "toast-delete-failed": null,
-    remove: null,
+  roles: {
+    title: "Vai trò",
+    description:
+      "Mỗi người dùng có một vai trò. Các vai trò tích hợp sẵn không thể thay đổi. Vai trò tùy chỉnh có thể trò chuyện trong các Không gian làm việc mà người dùng của vai trò đó được thêm vào, cùng với các quyền bạn chọn. Chỉ quản trị viên mới có thể quản lý vai trò. Xóa một vai trò tùy chỉnh sẽ chuyển người dùng của vai trò đó về vai trò Mặc định.",
+    "new-role": "Vai trò mới",
     table: {
-      provider: null,
-      model: null,
-      input: null,
-      output: null,
+      role: "Vai trò",
+      permissions: "Quyền",
+      users: "Người dùng",
+    },
+    "built-in": "Tích hợp sẵn",
+    "chat-only": "Chỉ trò chuyện.",
+    edit: "Chỉnh sửa",
+    delete: "Xóa",
+    "delete-confirm": "Bạn có chắc chắn muốn xóa vai trò {{role}} không?",
+    "delete-users-note":
+      "Người dùng có vai trò này: {{count}}. Họ sẽ trở thành người dùng Mặc định.",
+    "delete-irreversible": "Hành động này không thể hoàn tác.",
+    deleted: "Đã xóa vai trò.",
+    builtin: {
+      admin: {
+        label: "Quản trị viên",
+        summary: "Có thể xem và thực hiện mọi thứ trong toàn hệ thống.",
+      },
+      manager: {
+        label: "Quản lý",
+        summary:
+          "Có mọi quyền về Không gian làm việc và người dùng. Không thể thay đổi kết nối LLM, vectorDB, embedding hoặc các kết nối khác.",
+      },
+      default: {
+        label: "Mặc định",
+        summary:
+          "Chỉ có thể gửi tin nhắn trò chuyện, kèm tệp đính kèm, trong các Không gian làm việc mà họ được thêm vào.",
+      },
     },
     modal: {
-      "new-title": null,
-      "edit-title": null,
-      "model-label": null,
-      "model-description": null,
-      "input-label": null,
-      "input-hint": null,
-      "output-label": null,
-      "output-hint": null,
-      "listed-note": null,
-      "provider-required": null,
-      cancel: null,
-      create: null,
-      save: null,
-      error: null,
+      "create-title": "Tạo vai trò",
+      "edit-title": "Chỉnh sửa vai trò {{role}}",
+      name: "Tên vai trò",
+      "name-placeholder": "Người tải lên tài liệu",
+      permissions: "Quyền",
+      "permissions-hint":
+        "Người dùng có vai trò này luôn có thể trò chuyện trong các Không gian làm việc mà họ được thêm vào. Chọn những gì họ còn được phép làm.",
+      error: "Lỗi: {{error}}",
+      cancel: "Hủy",
+      save: "Lưu vai trò",
+      create: "Tạo vai trò",
+    },
+    hint: {
+      title: "Quyền",
+      chat: "Có thể gửi tin nhắn trò chuyện trong các Không gian làm việc mà họ được thêm vào.",
+      "no-providers":
+        "Không thể thay đổi kết nối LLM, vectorDB, embedding hoặc các kết nối khác.",
+    },
+    groups: {
+      workspace: {
+        title: "Không gian làm việc và người dùng",
+        description:
+          "Quản lý có tất cả các quyền này. Người dùng Mặc định chỉ đính kèm tệp vào trò chuyện.",
+      },
+      system: {
+        title: "Quản trị hệ thống",
+        description:
+          "Mặc định chỉ quản trị viên có các quyền này. Hãy cấp phát cẩn thận.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Truy cập mọi Không gian làm việc",
+        description:
+          "Mở mọi Không gian làm việc mà không cần được thêm vào. Nếu không có quyền này, vai trò chỉ truy cập được các Không gian làm việc mà người dùng là thành viên, và các quyền Không gian làm việc khác chỉ áp dụng ở đó.",
+      },
+      workspacesCreate: {
+        title: "Tạo Không gian làm việc",
+        description:
+          "Tạo Không gian làm việc mới. Người tạo trở thành thành viên.",
+      },
+      workspacesManage: {
+        title: "Quản lý cài đặt Không gian làm việc",
+        description:
+          "Thay đổi cài đặt và lời nhắc hệ thống của Không gian làm việc, đặt lại cơ sở dữ liệu vector hoặc xóa Không gian làm việc.",
+      },
+      workspacesMembers: {
+        title: "Quản lý thành viên Không gian làm việc",
+        description: "Chọn những người dùng thuộc về một Không gian làm việc.",
+      },
+      documentsAttach: {
+        title: "Đính kèm tệp vào trò chuyện",
+        description:
+          "Đính kèm tệp và hình ảnh vào trò chuyện. Chúng chỉ được đọc cho trò chuyện đó và không được thêm vào tài liệu của Không gian làm việc. Người dùng Mặc định có quyền này.",
+      },
+      documentsManage: {
+        title: "Quản lý tài liệu Không gian làm việc",
+        description:
+          "Tải lên và nhúng tài liệu vào cơ sở tri thức của Không gian làm việc, xóa tài liệu và sử dụng trình kết nối dữ liệu. Thư viện tài liệu được dùng chung, nên vai trò này thấy mọi tài liệu đã tải lên trên toàn hệ thống.",
+      },
+      usersManage: {
+        title: "Quản lý người dùng",
+        description:
+          "Tạo, chỉnh sửa, tạm ngưng và xóa người dùng. Họ chỉ có thể cấp các vai trò có quyền không vượt quá quyền của chính họ, và không bao giờ được tác động đến quản trị viên.",
+      },
+      invitesManage: {
+        title: "Quản lý lời mời",
+        description: "Tạo và vô hiệu hóa liên kết lời mời.",
+      },
+      chatsViewAll: {
+        title: "Xem mọi cuộc trò chuyện",
+        description: "Xem, xuất và xóa cuộc trò chuyện của mọi người dùng.",
+      },
+      customizationManage: {
+        title: "Tùy chỉnh hệ thống",
+        description:
+          "Thay đổi tên, logo, liên kết chân trang và các cài đặt giao diện khác của hệ thống.",
+      },
+      browserExtensionManage: {
+        title: "Sử dụng tiện ích trình duyệt",
+        description: "Tạo và sử dụng khóa API của tiện ích trình duyệt.",
+      },
+      localModelsManage: {
+        title: "Quản lý mô hình tích hợp sẵn",
+        description:
+          "Tải xuống và xóa mô hình cho công cụ LLM tích hợp sẵn, khi công cụ này được bật.",
+      },
+      aiProvidersManage: {
+        title: "Quản lý nhà cung cấp AI",
+        description:
+          "Thay đổi cài đặt LLM, cơ sở dữ liệu vector, embedder, tách văn bản, tạo ảnh, giọng nói và phiên âm, cùng bộ định tuyến mô hình.",
+        warning:
+          "Quyền này quyết định mọi cuộc trò chuyện và tài liệu trên hệ thống được gửi đến đâu, và để lộ cài đặt nhà cung cấp.",
+      },
+      defaultSystemPromptManage: {
+        title: "Quản lý lời nhắc hệ thống mặc định",
+        description:
+          "Thay đổi lời nhắc hệ thống mà các Không gian làm việc mới bắt đầu sử dụng.",
+      },
+      promptVariablesManage: {
+        title: "Quản lý biến lời nhắc hệ thống",
+        description: "Tạo, chỉnh sửa và xóa biến lời nhắc hệ thống.",
+      },
+      agentSkillsManage: {
+        title: "Quản lý kỹ năng của Agent",
+        description:
+          "Bật, tắt và cấu hình kỹ năng của Agent cho toàn hệ thống, đồng thời quản lý luồng Agent, máy chủ MCP và kỹ năng đã nhập.",
+        warning:
+          "Máy chủ MCP và kỹ năng đã nhập chạy mã trên máy chủ, nên quyền này gần tương đương quyền quản trị viên.",
+      },
+      communityHubManage: {
+        title: "Sử dụng Community Hub",
+        description:
+          "Kết nối hệ thống với Community Hub và nhập hoặc xuất bản các mục.",
+        warning: "Kỹ năng Agent đã nhập chạy mã trên máy chủ.",
+      },
+      embedsManage: {
+        title: "Quản lý nhúng hội thoại",
+        description:
+          "Tạo, chỉnh sửa và xóa widget nhúng hội thoại cho mọi Không gian làm việc, đồng thời xem và xuất các cuộc trò chuyện của chúng.",
+      },
+      eventLogsManage: {
+        title: "Xem nhật ký sự kiện",
+        description: "Xem và xóa nhật ký sự kiện của hệ thống.",
+      },
+      apiKeysManage: {
+        title: "Quản lý API nhà phát triển",
+        description: "Tạo và xóa khóa API nhà phát triển.",
+        warning:
+          "Khóa API nhà phát triển có thể làm mọi thứ mà quản trị viên làm được, kể cả tạo quản trị viên.",
+      },
+      mobileManage: {
+        title: "Quản lý AnythingLLM Mobile",
+        description:
+          "Ghép nối và gỡ thiết bị AnythingLLM Mobile. Thiết bị đã ghép nối hoạt động như người dùng đã ghép nối nó.",
+      },
+    },
+  },
+  "model-pricing": {
+    title: "Giá mô hình",
+    description:
+      "Đặt giá đầu vào và đầu ra cho các mô hình chưa rõ giá, hoặc để thay thế giá công khai của một mô hình. Các cuộc trò chuyện không có giá xác định sẽ hiển thị là không xác định và không được tính.",
+    add: "Thêm giá",
+    "all-models": "Tất cả mô hình",
+    "no-prices": "Không có giá tùy chỉnh",
+    "empty-description":
+      "Thêm giá cho một mô hình để theo dõi chi phí sử dụng khi không có giá công khai.",
+    "delete-confirm": "Bạn có chắc chắn muốn xóa giá của {{name}} không?",
+    "toast-delete-failed": "Không thể xóa giá: {{error}}",
+    remove: "Xóa giá",
+    table: {
+      provider: "Nhà cung cấp",
+      model: "Mô hình",
+      input: "Đầu vào / 1M",
+      output: "Đầu ra / 1M",
+    },
+    modal: {
+      "new-title": "Thêm giá mô hình",
+      "edit-title": "Chỉnh sửa giá mô hình",
+      "model-label": "Nhà cung cấp & Mô hình",
+      "model-description":
+        "Để mô hình là Tất cả mô hình để đặt giá cho mọi mô hình của nhà cung cấp.",
+      "input-label": "Giá đầu vào",
+      "input-hint": "{{currency}} cho mỗi 1 triệu token prompt.",
+      "output-label": "Giá đầu ra",
+      "output-hint": "{{currency}} cho mỗi 1 triệu token phản hồi.",
+      "listed-note": "Được điền bằng giá công khai từ models.dev.",
+      "provider-required": "Cần chọn nhà cung cấp.",
+      cancel: "Hủy",
+      create: "Thêm giá",
+      save: "Lưu",
+      error: "Không thể lưu giá mô hình.",
     },
   },
 };

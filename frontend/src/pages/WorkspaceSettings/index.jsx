@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
+import { Navigate, useParams } from "react-router-dom";
 import Sidebar from "@/components/Sidebar";
 import Workspace from "@/models/workspace";
 import PasswordModal, { usePasswordModal } from "@/components/Modals/Password";
@@ -24,6 +25,7 @@ import WorkspaceAgentConfiguration from "./AgentConfig";
 import useUser from "@/hooks/useUser";
 import { useTranslation } from "react-i18next";
 import System from "@/models/system";
+import { workspaceReturnPath } from "@/utils/lastWorkspaceThread";
 
 const TABS = {
   "general-appearance": GeneralAppearance,
@@ -75,6 +77,27 @@ function ShowWorkspaceChat() {
   }, [slug, tab]);
 
   if (loading) return <FullScreenLoader />;
+  // The workspace does not exist or this user cannot reach it.
+  if (!workspace) return <Navigate to={paths.home()} />;
+
+  // The members tab has its own permission. Every other tab changes the
+  // workspace's settings. Members only exist in multi-user mode.
+  const canManage = userCan(user, PERMISSIONS.workspacesManage);
+  const canManageMembers =
+    !!user && userCan(user, PERMISSIONS.workspacesMembers);
+  const tabAllowed = tab === "members" ? !user || canManageMembers : canManage;
+  if (!tabAllowed)
+    return (
+      <Navigate
+        to={
+          canManage
+            ? paths.workspace.settings.generalAppearance(slug)
+            : canManageMembers
+              ? paths.workspace.settings.members(slug)
+              : paths.workspace.chat(slug)
+        }
+      />
+    );
 
   const TabContent = TABS[tab];
   return (
@@ -86,7 +109,7 @@ function ShowWorkspaceChat() {
       >
         <div className="flex gap-x-10 pt-6 pb-4 ml-16 mr-8 border-b-2 border-white light:border-theme-chat-input-border border-opacity-10">
           <Link
-            to={paths.workspace.chat(slug)}
+            to={workspaceReturnPath(slug)}
             className="absolute top-2 left-2 md:top-4 md:left-4 transition-all duration-300 p-2 rounded-full text-white bg-theme-sidebar-footer-icon hover:bg-theme-sidebar-footer-icon-hover z-10"
           >
             <ArrowUUpLeft className="h-5 w-5" weight="fill" />
@@ -95,27 +118,31 @@ function ShowWorkspaceChat() {
             title={t("workspaces—settings.general")}
             icon={<Wrench className="h-6 w-6" />}
             to={paths.workspace.settings.generalAppearance(slug)}
+            visible={canManage}
           />
           <TabItem
             title={t("workspaces—settings.chat")}
             icon={<ChatText className="h-6 w-6" />}
             to={paths.workspace.settings.chatSettings(slug)}
+            visible={canManage}
           />
           <TabItem
             title={t("workspaces—settings.vector")}
             icon={<Database className="h-6 w-6" />}
             to={paths.workspace.settings.vectorDatabase(slug)}
+            visible={canManage}
           />
           <TabItem
             title={t("workspaces—settings.members")}
             icon={<User className="h-6 w-6" />}
             to={paths.workspace.settings.members(slug)}
-            visible={["admin", "manager"].includes(user?.role)}
+            visible={canManageMembers}
           />
           <TabItem
             title={t("workspaces—settings.agent")}
             icon={<Robot className="h-6 w-6" />}
             to={paths.workspace.settings.agentConfig(slug)}
+            visible={canManage}
           />
         </div>
         <div className="px-4 md:px-16 py-6">

@@ -112,7 +112,8 @@ const TRANSLATIONS = {
     "scheduled-jobs": "예정된 작업",
     "model-router": "모델 라우터",
     "image-generation": "이미지 생성",
-    "model-pricing": null,
+    roles: "역할",
+    "model-pricing": "모델 가격",
   },
   login: {
     "multi-user": {
@@ -755,6 +756,8 @@ const TRANSLATIONS = {
         title: "이미지 생성",
         description:
           "에이전트가 채팅에서 이미지를 생성하거나, 구성된 이미지 생성 제공업체를 사용하여 대화에 첨부된 이미지를 편집할 수 있도록 합니다.",
+        noProvider:
+          "이미지 생성 제공자가 설정되어 있지 않아 에이전트가 이 스킬을 사용하면 실패합니다. 먼저 <a>제공자를 설정</a>하세요.",
       },
     },
     mcp: {
@@ -819,11 +822,12 @@ const TRANSLATIONS = {
       prompt: "프롬프트",
       response: "응답",
       at: "보낸 시각",
-      cost: null,
-      "cost-breakdown": null,
-      "cost-unknown": null,
-      "cost-unknown-hint": null,
-      model: null,
+      model: "모델",
+      cost: "비용",
+      "cost-breakdown": "합계: {{total}} · 입력: {{input}} · 출력: {{output}}",
+      "cost-unknown": "알 수 없음",
+      "cost-unknown-hint":
+        "이 모델의 가격 정보가 없어 비용이 집계되지 않습니다. 모델 가격에서 가격을 추가하세요.",
     },
   },
   customization: {
@@ -951,11 +955,11 @@ const TRANSLATIONS = {
         "save-failed": "색상 팔레트 저장 실패: {{error}}",
       },
       "display-currency": {
-        title: null,
-        description: null,
-        automatic: null,
-        error: null,
-        "rates-as-of": null,
+        title: "표시 통화",
+        description: "LLM 사용 비용을 표시할 통화입니다.",
+        automatic: "자동 ({{currency}})",
+        error: "표시 통화를 업데이트하지 못했습니다.",
+        "rates-as-of": "{{date}} 기준 환율입니다.",
       },
     },
   },
@@ -983,6 +987,35 @@ const TRANSLATIONS = {
         helper:
           "선택 사항입니다. 나중에 쉽게 식별할 수 있도록 알아보기 쉬운 이름을 사용하세요.",
       },
+      editTitle: "API 키 권한 범위 편집",
+      save: "저장",
+      scope: {
+        label: "권한 범위",
+        helper: {
+          full: "이 인스턴스의 모든 항목에 액세스하고 관리할 수 있습니다.",
+          chat: "워크스페이스와 스레드에서 채팅하고, 새 스레드를 시작하고, 채팅 기록을 볼 수 있습니다.",
+          workspace:
+            "워크스페이스와 임베드된 문서, 스레드를 업데이트하거나 삭제할 수 있습니다. 채팅하려면 '채팅' 권한이 필요합니다.",
+          documents:
+            "공유 문서 저장소에서 문서를 업로드하고, 읽고, 정리할 수 있습니다. 특정 워크스페이스로 제한된 키는 해당 워크스페이스에만 업로드할 수 있습니다.",
+          openai:
+            "OpenAI 호환 엔드포인트를 사용할 수 있습니다. 키의 워크스페이스를 대상으로 한 Chat completions도 포함됩니다.",
+          embeds: "채팅 임베드를 관리하고 해당 채팅을 볼 수 있습니다.",
+          mcp: "MCP 서버를 조회, 시작, 중지, 제거하고 도구를 켜거나 끌 수 있습니다. 서버를 추가하거나 편집하려면 '전체 액세스'가 필요합니다.",
+          users:
+            "사용자, 초대, 워크스페이스 멤버를 관리할 수 있습니다. 관리자를 만들거나 변경할 수는 없습니다.",
+          sso: "관리자를 포함한 모든 사용자로 로그인할 수 있는 로그인 토큰을 발급합니다. 이 키는 전체 액세스 키처럼 취급하세요.",
+        },
+      },
+      workspaces: {
+        label: "특정 워크스페이스로 제한",
+        placeholder: "워크스페이스 선택",
+        empty: "워크스페이스를 찾을 수 없습니다",
+        helper:
+          "제한하지 않으면 키의 권한 범위가 모든 워크스페이스에 적용됩니다.",
+        instanceWide:
+          "다음 권한 범위는 인스턴스 전체에 적용되며 선택한 워크스페이스로 제한되지 않습니다: {{scopes}}",
+      },
     },
     row: {
       copy: "API 키 복사",
@@ -990,12 +1023,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "이 API 키를 비활성화하시겠습니까?\n비활성화하면 더 이상 사용할 수 없습니다.\n\n이 작업은 되돌릴 수 없습니다.",
+      edit: "권한 범위 편집",
+      noScopes: "권한 범위 없음",
+      noWorkspaces: "워크스페이스 없음",
     },
     table: {
       name: "이름",
       key: "API 키",
       by: "생성한 사람",
       created: "생성일",
+      scope: "권한 범위",
+    },
+    scopes: {
+      full: "전체 액세스",
+      chat: "채팅",
+      workspace: "워크스페이스",
+      documents: "문서",
+      openai: "OpenAI 호환",
+      embeds: "채팅 임베드",
+      mcp: "MCP 서버",
+      users: "사용자",
+      sso: "SSO",
     },
   },
   llm: {
@@ -1090,6 +1138,7 @@ const TRANSLATIONS = {
       message: "메시지",
       response: "응답",
       at: "보낸 시각",
+      feedback: "피드백",
     },
   },
   event: {
@@ -2088,37 +2137,213 @@ const TRANSLATIONS = {
       aborted: "이미지 생성 작업이 중단되었습니다.",
     },
   },
-  "model-pricing": {
-    title: null,
-    description: null,
-    add: null,
-    "all-models": null,
-    "no-prices": null,
-    "empty-description": null,
-    "delete-confirm": null,
-    "toast-delete-failed": null,
-    remove: null,
+  roles: {
+    title: "역할",
+    description:
+      "모든 사용자에게는 하나의 역할이 있습니다. 기본 제공 역할은 변경할 수 없습니다. 사용자 정의 역할은 해당 사용자가 추가된 워크스페이스에서 채팅할 수 있으며, 선택한 권한을 가집니다. 역할 관리는 관리자만 할 수 있습니다. 사용자 정의 역할을 삭제하면 해당 사용자는 기본 사용자로 돌아갑니다.",
+    "new-role": "새 역할",
     table: {
-      provider: null,
-      model: null,
-      input: null,
-      output: null,
+      role: "역할",
+      permissions: "권한",
+      users: "사용자",
+    },
+    "built-in": "기본 제공",
+    "chat-only": "채팅만 가능.",
+    edit: "편집",
+    delete: "삭제",
+    "delete-confirm": "{{role}} 역할을 삭제하시겠습니까?",
+    "delete-users-note":
+      "이 역할의 사용자: {{count}}명. 이들은 기본 사용자가 됩니다.",
+    "delete-irreversible": "이 작업은 되돌릴 수 없습니다.",
+    deleted: "역할이 삭제되었습니다.",
+    builtin: {
+      admin: {
+        label: "관리자",
+        summary: "시스템 전반의 모든 것을 보고 실행할 수 있습니다.",
+      },
+      manager: {
+        label: "매니저",
+        summary:
+          "워크스페이스 및 사용자와 관련된 모든 권한을 가집니다. LLM, vectorDB, 임베더 또는 기타 연결은 변경할 수 없습니다.",
+      },
+      default: {
+        label: "기본",
+        summary:
+          "추가된 워크스페이스에서 파일을 첨부하여 채팅만 보낼 수 있습니다.",
+      },
     },
     modal: {
-      "new-title": null,
-      "edit-title": null,
-      "model-label": null,
-      "model-description": null,
-      "input-label": null,
-      "input-hint": null,
-      "output-label": null,
-      "output-hint": null,
-      "listed-note": null,
-      "provider-required": null,
-      cancel: null,
-      create: null,
-      save: null,
-      error: null,
+      "create-title": "역할 만들기",
+      "edit-title": "{{role}} 역할 편집",
+      name: "역할 이름",
+      "name-placeholder": "문서 업로더",
+      permissions: "권한",
+      "permissions-hint":
+        "이 역할의 사용자는 추가된 워크스페이스에서 항상 채팅할 수 있습니다. 그 밖에 할 수 있는 작업을 선택하세요.",
+      error: "오류: {{error}}",
+      cancel: "취소",
+      save: "역할 저장",
+      create: "역할 만들기",
+    },
+    hint: {
+      title: "권한",
+      chat: "추가된 워크스페이스에서 채팅을 보낼 수 있습니다.",
+      "no-providers":
+        "LLM, vectorDB, 임베더 또는 기타 연결은 변경할 수 없습니다.",
+    },
+    groups: {
+      workspace: {
+        title: "워크스페이스 및 사용자",
+        description:
+          "매니저는 이 모든 권한을 가집니다. 기본 사용자는 채팅에 파일만 첨부할 수 있습니다.",
+      },
+      system: {
+        title: "시스템 관리",
+        description:
+          "기본적으로 관리자만 이 권한을 가집니다. 신중하게 부여하세요.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "모든 워크스페이스 접근",
+        description:
+          "추가되지 않은 워크스페이스도 열 수 있습니다. 이 권한이 없으면 이 역할은 사용자가 속한 워크스페이스에만 적용되며, 다른 워크스페이스 권한도 그곳에서만 적용됩니다.",
+      },
+      workspacesCreate: {
+        title: "워크스페이스 만들기",
+        description: "새 워크스페이스를 만듭니다. 만든 사람이 멤버가 됩니다.",
+      },
+      workspacesManage: {
+        title: "워크스페이스 설정 관리",
+        description:
+          "워크스페이스의 설정과 프롬프트를 변경하고, 벡터 데이터베이스를 재설정하거나 삭제합니다.",
+      },
+      workspacesMembers: {
+        title: "워크스페이스 멤버 관리",
+        description: "워크스페이스에 속할 사용자를 선택합니다.",
+      },
+      documentsAttach: {
+        title: "채팅에 파일 첨부",
+        description:
+          "채팅에 파일과 이미지를 첨부합니다. 이들은 해당 채팅에서만 읽히며 워크스페이스의 문서에는 추가되지 않습니다. 기본 사용자에게 이 권한이 있습니다.",
+      },
+      documentsManage: {
+        title: "워크스페이스 문서 관리",
+        description:
+          "워크스페이스의 지식 베이스에 문서를 업로드하고 임베드하며, 문서를 삭제하고 데이터 커넥터를 사용합니다. 문서 라이브러리는 공유되므로 이 역할은 인스턴스에 업로드된 모든 문서를 볼 수 있습니다.",
+      },
+      usersManage: {
+        title: "사용자 관리",
+        description:
+          "사용자를 만들고, 편집하고, 일시 중지하고, 삭제합니다. 자신보다 많은 권한을 가진 역할은 부여할 수 없으며, 관리자는 절대 변경할 수 없습니다.",
+      },
+      invitesManage: {
+        title: "초대 관리",
+        description: "초대 링크를 만들고 비활성화합니다.",
+      },
+      chatsViewAll: {
+        title: "모든 채팅 보기",
+        description: "모든 사용자의 채팅을 보고, 내보내고, 삭제합니다.",
+      },
+      customizationManage: {
+        title: "인스턴스 사용자 정의",
+        description:
+          "인스턴스의 이름, 로고, 바닥글 링크 및 기타 모양 설정을 변경합니다.",
+      },
+      browserExtensionManage: {
+        title: "브라우저 확장 프로그램 사용",
+        description: "브라우저 확장 프로그램 API 키를 만들고 사용합니다.",
+      },
+      localModelsManage: {
+        title: "기본 제공 모델 관리",
+        description:
+          "기본 제공 LLM 엔진(사용 설정된 경우)의 모델을 다운로드하고 삭제합니다.",
+      },
+      aiProvidersManage: {
+        title: "AI 제공자 관리",
+        description:
+          "LLM, 벡터 데이터베이스, 임베더, 텍스트 분할, 이미지 생성, 음성 및 전사 설정과 모델 라우터를 변경합니다.",
+        warning:
+          "인스턴스의 모든 채팅과 문서가 전송되는 곳을 결정하며, 제공자 설정이 노출됩니다.",
+      },
+      defaultSystemPromptManage: {
+        title: "기본 시스템 프롬프트 관리",
+        description:
+          "새 워크스페이스가 시작할 때 사용하는 시스템 프롬프트를 변경합니다.",
+      },
+      promptVariablesManage: {
+        title: "시스템 프롬프트 변수 관리",
+        description: "시스템 프롬프트 변수를 만들고, 편집하고, 삭제합니다.",
+      },
+      agentSkillsManage: {
+        title: "에이전트 스킬 관리",
+        description:
+          "인스턴스의 에이전트 스킬을 켜고 끄고 설정하며, 에이전트 플로우, MCP 서버와 가져온 스킬을 관리합니다.",
+        warning:
+          "MCP 서버와 가져온 스킬은 서버에서 코드를 실행하므로 관리자 권한에 가깝습니다.",
+      },
+      communityHubManage: {
+        title: "Community Hub 사용",
+        description:
+          "인스턴스를 Community Hub에 연결하고 항목을 가져오거나 게시합니다.",
+        warning: "가져온 에이전트 스킬은 서버에서 코드를 실행합니다.",
+      },
+      embedsManage: {
+        title: "채팅 임베드 관리",
+        description:
+          "모든 워크스페이스의 채팅 임베드 위젯을 만들고, 편집하고, 삭제하며, 해당 채팅을 보고 내보냅니다.",
+      },
+      eventLogsManage: {
+        title: "이벤트 로그 보기",
+        description: "인스턴스의 이벤트 로그를 보고 지웁니다.",
+      },
+      apiKeysManage: {
+        title: "개발자 API 키 관리",
+        description: "개발자 API 키를 만들고 삭제합니다.",
+        warning:
+          "개발자 API 키는 관리자를 만드는 것을 포함하여 관리자가 할 수 있는 모든 작업을 수행할 수 있습니다.",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobile 관리",
+        description:
+          "AnythingLLM Mobile 기기를 페어링하고 제거합니다. 페어링된 기기는 페어링한 사용자로 동작합니다.",
+      },
+    },
+  },
+  "model-pricing": {
+    title: "모델 가격",
+    description:
+      "가격 정보가 없는 모델의 입력 및 출력 가격을 설정하거나 모델의 공개 가격을 대체합니다. 가격 정보가 없는 채팅은 알 수 없음으로 표시되며 집계되지 않습니다.",
+    add: "가격 추가",
+    "all-models": "모든 모델",
+    "no-prices": "사용자 지정 가격 없음",
+    "empty-description":
+      "공개 가격 정보가 없을 때 사용 비용을 추적하려면 모델 가격을 추가하세요.",
+    "delete-confirm": "{{name}}의 가격을 삭제하시겠습니까?",
+    "toast-delete-failed": "가격 삭제에 실패했습니다: {{error}}",
+    remove: "가격 삭제",
+    table: {
+      provider: "제공자",
+      model: "모델",
+      input: "입력 / 100만",
+      output: "출력 / 100만",
+    },
+    modal: {
+      "new-title": "모델 가격 추가",
+      "edit-title": "모델 가격 편집",
+      "model-label": "제공자 및 모델",
+      "model-description":
+        "제공자의 모든 모델에 가격을 적용하려면 모델을 모든 모델로 두세요.",
+      "input-label": "입력 가격",
+      "input-hint": "프롬프트 토큰 100만 개당 {{currency}}.",
+      "output-label": "출력 가격",
+      "output-hint": "출력 토큰 100만 개당 {{currency}}.",
+      "listed-note": "models.dev의 공개 가격으로 채워졌습니다.",
+      "provider-required": "제공자는 필수입니다.",
+      cancel: "취소",
+      create: "가격 추가",
+      save: "저장",
+      error: "모델 가격을 저장하지 못했습니다.",
     },
   },
 };

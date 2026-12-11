@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import { Plus, MagnifyingGlass } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -193,7 +194,7 @@ function SearchResultItem({ to, name, hint }) {
 
 function ShortWidthNewWorkspaceButton({ user, showNewWsModal }) {
   const { t } = useTranslation();
-  if (!!user && user?.role === "default") return null;
+  if (!userCan(user, PERMISSIONS.workspacesCreate)) return null;
 
   return (
     <>

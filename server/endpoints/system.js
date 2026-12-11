@@ -9,7 +9,11 @@ const {
   searchDocuments,
   getDocumentsByDocPaths,
 } = require("../utils/files");
-const { purgeDocument, purgeFolder } = require("../utils/files/purgeDocument");
+const {
+  purgeDocument,
+  purgeDocuments,
+  purgeFolder,
+} = require("../utils/files/purgeDocument");
 const { getVectorDbClass } = require("../utils/helpers");
 const { updateENV, dumpENV } = require("../utils/helpers/updateENV");
 const {
@@ -28,6 +32,12 @@ const {
 const { v4 } = require("uuid");
 const { SystemSettings } = require("../models/systemSettings");
 const { User } = require("../models/user");
+const { userCan } = require("../utils/permissions");
+const {
+  ENV_PERMISSIONS,
+  canUpdateEnvKey,
+  allowedUpdates,
+} = require("../utils/permissions/settingsAccess");
 const { validatedRequest } = require("../utils/middleware/validatedRequest");
 const fs = require("fs");
 const path = require("path");
@@ -51,6 +61,8 @@ const {
   flexUserRoleValid,
   ROLES,
   isMultiUserSetup,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../utils/middleware/multiUserProtected");
 const { fetchPfp, determinePfpFilepath } = require("../utils/files/pfp");
 const { exportChatsAsType } = require("../utils/helpers/chat/convertTo");
@@ -241,7 +253,7 @@ function systemEndpoints(app) {
             },
             existingUser?.id
           );
-          response.status(200).json({
+          response.status(401).json({
             user: null,
             valid: false,
             token: null,
@@ -259,7 +271,7 @@ function systemEndpoints(app) {
             },
             existingUser?.id
           );
-          response.status(200).json({
+          response.status(401).json({
             user: null,
             valid: false,
             token: null,
@@ -277,7 +289,7 @@ function systemEndpoints(app) {
             },
             existingUser?.id
           );
-          response.status(200).json({
+          response.status(401).json({
             user: null,
             valid: false,
             token: null,
@@ -402,7 +414,8 @@ function systemEndpoints(app) {
 
       response.status(200).json({
         valid: true,
-        user: User.filterFields(token.user),
+        // Fetched again so a custom role's permissions are on the user.
+        user: await User.get({ id: token.user.id }),
         token: sessionToken,
         message: null,
       });
@@ -460,7 +473,7 @@ function systemEndpoints(app) {
 
   app.get(
     "/system/system-vectors",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.documentsManage)],
     async (request, response) => {
       try {
         const query = queryParams(request);
@@ -478,7 +491,7 @@ function systemEndpoints(app) {
 
   app.delete(
     "/system/remove-document",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.documentsManage)],
     async (request, response) => {
       try {
         const { name } = reqBody(request);
@@ -493,11 +506,11 @@ function systemEndpoints(app) {
 
   app.delete(
     "/system/remove-documents",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.documentsManage)],
     async (request, response) => {
       try {
         const { names } = reqBody(request);
-        for await (const name of names) await purgeDocument(name);
+        await purgeDocuments(names);
         response.sendStatus(200).end();
       } catch (e) {
         console.error(e.message, e);
@@ -508,7 +521,7 @@ function systemEndpoints(app) {
 
   app.delete(
     "/system/remove-folder",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.documentsManage)],
     async (request, response) => {
       try {
         const { name } = reqBody(request);
@@ -523,7 +536,7 @@ function systemEndpoints(app) {
 
   app.get(
     "/system/local-files",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.documentsManage)],
     async (request, response) => {
       try {
         const { folder, offset, limit } = queryParams(request);
@@ -545,7 +558,7 @@ function systemEndpoints(app) {
 
   app.get(
     "/system/local-files/search",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.documentsManage)],
     async (request, response) => {
       try {
         const { q } = queryParams(request);
@@ -560,7 +573,7 @@ function systemEndpoints(app) {
 
   app.post(
     "/system/local-files/by-docpaths",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.documentsManage)],
     async (request, response) => {
       try {
         const { docpaths = [] } = reqBody(request);
@@ -608,10 +621,16 @@ function systemEndpoints(app) {
 
   app.post(
     "/system/update-env",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(ENV_PERMISSIONS)],
     async (request, response) => {
       try {
-        const body = reqBody(request);
+        // Only admins can change every key. Anyone else can change the keys
+        // their permissions cover (see utils/permissions/settingsAccess.js).
+        const body = allowedUpdates(
+          response.locals?.user ?? null,
+          reqBody(request),
+          canUpdateEnvKey
+        );
         const { newValues, error } = await updateENV(
           body,
           false,
@@ -915,7 +934,10 @@ function systemEndpoints(app) {
 
   app.post(
     "/system/default-system-prompt",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [
+      validatedRequest,
+      flexPermissionValid(PERMISSIONS.defaultSystemPromptManage),
+    ],
     async (request, response) => {
       try {
         const { defaultSystemPrompt } = reqBody(request);
@@ -951,7 +973,15 @@ function systemEndpoints(app) {
    */
   app.get(
     "/system/exchange-rates",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [
+      validatedRequest,
+      flexPermissionValid([
+        PERMISSIONS.chatsViewAll,
+        PERMISSIONS.embedsManage,
+        PERMISSIONS.customizationManage,
+        PERMISSIONS.aiProvidersManage,
+      ]),
+    ],
     async (_request, response) => {
       try {
         const [setting, rates] = await Promise.all([
@@ -1064,7 +1094,7 @@ function systemEndpoints(app) {
     "/system/upload-logo",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.customizationManage),
       handleAssetUpload,
     ],
     async (request, response) => {
@@ -1113,7 +1143,7 @@ function systemEndpoints(app) {
 
   app.get(
     "/system/remove-logo",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.customizationManage)],
     async (_request, response) => {
       try {
         const currentLogoFilename = await SystemSettings.currentLogoFilename();
@@ -1143,6 +1173,7 @@ function systemEndpoints(app) {
       const apiKeys = await ApiKey.where({});
       return response.status(200).json({
         apiKeys,
+        scopes: ApiKey.scopeList(),
         error: null,
       });
     } catch (error) {
@@ -1163,11 +1194,19 @@ function systemEndpoints(app) {
           return response.sendStatus(401).end();
         }
 
-        const { name = null } = reqBody(request);
-        const { apiKey, error } = await ApiKey.create(null, name);
+        const {
+          name = null,
+          scopes = null,
+          workspaceIds = null,
+        } = reqBody(request);
+        const { apiKey, error } = await ApiKey.create(null, name, {
+          scopes,
+          workspaceIds,
+        });
+        if (!apiKey) return response.status(400).json({ apiKey, error });
         await EventLogs.logEvent(
           "api_key_created",
-          { name: apiKey?.name },
+          { name: apiKey?.name, scopes: ApiKey.scopesOf(apiKey) },
           response?.locals?.user?.id
         );
         return response.status(200).json({
@@ -1180,6 +1219,34 @@ function systemEndpoints(app) {
           apiKey: null,
           error: "Error generating api key.",
         });
+      }
+    }
+  );
+
+  app.post(
+    "/system/api-key/:id",
+    [validatedRequest],
+    async (request, response) => {
+      try {
+        if (response.locals.multiUserMode) return response.sendStatus(401);
+        const { id } = request.params;
+        if (!id || isNaN(Number(id))) return response.sendStatus(400);
+
+        const { scopes = null, workspaceIds = null } = reqBody(request);
+        const { apiKey, error } = await ApiKey.updateScopes(Number(id), {
+          scopes,
+          workspaceIds,
+        });
+        if (!apiKey) return response.status(400).json({ apiKey, error });
+        await EventLogs.logEvent(
+          "api_key_updated",
+          { name: apiKey.name, scopes: ApiKey.scopesOf(apiKey) },
+          response?.locals?.user?.id
+        );
+        return response.status(200).json({ apiKey, error });
+      } catch (error) {
+        console.error(error);
+        response.sendStatus(500);
       }
     }
   );
@@ -1212,7 +1279,7 @@ function systemEndpoints(app) {
 
   app.post(
     "/system/custom-models",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.aiProvidersManage)],
     async (request, response) => {
       try {
         const {
@@ -1240,7 +1307,7 @@ function systemEndpoints(app) {
 
   app.post(
     "/system/event-logs",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.eventLogsManage)],
     async (request, response) => {
       try {
         const body = reqBody(request);
@@ -1262,7 +1329,7 @@ function systemEndpoints(app) {
 
   app.delete(
     "/system/event-logs",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.eventLogsManage)],
     async (_, response) => {
       try {
         await EventLogs.delete();
@@ -1284,7 +1351,7 @@ function systemEndpoints(app) {
     [
       chatHistoryViewable,
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.chatsViewAll),
     ],
     async (request, response) => {
       try {
@@ -1310,7 +1377,7 @@ function systemEndpoints(app) {
 
   app.delete(
     "/system/workspace-chats/:id",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.chatsViewAll)],
     async (request, response) => {
       try {
         const { id } = request.params;
@@ -1330,7 +1397,7 @@ function systemEndpoints(app) {
     [
       chatHistoryViewable,
       validatedRequest,
-      flexUserRoleValid([ROLES.manager, ROLES.admin]),
+      flexPermissionValid([PERMISSIONS.chatsViewAll, PERMISSIONS.embedsManage]),
     ],
     async (request, response) => {
       try {
@@ -1339,6 +1406,16 @@ function systemEndpoints(app) {
           chatType = "workspace",
           currency = null,
         } = request.query;
+        if (
+          multiUserMode(response) &&
+          !userCan(
+            response.locals.user,
+            chatType === "embed"
+              ? PERMISSIONS.embedsManage
+              : PERMISSIONS.chatsViewAll
+          )
+        )
+          return response.sendStatus(401).end();
         const { contentType, data } = await exportChatsAsType(
           type,
           chatType,
@@ -1545,7 +1622,7 @@ function systemEndpoints(app) {
 
   app.post(
     "/system/prompt-variables",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.promptVariablesManage)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -1581,7 +1658,7 @@ function systemEndpoints(app) {
 
   app.put(
     "/system/prompt-variables/:id",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.promptVariablesManage)],
     async (request, response) => {
       try {
         const { id } = request.params;
@@ -1623,7 +1700,7 @@ function systemEndpoints(app) {
 
   app.delete(
     "/system/prompt-variables/:id",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.promptVariablesManage)],
     async (request, response) => {
       try {
         const { id } = request.params;
@@ -1688,7 +1765,7 @@ function systemEndpoints(app) {
 
   app.post(
     "/system/validate-sql-connection",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.agentSkillsManage)],
     async (request, response) => {
       const { engine, connectionString } = reqBody(request);
       try {

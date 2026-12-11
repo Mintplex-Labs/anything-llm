@@ -1,24 +1,21 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // Smaller query compiler: same speed for our queries with less memory and a faster start.
+  compilerBuild = "small"
 }
 
-// Uncomment the following lines and comment out the SQLite datasource block above to use PostgreSQL
-// Make sure to set the correct DATABASE_URL in your .env file
-// After swapping run `yarn prisma:setup` from the root directory to migrate the database
-//
-// datasource db {
-//   provider = "postgresql"
-//   url      = env("DATABASE_URL")
-// }
+// The database URL is set in prisma.config.js (see utils/prisma/datasource.js), not here.
+// It defaults to storage/anythingllm.db and can be overridden with DATABASE_URL.
 datasource db {
   provider = "sqlite"
-  url      = "file:../storage/anythingllm.db"
 }
 
 model api_keys {
   id            Int      @id @default(autoincrement())
   name          String?
   secret        String?  @unique
+  scope         String?
+  scopeConfig   String?
   createdBy     Int?
   createdAt     DateTime @default(now())
   lastUpdatedAt DateTime @default(now())
@@ -37,6 +34,9 @@ model workspace_documents {
   lastUpdatedAt        DateTime              @default(now())
   workspace            workspaces            @relation(fields: [workspaceId], references: [id])
   document_sync_queues document_sync_queues?
+
+  @@index([workspaceId])
+  @@index([docpath])
 }
 
 model invites {
@@ -45,8 +45,20 @@ model invites {
   status        String   @default("pending")
   claimedBy     Int?
   workspaceIds  String?
+  role          String?
   createdAt     DateTime @default(now())
   createdBy     Int
+  lastUpdatedAt DateTime @default(now())
+}
+
+// A custom role for multi-user mode. `users.role` holds a role's `name`.
+// The built-in roles (admin, manager, default) are not stored here.
+model roles {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  label         String
+  permissions   String   @default("[]")
+  createdAt     DateTime @default(now())
   lastUpdatedAt DateTime @default(now())
 }
 
@@ -116,6 +128,8 @@ model document_vectors {
   vectorId      String
   createdAt     DateTime @default(now())
   lastUpdatedAt DateTime @default(now())
+
+  @@index([docId])
 }
 
 model workspaces {
@@ -193,6 +207,10 @@ model workspace_chats {
   feedbackScore   Boolean?
   memoryProcessed Boolean? @map("memory_processed")
   users           users?   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([workspaceId, thread_id, api_session_id])
+  @@index([user_id, createdAt])
+  @@index([thread_id])
 }
 
 model workspace_agent_invocations {
@@ -219,6 +237,9 @@ model workspace_users {
   lastUpdatedAt DateTime   @default(now())
   workspaces    workspaces @relation(fields: [workspace_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
   users         users      @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([workspace_id])
+  @@index([user_id])
 }
 
 model cache_data {
@@ -262,9 +283,13 @@ model embed_chats {
   connection_information String?
   embed_id               Int
   usersId                Int?
+  feedbackScore          Boolean?
   createdAt              DateTime      @default(now())
   embed_config           embed_configs @relation(fields: [embed_id], references: [id], onDelete: Cascade)
   users                  users?        @relation(fields: [usersId], references: [id])
+
+  @@index([embed_id, session_id, createdAt])
+  @@index([embed_id, createdAt])
 }
 
 model event_logs {

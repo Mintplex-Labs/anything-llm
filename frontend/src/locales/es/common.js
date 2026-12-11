@@ -114,7 +114,8 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Tareas programadas",
     "model-router": "Router de ejemplo",
     "image-generation": "Generación de imágenes",
-    "model-pricing": null,
+    roles: "Roles",
+    "model-pricing": "Precios de modelos",
   },
   login: {
     "multi-user": {
@@ -801,6 +802,8 @@ const TRANSLATIONS = {
         title: "Generar imágenes",
         description:
           "Permita que el agente genere imágenes a partir de la conversación, o edite las imágenes adjuntas a la misma, utilizando el proveedor de generación de imágenes que haya configurado.",
+        noProvider:
+          "No hay ningún proveedor de generación de imágenes configurado, por lo que esta habilidad fallará cuando el agente la use. <a>Configura un proveedor</a> primero.",
       },
     },
     mcp: {
@@ -866,11 +869,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Respuesta",
       at: "Enviado el",
-      cost: null,
-      "cost-breakdown": null,
-      "cost-unknown": null,
-      "cost-unknown-hint": null,
-      model: null,
+      model: "Modelo",
+      cost: "Costo",
+      "cost-breakdown":
+        "Total: {{total}} · Entrada: {{input}} · Salida: {{output}}",
+      "cost-unknown": "Desconocido",
+      "cost-unknown-hint":
+        "No se conoce ningún precio para este modelo, por lo que su costo no se contabiliza. Añada uno en Precios de modelos.",
     },
   },
   customization: {
@@ -1007,11 +1012,11 @@ const TRANSLATIONS = {
           "No se pudieron guardar las paletas de colores: {{error}}",
       },
       "display-currency": {
-        title: null,
-        description: null,
-        automatic: null,
-        error: null,
-        "rates-as-of": null,
+        title: "Moneda de visualización",
+        description: "Moneda utilizada para mostrar los costos de uso de LLM.",
+        automatic: "Automática ({{currency}})",
+        error: "No se pudo actualizar la moneda de visualización.",
+        "rates-as-of": "Tipos de cambio al {{date}}.",
       },
     },
   },
@@ -1039,6 +1044,35 @@ const TRANSLATIONS = {
         helper:
           "Opcional. Usa un nombre descriptivo para poder identificar esta clave más adelante.",
       },
+      editTitle: "Editar los ámbitos de la clave de API",
+      save: "Guardar",
+      scope: {
+        label: "Ámbitos",
+        helper: {
+          full: "Puede acceder y gestionar todo en esta instancia.",
+          chat: "Chatear con espacios de trabajo y en hilos, iniciar hilos nuevos y leer el historial del chat.",
+          workspace:
+            "Actualizar o eliminar espacios de trabajo, sus documentos incrustados y sus hilos. Para chatear se necesita «Chat».",
+          documents:
+            "Subir, leer y organizar documentos en el almacén de documentos compartido. Una clave limitada a espacios de trabajo concretos solo puede subir a esos espacios de trabajo.",
+          openai:
+            "Usar los endpoints compatibles con OpenAI, incluido Chat completions con los espacios de trabajo de la clave.",
+          embeds: "Gestionar las incrustaciones de chat y leer sus chats.",
+          mcp: "Listar, iniciar, detener y eliminar servidores MCP, y activar o desactivar sus herramientas. Añadir o editar un servidor requiere «Acceso completo».",
+          users:
+            "Gestionar usuarios, invitaciones y la pertenencia a espacios de trabajo. No puede crear ni modificar administradores.",
+          sso: "Emitir tokens de inicio de sesión que permiten entrar como cualquier usuario, incluidos los administradores. Trate esta clave como una clave de acceso completo.",
+        },
+      },
+      workspaces: {
+        label: "Limitar a espacios de trabajo concretos",
+        placeholder: "Seleccionar espacios de trabajo",
+        empty: "No se encontraron espacios de trabajo",
+        helper:
+          "Si no se limita, los ámbitos de la clave se aplican a todos los espacios de trabajo.",
+        instanceWide:
+          "Estos ámbitos actúan sobre toda la instancia y no se limitan a los espacios de trabajo seleccionados: {{scopes}}",
+      },
     },
     row: {
       copy: "Copiar clave API",
@@ -1046,12 +1080,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "¿Seguro que deseas desactivar esta clave API?\nDespués de hacerlo ya no se podrá usar.\n\nEsta acción es irreversible.",
+      edit: "Editar ámbitos",
+      noScopes: "Sin ámbitos",
+      noWorkspaces: "Sin espacios de trabajo",
     },
     table: {
       name: "Nombre",
       key: "Clave de API",
       by: "Creado por",
       created: "Creado",
+      scope: "Ámbito",
+    },
+    scopes: {
+      full: "Acceso completo",
+      chat: "Chat",
+      workspace: "Espacios de trabajo",
+      documents: "Documentos",
+      openai: "Compatible con OpenAI",
+      embeds: "Incrustaciones de chat",
+      mcp: "Servidores MCP",
+      users: "Usuarios",
+      sso: "SSO",
     },
   },
   llm: {
@@ -1150,6 +1199,7 @@ const TRANSLATIONS = {
       message: "Mensaje",
       response: "Respuesta",
       at: "Enviado el",
+      feedback: "Retroalimentación",
     },
   },
   event: {
@@ -2181,37 +2231,218 @@ const TRANSLATIONS = {
       aborted: "La generación de imágenes se ha cancelado.",
     },
   },
-  "model-pricing": {
-    title: null,
-    description: null,
-    add: null,
-    "all-models": null,
-    "no-prices": null,
-    "empty-description": null,
-    "delete-confirm": null,
-    "toast-delete-failed": null,
-    remove: null,
+  roles: {
+    title: "Roles",
+    description:
+      "Cada usuario tiene un rol. Los roles integrados no se pueden cambiar. Un rol personalizado puede chatear en los espacios de trabajo a los que se añadan sus usuarios, además de los permisos que elijas. Solo los administradores pueden gestionar roles. Al eliminar un rol personalizado, sus usuarios pasan al rol predeterminado.",
+    "new-role": "Nuevo rol",
     table: {
-      provider: null,
-      model: null,
-      input: null,
-      output: null,
+      role: "Rol",
+      permissions: "Permisos",
+      users: "Usuarios",
+    },
+    "built-in": "Integrado",
+    "chat-only": "Solo chat.",
+    edit: "Editar",
+    delete: "Eliminar",
+    "delete-confirm": "¿Seguro que quieres eliminar el rol {{role}}?",
+    "delete-users-note":
+      "Usuarios con este rol: {{count}}. Pasarán a ser usuarios predeterminados.",
+    "delete-irreversible": "Esta acción es irreversible.",
+    deleted: "Rol eliminado.",
+    builtin: {
+      admin: {
+        label: "Administrador",
+        summary: "Puede ver y hacer todo en el sistema.",
+      },
+      manager: {
+        label: "Gestor",
+        summary:
+          "Tiene todos los permisos de espacios de trabajo y usuarios. No puede modificar las conexiones de LLM, vectorDB, embedder ni otras.",
+      },
+      default: {
+        label: "Predeterminado",
+        summary:
+          "Solo puede enviar chats, con archivos adjuntos, en los espacios de trabajo a los que se le añade.",
+      },
     },
     modal: {
-      "new-title": null,
-      "edit-title": null,
-      "model-label": null,
-      "model-description": null,
-      "input-label": null,
-      "input-hint": null,
-      "output-label": null,
-      "output-hint": null,
-      "listed-note": null,
-      "provider-required": null,
-      cancel: null,
-      create: null,
-      save: null,
-      error: null,
+      "create-title": "Crear un rol",
+      "edit-title": "Editar el rol {{role}}",
+      name: "Nombre del rol",
+      "name-placeholder": "Cargador de documentos",
+      permissions: "Permisos",
+      "permissions-hint":
+        "Los usuarios con este rol siempre pueden chatear en los espacios de trabajo a los que se les añade. Elige qué más pueden hacer.",
+      error: "Error: {{error}}",
+      cancel: "Cancelar",
+      save: "Guardar rol",
+      create: "Crear rol",
+    },
+    hint: {
+      title: "Permisos",
+      chat: "Puede enviar chats con los espacios de trabajo a los que se le añade.",
+      "no-providers":
+        "No puede modificar las conexiones de LLM, vectorDB, embedder ni otras.",
+    },
+    groups: {
+      workspace: {
+        title: "Espacios de trabajo y usuarios",
+        description:
+          "Un gestor tiene todos estos permisos. Un usuario predeterminado solo adjunta archivos a los chats.",
+      },
+      system: {
+        title: "Administración del sistema",
+        description:
+          "Solo los administradores tienen estos permisos por defecto. Concédelos con cuidado.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Acceder a todos los espacios de trabajo",
+        description:
+          "Abrir cualquier espacio de trabajo sin ser miembro. Sin este permiso, el rol solo llega a los espacios de trabajo de los que el usuario es miembro, y sus demás permisos de espacio de trabajo solo se aplican allí.",
+      },
+      workspacesCreate: {
+        title: "Crear espacios de trabajo",
+        description:
+          "Crear nuevos espacios de trabajo. El creador pasa a ser miembro.",
+      },
+      workspacesManage: {
+        title: "Gestionar la configuración del espacio de trabajo",
+        description:
+          "Cambiar la configuración y el prompt de un espacio de trabajo, restablecer su base de datos vectorial o eliminarlo.",
+      },
+      workspacesMembers: {
+        title: "Gestionar los miembros del espacio de trabajo",
+        description: "Elegir qué usuarios pertenecen a un espacio de trabajo.",
+      },
+      documentsAttach: {
+        title: "Adjuntar archivos a los chats",
+        description:
+          "Adjuntar archivos e imágenes a un chat. Solo se leen para ese chat y no se añaden a los documentos del espacio de trabajo. Los usuarios predeterminados tienen este permiso.",
+      },
+      documentsManage: {
+        title: "Gestionar los documentos del espacio de trabajo",
+        description:
+          "Subir e incrustar documentos en la base de conocimiento de un espacio de trabajo, eliminarlos y usar conectores de datos. La biblioteca de documentos es compartida, así que este rol ve todos los documentos subidos en la instancia.",
+      },
+      usersManage: {
+        title: "Gestionar usuarios",
+        description:
+          "Crear, editar, suspender y eliminar usuarios. Solo pueden asignar roles que no tengan más permisos que los suyos, y nunca pueden tocar a un administrador.",
+      },
+      invitesManage: {
+        title: "Gestionar invitaciones",
+        description: "Crear y desactivar enlaces de invitación.",
+      },
+      chatsViewAll: {
+        title: "Ver todos los chats",
+        description:
+          "Ver, exportar y eliminar los chats de todos los usuarios.",
+      },
+      customizationManage: {
+        title: "Personalizar la instancia",
+        description:
+          "Cambiar el nombre, el logotipo, los enlaces del pie de página y otros ajustes de apariencia de la instancia.",
+      },
+      browserExtensionManage: {
+        title: "Usar la extensión del navegador",
+        description: "Crear y usar claves API de la extensión del navegador.",
+      },
+      localModelsManage: {
+        title: "Gestionar modelos integrados",
+        description:
+          "Descargar y eliminar modelos del motor LLM integrado, cuando esté habilitado.",
+      },
+      aiProvidersManage: {
+        title: "Gestionar proveedores de IA",
+        description:
+          "Cambiar la configuración de LLM, base de datos vectorial, embedder, división de texto, generación de imágenes, voz y transcripción, y los enrutadores de modelos.",
+        warning:
+          "Esto decide adónde se envía cada chat y documento de la instancia, y expone la configuración de los proveedores.",
+      },
+      defaultSystemPromptManage: {
+        title: "Gestionar el prompt del sistema predeterminado",
+        description:
+          "Cambiar el prompt del sistema con el que empiezan los nuevos espacios de trabajo.",
+      },
+      promptVariablesManage: {
+        title: "Gestionar variables del prompt del sistema",
+        description:
+          "Crear, editar y eliminar variables del prompt del sistema.",
+      },
+      agentSkillsManage: {
+        title: "Gestionar habilidades del agente",
+        description:
+          "Activar y desactivar las habilidades del agente para la instancia y configurarlas, y gestionar flujos de agentes, servidores MCP y habilidades importadas.",
+        warning:
+          "Los servidores MCP y las habilidades importadas ejecutan código en el servidor, por lo que esto equivale casi al acceso de administrador.",
+      },
+      communityHubManage: {
+        title: "Usar el Community Hub",
+        description:
+          "Conectar la instancia al Community Hub e importar o publicar elementos.",
+        warning:
+          "Las habilidades del agente importadas ejecutan código en el servidor.",
+      },
+      embedsManage: {
+        title: "Gestionar incrustaciones de chat",
+        description:
+          "Crear, editar y eliminar widgets de incrustación de chat para cualquier espacio de trabajo, y ver y exportar sus chats.",
+      },
+      eventLogsManage: {
+        title: "Ver registros de eventos",
+        description: "Ver y borrar los registros de eventos de la instancia.",
+      },
+      apiKeysManage: {
+        title: "Gestionar claves API de desarrollador",
+        description: "Crear y eliminar claves API de desarrollador.",
+        warning:
+          "Una clave API de desarrollador puede hacer todo lo que puede un administrador, incluido crear administradores.",
+      },
+      mobileManage: {
+        title: "Gestionar AnythingLLM Mobile",
+        description:
+          "Vincular y eliminar dispositivos de AnythingLLM Mobile. Un dispositivo vinculado actúa como el usuario que lo vinculó.",
+      },
+    },
+  },
+  "model-pricing": {
+    title: "Precios de modelos",
+    description:
+      "Establezca precios de entrada y salida para modelos cuyo precio se desconoce, o para reemplazar el precio público de un modelo. Los chats sin un precio conocido se muestran como desconocidos y no se contabilizan.",
+    add: "Añadir precio",
+    "all-models": "Todos los modelos",
+    "no-prices": "Sin precios personalizados",
+    "empty-description":
+      "Añada un precio para un modelo para hacer seguimiento de sus costos de uso cuando no haya precios públicos disponibles.",
+    "delete-confirm":
+      "¿Está seguro de que desea eliminar el precio de {{name}}?",
+    "toast-delete-failed": "No se pudo eliminar el precio: {{error}}",
+    remove: "Eliminar precio",
+    table: {
+      provider: "Proveedor",
+      model: "Modelo",
+      input: "Entrada / 1M",
+      output: "Salida / 1M",
+    },
+    modal: {
+      "new-title": "Añadir precio de modelo",
+      "edit-title": "Editar precio de modelo",
+      "model-label": "Proveedor y modelo",
+      "model-description":
+        "Deje el modelo en Todos los modelos para asignar precio a todos los modelos del proveedor.",
+      "input-label": "Precio de entrada",
+      "input-hint": "{{currency}} por 1 millón de tokens del prompt.",
+      "output-label": "Precio de salida",
+      "output-hint": "{{currency}} por 1 millón de tokens de respuesta.",
+      "listed-note": "Completado con el precio público de models.dev.",
+      "provider-required": "Se requiere un proveedor.",
+      cancel: "Cancelar",
+      create: "Añadir precio",
+      save: "Guardar",
+      error: "No se pudo guardar el precio del modelo.",
     },
   },
 };

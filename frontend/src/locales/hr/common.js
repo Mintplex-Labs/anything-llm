@@ -121,7 +121,8 @@ const TRANSLATIONS = {
       telegram: "Telegram",
     },
     "image-generation": "Generiranje slika",
-    "model-pricing": null,
+    roles: "Uloge",
+    "model-pricing": "Cijene modela",
   },
   login: {
     "multi-user": {
@@ -785,6 +786,8 @@ const TRANSLATIONS = {
         title: "Generiranje slika",
         description:
           "Omogućite agentu da generira slike iz razgovora ili da uređuje slike priložene razgovoru, koristeći vaš konfiguriranog pružatelja usluga za generiranje slika.",
+        noProvider:
+          "Nije postavljen pružatelj usluge generiranja slika, pa će ova vještina zakazati kada je agent upotrijebi. Najprije <a>postavite pružatelja</a>.",
       },
     },
     mcp: {
@@ -850,11 +853,13 @@ const TRANSLATIONS = {
       prompt: "Upit",
       response: "Odgovor",
       at: "Poslano u",
-      cost: null,
-      "cost-breakdown": null,
-      "cost-unknown": null,
-      "cost-unknown-hint": null,
-      model: null,
+      model: "Model",
+      cost: "Trošak",
+      "cost-breakdown":
+        "Ukupno: {{total}} · Ulaz: {{input}} · Izlaz: {{output}}",
+      "cost-unknown": "Nepoznato",
+      "cost-unknown-hint":
+        "Cijena za ovaj model nije poznata pa se njegov trošak ne računa. Dodajte je u Cijenama modela.",
     },
   },
   customization: {
@@ -985,11 +990,11 @@ const TRANSLATIONS = {
         "save-failed": "Spremanje paleta boja nije uspjelo: {{error}}",
       },
       "display-currency": {
-        title: null,
-        description: null,
-        automatic: null,
-        error: null,
-        "rates-as-of": null,
+        title: "Valuta prikaza",
+        description: "Valuta u kojoj se prikazuju troškovi korištenja LLM-a.",
+        automatic: "Automatski ({{currency}})",
+        error: "Ažuriranje valute prikaza nije uspjelo.",
+        "rates-as-of": "Tečajevi na dan {{date}}.",
       },
     },
   },
@@ -1017,6 +1022,35 @@ const TRANSLATIONS = {
         helper:
           "Neobavezno. Koristite prijateljski naziv da biste kasnije lakše identificirali ovaj ključ.",
       },
+      editTitle: "Uredi ovlasti API ključa",
+      save: "Spremi",
+      scope: {
+        label: "Ovlasti",
+        helper: {
+          full: "Može pristupiti svemu na ovoj instanci i svime upravljati.",
+          chat: "Razgovor s radnim prostorima i u nitima, pokretanje novih niti i čitanje povijesti razgovora.",
+          workspace:
+            "Ažuriranje ili brisanje radnih prostora, njihovih ugrađenih dokumenata i niti. Za razgovor je potrebna ovlast „Razgovor”.",
+          documents:
+            "Učitavanje, čitanje i organiziranje dokumenata u zajedničkoj pohrani dokumenata. Ključ ograničen na određene radne prostore može učitavati samo u njih.",
+          openai:
+            "Korištenje krajnjih točaka kompatibilnih s OpenAI, uključujući Chat completions s radnim prostorima ključa.",
+          embeds:
+            "Upravljanje ugrađenim razgovorima i čitanje njihovih poruka.",
+          mcp: "Prikaz, pokretanje, zaustavljanje i uklanjanje MCP poslužitelja te uključivanje i isključivanje njihovih alata. Dodavanje ili uređivanje poslužitelja zahtijeva „Puni pristup”.",
+          users:
+            "Upravljanje korisnicima, pozivnicama i članstvom u radnim prostorima. Ne može stvarati ni mijenjati administratore.",
+          sso: "Izdavanje tokena za prijavu kao bilo koji korisnik, uključujući administratore. Tretirajte ovaj ključ kao ključ s punim pristupom.",
+        },
+      },
+      workspaces: {
+        label: "Ograniči na određene radne prostore",
+        placeholder: "Odaberite radne prostore",
+        empty: "Nije pronađen nijedan radni prostor",
+        helper: "Bez ograničenja ovlasti ključa vrijede za sve radne prostore.",
+        instanceWide:
+          "Ove ovlasti djeluju na cijelu instancu i nisu ograničene na odabrane radne prostore: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopiraj API ključ",
@@ -1024,12 +1058,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Jeste li sigurni da želite deaktivirati ovaj API ključ?\nNakon toga, ključ se više neće moći koristiti.\n\nOva radnja je nepovratna.",
+      edit: "Uredi ovlasti",
+      noScopes: "Nema ovlasti",
+      noWorkspaces: "Nema radnih prostora",
     },
     table: {
       name: "Naziv",
       key: "API ključ",
       by: "Stvorio",
       created: "Stvoreno",
+      scope: "Ovlasti",
+    },
+    scopes: {
+      full: "Puni pristup",
+      chat: "Razgovor",
+      workspace: "Radni prostori",
+      documents: "Dokumenti",
+      openai: "Kompatibilno s OpenAI",
+      embeds: "Ugrađeni razgovori",
+      mcp: "MCP poslužitelji",
+      users: "Korisnici",
+      sso: "SSO",
     },
   },
   llm: {
@@ -1306,6 +1355,7 @@ const TRANSLATIONS = {
       message: "Poruka",
       response: "Odgovor",
       at: "Poslano u",
+      feedback: "Povratne informacije",
     },
   },
   telegram: {
@@ -2128,37 +2178,213 @@ const TRANSLATIONS = {
       aborted: "Generiranje slike je prekinuto.",
     },
   },
-  "model-pricing": {
-    title: null,
-    description: null,
-    add: null,
-    "all-models": null,
-    "no-prices": null,
-    "empty-description": null,
-    "delete-confirm": null,
-    "toast-delete-failed": null,
-    remove: null,
+  roles: {
+    title: "Uloge",
+    description:
+      "Svaki korisnik ima jednu ulogu. Ugrađene uloge ne mogu se mijenjati. Prilagođena uloga može razgovarati u radnim prostorima u koje su dodani njezini korisnici, uz dopuštenja koja odaberete. Samo administratori mogu upravljati ulogama. Brisanjem prilagođene uloge njezini korisnici vraćaju se na standardnu ulogu.",
+    "new-role": "Nova uloga",
     table: {
-      provider: null,
-      model: null,
-      input: null,
-      output: null,
+      role: "Uloga",
+      permissions: "Dopuštenja",
+      users: "Korisnici",
+    },
+    "built-in": "Ugrađena",
+    "chat-only": "Samo razgovor.",
+    edit: "Uredi",
+    delete: "Izbriši",
+    "delete-confirm": "Jeste li sigurni da želite izbrisati ulogu {{role}}?",
+    "delete-users-note":
+      "Korisnici s ovom ulogom: {{count}}. Postat će standardni korisnici.",
+    "delete-irreversible": "Ova radnja je nepovratna.",
+    deleted: "Uloga je izbrisana.",
+    builtin: {
+      admin: {
+        label: "Administrator",
+        summary: "Može vidjeti i učiniti sve u sustavu.",
+      },
+      manager: {
+        label: "Menadžer",
+        summary:
+          "Ima sva dopuštenja za radne prostore i korisnike. Ne može mijenjati LLM, vektorsku bazu, embedding ni druge veze.",
+      },
+      default: {
+        label: "Standardni",
+        summary:
+          "Može samo slati razgovore, s prilozima datoteka, u radnim prostorima u koje je dodan.",
+      },
     },
     modal: {
-      "new-title": null,
-      "edit-title": null,
-      "model-label": null,
-      "model-description": null,
-      "input-label": null,
-      "input-hint": null,
-      "output-label": null,
-      "output-hint": null,
-      "listed-note": null,
-      "provider-required": null,
-      cancel: null,
-      create: null,
-      save: null,
-      error: null,
+      "create-title": "Stvori ulogu",
+      "edit-title": "Uredi ulogu {{role}}",
+      name: "Naziv uloge",
+      "name-placeholder": "Prenositelj dokumenata",
+      permissions: "Dopuštenja",
+      "permissions-hint":
+        "Korisnici s ovom ulogom uvijek mogu razgovarati u radnim prostorima u koje su dodani. Odaberite što još smiju raditi.",
+      error: "Greška: {{error}}",
+      cancel: "Odustani",
+      save: "Spremi ulogu",
+      create: "Stvori ulogu",
+    },
+    hint: {
+      title: "Dopuštenja",
+      chat: "Može slati razgovore u radnim prostorima u koje je dodan.",
+      "no-providers":
+        "Ne može mijenjati LLM, vektorsku bazu, embedding ni druge veze.",
+    },
+    groups: {
+      workspace: {
+        title: "Radni prostori i korisnici",
+        description:
+          "Menadžer ima sva ova dopuštenja. Standardni korisnik samo prilaže datoteke razgovorima.",
+      },
+      system: {
+        title: "Administracija sustava",
+        description:
+          "Ova dopuštenja po zadanom imaju samo administratori. Dodjeljujte ih pažljivo.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Pristup svim radnim prostorima",
+        description:
+          "Otvara svaki radni prostor bez dodavanja u njega. Bez ovoga uloga dopire samo do radnih prostora čiji je korisnik član, a ostala dopuštenja za radne prostore vrijede samo tamo.",
+      },
+      workspacesCreate: {
+        title: "Stvaranje radnih prostora",
+        description: "Stvara nove radne prostore. Tvorac postaje član.",
+      },
+      workspacesManage: {
+        title: "Upravljanje postavkama radnog prostora",
+        description:
+          "Mijenja postavke i upit radnog prostora, resetira njegovu vektorsku bazu ili ga briše.",
+      },
+      workspacesMembers: {
+        title: "Upravljanje članovima radnog prostora",
+        description: "Odabire koji korisnici pripadaju radnom prostoru.",
+      },
+      documentsAttach: {
+        title: "Prilaganje datoteka razgovorima",
+        description:
+          "Prilaže datoteke i slike razgovoru. Čitaju se samo za taj razgovor i ne dodaju se dokumentima radnog prostora. Standardni korisnici imaju ovo dopuštenje.",
+      },
+      documentsManage: {
+        title: "Upravljanje dokumentima radnog prostora",
+        description:
+          "Učitava i ugrađuje dokumente u bazu znanja radnog prostora, uklanja ih i koristi konektore podataka. Knjižnica dokumenata je zajednička, pa ova uloga vidi svaki učitani dokument na instanci.",
+      },
+      usersManage: {
+        title: "Upravljanje korisnicima",
+        description:
+          "Stvara, uređuje, suspendira i briše korisnike. Mogu dodjeljivati samo uloge koje nemaju više dopuštenja od njihovih i nikada ne mogu dirati administratora.",
+      },
+      invitesManage: {
+        title: "Upravljanje pozivnicama",
+        description: "Stvara i deaktivira poveznice za pozivnice.",
+      },
+      chatsViewAll: {
+        title: "Pregled svih razgovora",
+        description: "Pregledava, izvozi i briše razgovore svih korisnika.",
+      },
+      customizationManage: {
+        title: "Prilagodba instance",
+        description:
+          "Mijenja naziv instance, logotip, poveznice u podnožju i druge postavke izgleda.",
+      },
+      browserExtensionManage: {
+        title: "Korištenje ekstenzije za preglednik",
+        description: "Stvara i koristi API ključeve ekstenzije za preglednik.",
+      },
+      localModelsManage: {
+        title: "Upravljanje ugrađenim modelima",
+        description:
+          "Preuzima i uklanja modele za ugrađeni LLM engine, gdje je omogućen.",
+      },
+      aiProvidersManage: {
+        title: "Upravljanje AI pružateljima",
+        description:
+          "Mijenja postavke LLM-a, vektorske baze, embeddera, dijeljenja teksta, generiranja slika, glasa i transkripcije te usmjerivače modela.",
+        warning:
+          "Ovo određuje kamo se šalje svaki razgovor i dokument na instanci i izlaže postavke pružatelja.",
+      },
+      defaultSystemPromptManage: {
+        title: "Upravljanje zadanim sistemskim upitom",
+        description:
+          "Mijenja sistemski upit s kojim počinju novi radni prostori.",
+      },
+      promptVariablesManage: {
+        title: "Upravljanje varijablama sistemskog upita",
+        description: "Stvara, uređuje i briše varijable sistemskog upita.",
+      },
+      agentSkillsManage: {
+        title: "Upravljanje vještinama agenta",
+        description:
+          "Uključuje i isključuje vještine agenta za instancu i konfigurira ih te upravlja tijekovima agenta, MCP poslužiteljima i uvezenim vještinama.",
+        warning:
+          "MCP poslužitelji i uvezene vještine izvršavaju kod na poslužitelju, pa je ovo blizu pristupa administratora.",
+      },
+      communityHubManage: {
+        title: "Korištenje Community Hub-a",
+        description:
+          "Povezuje instancu s Community Hubom i uvozi ili objavljuje stavke.",
+        warning: "Uvezene vještine agenta izvršavaju kod na poslužitelju.",
+      },
+      embedsManage: {
+        title: "Upravljanje ugrađenim razgovorima",
+        description:
+          "Stvara, uređuje i briše widgete ugrađenih razgovora za bilo koji radni prostor te pregledava i izvozi njihove razgovore.",
+      },
+      eventLogsManage: {
+        title: "Pregled zapisnika događaja",
+        description: "Pregledava i briše zapisnike događaja instance.",
+      },
+      apiKeysManage: {
+        title: "Upravljanje razvojnim API ključevima",
+        description: "Stvara i briše razvojne API ključeve.",
+        warning:
+          "Razvojni API ključ može sve što može administrator, uključujući stvaranje administratora.",
+      },
+      mobileManage: {
+        title: "Upravljanje aplikacijom AnythingLLM Mobile",
+        description:
+          "Povezuje i uklanja uređaje s AnythingLLM Mobile. Povezani uređaj djeluje kao korisnik koji ga je povezao.",
+      },
+    },
+  },
+  "model-pricing": {
+    title: "Cijene modela",
+    description:
+      "Postavite ulazne i izlazne cijene za modele čija cijena nije poznata ili zamijenite javnu cijenu modela. Razgovori bez poznate cijene prikazuju se kao nepoznati i ne računaju se.",
+    add: "Dodaj cijenu",
+    "all-models": "Svi modeli",
+    "no-prices": "Nema prilagođenih cijena",
+    "empty-description":
+      "Dodajte cijenu za model kako biste pratili troškove njegova korištenja kada javna cijena nije dostupna.",
+    "delete-confirm": "Jeste li sigurni da želite ukloniti cijenu za {{name}}?",
+    "toast-delete-failed": "Uklanjanje cijene nije uspjelo: {{error}}",
+    remove: "Ukloni cijenu",
+    table: {
+      provider: "Pružatelj usluga",
+      model: "Model",
+      input: "Ulaz / 1M",
+      output: "Izlaz / 1M",
+    },
+    modal: {
+      "new-title": "Dodaj cijenu modela",
+      "edit-title": "Uredi cijenu modela",
+      "model-label": "Pružatelj usluga i model",
+      "model-description":
+        "Ostavite model na Svi modeli kako bi cijena vrijedila za sve modele pružatelja usluga.",
+      "input-label": "Ulazna cijena",
+      "input-hint": "{{currency}} za 1 milijun tokena upita.",
+      "output-label": "Izlazna cijena",
+      "output-hint": "{{currency}} za 1 milijun tokena odgovora.",
+      "listed-note": "Popunjeno javnom cijenom s models.dev.",
+      "provider-required": "Pružatelj usluga je obavezan.",
+      cancel: "Odustani",
+      create: "Dodaj cijenu",
+      save: "Spremi",
+      error: "Spremanje cijene modela nije uspjelo.",
     },
   },
 };

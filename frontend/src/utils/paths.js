@@ -107,6 +107,9 @@ export default {
     users: () => {
       return `/settings/users`;
     },
+    roles: () => {
+      return `/settings/roles`;
+    },
     invites: () => {
       return `/settings/invites`;
     },

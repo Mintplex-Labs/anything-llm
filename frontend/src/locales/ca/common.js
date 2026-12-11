@@ -121,7 +121,8 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Tasques programades",
     "model-router": "Rúter de model",
     "image-generation": "Generació d'imatges",
-    "model-pricing": null,
+    roles: "Rols",
+    "model-pricing": "Preus dels models",
   },
   login: {
     "multi-user": {
@@ -800,6 +801,8 @@ const TRANSLATIONS = {
         title: "Generar imatges",
         description:
           "Permet que l'agent generi imatges a partir del xat, o editi les imatges adjuntes a la conversa, utilitzant el proveïdor de generació d'imatges configurat.",
+        noProvider:
+          "No hi ha cap proveïdor de generació d'imatges configurat, de manera que aquesta habilitat fallarà quan l'agent la utilitzi. <a>Configura un proveïdor</a> primer.",
       },
     },
     mcp: {
@@ -865,11 +868,13 @@ const TRANSLATIONS = {
       prompt: "Missatge",
       response: "Resposta",
       at: "Enviat el",
-      cost: null,
-      "cost-breakdown": null,
-      "cost-unknown": null,
-      "cost-unknown-hint": null,
-      model: null,
+      model: "Model",
+      cost: "Cost",
+      "cost-breakdown":
+        "Total: {{total}} · Entrada: {{input}} · Sortida: {{output}}",
+      "cost-unknown": "Desconegut",
+      "cost-unknown-hint":
+        "No es coneix cap preu per a aquest model, de manera que el seu cost no es comptabilitza. Afegeix-ne un a Preus dels models.",
     },
   },
   customization: {
@@ -1005,11 +1010,11 @@ const TRANSLATIONS = {
         "save-failed": "No s'han pogut desar les paletes de colors: {{error}}",
       },
       "display-currency": {
-        title: null,
-        description: null,
-        automatic: null,
-        error: null,
-        "rates-as-of": null,
+        title: "Moneda de visualització",
+        description: "Moneda utilitzada per mostrar els costos d'ús dels LLM.",
+        automatic: "Automàtica ({{currency}})",
+        error: "No s'ha pogut actualitzar la moneda de visualització.",
+        "rates-as-of": "Tipus de canvi a data de {{date}}.",
       },
     },
   },
@@ -1037,6 +1042,35 @@ const TRANSLATIONS = {
         helper:
           "Opcional. Usa un nom descriptiu perquè puguis identificar aquesta clau més tard.",
       },
+      editTitle: "Edita els permisos de la clau d'API",
+      save: "Desa",
+      scope: {
+        label: "Permisos",
+        helper: {
+          full: "Pot accedir a tot i gestionar-ho tot en aquesta instància.",
+          chat: "Xatejar amb espais de treball i en fils, iniciar fils nous i llegir l'historial del xat.",
+          workspace:
+            "Actualitzar o eliminar espais de treball, els seus documents incrustats i els seus fils. Per xatejar cal «Xat».",
+          documents:
+            "Pujar, llegir i organitzar documents al magatzem de documents compartit. Una clau limitada a espais de treball concrets només pot pujar a aquests espais de treball.",
+          openai:
+            "Fer servir els endpoints compatibles amb OpenAI, inclòs Chat completions amb els espais de treball de la clau.",
+          embeds: "Gestionar els widgets de xat i llegir-ne les converses.",
+          mcp: "Llistar, iniciar, aturar i eliminar servidors MCP, i activar o desactivar les seves eines. Afegir o editar un servidor requereix «Accés complet».",
+          users:
+            "Gestionar usuaris, invitacions i la pertinença als espais de treball. No pot crear ni modificar administradors.",
+          sso: "Emetre tokens d'inici de sessió que entren com qualsevol usuari, inclosos els administradors. Tracteu aquesta clau com una clau d'accés complet.",
+        },
+      },
+      workspaces: {
+        label: "Limita a espais de treball concrets",
+        placeholder: "Selecciona espais de treball",
+        empty: "No s'han trobat espais de treball",
+        helper:
+          "Sense límit, els permisos de la clau s'apliquen a tots els espais de treball.",
+        instanceWide:
+          "Aquests permisos actuen sobre tota la instància i no es limiten als espais de treball seleccionats: {{scopes}}",
+      },
     },
     row: {
       copy: "Copia la clau API",
@@ -1044,12 +1078,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Estàs segur que vols desactivar aquesta clau API?\nDesprés d'això, ja no es podrà usar.\n\nAquesta acció és irreversible.",
+      edit: "Edita els permisos",
+      noScopes: "Sense permisos",
+      noWorkspaces: "Sense espais de treball",
     },
     table: {
       name: "Nom",
       key: "Clau API",
       by: "Creada per",
       created: "Creada",
+      scope: "Permisos",
+    },
+    scopes: {
+      full: "Accés complet",
+      chat: "Xat",
+      workspace: "Espais de treball",
+      documents: "Documents",
+      openai: "Compatible amb OpenAI",
+      embeds: "Widgets de xat",
+      mcp: "Servidors MCP",
+      users: "Usuaris",
+      sso: "SSO",
     },
   },
   llm: {
@@ -1148,6 +1197,7 @@ const TRANSLATIONS = {
       message: "Missatge",
       response: "Resposta",
       at: "Enviat el",
+      feedback: "Comentaris",
     },
   },
   telegram: {
@@ -2161,37 +2211,217 @@ const TRANSLATIONS = {
       aborted: "La generació d'imatges va ser interrompuda.",
     },
   },
-  "model-pricing": {
-    title: null,
-    description: null,
-    add: null,
-    "all-models": null,
-    "no-prices": null,
-    "empty-description": null,
-    "delete-confirm": null,
-    "toast-delete-failed": null,
-    remove: null,
+  roles: {
+    title: "Rols",
+    description:
+      "Cada usuari té un rol. Els rols integrats no es poden canviar. Un rol personalitzat pot xatejar als espais de treball als quals s'afegeixen els seus usuaris, més els permisos que trieu. Només els administradors poden gestionar els rols. En eliminar un rol personalitzat, els seus usuaris tornen al rol per defecte.",
+    "new-role": "Nou rol",
     table: {
-      provider: null,
-      model: null,
-      input: null,
-      output: null,
+      role: "Rol",
+      permissions: "Permisos",
+      users: "Usuaris",
+    },
+    "built-in": "Integrat",
+    "chat-only": "Només xat.",
+    edit: "Edita",
+    delete: "Elimina",
+    "delete-confirm": "Segur que vols eliminar el rol {{role}}?",
+    "delete-users-note":
+      "Usuaris amb aquest rol: {{count}}. Passaran a ser usuaris per defecte.",
+    "delete-irreversible": "Aquesta acció és irreversible.",
+    deleted: "Rol eliminat.",
+    builtin: {
+      admin: {
+        label: "Administrador",
+        summary: "Pot veure i fer-ho tot a tot el sistema.",
+      },
+      manager: {
+        label: "Gestor",
+        summary:
+          "Té tots els permisos d'espais de treball i usuaris. No pot modificar les connexions de LLM, base de dades vectorial, embolicador ni altres connexions.",
+      },
+      default: {
+        label: "Per defecte",
+        summary:
+          "Només pot enviar xats, amb fitxers adjunts, als espais de treball als quals s'afegeix.",
+      },
     },
     modal: {
-      "new-title": null,
-      "edit-title": null,
-      "model-label": null,
-      "model-description": null,
-      "input-label": null,
-      "input-hint": null,
-      "output-label": null,
-      "output-hint": null,
-      "listed-note": null,
-      "provider-required": null,
-      cancel: null,
-      create: null,
-      save: null,
-      error: null,
+      "create-title": "Crea un rol",
+      "edit-title": "Edita el rol {{role}}",
+      name: "Nom del rol",
+      "name-placeholder": "Pujador de documents",
+      permissions: "Permisos",
+      "permissions-hint":
+        "Els usuaris amb aquest rol sempre poden xatejar als espais de treball als quals s'afegeixen. Tria què més hi poden fer.",
+      error: "Error: {{error}}",
+      cancel: "Cancel·la",
+      save: "Desa el rol",
+      create: "Crea el rol",
+    },
+    hint: {
+      title: "Permisos",
+      chat: "Pot enviar xats als espais de treball als quals s'afegeix.",
+      "no-providers":
+        "No pot modificar les connexions de LLM, base de dades vectorial, embolicador ni altres connexions.",
+    },
+    groups: {
+      workspace: {
+        title: "Espais de treball i usuaris",
+        description:
+          "Un gestor té tots aquests permisos. Un usuari per defecte només adjunta fitxers als xats.",
+      },
+      system: {
+        title: "Administració del sistema",
+        description:
+          "Per defecte, només els administradors tenen aquests permisos. Dona'ls amb cura.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Accedeix a tots els espais de treball",
+        description:
+          "Obre qualsevol espai de treball sense haver-hi estat afegit. Sense això, el rol només arriba als espais de treball dels quals l'usuari és membre, i els seus altres permisos d'espai de treball només s'hi apliquen.",
+      },
+      workspacesCreate: {
+        title: "Crea espais de treball",
+        description:
+          "Crea nous espais de treball. El creador en passa a ser membre.",
+      },
+      workspacesManage: {
+        title: "Gestiona la configuració de l'espai de treball",
+        description:
+          "Canvia la configuració i el missatge del sistema d'un espai de treball, reinicia'n la base de dades vectorial o l'elimina.",
+      },
+      workspacesMembers: {
+        title: "Gestiona els membres de l'espai de treball",
+        description: "Tria quins usuaris pertanyen a un espai de treball.",
+      },
+      documentsAttach: {
+        title: "Adjunta fitxers als xats",
+        description:
+          "Adjunta fitxers i imatges a un xat. Es llegeixen només per a aquest xat i no s'afegeixen als documents de l'espai de treball. Els usuaris per defecte tenen aquest permís.",
+      },
+      documentsManage: {
+        title: "Gestiona els documents de l'espai de treball",
+        description:
+          "Puja i incrusta documents a la base de coneixement d'un espai de treball, els elimina i usa connectors de dades. La biblioteca de documents és compartida, de manera que aquest rol veu tots els documents pujats a la instància.",
+      },
+      usersManage: {
+        title: "Gestiona usuaris",
+        description:
+          "Crea, edita, suspèn i elimina usuaris. Només poden assignar rols que no tinguin més permisos que els seus, i mai no poden tocar un administrador.",
+      },
+      invitesManage: {
+        title: "Gestiona les invitacions",
+        description: "Crea i desactiva enllaços d'invitació.",
+      },
+      chatsViewAll: {
+        title: "Veure tots els xats",
+        description: "Veu, exporta i elimina els xats de tots els usuaris.",
+      },
+      customizationManage: {
+        title: "Personalitza la instància",
+        description:
+          "Canvia el nom, el logo, els enllaços del peu i altres opcions d'aparença de la instància.",
+      },
+      browserExtensionManage: {
+        title: "Usa l'extensió del navegador",
+        description: "Crea i usa claus d'API de l'extensió del navegador.",
+      },
+      localModelsManage: {
+        title: "Gestiona els models integrats",
+        description:
+          "Descarrega i elimina models per al motor de LLM integrat, quan està activat.",
+      },
+      aiProvidersManage: {
+        title: "Gestiona els proveïdors d'IA",
+        description:
+          "Canvia la configuració de LLM, base de dades vectorial, embolicador, divisió de text, generació d'imatges, veu i transcripció, i els encaminadors de models.",
+        warning:
+          "Això decideix on s'envia cada xat i document de la instància, i exposa la configuració dels proveïdors.",
+      },
+      defaultSystemPromptManage: {
+        title: "Gestiona el missatge del sistema per defecte",
+        description:
+          "Canvia el missatge del sistema amb què comencen els espais de treball nous.",
+      },
+      promptVariablesManage: {
+        title: "Gestiona les variables del missatge del sistema",
+        description:
+          "Crea, edita i elimina variables del missatge del sistema.",
+      },
+      agentSkillsManage: {
+        title: "Gestiona les habilitats de l'agent",
+        description:
+          "Activa i desactiva les habilitats de l'agent per a la instància i configura-les, i gestiona els fluxos d'agents, els servidors MCP i les habilitats importades.",
+        warning:
+          "Els servidors MCP i les habilitats importades executen codi al servidor, així que això és gairebé accés d'administrador.",
+      },
+      communityHubManage: {
+        title: "Usa el Community Hub",
+        description:
+          "Connecta la instància al Community Hub i importa o publica elements.",
+        warning:
+          "Les habilitats de l'agent importades executen codi al servidor.",
+      },
+      embedsManage: {
+        title: "Gestiona els widgets de xat incrustats",
+        description:
+          "Crea, edita i elimina widgets de xat incrustats per a qualsevol espai de treball, i veu i exporta els seus xats.",
+      },
+      eventLogsManage: {
+        title: "Veu els registres d'esdeveniments",
+        description:
+          "Veu i buida els registres d'esdeveniments de la instància.",
+      },
+      apiKeysManage: {
+        title: "Gestiona les claus d'API per a desenvolupadors",
+        description: "Crea i elimina claus d'API per a desenvolupadors.",
+        warning:
+          "Una clau d'API per a desenvolupadors pot fer tot el que pot fer un administrador, inclosa la creació d'administradors.",
+      },
+      mobileManage: {
+        title: "Gestiona AnythingLLM Mobile",
+        description:
+          "Vincula i elimina dispositius AnythingLLM Mobile. Un dispositiu vinculat actua com l'usuari que l'ha vinculat.",
+      },
+    },
+  },
+  "model-pricing": {
+    title: "Preus dels models",
+    description:
+      "Estableix preus d'entrada i sortida per als models amb preus desconeguts, o per substituir el preu públic d'un model. Els xats sense preu conegut es mostren com a desconeguts i no es comptabilitzen.",
+    add: "Afegeix un preu",
+    "all-models": "Tots els models",
+    "no-prices": "No hi ha preus personalitzats",
+    "empty-description":
+      "Afegeix un preu per a un model per fer el seguiment dels seus costos d'ús quan no hi ha preus públics disponibles.",
+    "delete-confirm": "Estàs segur que vols eliminar el preu de {{name}}?",
+    "toast-delete-failed": "No s'ha pogut eliminar el preu: {{error}}",
+    remove: "Elimina el preu",
+    table: {
+      provider: "Proveïdor",
+      model: "Model",
+      input: "Entrada / 1M",
+      output: "Sortida / 1M",
+    },
+    modal: {
+      "new-title": "Afegeix el preu d'un model",
+      "edit-title": "Edita el preu del model",
+      "model-label": "Proveïdor i model",
+      "model-description":
+        "Deixa el model a Tots els models per posar preu a tots els models del proveïdor.",
+      "input-label": "Preu d'entrada",
+      "input-hint": "{{currency}} per 1 milió de tokens del missatge.",
+      "output-label": "Preu de sortida",
+      "output-hint": "{{currency}} per 1 milió de tokens de la resposta.",
+      "listed-note": "Emplenat amb el preu públic de models.dev.",
+      "provider-required": "Cal un proveïdor.",
+      cancel: "Cancel·la",
+      create: "Afegeix un preu",
+      save: "Desa",
+      error: "No s'ha pogut desar el preu del model.",
     },
   },
 };

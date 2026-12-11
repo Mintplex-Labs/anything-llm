@@ -114,7 +114,8 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Sarcini programate",
     "model-router": "Model de router",
     "image-generation": "Generarea de imagini",
-    "model-pricing": null,
+    roles: "Roluri",
+    "model-pricing": "Prețuri modele",
   },
   login: {
     "multi-user": {
@@ -332,6 +333,7 @@ const TRANSLATIONS = {
       message: "Mesaj",
       response: "Răspuns",
       at: "Trimis la",
+      feedback: "Feedback",
     },
   },
   event: {
@@ -1390,6 +1392,8 @@ const TRANSLATIONS = {
         title: "Generați imagini",
         description:
           "Permiteți agenților să genereze imagini din conversații sau să editeze imaginile atașate la acestea, folosind furnizorul de generare de imagini configurat de dumneavoastră.",
+        noProvider:
+          "Nu este configurat niciun furnizor de generare a imaginilor, așa că această abilitate va eșua când agentul o folosește. <a>Configurați mai întâi un furnizor</a>.",
       },
     },
     mcp: {
@@ -1457,11 +1461,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Răspuns",
       at: "Trimis la",
-      cost: null,
-      "cost-breakdown": null,
-      "cost-unknown": null,
-      "cost-unknown-hint": null,
-      model: null,
+      model: "Model",
+      cost: "Cost",
+      "cost-breakdown":
+        "Total: {{total}} · Intrare: {{input}} · Ieșire: {{output}}",
+      "cost-unknown": "Necunoscut",
+      "cost-unknown-hint":
+        "Nu există un preț cunoscut pentru acest model, așa că costul său nu este luat în calcul. Adaugă unul în Prețuri modele.",
     },
   },
   customization: {
@@ -1595,11 +1601,12 @@ const TRANSLATIONS = {
         "save-failed": "Salvarea paletelor de culori a eșuat: {{error}}",
       },
       "display-currency": {
-        title: null,
-        description: null,
-        automatic: null,
-        error: null,
-        "rates-as-of": null,
+        title: "Moneda de afișare",
+        description:
+          "Moneda folosită pentru afișarea costurilor de utilizare LLM.",
+        automatic: "Automat ({{currency}})",
+        error: "Actualizarea monedei de afișare a eșuat.",
+        "rates-as-of": "Cursuri de schimb valabile la {{date}}.",
       },
     },
   },
@@ -1627,6 +1634,36 @@ const TRANSLATIONS = {
         helper:
           "Opțional. Folosește un nume clar pentru a putea identifica această cheie mai târziu.",
       },
+      editTitle: "Editează permisiunile cheii API",
+      save: "Salvează",
+      scope: {
+        label: "Permisiuni",
+        helper: {
+          full: "Poate accesa și gestiona totul în această instanță.",
+          chat: "Conversații cu spațiile de lucru și în fire, crearea de fire noi și citirea istoricului de chat.",
+          workspace:
+            "Actualizarea sau ștergerea spațiilor de lucru, a documentelor încorporate și a firelor lor. Pentru conversații este nevoie de „Chat”.",
+          documents:
+            "Încărcarea, citirea și organizarea documentelor în depozitul comun de documente. O cheie limitată la anumite spații de lucru poate încărca doar în acele spații de lucru.",
+          openai:
+            "Folosirea endpoint-urilor compatibile cu OpenAI, inclusiv Chat completions cu spațiile de lucru ale cheii.",
+          embeds:
+            "Gestionarea chaturilor încorporate și citirea conversațiilor lor.",
+          mcp: "Listarea, pornirea, oprirea și eliminarea serverelor MCP, plus activarea sau dezactivarea instrumentelor lor. Adăugarea sau editarea unui server necesită „Acces complet”.",
+          users:
+            "Gestionarea utilizatorilor, invitațiilor și apartenenței la spațiile de lucru. Nu poate crea sau modifica administratori.",
+          sso: "Emiterea de tokenuri de autentificare care conectează ca orice utilizator, inclusiv administratori. Tratați această cheie ca pe o cheie cu acces complet.",
+        },
+      },
+      workspaces: {
+        label: "Limitează la anumite spații de lucru",
+        placeholder: "Selectează spații de lucru",
+        empty: "Nu s-au găsit spații de lucru",
+        helper:
+          "Fără limitare, permisiunile cheii se aplică tuturor spațiilor de lucru.",
+        instanceWide:
+          "Aceste permisiuni acționează asupra întregii instanțe și nu sunt limitate la spațiile de lucru selectate: {{scopes}}",
+      },
     },
     row: {
       copy: "Copiază cheia API",
@@ -1634,12 +1671,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Sigur doriți să dezactivați această cheie API?\nDupă aceea nu va mai putea fi folosită.\n\nAceastă acțiune este ireversibilă.",
+      edit: "Editează permisiunile",
+      noScopes: "Fără permisiuni",
+      noWorkspaces: "Fără spații de lucru",
     },
     table: {
       name: "Nume",
       key: "Cheie API",
       by: "Creat de",
       created: "Creat la",
+      scope: "Permisiuni",
+    },
+    scopes: {
+      full: "Acces complet",
+      chat: "Chat",
+      workspace: "Spații de lucru",
+      documents: "Documente",
+      openai: "Compatibil cu OpenAI",
+      embeds: "Chaturi încorporate",
+      mcp: "Servere MCP",
+      users: "Utilizatori",
+      sso: "SSO",
     },
   },
   llm: {
@@ -2161,37 +2213,216 @@ const TRANSLATIONS = {
       aborted: "Generarea imaginii a fost anulată.",
     },
   },
-  "model-pricing": {
-    title: null,
-    description: null,
-    add: null,
-    "all-models": null,
-    "no-prices": null,
-    "empty-description": null,
-    "delete-confirm": null,
-    "toast-delete-failed": null,
-    remove: null,
+  roles: {
+    title: "Roluri",
+    description:
+      "Fiecare utilizator are un rol. Rolurile predefinite nu pot fi modificate. Un rol personalizat poate folosi spațiile de lucru la care sunt adăugați utilizatorii săi, plus permisiunile alese de dvs. Doar administratorii pot gestiona rolurile. Ștergerea unui rol personalizat mută utilizatorii săi înapoi la rolul Standard.",
+    "new-role": "Rol nou",
     table: {
-      provider: null,
-      model: null,
-      input: null,
-      output: null,
+      role: "Rol",
+      permissions: "Permisiuni",
+      users: "Utilizatori",
+    },
+    "built-in": "Predefinit",
+    "chat-only": "Doar chat.",
+    edit: "Editează",
+    delete: "Șterge",
+    "delete-confirm": "Sigur doriți să ștergeți rolul {{role}}?",
+    "delete-users-note":
+      "Utilizatori cu acest rol: {{count}}. Aceștia vor deveni utilizatori Standard.",
+    "delete-irreversible": "Această acțiune este ireversibilă.",
+    deleted: "Rol șters.",
+    builtin: {
+      admin: {
+        label: "Administrator",
+        summary: "Poate vedea și face orice în sistem.",
+      },
+      manager: {
+        label: "Manager",
+        summary:
+          "Deține toate permisiunile pentru spații de lucru și utilizatori. Nu poate modifica conexiunile LLM, vectorDB, embedder sau alte conexiuni.",
+      },
+      default: {
+        label: "Standard",
+        summary:
+          "Poate trimite doar mesaje, cu atașamente de fișiere, în spațiile de lucru la care este adăugat.",
+      },
     },
     modal: {
-      "new-title": null,
-      "edit-title": null,
-      "model-label": null,
-      "model-description": null,
-      "input-label": null,
-      "input-hint": null,
-      "output-label": null,
-      "output-hint": null,
-      "listed-note": null,
-      "provider-required": null,
-      cancel: null,
-      create: null,
-      save: null,
-      error: null,
+      "create-title": "Creează un rol",
+      "edit-title": "Editează rolul {{role}}",
+      name: "Numele rolului",
+      "name-placeholder": "Încărcător de documente",
+      permissions: "Permisiuni",
+      "permissions-hint":
+        "Utilizatorii cu acest rol pot chatta întotdeauna în spațiile de lucru la care sunt adăugați. Alegeți ce altceva pot face.",
+      error: "Eroare: {{error}}",
+      cancel: "Anulează",
+      save: "Salvează rolul",
+      create: "Creează rolul",
+    },
+    hint: {
+      title: "Permisiuni",
+      chat: "Pot trimite mesaje în spațiile de lucru la care sunt adăugați.",
+      "no-providers":
+        "Nu pot modifica conexiunile LLM, vectorDB, embedder sau alte conexiuni.",
+    },
+    groups: {
+      workspace: {
+        title: "Spații de lucru și utilizatori",
+        description:
+          "Un manager deține toate acestea. Un utilizator Standard doar atașează fișiere la chat-uri.",
+      },
+      system: {
+        title: "Administrare sistem",
+        description:
+          "Doar administratorii dețin acestea implicit. Acordați-le cu grijă.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Acces la toate spațiile de lucru",
+        description:
+          "Deschide orice spațiu de lucru fără a fi adăugat în el. Fără această permisiune, rolul ajunge doar la spațiile de lucru în care utilizatorul este membru, iar celelalte permisiuni pentru spații de lucru se aplică doar acolo.",
+      },
+      workspacesCreate: {
+        title: "Creează spații de lucru",
+        description: "Creează spații de lucru noi. Creatorul devine membru.",
+      },
+      workspacesManage: {
+        title: "Gestionează setările spațiilor de lucru",
+        description:
+          "Modifică setările și promptul unui spațiu de lucru, resetează baza sa de date vectorială sau șterge spațiul.",
+      },
+      workspacesMembers: {
+        title: "Gestionează membrii spațiilor de lucru",
+        description: "Alege ce utilizatori fac parte dintr-un spațiu de lucru.",
+      },
+      documentsAttach: {
+        title: "Atașează fișiere la chat-uri",
+        description:
+          "Atașează fișiere și imagini la un chat. Acestea sunt citite doar pentru acel chat și nu sunt adăugate la documentele spațiului de lucru. Utilizatorii Standard au această permisiune.",
+      },
+      documentsManage: {
+        title: "Gestionează documentele spațiilor de lucru",
+        description:
+          "Încarcă și încorporează documente în baza de cunoștințe a unui spațiu de lucru, le elimină și folosește conectorii de date. Biblioteca de documente este comună, deci acest rol vede fiecare document încărcat pe instanță.",
+      },
+      usersManage: {
+        title: "Gestionează utilizatorii",
+        description:
+          "Creează, editează, suspendă și șterge utilizatori. Pot acorda doar roluri cu cel mult permisiunile proprii și nu pot atinge niciodată un administrator.",
+      },
+      invitesManage: {
+        title: "Gestionează invitațiile",
+        description: "Creează și dezactivează linkuri de invitație.",
+      },
+      chatsViewAll: {
+        title: "Vezi toate chat-urile",
+        description:
+          "Vezi, exportă și șterge chat-urile tuturor utilizatorilor.",
+      },
+      customizationManage: {
+        title: "Personalizează instanța",
+        description:
+          "Modifică numele, logo-ul, linkurile din subsol și alte setări de aspect ale instanței.",
+      },
+      browserExtensionManage: {
+        title: "Folosește extensia pentru browser",
+        description:
+          "Creează și folosește chei API pentru extensia pentru browser.",
+      },
+      localModelsManage: {
+        title: "Gestionează modelele integrate",
+        description:
+          "Descarcă și elimină modele pentru motorul LLM integrat, acolo unde este activat.",
+      },
+      aiProvidersManage: {
+        title: "Gestionează furnizorii de AI",
+        description:
+          "Modifică setările LLM, ale bazei de date vectoriale, ale embedder-ului, ale împărțirii textului, ale generării de imagini, ale vocii și transcrierii, precum și routerele de modele.",
+        warning:
+          "Aceasta decide unde sunt trimise toate chat-urile și documentele de pe instanță și expune setările furnizorilor.",
+      },
+      defaultSystemPromptManage: {
+        title: "Gestionează promptul implicit de sistem",
+        description:
+          "Modifică promptul de sistem cu care pornesc noile spații de lucru.",
+      },
+      promptVariablesManage: {
+        title: "Gestionează variabilele promptului de sistem",
+        description:
+          "Creează, editează și șterge variabile ale promptului de sistem.",
+      },
+      agentSkillsManage: {
+        title: "Gestionează abilitățile agentului",
+        description:
+          "Activează și dezactivează abilitățile agentului pentru instanță și le configurează, precum și gestionează fluxurile agentului, serverele MCP și abilitățile importate.",
+        warning:
+          "Serverele MCP și abilitățile importate rulează cod pe server, deci acest rol este aproape de accesul de administrator.",
+      },
+      communityHubManage: {
+        title: "Folosește Community Hub",
+        description:
+          "Conectează instanța la Community Hub și importă sau publică elemente.",
+        warning: "Abilitățile agentului importate rulează cod pe server.",
+      },
+      embedsManage: {
+        title: "Gestionează embed-urile de chat",
+        description:
+          "Creează, editează și șterge widgeturile embed de chat pentru orice spațiu de lucru și vezi și exportă conversațiile lor.",
+      },
+      eventLogsManage: {
+        title: "Vezi jurnalele de evenimente",
+        description: "Vezi și șterge jurnalele de evenimente ale instanței.",
+      },
+      apiKeysManage: {
+        title: "Gestionează cheile API pentru dezvoltatori",
+        description: "Creează și șterge chei API pentru dezvoltatori.",
+        warning:
+          "O cheie API pentru dezvoltatori poate face orice poate face un administrator, inclusiv să creeze administratori.",
+      },
+      mobileManage: {
+        title: "Gestionează AnythingLLM Mobile",
+        description:
+          "Asociază și elimină dispozitive AnythingLLM Mobile. Un dispozitiv asociat acționează ca utilizatorul care l-a asociat.",
+      },
+    },
+  },
+  "model-pricing": {
+    title: "Prețuri modele",
+    description:
+      "Setează prețurile de intrare și ieșire pentru modelele al căror preț nu este cunoscut sau pentru a înlocui prețul public al unui model. Conversațiile fără un preț cunoscut sunt afișate ca necunoscute și nu sunt luate în calcul.",
+    add: "Adaugă preț",
+    "all-models": "Toate modelele",
+    "no-prices": "Niciun preț personalizat",
+    "empty-description":
+      "Adaugă un preț pentru un model pentru a-i urmări costurile de utilizare atunci când prețul public nu este disponibil.",
+    "delete-confirm": "Sigur vrei să elimini prețul pentru {{name}}?",
+    "toast-delete-failed": "Eliminarea prețului a eșuat: {{error}}",
+    remove: "Elimină prețul",
+    table: {
+      provider: "Furnizor",
+      model: "Model",
+      input: "Intrare / 1M",
+      output: "Ieșire / 1M",
+    },
+    modal: {
+      "new-title": "Adaugă prețul modelului",
+      "edit-title": "Editează prețul modelului",
+      "model-label": "Furnizor și model",
+      "model-description":
+        "Lasă modelul pe Toate modelele pentru a stabili prețul tuturor modelelor furnizorului.",
+      "input-label": "Preț intrare",
+      "input-hint": "{{currency}} per 1 milion de tokeni de prompt.",
+      "output-label": "Preț ieșire",
+      "output-hint": "{{currency}} per 1 milion de tokeni de răspuns.",
+      "listed-note": "Completat cu prețul public de pe models.dev.",
+      "provider-required": "Este necesar un furnizor.",
+      cancel: "Anulează",
+      create: "Adaugă preț",
+      save: "Salvează",
+      error: "Salvarea prețului modelului a eșuat.",
     },
   },
 };

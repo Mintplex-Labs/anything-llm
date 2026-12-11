@@ -103,6 +103,7 @@ async function prepareChatsForExport(
           workspace: chat.embed_config
             ? chat.embed_config.workspace.name
             : "unknown workspace",
+          rating: chat.feedbackScore ? "GOOD" : "--",
         };
       }
 

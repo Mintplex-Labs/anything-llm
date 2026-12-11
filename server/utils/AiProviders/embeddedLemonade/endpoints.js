@@ -1,7 +1,7 @@
 const { validatedRequest } = require("../../middleware/validatedRequest");
 const {
-  flexUserRoleValid,
-  ROLES,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../../middleware/multiUserProtected");
 const { reqBody } = require("../../http");
 const { isEnabled } = require("./config");
@@ -25,7 +25,7 @@ function embeddedLemonadeEndpoints(app) {
 
   app.get(
     "/utils/embedded-lemonade/status",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.localModelsManage)],
     async (_request, response) => {
       response.status(200).json(EmbeddedLemonadeEngine.status);
     }
@@ -34,7 +34,7 @@ function embeddedLemonadeEndpoints(app) {
   // Three models for this hardware, shown as cards during onboarding.
   app.get(
     "/utils/embedded-lemonade/recommendations",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.localModelsManage)],
     async (_request, response) => {
       try {
         const { recommendModels } = require("./recommendations");
@@ -49,7 +49,7 @@ function embeddedLemonadeEndpoints(app) {
 
   app.post(
     "/utils/embedded-lemonade/download-model",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.localModelsManage)],
     async (request, response) => {
       const { modelName } = reqBody(request);
       if (activeDownload)
@@ -99,7 +99,7 @@ function embeddedLemonadeEndpoints(app) {
   // Closing the stream to lemond is what cancels its download.
   app.delete(
     "/utils/embedded-lemonade/download-model",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.localModelsManage)],
     async (_request, response) => {
       activeDownload?.abort();
       activeDownload = null;
@@ -109,7 +109,7 @@ function embeddedLemonadeEndpoints(app) {
 
   app.delete(
     "/utils/embedded-lemonade/remove-model",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.localModelsManage)],
     async (request, response) => {
       try {
         const { modelName } = reqBody(request);

@@ -18,6 +18,7 @@ const { toValidNumber, safeJsonParse } = require("../../../http");
 const { getLLMProviderClass } = require("../../../helpers");
 const { MODEL_PRICING } = require("../../../helpers/modelPricing");
 const { toNonNegativeNumber } = require("../../../helpers/numbers");
+const { TokenManager } = require("../../../helpers/tiktoken");
 const {
   TOKEN_DETAIL_KEYS,
   normalizeTokenUsage,
@@ -54,6 +55,8 @@ const { bindAbortSignal } = require("../../../helpers/abortSignals");
  * @property {number} [cache_read_tokens] - Prompt tokens read from the provider's cache, when above zero.
  * @property {number} [cache_write_tokens] - Prompt tokens written to the provider's cache, when above zero.
  * @property {number} [reasoning_tokens] - Completion tokens spent on reasoning, when above zero.
+ * @property {number} [context_tokens] - Size of the context window after the last completion of a run. Only on accumulated usage.
+ * @property {number} [tool_tokens] - Estimated size of the tool definitions sent with each completion of a run. Only on accumulated usage.
  */
 
 /**
@@ -102,6 +105,12 @@ class Provider {
    * @type {ProviderUsageMetrics}
    */
   cumulativeUsage = Provider.#emptyUsage();
+
+  /**
+   * Estimated tokens of the tool definitions sent with the current run.
+   * @type {number}
+   */
+  toolTokens = 0;
 
   /**
    * Whether the latest completion stopped at the max output token limit.
@@ -820,6 +829,26 @@ class Provider {
   }
 
   /**
+   * Estimates how much of the context window the tool definitions of a run
+   * take up. Call this at the start of an agent run with the tools it can use.
+   * @param {{name: string, description: string, parameters: object}[]} functions
+   */
+  recordToolDefinitions(functions = []) {
+    if (!Array.isArray(functions) || functions.length === 0) {
+      this.toolTokens = 0;
+      return;
+    }
+    const definitions = functions.map(({ name, description, parameters }) => ({
+      name,
+      description,
+      parameters,
+    }));
+    this.toolTokens = new TokenManager(this.model).countFromString(
+      JSON.stringify(definitions)
+    );
+  }
+
+  /**
    * Watches a completion stream or response for the max output token limit.
    * Each completion replaces the previous result, so after a run the flag
    * describes the final reply.
@@ -846,8 +875,14 @@ class Provider {
    * @returns {ProviderUsageMetrics} The accumulated usage metrics
    */
   getCumulativeUsage() {
+    // The summed prompt tokens count the conversation once per completion, so
+    // the size of the context window comes from the last completion alone.
+    const contextTokens =
+      this.lastUsage.prompt_tokens + this.lastUsage.completion_tokens;
     return {
       ...this.cumulativeUsage,
+      ...(contextTokens > 0 ? { context_tokens: contextTokens } : {}),
+      ...(this.toolTokens > 0 ? { tool_tokens: this.toolTokens } : {}),
       ...(this.truncated ? { truncated: true } : {}),
     };
   }

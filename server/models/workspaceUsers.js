@@ -4,13 +4,12 @@ const WorkspaceUser = {
   createMany: async function (userId, workspaceIds = []) {
     if (workspaceIds.length === 0) return;
     try {
-      await prisma.$transaction(
-        workspaceIds.map((workspaceId) =>
-          prisma.workspace_users.create({
-            data: { user_id: userId, workspace_id: workspaceId },
-          })
-        )
-      );
+      await prisma.workspace_users.createMany({
+        data: workspaceIds.map((workspaceId) => ({
+          user_id: userId,
+          workspace_id: workspaceId,
+        })),
+      });
     } catch (error) {
       console.error(error.message);
     }
@@ -26,16 +25,12 @@ const WorkspaceUser = {
   createManyUsers: async function (userIds = [], workspaceId) {
     if (userIds.length === 0) return;
     try {
-      await prisma.$transaction(
-        userIds.map((userId) =>
-          prisma.workspace_users.create({
-            data: {
-              user_id: Number(userId),
-              workspace_id: Number(workspaceId),
-            },
-          })
-        )
-      );
+      await prisma.workspace_users.createMany({
+        data: userIds.map((userId) => ({
+          user_id: Number(userId),
+          workspace_id: Number(workspaceId),
+        })),
+      });
     } catch (error) {
       console.error(error.message);
     }

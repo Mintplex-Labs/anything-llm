@@ -2,6 +2,7 @@ const { v4: uuidv4 } = require("uuid");
 const { Document } = require("../../../models/documents");
 const { Telemetry } = require("../../../models/telemetry");
 const { Workspace } = require("../../../models/workspace");
+const { ApiKey } = require("../../../models/apiKeys");
 const { getEmbeddingEngineSelection } = require("../../../utils/helpers");
 const { reqBody } = require("../../../utils/http");
 const { validApiKey } = require("../../../utils/middleware/validApiKey");
@@ -14,7 +15,11 @@ const {
   OpenAICompatibleChat,
 } = require("../../../utils/chats/openaiCompatible");
 const { getModelTag } = require("../../utils");
-const { extractTextContent, extractAttachments } = require("./helpers");
+const {
+  extractTextContent,
+  extractAttachments,
+  formatHistoryMessage,
+} = require("./helpers");
 const { handleImageGenUpload } = require("../../../utils/files/multer");
 
 function apiOpenAICompatibleEndpoints(app) {
@@ -58,7 +63,9 @@ function apiOpenAICompatibleEndpoints(app) {
     */
     try {
       const data = [];
-      const workspaces = await Workspace.where();
+      const workspaces = await Workspace.where(
+        ApiKey.workspaceClause(response.locals.apiKey)
+      );
       for (const workspace of workspaces) {
         data.push({
           id: workspace.slug,
@@ -111,14 +118,8 @@ function apiOpenAICompatibleEndpoints(app) {
       }
       */
       try {
-        const {
-          model,
-          messages = [],
-          temperature,
-          stream = false,
-        } = reqBody(request);
-        const workspace = await Workspace.get({ slug: String(model) });
-        if (!workspace) return response.status(401).end();
+        const { messages = [], temperature, stream = false } = reqBody(request);
+        const { workspace } = response.locals;
 
         const userMessage = messages.pop();
         if (userMessage?.role !== "user") {
@@ -137,7 +138,9 @@ function apiOpenAICompatibleEndpoints(app) {
           extractTextContent(
             messages.find((chat) => chat.role === "system")?.content
           ) ?? null;
-        const history = messages.filter((chat) => chat.role !== "system") ?? [];
+        const history = messages
+          .filter((chat) => chat.role !== "system")
+          .map(formatHistoryMessage);
 
         if (!stream) {
           const chatResult = await OpenAICompatibleChat.chatSync({
@@ -346,7 +349,7 @@ function apiOpenAICompatibleEndpoints(app) {
         embeddings.forEach((embedding, index) => {
           data.push({
             object: "embedding",
-            embedding,
+            embedding: formatEmbedding(embedding, body?.encoding_format),
             index,
           });
         });
@@ -411,7 +414,9 @@ function apiOpenAICompatibleEndpoints(app) {
 
         const data = [];
         const VectorDBProvider = process.env.VECTOR_DB || "lancedb";
-        const workspaces = await Workspace.where();
+        const workspaces = await Workspace.where(
+          ApiKey.workspaceClause(response.locals.apiKey)
+        );
 
         for (const workspace of workspaces) {
           data.push({
@@ -438,6 +443,17 @@ function apiOpenAICompatibleEndpoints(app) {
       }
     }
   );
+}
+
+/**
+ * Format an embedding vector for the requested OpenAI encoding_format.
+ * @param {number[]} embedding
+ * @param {"float"|"base64"} [encodingFormat="float"]
+ * @returns {number[]|string} float array, or base64 of its float32 bytes
+ */
+function formatEmbedding(embedding, encodingFormat = "float") {
+  if (encodingFormat !== "base64") return embedding;
+  return Buffer.from(new Float32Array(embedding).buffer).toString("base64");
 }
 
 module.exports = { apiOpenAICompatibleEndpoints };
