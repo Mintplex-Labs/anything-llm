@@ -133,6 +133,18 @@ class AgentHandler {
     }
   }
 
+  /**
+   * Reload the visible chat history so regenerated, edited, or deleted chats
+   * drop out, keeping the pending turn `aibitat.continue()` resumes.
+   */
+  async #reloadChatHistory() {
+    const pendingTurn = this.aibitat._chats.at(-1);
+    const history = await this.#chatHistory(
+      this.invocation.workspace?.openAiHistory ?? 20
+    );
+    this.aibitat._chats = [...history, pendingTurn];
+  }
+
   checkSetup() {
     switch (this.provider) {
       case "openai":
@@ -940,6 +952,9 @@ class AgentHandler {
     // Register callback so the websocket plugin can toggle tools on/off for the
     // running agent mid-session.
     this.aibitat.toggleAgentTool = (payload) => this.#toggleAgentTool(payload);
+
+    // Register callback so the websocket plugin can reload history mid-session.
+    this.aibitat.reloadChatHistory = () => this.#reloadChatHistory();
 
     // Register callback so the websocket plugin can apply the reasoning effort
     // the chat session sends with each message to the agent's next turn.

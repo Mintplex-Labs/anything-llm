@@ -115,14 +115,13 @@ function isImageCommand(feedback = "") {
  * resulting card back over the socket. Reuses the same generator and persistence
  * path as the standalone /img chat command so it renders and reloads identically.
  * @param {{aibitat: object, socket: object, message: string}} params
- * @returns {Promise<Array>} generated image attachments to carry into the next agent turn
+ * @returns {Promise<void>}
  */
 async function handleImageCommand({ aibitat, socket, message }) {
   const { generateImage } = require("../../../chats/commands/img");
-  const { generatedImageAttachments } = require("../../../files");
   const { User } = require("../../../../models/user");
   const invocation = aibitat?.handlerProps?.invocation;
-  if (!invocation?.workspace) return [];
+  if (!invocation?.workspace) return;
 
   const user = invocation.user_id
     ? await User.get({ id: invocation.user_id })
@@ -161,8 +160,6 @@ async function handleImageCommand({ aibitat, socket, message }) {
       },
     })
   );
-
-  return generatedImageAttachments(result.outputs);
 }
 
 const websocket = {
@@ -542,6 +539,7 @@ const websocket = {
           // apply it before the agent's next turn.
           if (reasoningEffort !== undefined)
             await aibitat.updateReasoningEffort?.(reasoningEffort);
+          await aibitat.reloadChatHistory?.();
           await aibitat.continue(feedback, attachments);
         });
 
@@ -558,11 +556,6 @@ const websocket = {
 
             return new Promise(function (resolve) {
               let socketTimeout = null;
-              // Images generated via inline /img commands while awaiting feedback
-              // are carried into the next real reply so the agent sees them as
-              // vision context, mirroring how persisted /img images are re-read
-              // at session start.
-              let pendingImageAttachments = [];
               const armTimeout = () => {
                 clearTimeout(socketTimeout);
                 socketTimeout = setTimeout(() => {
@@ -589,12 +582,11 @@ const websocket = {
                 // The agent session stays paused and awaiting the next message.
                 if (isImageCommand(data.feedback)) {
                   armTimeout();
-                  const attachments = await handleImageCommand({
+                  await handleImageCommand({
                     aibitat,
                     socket,
                     message: data.feedback,
                   });
-                  pendingImageAttachments.push(...attachments);
                   return;
                 }
 
@@ -602,10 +594,7 @@ const websocket = {
                 clearTimeout(socketTimeout);
                 resolve({
                   feedback: data.feedback,
-                  attachments: [
-                    ...pendingImageAttachments,
-                    ...(data.attachments || []),
-                  ],
+                  attachments: data.attachments || [],
                   // Undefined when the client did not send one, so the
                   // current effort is kept.
                   reasoningEffort: data.reasoningEffort,
