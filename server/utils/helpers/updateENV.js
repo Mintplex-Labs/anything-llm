@@ -1727,6 +1727,7 @@ function dumpENV() {
 
     // Allow caching of agent web search and scraping results
     "AGENT_WEB_CACHE_TTL_MS",
+    "AGENT_WEB_CACHE_MAX_ENTRIES",
 
     // Allow setting a custom fetch timeouts for providers
     "ANYTHINGLLM_FETCH_TIMEOUT",
