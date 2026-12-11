@@ -15,6 +15,10 @@ function TextareaInput({ value, placeholder, onChange }) {
 
 function TextInput({ type, value, placeholder, onChange, onSubmit }) {
   function handleKeyDown(e) {
+    // With a Japanese, Chinese or Korean IME, Enter confirms the text being
+    // composed and must not submit. Safari reports that keydown with keyCode
+    // 229 instead of setting isComposing.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter") {
       e.preventDefault();
       onSubmit?.();

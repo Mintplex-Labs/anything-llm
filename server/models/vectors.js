@@ -6,19 +6,13 @@ const DocumentVectors = {
     if (vectorRecords.length === 0) return;
 
     try {
-      const inserts = [];
-      vectorRecords.forEach((record) => {
-        inserts.push(
-          prisma.document_vectors.create({
-            data: {
-              docId: record.docId,
-              vectorId: record.vectorId,
-            },
-          })
-        );
+      const { count } = await prisma.document_vectors.createMany({
+        data: vectorRecords.map((record) => ({
+          docId: record.docId,
+          vectorId: record.vectorId,
+        })),
       });
-      await prisma.$transaction(inserts);
-      return { documentsInserted: inserts.length };
+      return { documentsInserted: count };
     } catch (error) {
       console.error("Bulk insert failed", error);
       return { documentsInserted: 0 };

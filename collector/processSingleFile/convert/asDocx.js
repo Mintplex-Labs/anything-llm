@@ -1,5 +1,8 @@
 const { v4 } = require("uuid");
-const { DocxLoader } = require("langchain/document_loaders/fs/docx");
+const { transforms } = require("mammoth");
+const { read: readDocx } = require("mammoth/lib/docx/docx-reader");
+const { convertElementToRawText } = require("mammoth/lib/raw-text");
+const { openZip } = require("mammoth/lib/unzip");
 const {
   createdDate,
   trashFile,
@@ -8,24 +11,24 @@ const {
 const { tokenizeString } = require("../../utils/tokenizer");
 const { default: slugify } = require("slugify");
 
+const preserveBreaks = transforms.run((run) => ({
+  ...run,
+  children: run.children.map((child) =>
+    child.type === "break" ? { type: "text", value: "\n" } : child
+  ),
+}));
+
 async function asDocX({
   fullFilePath = "",
   filename = "",
   options = {},
   metadata = {},
 }) {
-  const loader = new DocxLoader(fullFilePath);
-
   console.log(`-- Working ${filename} --`);
-  let pageContent = [];
-  const docs = await loader.load();
-  for (const doc of docs) {
-    console.log(`-- Parsing content from docx page --`);
-    if (!doc.pageContent.length) continue;
-    pageContent.push(doc.pageContent);
-  }
+  const { value } = await readDocx(await openZip({ path: fullFilePath }));
+  const content = convertElementToRawText(preserveBreaks(value));
 
-  if (!pageContent.length) {
+  if (!content.length) {
     console.error(`Resulting text content was empty for ${filename}.`);
     if (!options.absolutePath) trashFile(fullFilePath);
     return {
@@ -35,7 +38,6 @@ async function asDocX({
     };
   }
 
-  const content = pageContent.join("");
   const data = {
     id: v4(),
     url: "file://" + fullFilePath,

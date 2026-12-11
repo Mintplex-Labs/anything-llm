@@ -252,38 +252,56 @@ const Document = {
     const VectorDb = getVectorDbClass();
     if (removals.length === 0) return;
 
-    for (const path of removals) {
-      const document = await this.get({
-        docpath: path,
-        workspaceId: workspace.id,
-      });
-      if (!document) continue;
-      await VectorDb.deleteDocumentFromNamespace(
-        workspace.slug,
-        document.docId
-      );
+    const documents = await this.where({
+      docpath: { in: removals },
+      workspaceId: workspace.id,
+    });
+    if (documents.length === 0) return true;
 
-      try {
-        await prisma.workspace_documents.delete({
-          where: { id: document.id, workspaceId: workspace.id },
-        });
-        await prisma.document_vectors.deleteMany({
-          where: { docId: document.docId },
-        });
-      } catch (error) {
-        console.error(error.message);
-      }
+    const docIds = documents.map((document) => document.docId);
+    await VectorDb.deleteDocumentsFromNamespace(workspace.slug, docIds);
+
+    let removed = 0;
+    try {
+      const { count } = await prisma.workspace_documents.deleteMany({
+        where: { docId: { in: docIds }, workspaceId: workspace.id },
+      });
+      await prisma.document_vectors.deleteMany({
+        where: { docId: { in: docIds } },
+      });
+      removed = count;
+    } catch (error) {
+      console.error(error.message);
     }
 
-    await EventLogs.logEvent(
-      "workspace_documents_removed",
-      {
-        workspaceName: workspace?.name || "Unknown Workspace",
-        numberOfDocuments: removals.length,
-      },
-      userId
-    );
+    // Only log when this workspace actually lost a document, so callers that
+    // try several workspaces don't write an event for each one.
+    if (removed > 0) {
+      await EventLogs.logEvent(
+        "workspace_documents_removed",
+        {
+          workspaceName: workspace?.name || "Unknown Workspace",
+          numberOfDocuments: removed,
+        },
+        userId
+      );
+    }
     return true;
+  },
+
+  /**
+   * @param {string[]} docPaths
+   * @param {number[]} workspaceIds
+   * @returns {Promise<string[]>} The given paths that at least one of the workspaces holds
+   */
+  pathsInWorkspaces: async function (docPaths = [], workspaceIds = []) {
+    if (docPaths.length === 0) return [];
+    const held = await prisma.workspace_documents.findMany({
+      where: { docpath: { in: docPaths }, workspaceId: { in: workspaceIds } },
+      select: { docpath: true },
+      distinct: ["docpath"],
+    });
+    return held.map((document) => document.docpath);
   },
 
   count: async function (clause = {}, limit = null) {

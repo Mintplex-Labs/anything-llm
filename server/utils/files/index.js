@@ -16,10 +16,9 @@ const vectorCachePath =
   process.env.NODE_ENV === "development"
     ? path.resolve(__dirname, `../../storage/vector-cache`)
     : path.resolve(process.env.STORAGE_DIR, `vector-cache`);
-const hotdirPath =
-  process.env.NODE_ENV === "development"
-    ? path.resolve(__dirname, `../../../collector/hotdir`)
-    : path.resolve(process.env.STORAGE_DIR, `../../collector/hotdir`);
+// On Render/Railway STORAGE_DIR is a volume mounted at the root, so STORAGE_DIR/../../collector/hotdir would
+// point outside the app. The hotdir is always inside the collector folder (same as utils/files/multer.js).
+const hotdirPath = path.resolve(__dirname, `../../../collector/hotdir`);
 const generatedImagesPath =
   process.env.NODE_ENV === "development"
     ? path.resolve(__dirname, `../../storage/generated-images`)

@@ -41,17 +41,13 @@ const WorkspaceSuggestedMessages = {
         });
 
         // Create new messages
-        // We create each message individually because prisma
-        // with sqlite does not support createMany()
-        for (const message of messages) {
-          await tx.workspace_suggested_messages.create({
-            data: {
-              workspaceId: workspace.id,
-              heading: message.heading,
-              message: message.message,
-            },
-          });
-        }
+        await tx.workspace_suggested_messages.createMany({
+          data: messages.map((message) => ({
+            workspaceId: workspace.id,
+            heading: message.heading,
+            message: message.message,
+          })),
+        });
       });
       return true;
     } catch (error) {

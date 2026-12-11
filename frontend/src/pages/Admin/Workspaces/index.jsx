@@ -11,9 +11,12 @@ import NewWorkspaceModal from "./NewWorkspaceModal";
 import { useModal } from "@/hooks/useModal";
 import Modal from "@/components/lib/Modal";
 import CTAButton from "@/components/lib/CTAButton";
+import useUser from "@/hooks/useUser";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 
 export default function AdminWorkspaces() {
   const { isOpen, openModal, closeModal } = useModal();
+  const { user } = useUser();
 
   return (
     <div className="w-screen h-screen overflow-hidden bg-zinc-950 light:bg-slate-50 flex">
@@ -35,12 +38,14 @@ export default function AdminWorkspaces() {
             </p>
           </div>
           <div className="w-full justify-end flex">
-            <CTAButton
-              onClick={openModal}
-              className="mt-3 mr-0 mb-4 md:-mb-14 z-10"
-            >
-              <BookOpen className="h-4 w-4" weight="bold" /> New Workspace
-            </CTAButton>
+            {userCan(user, PERMISSIONS.workspacesCreate) && (
+              <CTAButton
+                onClick={openModal}
+                className="mt-3 mr-0 mb-4 md:-mb-14 z-10"
+              >
+                <BookOpen className="h-4 w-4" weight="bold" /> New Workspace
+              </CTAButton>
+            )}
           </div>
           <div className="overflow-x-auto">
             <WorkspacesContainer />

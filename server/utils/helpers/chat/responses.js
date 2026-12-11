@@ -26,6 +26,41 @@ function clientAbortedHandler(resolve, fullText) {
 }
 
 /**
+ * With `stream_options: { include_usage: true }`, OpenAI-compatible servers
+ * report usage in one extra chunk that arrives AFTER the `finish_reason`
+ * chunk with no content: an empty `choices` array, or (OpenRouter) a repeat
+ * of the `finish_reason` choice. The stream handlers stop reading at
+ * the first `finish_reason`, so they would never see it and fall back to
+ * estimating one token per visible chunk. This holds back only the
+ * `finish_reason` chunk and merges the trailing usage chunk into it before
+ * yielding, so real usage reaches the handler. Normal token chunks pass
+ * through without delay, and a stream without a usage chunk is unchanged.
+ * @param {AsyncIterable<object>} stream
+ */
+async function* mergeTrailingUsageChunk(stream) {
+  let held = null;
+  for await (const chunk of stream) {
+    if (held) {
+      const usageOnly =
+        !!chunk?.usage &&
+        !(chunk?.choices || []).some(
+          (choice) =>
+            choice?.delta?.content || extractReasoningContent(choice?.delta)
+        );
+      yield usageOnly ? { ...held, usage: chunk.usage } : held;
+      held = null;
+      if (usageOnly) continue;
+    }
+    if (!!chunk?.choices?.[0]?.finish_reason && !chunk?.usage) {
+      held = chunk;
+      continue;
+    }
+    yield chunk;
+  }
+  if (held) yield held;
+}
+
+/**
  * Handles the default stream response for a chat.
  * @param {import("express").Response} response
  * @param {import('./LLMPerformanceMonitor').MonitoredStream} stream
@@ -96,6 +131,7 @@ function handleDefaultStreamResponseV2(response, stream, responseProps) {
 
         // Reasoning models will always return the reasoning text before the token text.
         if (reasoningToken) {
+          if (!hasUsageMetrics) usage.completion_tokens++;
           // If the reasoning text is empty (''), we need to initialize it
           // and send the first chunk of reasoning text.
           if (reasoningText.length === 0) {
@@ -412,4 +448,5 @@ module.exports = {
   formatChatHistory,
   safeJSONStringify,
   extractReasoningContent,
+  mergeTrailingUsageChunk,
 };

@@ -1,4 +1,5 @@
 import { Tooltip } from "react-tooltip";
+import { isAdmin } from "@/utils/permissions";
 import { Brain, CheckCircle } from "@phosphor-icons/react";
 import LLMSelectorModal from "./index";
 import { useTheme } from "@/hooks/useTheme";
@@ -89,7 +90,7 @@ export default function LLMSelectorAction({ workspaceSlug = null }) {
 
   // This feature is disabled for multi-user instances where the user is not an admin
   // This is because of the limitations of model selection currently and other nuances in controls.
-  if (!!user && user.role !== "admin") return null;
+  if (!isAdmin(user)) return null;
   if (!slug) return null;
 
   return (

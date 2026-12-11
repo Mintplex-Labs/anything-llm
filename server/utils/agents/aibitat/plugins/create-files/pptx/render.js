@@ -1,4 +1,3 @@
-const PptxGenJS = require("pptxgenjs");
 const createFilesLib = require("../lib.js");
 
 /**
@@ -1327,6 +1326,7 @@ async function renderDeck(
   { title, subtitle = "", author = "", image = null, credit = "", slides },
   theme
 ) {
+  const PptxGenJS = require("pptxgenjs");
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";
   pptx.title = title;

@@ -10,14 +10,48 @@ const {
 const { Document } = require("../../models/documents");
 const { Workspace } = require("../../models/workspace");
 
-async function purgeDocument(filename = null) {
-  if (!filename || !normalizePath(filename)) return;
+/**
+ * Find the workspaces that have at least one of the given documents embedded,
+ * so a purge only visits those instead of every workspace in the instance.
+ * @param {string[]} docpaths - Document paths relative to the documents folder.
+ * @returns {Promise<import("@prisma/client").workspaces[]>}
+ */
+async function workspacesWithDocuments(docpaths = []) {
+  if (docpaths.length === 0) return [];
+  const documents = await Document.where(
+    { docpath: { in: docpaths } },
+    null,
+    null,
+    null,
+    { workspaceId: true }
+  );
+  const workspaceIds = [...new Set(documents.map((doc) => doc.workspaceId))];
+  if (workspaceIds.length === 0) return [];
+  return await Workspace.where({ id: { in: workspaceIds } });
+}
 
-  await purgeVectorCache(filename);
-  await purgeSourceDocument(filename);
-  const workspaces = await Workspace.where();
+async function purgeDocument(filename = null) {
+  return await purgeDocuments([filename]);
+}
+
+/**
+ * Purge documents and remove them from the workspaces that have them embedded,
+ * one removal per workspace instead of one per document.
+ * @param {string[]} filenames - Document paths relative to the documents folder.
+ * @returns {Promise<void>}
+ */
+async function purgeDocuments(filenames = []) {
+  const valid = filenames.filter(
+    (filename) => filename && normalizePath(filename)
+  );
+
+  for (const filename of valid) {
+    await purgeVectorCache(filename);
+    await purgeSourceDocument(filename);
+  }
+  const workspaces = await workspacesWithDocuments(valid);
   for (const workspace of workspaces) {
-    await Document.removeDocuments(workspace, [filename]);
+    await Document.removeDocuments(workspace, valid);
   }
   return;
 }
@@ -56,28 +90,16 @@ async function purgeFolder(folderName = null) {
   const filenames = fs
     .readdirSync(subFolderPath)
     .map((file) => `${subFolder}/${file}`);
-  const workspaces = await Workspace.where();
+  const workspaces = await workspacesWithDocuments(filenames);
 
-  const purgePromises = [];
-  // Remove associated Vector-cache files
-  for (const filename of filenames) {
-    const rmVectorCache = () =>
-      new Promise((resolve) =>
-        purgeVectorCache(filename).then(() => resolve(true))
-      );
-    purgePromises.push(rmVectorCache);
-  }
+  await Promise.all(filenames.map((filename) => purgeVectorCache(filename)));
 
-  // Remove workspace document associations
+  // One workspace at a time: concurrent SQLite deletes time out on the write
+  // lock and leave workspace_documents rows for files that no longer exist.
   for (const workspace of workspaces) {
-    const rmWorkspaceDoc = () =>
-      new Promise((resolve) =>
-        Document.removeDocuments(workspace, filenames).then(() => resolve(true))
-      );
-    purgePromises.push(rmWorkspaceDoc);
+    await Document.removeDocuments(workspace, filenames);
   }
 
-  await Promise.all(purgePromises.flat().map((f) => f()));
   fs.rmSync(subFolderPath, { recursive: true }); // Delete target document-folder and source files.
 
   return;
@@ -85,5 +107,6 @@ async function purgeFolder(folderName = null) {
 
 module.exports = {
   purgeDocument,
+  purgeDocuments,
   purgeFolder,
 };

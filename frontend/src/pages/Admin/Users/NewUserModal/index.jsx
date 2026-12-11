@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import Admin from "@/models/admin";
 import { userFromStorage } from "@/utils/request";
 import { MessageLimitInput, RoleHintDisplay } from "..";
+import RoleSelect, { useAssignableRoles } from "@/components/RoleSelect";
 import { useTranslation } from "react-i18next";
 import {
   USERNAME_MIN_LENGTH,
@@ -42,6 +43,7 @@ export default function NewUserModal({ closeModal }) {
   };
 
   const user = userFromStorage();
+  const { roles } = useAssignableRoles(user);
 
   return (
     <form onSubmit={handleCreate} className="flex flex-col gap-y-5">
@@ -78,20 +80,8 @@ export default function NewUserModal({ closeModal }) {
         />
         <div className="flex flex-col gap-y-1.5 w-full">
           <ModalLabel htmlFor="role">Role</ModalLabel>
-          <select
-            name="role"
-            required={true}
-            defaultValue={"default"}
-            onChange={(e) => setRole(e.target.value)}
-            className="w-full h-[34px] px-3.5 text-sm rounded-lg outline-none bg-zinc-800 border border-zinc-800 text-zinc-100 light:bg-white light:border-slate-300 light:text-slate-900 focus:border-sky-500 light:focus:border-sky-500"
-          >
-            <option value="default">Default</option>
-            <option value="manager">Manager</option>
-            {user?.role === "admin" && (
-              <option value="admin">Administrator</option>
-            )}
-          </select>
-          <RoleHintDisplay role={role} />
+          <RoleSelect roles={roles} value={role} onChange={setRole} />
+          <RoleHintDisplay role={role} roles={roles} />
         </div>
         <MessageLimitInput
           role={role}

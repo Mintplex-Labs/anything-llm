@@ -1,5 +1,3 @@
-const { getEncoding } = require("js-tiktoken");
-
 class TikTokenTokenizer {
   static MAX_KB_ESTIMATE = 10;
   static DIVISOR = 4;
@@ -12,9 +10,19 @@ class TikTokenTokenizer {
       return TikTokenTokenizer.instance;
     }
 
-    this.encoder = getEncoding("cl100k_base");
     TikTokenTokenizer.instance = this;
     this.log("Initialized new TikTokenTokenizer instance.");
+  }
+
+  #encoder = null;
+
+  get encoder() {
+    if (!this.#encoder) {
+      const { getEncoding } = require("js-tiktoken");
+      this.#encoder = getEncoding("cl100k_base");
+      this.log("Initialized cl100k_base encoder.");
+    }
+    return this.#encoder;
   }
 
   log(text, ...args) {
