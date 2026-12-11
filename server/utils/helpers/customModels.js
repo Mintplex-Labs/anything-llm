@@ -12,6 +12,7 @@ const { parseNvidiaNimBasePath } = require("../AiProviders/nvidiaNim");
 const { fetchPPIOModels } = require("../AiProviders/ppio");
 const { GeminiLLM } = require("../AiProviders/gemini");
 const { fetchCometApiModels } = require("../AiProviders/cometapi");
+const { fetchLazuModels } = require("../AiProviders/lazu");
 const { getAllLemonadeModels } = require("../AiProviders/lemonade");
 
 const SUPPORT_CUSTOM_MODELS = [
@@ -34,6 +35,7 @@ const SUPPORT_CUSTOM_MODELS = [
   "apipie",
   "novita",
   "cometapi",
+  "lazu",
   "xai",
   "gemini",
   "ppio",
@@ -128,6 +130,8 @@ async function getCustomModels(
       return await getNovitaModels();
     case "cometapi":
       return await getCometApiModels();
+    case "lazu":
+      return await getLazuModels(apiKey);
     case "xai":
       return await getXAIModels(apiKey);
     case "nvidia-nim":
@@ -654,6 +658,20 @@ async function getNovitaModels() {
 async function getCometApiModels() {
   const knownModels = await fetchCometApiModels();
   if (!Object.keys(knownModels).length === 0)
+    return { models: [], error: null };
+  const models = Object.values(knownModels).map((model) => {
+    return {
+      id: model.id,
+      organization: model.organization,
+      name: model.name,
+    };
+  });
+  return { models, error: null };
+}
+
+async function getLazuModels(apiKey = null) {
+  const knownModels = await fetchLazuModels(apiKey);
+  if (Object.keys(knownModels).length === 0)
     return { models: [], error: null };
   const models = Object.values(knownModels).map((model) => {
     return {

@@ -994,6 +994,24 @@ const KEY_MAPPING = {
     checks: [],
   },
 
+  // Lazu Options
+  LazuApiKey: {
+    envKey: "LAZU_API_KEY",
+    checks: [isNotEmpty],
+  },
+  LazuApiBase: {
+    envKey: "LAZU_API_BASE",
+    checks: [],
+  },
+  LazuModelPref: {
+    envKey: "LAZU_MODEL_PREF",
+    checks: [isNotEmpty],
+  },
+  LazuTimeout: {
+    envKey: "LAZU_TIMEOUT_MS",
+    checks: [],
+  },
+
   // Z.AI Options
   ZAiApiKey: {
     envKey: "ZAI_API_KEY",
@@ -1262,6 +1280,7 @@ function supportedLLM(input = "") {
     "ppio",
     "moonshotai",
     "cometapi",
+    "lazu",
     "foundry",
     "zai",
     "giteeai",

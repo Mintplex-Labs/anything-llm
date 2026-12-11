@@ -438,6 +438,14 @@ class Provider {
           apiKey: process.env.COMETAPI_LLM_API_KEY ?? null,
           ...config,
         });
+      case "lazu":
+        return new ChatOpenAI({
+          configuration: {
+            baseURL: process.env.LAZU_API_BASE || "https://api.lazu.ai/v1",
+          },
+          apiKey: process.env.LAZU_API_KEY ?? null,
+          ...config,
+        });
       case "giteeai":
         return new ChatOpenAI({
           configuration: {

@@ -1043,6 +1043,12 @@ const SystemSettings = {
       CometApiLLMModelPref: process.env.COMETAPI_LLM_MODEL_PREF,
       CometApiLLMTimeout: process.env.COMETAPI_LLM_TIMEOUT_MS,
 
+      // Lazu LLM Keys
+      LazuApiKey: !!process.env.LAZU_API_KEY,
+      LazuApiBase: process.env.LAZU_API_BASE,
+      LazuModelPref: process.env.LAZU_MODEL_PREF,
+      LazuTimeout: process.env.LAZU_TIMEOUT_MS,
+
       // Z.AI Keys
       ZAiApiKey: !!process.env.ZAI_API_KEY,
       ZAiModelPref: process.env.ZAI_MODEL_PREF,

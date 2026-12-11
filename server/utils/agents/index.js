@@ -256,6 +256,10 @@ class AgentHandler {
         if (!process.env.COMETAPI_LLM_API_KEY)
           throw new Error("CometAPI API Key must be provided to use agents.");
         break;
+      case "lazu":
+        if (!process.env.LAZU_API_KEY)
+          throw new Error("Lazu API Key must be provided to use agents.");
+        break;
       case "foundry":
         if (!process.env.FOUNDRY_BASE_PATH)
           throw new Error("Foundry base path must be provided to use agents.");
@@ -388,6 +392,8 @@ class AgentHandler {
         return process.env.GEMINI_LLM_MODEL_PREF ?? "gemini-3.1-flash-lite";
       case "cometapi":
         return process.env.COMETAPI_LLM_MODEL_PREF ?? "gpt-6.1-terra";
+      case "lazu":
+        return process.env.LAZU_MODEL_PREF ?? "claude-sonnet-5-5";
       case "foundry":
         return process.env.FOUNDRY_MODEL_PREF ?? null;
       case "giteeai":

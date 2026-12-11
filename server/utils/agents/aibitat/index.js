@@ -1560,6 +1560,8 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
         });
       case "cometapi":
         return new Providers.CometApiProvider({ model: config.model });
+      case "lazu":
+        return new Providers.LazuProvider({ model: config.model });
       case "foundry":
         return new Providers.FoundryProvider({ model: config.model });
       case "giteeai":
