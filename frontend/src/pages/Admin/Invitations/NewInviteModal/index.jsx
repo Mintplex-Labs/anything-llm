@@ -3,6 +3,8 @@ import { Copy, Check } from "@phosphor-icons/react";
 import Admin from "@/models/admin";
 import Workspace from "@/models/workspace";
 import showToast from "@/utils/toast";
+import { userFromStorage } from "@/utils/request";
+import RoleSelect, { useAssignableRoles } from "@/components/RoleSelect";
 import {
   ModalHeader,
   ModalBody,
@@ -19,13 +21,18 @@ export default function NewInviteModal({ closeModal, onSuccess }) {
   const [copied, setCopied] = useState(false);
   const [workspaces, setWorkspaces] = useState([]);
   const [selectedWorkspaceIds, setSelectedWorkspaceIds] = useState([]);
+  const [role, setRole] = useState("default");
+  // An invite makes a default user or a user with a custom role.
+  const { roles } = useAssignableRoles(userFromStorage(), {
+    builtIn: ["default"],
+  });
 
   const handleCreate = async (e) => {
     setError(null);
     e.preventDefault();
 
     const { invite: newInvite, error } = await Admin.newInvite({
-      role: null,
+      role: role === "default" ? null : role,
       workspaceIds: selectedWorkspaceIds,
     });
     if (!!newInvite) {
@@ -107,9 +114,17 @@ export default function NewInviteModal({ closeModal, onSuccess }) {
         )}
         <p className="text-zinc-400 light:text-slate-600 text-xs md:text-sm">
           After creation you will be able to copy the invite and send it to a
-          new user where they can create an account as the <b>default</b> role
-          and automatically be added to workspaces selected.
+          new user where they can create an account as the{" "}
+          <b>{roles.find((item) => item.name === role)?.label ?? "default"}</b>{" "}
+          role and automatically be added to workspaces selected.
         </p>
+
+        {roles.length > 1 && !invite && (
+          <div className="flex flex-col gap-y-1.5 w-full">
+            <ModalLabel htmlFor="role">Role</ModalLabel>
+            <RoleSelect roles={roles} value={role} onChange={setRole} />
+          </div>
+        )}
 
         {workspaces.length > 0 && !invite && (
           <div className="w-full">

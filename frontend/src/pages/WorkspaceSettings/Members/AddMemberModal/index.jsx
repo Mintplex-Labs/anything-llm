@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { PERMISSIONS, permissionsFor } from "@/utils/permissions";
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import Admin from "@/models/admin";
 import showToast from "@/utils/toast";
@@ -62,8 +63,10 @@ export default function AddMemberModal({ closeModal, workspace, users }) {
     .filter((user) =>
       user.username.toLowerCase().includes(searchTerm.toLowerCase())
     )
-    .filter((user) => user.role !== "admin")
-    .filter((user) => user.role !== "manager");
+    // Users who reach every workspace do not need to be added to one.
+    .filter(
+      (user) => !permissionsFor(user).includes(PERMISSIONS.workspacesViewAll)
+    );
 
   return (
     <form onSubmit={handleUpdate} className="flex flex-col gap-y-5">

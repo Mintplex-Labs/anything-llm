@@ -3,7 +3,7 @@
   "info": {
     "version": "1.0.0",
     "title": "AnythingLLM Developer API",
-    "description": "API endpoints that enable programmatic reading, writing, and updating of your AnythingLLM instance. UI supplied by Swagger.io."
+    "description": "API endpoints that enable programmatic reading, writing, and updating of your AnythingLLM instance. UI supplied by Swagger.io.\n\nAPI keys are either full access or hold one or more scopes: chat (chat with workspaces and in threads, start threads, read chat history), workspace (update or delete workspaces, their documents and their threads), documents (the shared document store and uploads), openai (the OpenAI compatible endpoints, including chat completions with the key's workspaces), embeds, mcp (list, start, stop and remove MCP servers and toggle their tools), users (users, invites and workspace membership) and sso (issue login tokens). A key made before scopes existed is a full access key. A scoped key can also be limited to specific workspaces. A limited key with the documents scope can only upload with addToWorkspaces naming its own workspaces, cannot call the other document endpoints, and can only embed documents one of its workspaces already holds. The mcp, users and sso scopes act on the whole instance and are not narrowed by that limit. An sso key can issue a login token for any user, including an admin, so treat it like a full access key. Only a full access key can create, change or delete an admin, or add or edit an MCP server. Any endpoint not covered by a scope needs a full access key, and a key used outside of its scopes receives a 403. GET /v1/auth returns the scopes and workspaces of the key."
   },
   "servers": [
     {
@@ -16,7 +16,7 @@
         "tags": [
           "Authentication"
         ],
-        "description": "Verify the attached Authentication header contains a valid API token.",
+        "description": "Verify the attached Authentication header contains a valid API token. Returns the scopes the key holds and the workspaces it is limited to. `workspaces` is null when the key can access every workspace.",
         "parameters": [],
         "responses": {
           "200": {
@@ -26,7 +26,18 @@
                 "schema": {
                   "type": "object",
                   "example": {
-                    "authenticated": true
+                    "authenticated": true,
+                    "scopes": [
+                      "chat",
+                      "documents"
+                    ],
+                    "workspaces": [
+                      {
+                        "id": 1,
+                        "name": "My workspace",
+                        "slug": "my-workspace"
+                      }
+                    ]
                   }
                 }
               }
@@ -1809,6 +1820,83 @@
         }
       }
     },
+    "/v1/document/{upload{slugString(request.params.slug)})}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{slugString(request.params.workspaceSlug)})}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{idNumber(request.params.workspaceId)})}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{slugString(bodyField(request}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{uuidString(request.params.embedUuid)}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{slugString(request.params.threadSlug)}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/v1/document/{upload{idNumber(request.params.id)});if(!user)returndeny(404}": {
+      "get": {
+        "description": "",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": ""
+          }
+        }
+      }
+    },
     "/v1/workspace/new": {
       "post": {
         "tags": [
@@ -2020,9 +2108,6 @@
           "200": {
             "description": "OK"
           },
-          "400": {
-            "description": "Bad Request"
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -2085,9 +2170,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request"
           },
           "403": {
             "description": "Forbidden",
@@ -2197,9 +2279,6 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request"
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -2262,9 +2341,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request"
           },
           "403": {
             "description": "Forbidden",
@@ -2974,9 +3050,6 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request"
-          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -3073,9 +3146,6 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found"
-          },
           "500": {
             "description": "Internal Server Error"
           }
@@ -3122,9 +3192,6 @@
         "responses": {
           "200": {
             "description": "Thread deleted successfully"
-          },
-          "400": {
-            "description": "Bad Request"
           },
           "403": {
             "description": "Forbidden",
@@ -3217,9 +3284,6 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found"
-          },
           "500": {
             "description": "Internal Server Error"
           }
@@ -3293,9 +3357,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found"
           },
           "500": {
             "description": "Internal Server Error"
@@ -3412,9 +3473,6 @@
                 }
               }
             }
-          },
-          "404": {
-            "description": "Not Found"
           }
         },
         "requestBody": {
@@ -3551,9 +3609,6 @@
               }
             }
           },
-          "404": {
-            "description": "Not Found"
-          },
           "500": {
             "description": "Internal Server Error"
           }
@@ -3629,9 +3684,6 @@
           },
           "400": {
             "description": "Bad Request"
-          },
-          "401": {
-            "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden",
@@ -4105,9 +4157,6 @@
                 }
               }
             }
-          },
-          "400": {
-            "description": "Bad Request"
           },
           "403": {
             "description": "Forbidden",

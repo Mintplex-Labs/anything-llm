@@ -5,6 +5,7 @@ import Modal, {
   ModalPrimaryButton,
   ModalSecondaryButton,
 } from "@/components/lib/Modal";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import pluralize from "pluralize";
 import { numberWithCommas } from "@/utils/numbers";
 import useUser from "@/hooks/useUser";
@@ -22,7 +23,7 @@ export default function FileUploadWarningModal({
   fileCount = 1,
 }) {
   const { user } = useUser();
-  const canEmbed = !user || user.role !== "default";
+  const canEmbed = userCan(user, PERMISSIONS.documentsManage);
   if (!show) return null;
 
   return (

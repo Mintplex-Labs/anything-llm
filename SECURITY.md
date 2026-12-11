@@ -46,9 +46,15 @@ If your report depends on an attacker knowing or guessing a UUID (e.g., a sessio
 
 ### Reports based on Developer API Key access
 
-Developer API keys are **system-level credentials**. They are only creatable by administrators and intentionally grant full, unrestricted access to the entire `/v1/*` API surface — equivalent to admin access. If your report's attack chain starts with "attacker has a developer API key," you are describing an attacker who already has admin-equivalent access. There is no privilege escalation possible from a developer API key because it is already the highest privilege level.
+Developer API keys are **system-level credentials**. They are only creatable by administrators. A full access key grants unrestricted access to the entire `/v1/*` API surface — equivalent to admin access. If your report's attack chain starts with "attacker has a developer API key," you are describing an attacker who already has admin-equivalent access, or to whom an administrator gave or leaked a key. There is no privilege escalation possible from a developer API key because it is already the highest privilege level.
 
-This includes reports about API keys being able to mint auth tokens, access admin endpoints, or perform actions on behalf of other users. All of these are intended capabilities of the API key system. If you believe a developer API key should have scoped or limited permissions, that is a feature request, not a vulnerability.
+This includes reports about API keys being able to mint auth tokens, access admin endpoints, or perform actions on behalf of other users. All of these are intended capabilities of the API key system.
+
+#### Scoped API keys
+
+Administrators can limit a key to certain scopes (e.g., `users`, `workspaces`) or to specific workspaces. Scoped keys are a hardening measure that lets an administrator give an integration only the access it needs. They are **not** a user-level credential, and there is no such thing as a "user key". A scoped key is still a powerful, admin-issued system credential and is not intended to be handed to untrusted people.
+
+Because of this, a scoped key being able to do something outside its scope — including assigning roles or reaching admin-level actions — is not a privilege escalation vulnerability. The attack still starts with an administrator having given or leaked a key. We will not issue a CVE for these. If you find a way for a scoped key to step outside its scope, please open a public issue or PR and we will fix it as a hardening bug.
 
 ### Reports about admin-enabled agent tools doing "too much"
 

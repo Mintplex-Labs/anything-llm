@@ -289,48 +289,6 @@ const Memory = {
   },
 
   /**
-   * Replace all of a user's workspace-scoped memories for a workspace with the given set.
-   * Runs in a transaction so a failure mid-write does not leave a partial state.
-   * Caps the input at this.WORKSPACE_LIMIT.
-   * @param {number|null} userId
-   * @param {number} workspaceId
-   * @param {string[]} memories - memory contents to insert
-   * @returns {Promise<boolean>}
-   */
-  replaceWorkspaceMemories: async function (userId, workspaceId, memories) {
-    try {
-      const safeMemories = Array.isArray(memories)
-        ? memories.filter((m) => typeof m === "string" && m.trim().length > 0)
-        : [];
-
-      await prisma.$transaction(async (tx) => {
-        await tx.memories.deleteMany({
-          where: {
-            userId: this.validations.userId(userId),
-            workspaceId: this.validations.id(workspaceId),
-            scope: "workspace",
-          },
-        });
-
-        for (const content of safeMemories.slice(0, this.WORKSPACE_LIMIT)) {
-          await tx.memories.create({
-            data: {
-              userId: this.validations.userId(userId),
-              workspaceId: this.validations.id(workspaceId),
-              scope: "workspace",
-              content,
-            },
-          });
-        }
-      });
-      return true;
-    } catch (error) {
-      console.error(error.message);
-      return false;
-    }
-  },
-
-  /**
    * Apply extracted memories from the two-phase Observer/Reflector pipeline.
    * Each memory has an `action` field:
    *   - "create": insert a new memory (WORKSPACE or GLOBAL)
@@ -385,28 +343,23 @@ const Memory = {
         .slice(0, Math.max(0, globalSlots));
 
       let appliedUpdates = 0;
-      await prisma.$transaction(async (tx) => {
-        for (const { content } of newWorkspace) {
-          await tx.memories.create({
-            data: {
-              userId: this.validations.userId(userId),
-              workspaceId: this.validations.id(workspaceId),
-              scope: "workspace",
-              content,
-            },
-          });
-        }
+      const newRows = [
+        ...newWorkspace.map(({ content }) => ({
+          userId: this.validations.userId(userId),
+          workspaceId: this.validations.id(workspaceId),
+          scope: "workspace",
+          content,
+        })),
+        ...newGlobal.map(({ content }) => ({
+          userId: this.validations.userId(userId),
+          workspaceId: null,
+          scope: "global",
+          content,
+        })),
+      ];
 
-        for (const { content } of newGlobal) {
-          await tx.memories.create({
-            data: {
-              userId: this.validations.userId(userId),
-              workspaceId: null,
-              scope: "global",
-              content,
-            },
-          });
-        }
+      await prisma.$transaction(async (tx) => {
+        if (newRows.length > 0) await tx.memories.createMany({ data: newRows });
 
         // The updateId comes from the LLM and is untrusted, so the update is
         // scoped to memories this user owns: workspace memories in the current

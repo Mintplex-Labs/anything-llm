@@ -1,7 +1,7 @@
 /* eslint-env jest, node */
 process.env.STORAGE_DIR = "test-storage"; // needed for tests to run
 
-jest.mock("langchain/document_loaders/web/puppeteer", () => ({
+jest.mock("../../../utils/puppeteer/PuppeteerWebBaseLoader", () => ({
   PuppeteerWebBaseLoader: jest.fn(),
 }));
 jest.mock("../../../utils/files", () => ({
@@ -18,7 +18,7 @@ jest.mock("../../../utils/extensions/YoutubeTranscript", () => ({
 
 const {
   PuppeteerWebBaseLoader,
-} = require("langchain/document_loaders/web/puppeteer");
+} = require("../../../utils/puppeteer/PuppeteerWebBaseLoader");
 const { writeToServerDocuments } = require("../../../utils/files");
 const { processAsFile } = require("../../../processLink/helpers");
 const {
@@ -32,23 +32,24 @@ const {
 const LINK = "http://127.0.0.1:8080/page";
 const PAGE =
   "<html><head><title>T</title></head><body>" +
-  '<div id="target"><h1>Hello</h1><p>Some <a href="https://example.com">link</a></p></div>' +
+  '<div id="target"><h1>Hello</h1><p>Some <a href="install.html">link</a></p></div>' +
   "</body></html>";
 
-function mockFetch({ contentType = "text/html", body = PAGE } = {}) {
-  return jest.spyOn(global, "fetch").mockImplementation(async () => ({
+function mockFetch({ contentType = "text/html", body = PAGE, finalUrl } = {}) {
+  return jest.spyOn(global, "fetch").mockImplementation(async (url) => ({
     ok: true,
     status: 200,
     statusText: "OK",
+    url: finalUrl ?? url,
     headers: { get: () => contentType },
     text: async () => body,
   }));
 }
 
-function mockBrowser() {
-  PuppeteerWebBaseLoader.mockImplementation((_url, options) => ({
+function mockBrowser({ body = PAGE, finalUrl } = {}) {
+  PuppeteerWebBaseLoader.mockImplementation((url, options) => ({
     load: async () => {
-      const page = { evaluate: async () => PAGE };
+      const page = { evaluate: async () => body, url: () => finalUrl ?? url };
       const browser = { close: async () => {} };
       return [{ pageContent: await options.evaluate(page, browser) }];
     },
@@ -231,6 +232,9 @@ describe("scrapeGenericUrl", () => {
         "https://example.com/docs/intro%20page"
       );
       expect(data.pageContent).toBe(markdown);
+      expect(data.pageContent).toContain(
+        "[link](https://example.com/docs/install.html)"
+      );
       expect(data.title).toBe("Intro");
       expect(data.docAuthor).toBe("Ada");
       expect(data.description).toBe("No description found.");
@@ -243,6 +247,31 @@ describe("scrapeGenericUrl", () => {
       expect(typeof data.token_count_estimate).toBe("number");
       expect(filename).toBe(`url-example.com_docs_intro-page-${data.id}`);
     });
+
+    it.each([
+      ["Puppeteer", mockBrowser, false],
+      ["fetch fallback", mockBrowserFailure, true],
+    ])(
+      "stores relative links from the final page URL via %s",
+      async (_transport, setupBrowser, usesFetch) => {
+        const link = "https://docs.python.org/tutorial";
+        const finalUrl = "https://docs.python.org/3/tutorial/";
+        const body =
+          '<p><a href="appetite.html">Whetting Your Appetite</a></p>';
+        setupBrowser({ body, finalUrl });
+        const fetchMock = mockFetch({ body, finalUrl });
+        writeToServerDocuments.mockImplementation(({ data }) => data);
+
+        const result = await scrapeGenericUrl({ link });
+
+        expect(result.documents[0].pageContent).toBe(
+          "[Whetting Your Appetite](https://docs.python.org/3/tutorial/appetite.html)"
+        );
+        expect(
+          fetchMock.mock.calls.some(([, init]) => init.method === "GET")
+        ).toBe(usesFetch);
+      }
+    );
 
     it.each([
       ["a % that starts no escape", "https://example.com/deals/50%-off"],
@@ -350,7 +379,7 @@ describe("scrapeGenericUrl", () => {
 
       expect(result).toBe(expected);
       expect(loadYouTubeTranscript).toHaveBeenCalledWith(
-        { url: youtube },
+        { url: youtube, metadata: {} },
         { parseOnly: true }
       );
       expect(fetchMock).not.toHaveBeenCalled();
@@ -359,7 +388,21 @@ describe("scrapeGenericUrl", () => {
       loadYouTubeTranscript.mockClear();
       await scrapeGenericUrl({ link: youtube, saveAsDocument: true });
       expect(loadYouTubeTranscript).toHaveBeenCalledWith(
-        { url: youtube },
+        { url: youtube, metadata: {} },
+        { parseOnly: false }
+      );
+    });
+
+    it("passes the caller's metadata on to the transcript loader", async () => {
+      mockFetch();
+      const youtube = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+      const metadata = { title: "Onboarding talk", docAuthor: "HR" };
+      loadYouTubeTranscript.mockResolvedValue({ success: true });
+
+      await scrapeGenericUrl({ link: youtube, metadata });
+
+      expect(loadYouTubeTranscript).toHaveBeenCalledWith(
+        { url: youtube, metadata },
         { parseOnly: false }
       );
     });

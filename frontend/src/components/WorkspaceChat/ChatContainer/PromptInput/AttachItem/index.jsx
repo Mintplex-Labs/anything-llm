@@ -10,6 +10,8 @@ import {
   REMOVE_ATTACHMENT_EVENT,
 } from "../../DnDWrapper";
 import { useTheme } from "@/hooks/useTheme";
+import useUser from "@/hooks/useUser";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import ParsedFilesMenu from "./ParsedFilesMenu";
 
 /**
@@ -21,6 +23,7 @@ export default function AttachItem({
   workspaceThreadSlug = null,
 }) {
   const { t } = useTranslation();
+  const { user } = useUser();
   const { theme } = useTheme();
   const params = useParams();
   const slug = workspaceSlug || params.slug;
@@ -87,6 +90,8 @@ export default function AttachItem({
       );
     };
   }, [slug, threadSlug]);
+
+  if (!userCan(user, PERMISSIONS.documentsAttach)) return null;
 
   return (
     <>

@@ -38,6 +38,9 @@ describe("resolveTemperature", () => {
   test("omits temperature for OpenAI reasoning models", () => {
     expect(resolveTemperature("openai", "o3-mini", 0.7)).toBeUndefined();
     expect(resolveTemperature("openai", "gpt-5", 0.7)).toBeUndefined();
+    expect(resolveTemperature("openai", "gpt-6.2-sol", 0.7)).toBeUndefined();
+    expect(resolveTemperature("openai", "gpt-6.1-terra", 0.7)).toBeUndefined();
+    expect(resolveTemperature("openai", "gpt-6-luna", 0.7)).toBeUndefined();
     expect(resolveTemperature("openai", "gpt-4o", 0.7)).toBe(0.7);
     expect(resolveTemperature("openai", "gpt-4o-mini", 0.7)).toBe(0.7);
   });

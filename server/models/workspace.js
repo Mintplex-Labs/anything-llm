@@ -2,7 +2,7 @@ const prisma = require("../utils/prisma");
 const slugifyModule = require("slugify");
 const { Document } = require("./documents");
 const { WorkspaceUser } = require("./workspaceUsers");
-const { ROLES } = require("../utils/middleware/multiUserProtected");
+const { PERMISSIONS, userCan } = require("../utils/permissions");
 const { v4: uuidv4 } = require("uuid");
 const { User } = require("./user");
 const { PromptHistory } = require("./promptHistory");
@@ -291,9 +291,38 @@ const Workspace = {
     }
   },
 
-  getWithUser: async function (user = null, clause = {}) {
-    if ([ROLES.admin, ROLES.manager].includes(user.role))
-      return this.get(clause);
+  /**
+   * Whether the user can act on a workspace: they reach every workspace, or
+   * they are a member of this one.
+   * @param {Object} user
+   * @param {number|string} workspaceId
+   * @returns {Promise<boolean>}
+   */
+  userCanReach: async function (user, workspaceId) {
+    if (userCan(user, PERMISSIONS.workspacesViewAll)) return true;
+    if (!user?.id) return false;
+    const membership = await WorkspaceUser.get({
+      user_id: Number(user.id),
+      workspace_id: Number(workspaceId),
+    });
+    return !!membership;
+  },
+
+  /**
+   * Get a workspace the user has access to.
+   * @param {Object} user
+   * @param {Object} clause
+   * @param {Object} [options]
+   * @param {boolean} [options.includeDocuments=true] - Set false to skip loading the workspace's documents.
+   * @returns {Promise<Object|null>}
+   */
+  getWithUser: async function (
+    user = null,
+    clause = {},
+    { includeDocuments = true } = {}
+  ) {
+    if (userCan(user, PERMISSIONS.workspacesViewAll))
+      return this.get(clause, { includeDocuments });
 
     try {
       const workspace = await prisma.workspaces.findFirst({
@@ -307,7 +336,7 @@ const Workspace = {
         },
         include: {
           workspace_users: true,
-          documents: true,
+          documents: includeDocuments,
         },
       });
 
@@ -315,7 +344,9 @@ const Workspace = {
 
       return {
         ...workspace,
-        documents: await Document.forWorkspace(workspace.id),
+        ...(includeDocuments
+          ? { documents: await Document.forWorkspace(workspace.id) }
+          : {}),
         contextWindow: this._getContextWindow(workspace),
         currentContextTokenCount: await this._getCurrentContextTokenCount(
           workspace.id
@@ -363,12 +394,19 @@ const Workspace = {
     return LLMProvider?.promptWindowLimit?.(model) || null;
   },
 
-  get: async function (clause = {}) {
+  /**
+   * Get a workspace.
+   * @param {Object} clause
+   * @param {Object} [options]
+   * @param {boolean} [options.includeDocuments=true] - Set false to skip loading the workspace's documents.
+   * @returns {Promise<Object|null>}
+   */
+  get: async function (clause = {}, { includeDocuments = true } = {}) {
     try {
       const workspace = await prisma.workspaces.findFirst({
         where: clause,
         include: {
-          documents: true,
+          documents: includeDocuments,
         },
       });
 
@@ -418,7 +456,7 @@ const Workspace = {
     limit = null,
     orderBy = null
   ) {
-    if ([ROLES.admin, ROLES.manager].includes(user.role))
+    if (userCan(user, PERMISSIONS.workspacesViewAll))
       return await this.where(clause, limit, orderBy);
 
     try {
@@ -490,15 +528,34 @@ const Workspace = {
   },
 
   /**
-   * Update the users for a workspace. Will remove all existing users and replace them with the new list.
-   * @param {number} workspaceId - The ID of the workspace to update.
-   * @param {number[]} userIds - An array of user IDs to add to the workspace.
+   * Replace the workspace's member list while preserving retained memberships.
+   * @param {number|string} workspaceId - The ID of the workspace to update.
+   * @param {number[]} userIds - The full list of user IDs for the workspace.
    * @returns {Promise<{success: boolean, error: string | null}>} A promise that resolves to an object containing the success status and an error message if applicable.
    */
   updateUsers: async function (workspaceId, userIds = []) {
     try {
-      await WorkspaceUser.delete({ workspace_id: Number(workspaceId) });
-      await WorkspaceUser.createManyUsers(userIds, workspaceId);
+      const workspace_id = Number(workspaceId);
+      const requestedIds = new Set(userIds.map(Number));
+      // One transaction, so an invalid user ID leaves the current members in place.
+      await prisma.$transaction(async (tx) => {
+        const current = await tx.workspace_users.findMany({
+          where: { workspace_id },
+          select: { user_id: true },
+        });
+        const currentIds = new Set(current.map(({ user_id }) => user_id));
+        const removedIds = [...currentIds].filter(
+          (id) => !requestedIds.has(id)
+        );
+        await tx.workspace_users.deleteMany({
+          where: { workspace_id, user_id: { in: removedIds } },
+        });
+        await tx.workspace_users.createMany({
+          data: [...requestedIds]
+            .filter((user_id) => !currentIds.has(user_id))
+            .map((user_id) => ({ workspace_id, user_id })),
+        });
+      });
       return { success: true, error: null };
     } catch (error) {
       console.error(error.message);

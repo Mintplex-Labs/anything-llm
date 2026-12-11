@@ -1,6 +1,7 @@
 const { v4: uuidv4 } = require("uuid");
 const { reqBody, userFromSession, multiUserMode } = require("../utils/http");
 const { validatedRequest } = require("../utils/middleware/validatedRequest");
+const { PERMISSIONS, userCan } = require("../utils/permissions");
 const { Telemetry } = require("../models/telemetry");
 const { streamChatWithWorkspace } = require("../utils/chats/stream");
 const {
@@ -17,6 +18,19 @@ const { WorkspaceThread } = require("../models/workspaceThread");
 const { User } = require("../models/user");
 const { getModelTag } = require("./utils");
 
+/**
+ * The attachments sent with a chat, or none when the user may not attach
+ * files to a chat. Single-user mode is not limited.
+ * @param {import("express").Response} response
+ * @param {Object|null} user
+ * @param {Array} [attachments]
+ * @returns {Array}
+ */
+function allowedAttachments(response, user, attachments = []) {
+  if (!multiUserMode(response)) return attachments;
+  return userCan(user, PERMISSIONS.documentsAttach) ? attachments : [];
+}
+
 function chatEndpoints(app) {
   if (!app) return;
 
@@ -26,11 +40,12 @@ function chatEndpoints(app) {
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
-        const {
-          message,
-          attachments = [],
-          reasoningEffort = null,
-        } = reqBody(request);
+        const { message, reasoningEffort = null } = reqBody(request);
+        const attachments = allowedAttachments(
+          response,
+          user,
+          reqBody(request).attachments
+        );
         const workspace = response.locals.workspace;
 
         if (typeof message !== "string" || message.trim().length === 0) {
@@ -117,11 +132,12 @@ function chatEndpoints(app) {
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
-        const {
-          message,
-          attachments = [],
-          reasoningEffort = null,
-        } = reqBody(request);
+        const { message, reasoningEffort = null } = reqBody(request);
+        const attachments = allowedAttachments(
+          response,
+          user,
+          reqBody(request).attachments
+        );
         const workspace = response.locals.workspace;
         const thread = response.locals.thread;
 

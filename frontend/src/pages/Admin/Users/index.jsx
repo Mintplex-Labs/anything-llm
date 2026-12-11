@@ -12,6 +12,7 @@ import { useModal } from "@/hooks/useModal";
 import Modal from "@/components/lib/Modal";
 import CTAButton from "@/components/lib/CTAButton";
 import Toggle from "@/components/lib/Toggle";
+import { CustomRoleHint } from "@/components/RoleSelect";
 
 export default function AdminUsers() {
   const { isOpen, openModal, closeModal } = useModal();
@@ -60,11 +61,16 @@ function UsersContainer() {
   const { user: currUser } = useUser();
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
 
   useEffect(() => {
     async function fetchUsers() {
-      const _users = await Admin.users();
+      const [_users, _roles] = await Promise.all([
+        Admin.users(),
+        Admin.roles(),
+      ]);
       setUsers(_users);
+      setRoles(_roles);
       setLoading(false);
     }
     fetchUsers();
@@ -104,7 +110,12 @@ function UsersContainer() {
       </thead>
       <tbody>
         {users.map((user) => (
-          <UserRow key={user.id} currUser={currUser} user={user} />
+          <UserRow
+            key={user.id}
+            currUser={currUser}
+            user={user}
+            roles={roles}
+          />
         ))}
       </tbody>
     </table>
@@ -127,12 +138,21 @@ const ROLE_HINT = {
   ],
 };
 
-export function RoleHintDisplay({ role }) {
+/**
+ * What a role lets a user do. For a custom role, pass the roles list so its
+ * permissions can be listed.
+ */
+export function RoleHintDisplay({ role, roles = [] }) {
+  const customRole = ROLE_HINT[role]
+    ? null
+    : roles.find((item) => item.name === role && item.permissions);
+  if (customRole) return <CustomRoleHint role={customRole} />;
+
   return (
     <div className="flex flex-col gap-y-1 py-1 pb-4">
       <p className="text-sm font-medium text-theme-text-primary">Permissions</p>
       <ul className="flex flex-col gap-y-1 list-disc px-4">
-        {ROLE_HINT[role ?? "default"].map((hints, i) => {
+        {(ROLE_HINT[role] ?? ROLE_HINT.default).map((hints, i) => {
           return (
             <li key={i} className="text-xs text-theme-text-secondary">
               {hints}

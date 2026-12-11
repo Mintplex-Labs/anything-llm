@@ -3,6 +3,7 @@ const { BrowserExtensionApiKey } = require("../models/browserExtensionApiKey");
 const { Document } = require("../models/documents");
 const { EventLogs } = require("../models/eventLogs");
 const { Invite } = require("../models/invite");
+const { Role } = require("../models/role");
 const { SystemSettings } = require("../models/systemSettings");
 const { User } = require("../models/user");
 const { DocumentVectors } = require("../models/vectors");
@@ -20,10 +21,17 @@ const {
 const { reqBody, userFromSession, safeJsonParse } = require("../utils/http");
 const {
   strictMultiUserRoleValid,
-  flexUserRoleValid,
   ROLES,
+  flexPermissionValid,
+  strictPermissionValid,
+  PERMISSIONS,
 } = require("../utils/middleware/multiUserProtected");
 const { validatedRequest } = require("../utils/middleware/validatedRequest");
+const {
+  SYSTEM_SETTINGS_PERMISSIONS,
+  canAccessSystemSetting,
+  allowedUpdates,
+} = require("../utils/permissions/settingsAccess");
 const ImportedPlugin = require("../utils/agents/imported");
 const {
   simpleSSOLoginDisabledMiddleware,
@@ -37,7 +45,7 @@ function adminEndpoints(app) {
 
   app.get(
     "/admin/users",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
     async (_request, response) => {
       try {
         const users = await User.where();
@@ -51,12 +59,15 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/users/new",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
     async (request, response) => {
       try {
         const currUser = await userFromSession(request, response);
         const newUserParams = reqBody(request);
-        const roleValidation = validRoleSelection(currUser, newUserParams);
+        const roleValidation = await validRoleSelection(
+          currUser,
+          newUserParams
+        );
 
         if (!roleValidation.valid) {
           response
@@ -87,7 +98,7 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/user/:id",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
     async (request, response) => {
       try {
         const currUser = await userFromSession(request, response);
@@ -107,7 +118,7 @@ function adminEndpoints(app) {
           return;
         }
 
-        const roleValidation = validRoleSelection(currUser, updates);
+        const roleValidation = await validRoleSelection(currUser, updates);
         if (!roleValidation.valid) {
           response
             .status(200)
@@ -134,7 +145,7 @@ function adminEndpoints(app) {
 
   app.delete(
     "/admin/user/:id",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
     async (request, response) => {
       try {
         const currUser = await userFromSession(request, response);
@@ -167,7 +178,7 @@ function adminEndpoints(app) {
 
   app.get(
     "/admin/invites",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.invitesManage)],
     async (_request, response) => {
       try {
         const invites = await Invite.whereWithUsers();
@@ -183,17 +194,43 @@ function adminEndpoints(app) {
     "/admin/invite/new",
     [
       validatedRequest,
-      strictMultiUserRoleValid([ROLES.admin, ROLES.manager]),
+      strictPermissionValid(PERMISSIONS.invitesManage),
       simpleSSOLoginDisabledMiddleware,
     ],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
         const body = reqBody(request);
+
+        // An invite creates a default user unless it names a custom role,
+        // which its creator must be allowed to give (see validRoleSelection).
+        const role = body?.role || null;
+        if (role !== null) {
+          const roleValidation = Role.isValidName(role)
+            ? await validRoleSelection(user, { role })
+            : { valid: false, error: "Invalid role selection for invite." };
+          if (!roleValidation.valid) {
+            response
+              .status(200)
+              .json({ invite: null, error: roleValidation.error });
+            return;
+          }
+        }
+
+        // The invite can only add its user to workspaces its creator reaches.
+        const workspaceIds = [];
+        for (const id of body?.workspaceIds || [])
+          if (await Workspace.userCanReach(user, id)) workspaceIds.push(id);
+
         const { invite, error } = await Invite.create({
           createdByUserId: user.id,
-          workspaceIds: body?.workspaceIds || [],
+          workspaceIds,
+          role,
         });
+        if (!invite) {
+          response.status(200).json({ invite: null, error });
+          return;
+        }
 
         await EventLogs.logEvent(
           "invite_created",
@@ -213,7 +250,7 @@ function adminEndpoints(app) {
 
   app.delete(
     "/admin/invite/:id",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.invitesManage)],
     async (request, response) => {
       try {
         const { id } = request.params;
@@ -231,9 +268,107 @@ function adminEndpoints(app) {
     }
   );
 
+  // Anyone who manages users needs the roles to pick from.
+  app.get(
+    "/admin/roles",
+    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
+    async (_request, response) => {
+      try {
+        response.status(200).json({ roles: await Role.all() });
+      } catch (e) {
+        console.error(e);
+        response.sendStatus(500).end();
+      }
+    }
+  );
+
+  app.post(
+    "/admin/roles/new",
+    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    async (request, response) => {
+      try {
+        const currUser = await userFromSession(request, response);
+        const { label, permissions } = reqBody(request);
+        const { role, error } = await Role.create({ label, permissions });
+        if (role)
+          await EventLogs.logEvent(
+            "role_created",
+            {
+              role: role.name,
+              permissions: role.permissions,
+              createdBy: currUser.username,
+            },
+            currUser.id
+          );
+        response.status(200).json({ role, error });
+      } catch (e) {
+        console.error(e);
+        response.sendStatus(500).end();
+      }
+    }
+  );
+
+  app.post(
+    "/admin/roles/:id",
+    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    async (request, response) => {
+      try {
+        const currUser = await userFromSession(request, response);
+        const { label, permissions } = reqBody(request);
+        const updates = {};
+        if (label !== undefined) updates.label = label;
+        if (permissions !== undefined) updates.permissions = permissions;
+        const { role, error } = await Role.update(request.params.id, updates);
+        if (role)
+          await EventLogs.logEvent(
+            "role_updated",
+            {
+              role: role.name,
+              permissions: role.permissions,
+              updatedBy: currUser.username,
+            },
+            currUser.id
+          );
+        response.status(200).json({ role, error });
+      } catch (e) {
+        console.error(e);
+        response.sendStatus(500).end();
+      }
+    }
+  );
+
+  // Users who hold the deleted role become default users.
+  app.delete(
+    "/admin/roles/:id",
+    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    async (request, response) => {
+      try {
+        const currUser = await userFromSession(request, response);
+        const role = await Role.get({ id: Number(request.params.id) });
+        const { success, movedUsers, error } = await Role.delete(
+          request.params.id
+        );
+        if (success)
+          await EventLogs.logEvent(
+            "role_deleted",
+            {
+              role: role?.name,
+              usersMovedToDefault: movedUsers,
+              deletedBy: currUser.username,
+            },
+            currUser.id
+          );
+        response.status(200).json({ success, movedUsers, error });
+      } catch (e) {
+        console.error(e);
+        response.sendStatus(500).end();
+      }
+    }
+  );
+
   app.get(
     "/admin/workspaces",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.workspacesViewAll)],
     async (_request, response) => {
       try {
         const workspaces = await Workspace.whereWithUsers();
@@ -247,10 +382,16 @@ function adminEndpoints(app) {
 
   app.get(
     "/admin/workspaces/:workspaceId/users",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.workspacesMembers)],
     async (request, response) => {
       try {
         const { workspaceId } = request.params;
+        const user = await userFromSession(request, response);
+        if (!(await Workspace.userCanReach(user, workspaceId))) {
+          response.sendStatus(401).end();
+          return;
+        }
+
         const users = await Workspace.workspaceUsers(workspaceId);
         response.status(200).json({ users });
       } catch (e) {
@@ -262,7 +403,7 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/workspaces/new",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.workspacesCreate)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -281,11 +422,17 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/workspaces/:workspaceId/update-users",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.workspacesMembers)],
     async (request, response) => {
       try {
         const { workspaceId } = request.params;
         const { userIds } = reqBody(request);
+        const user = await userFromSession(request, response);
+        if (!(await Workspace.userCanReach(user, workspaceId))) {
+          response.sendStatus(401).end();
+          return;
+        }
+
         const { success, error } = await Workspace.updateUsers(
           workspaceId,
           userIds
@@ -302,13 +449,19 @@ function adminEndpoints(app) {
     "/admin/workspaces/:id",
     [
       validatedRequest,
-      strictMultiUserRoleValid([ROLES.admin, ROLES.manager]),
+      strictPermissionValid(PERMISSIONS.workspacesManage),
       workspaceDeletionProtection,
     ],
     async (request, response) => {
       try {
         const { id } = request.params;
         const VectorDb = getVectorDbClass();
+        const user = await userFromSession(request, response);
+        if (!(await Workspace.userCanReach(user, id))) {
+          response.sendStatus(401).end();
+          return;
+        }
+
         const workspace = await Workspace.get({ id: Number(id) });
         if (!workspace) {
           response.sendStatus(404).end();
@@ -336,7 +489,7 @@ function adminEndpoints(app) {
   // System preferences but only by array of labels
   app.get(
     "/admin/system-preferences-for",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(SYSTEM_SETTINGS_PERMISSIONS)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -355,26 +508,13 @@ function adminEndpoints(app) {
           "meta_page_favicon",
         ];
 
-        // Managers can only read a limited set of settings.
-        // These match the ManagerRoute pages in the frontend.
-        const managerAllowedFields = [
-          "custom_app_name",
-          "footer_data",
-          "support_email",
-          "meta_page_title",
-          "meta_page_favicon",
-        ];
-
         for (const label of labels) {
           // Skip any settings that are not explicitly defined as public
           if (!SystemSettings.publicFields.includes(label)) continue;
 
-          // Managers can only read manager-allowed fields
-          if (
-            user?.role === ROLES.manager &&
-            !managerAllowedFields.includes(label)
-          )
-            continue;
+          // Only admins read every setting. Anyone else reads the settings
+          // their permissions cover (see utils/permissions/settingsAccess.js).
+          if (!canAccessSystemSetting(user, label)) continue;
 
           // Only get the embedder if the setting actually needs it
           let embedder = needEmbedder.includes(label)
@@ -470,32 +610,18 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/system-preferences",
-    [validatedRequest, flexUserRoleValid([ROLES.admin, ROLES.manager])],
+    [validatedRequest, flexPermissionValid(SYSTEM_SETTINGS_PERMISSIONS)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
-        let updates = reqBody(request);
-
-        // Managers can only update a limited set of settings.
-        // These match the ManagerRoute pages in the frontend.
-        // Admin users can update all supportedFields without restriction.
-        if (user?.role === ROLES.manager) {
-          const managerAllowedFields = [
-            "custom_app_name",
-            "footer_data",
-            "support_email",
-            "meta_page_title",
-            "meta_page_favicon",
-            "theme_palettes",
-          ];
-          const filteredUpdates = {};
-          for (const key of Object.keys(updates)) {
-            if (managerAllowedFields.includes(key)) {
-              filteredUpdates[key] = updates[key];
-            }
-          }
-          updates = filteredUpdates;
-        }
+        // Only admins can update all supportedFields without restriction.
+        // Anyone else can update the settings their permissions cover
+        // (see utils/permissions/settingsAccess.js). Other keys are dropped.
+        const updates = allowedUpdates(
+          user,
+          reqBody(request),
+          canAccessSystemSetting
+        );
 
         await SystemSettings.updateSettings(updates);
         response.status(200).json({ success: true, error: null });
@@ -508,12 +634,13 @@ function adminEndpoints(app) {
 
   app.get(
     "/admin/api-keys",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.apiKeysManage)],
     async (_request, response) => {
       try {
         const apiKeys = await ApiKey.whereWithUser({});
         return response.status(200).json({
           apiKeys,
+          scopes: ApiKey.scopeList(),
           error: null,
         });
       } catch (error) {
@@ -528,15 +655,27 @@ function adminEndpoints(app) {
 
   app.post(
     "/admin/generate-api-key",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.apiKeysManage)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
-        const { name = null } = reqBody(request);
-        const { apiKey, error } = await ApiKey.create(user.id, name);
+        const {
+          name = null,
+          scopes = null,
+          workspaceIds = null,
+        } = reqBody(request);
+        const { apiKey, error } = await ApiKey.create(user.id, name, {
+          scopes,
+          workspaceIds,
+        });
+        if (!apiKey) return response.status(400).json({ apiKey, error });
         await EventLogs.logEvent(
           "api_key_created",
-          { createdBy: user?.username, name: apiKey?.name },
+          {
+            createdBy: user?.username,
+            name: apiKey?.name,
+            scopes: ApiKey.scopesOf(apiKey),
+          },
           user?.id
         );
         return response.status(200).json({
@@ -550,9 +689,41 @@ function adminEndpoints(app) {
     }
   );
 
+  app.post(
+    "/admin/update-api-key/:id",
+    [validatedRequest, strictPermissionValid(PERMISSIONS.apiKeysManage)],
+    async (request, response) => {
+      try {
+        const { id } = request.params;
+        if (!id || isNaN(Number(id))) return response.sendStatus(400);
+
+        const user = await userFromSession(request, response);
+        const { scopes = null, workspaceIds = null } = reqBody(request);
+        const { apiKey, error } = await ApiKey.updateScopes(Number(id), {
+          scopes,
+          workspaceIds,
+        });
+        if (!apiKey) return response.status(400).json({ apiKey, error });
+        await EventLogs.logEvent(
+          "api_key_updated",
+          {
+            updatedBy: user?.username,
+            name: apiKey.name,
+            scopes: ApiKey.scopesOf(apiKey),
+          },
+          user?.id
+        );
+        return response.status(200).json({ apiKey, error });
+      } catch (e) {
+        console.error(e);
+        response.sendStatus(500);
+      }
+    }
+  );
+
   app.delete(
     "/admin/delete-api-key/:id",
-    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    [validatedRequest, strictPermissionValid(PERMISSIONS.apiKeysManage)],
     async (request, response) => {
       try {
         const { id } = request.params;

@@ -3,7 +3,7 @@ process.env.STORAGE_DIR = "test-storage"; // needed for tests to run
 
 // Puppeteer is stubbed so the crawl can be driven by an in-memory site map -
 // no browser and no network access are required.
-jest.mock("langchain/document_loaders/web/puppeteer", () => ({
+jest.mock("../../../../utils/puppeteer/PuppeteerWebBaseLoader", () => ({
   PuppeteerWebBaseLoader: jest.fn(),
 }));
 
@@ -39,7 +39,7 @@ const os = require("os");
 const path = require("path");
 const {
   PuppeteerWebBaseLoader,
-} = require("langchain/document_loaders/web/puppeteer");
+} = require("../../../../utils/puppeteer/PuppeteerWebBaseLoader");
 const { writeToServerDocuments } = require("../../../../utils/files");
 const { processAsFile } = require("../../../../processLink/helpers");
 const websiteScraper = require("../../../../utils/extensions/WebsiteDepth");
@@ -49,17 +49,28 @@ const { extractLinks } = websiteScraper;
  * Points the stubbed Puppeteer loader at an in-memory site.
  * Values are the page's HTML (served for both link discovery and scraping);
  * an Error value makes every load of that URL fail. Loading a URL that is
- * not in the map throws, so an out-of-scope fetch fails loudly.
+ * not in the map throws, so an out-of-scope fetch fails loudly. `redirects`
+ * maps a requested URL to the URL the browser lands on, which serves the
+ * landed page's HTML and is what the stubbed page's url() reports.
  */
-function mockSite(pages) {
-  PuppeteerWebBaseLoader.mockImplementation((url) => ({
+function mockSite(pages, redirects = {}) {
+  PuppeteerWebBaseLoader.mockImplementation((url, options) => ({
     load: async () => {
-      if (!(url in pages)) throw new Error(`unexpected fetch: ${url}`);
-      if (pages[url] instanceof Error) throw pages[url];
-      return [{ pageContent: pages[url] }];
+      const landedUrl = redirects[url] ?? url;
+      if (!(landedUrl in pages)) throw new Error(`unexpected fetch: ${url}`);
+      if (pages[landedUrl] instanceof Error) throw pages[landedUrl];
+      if (!options?.evaluate) return [{ pageContent: pages[landedUrl] }];
+      const page = {
+        url: () => landedUrl,
+        evaluate: async () => pages[landedUrl],
+      };
+      return [{ pageContent: await options.evaluate(page, {}) }];
     },
   }));
 }
+
+const storedUrls = (scraped) =>
+  scraped.map((d) => d.chunkSource.replace("link://", ""));
 
 const fetchedUrls = () => PuppeteerWebBaseLoader.mock.calls.map((c) => c[0]);
 
@@ -452,6 +463,153 @@ describe("WebsiteDepth websiteScraper", () => {
       "link://https://example.com/docs/manual.pdf",
     ]);
     expect(scraped[1].pageContent).toBe("pdf content");
+  });
+
+  it("resolves links against the URL a start page redirects to", async () => {
+    // Static hosts redirect a directory without its trailing slash.
+    mockSite(
+      {
+        "https://example.com/docs/":
+          '<a href="install.html">i</a><a href="guide/intro.html">g</a>',
+        "https://example.com/docs/install.html": "install content",
+        "https://example.com/docs/guide/intro.html": "intro content",
+      },
+      { "https://example.com/docs": "https://example.com/docs/" }
+    );
+
+    const scraped = await websiteScraper("https://example.com/docs");
+
+    expect(storedUrls(scraped)).toEqual([
+      "https://example.com/docs/",
+      "https://example.com/docs/install.html",
+      "https://example.com/docs/guide/intro.html",
+    ]);
+  });
+
+  it("crawls the origin the start page redirects to", async () => {
+    mockSite(
+      {
+        "https://www.example.com/docs/page":
+          '<a href="/docs/guide">g</a><a href="api">a</a>' +
+          '<a href="http://example.com/docs/old">old origin</a>',
+        "https://www.example.com/docs/guide": "guide content",
+        "https://www.example.com/docs/api": "api content",
+      },
+      { "http://example.com/docs/page": "https://www.example.com/docs/page" }
+    );
+
+    const scraped = await websiteScraper("http://example.com/docs/page");
+
+    expect(storedUrls(scraped)).toEqual([
+      "https://www.example.com/docs/page",
+      "https://www.example.com/docs/guide",
+      "https://www.example.com/docs/api",
+    ]);
+  });
+
+  it("keeps the typed folder as the scope when the redirect stays inside it", async () => {
+    mockSite(
+      {
+        "https://www.example.com/docs/page":
+          '<a href="/docs/guide">in</a><a href="/blog/post">out</a>',
+        "https://www.example.com/docs/guide": "guide content",
+      },
+      { "https://example.com/docs/page": "https://www.example.com/docs/page" }
+    );
+
+    await websiteScraper("https://example.com/docs/page");
+
+    expect(fetchedUrls()).not.toContain("https://www.example.com/blog/post");
+  });
+
+  it("follows the start page to a new folder when it moved", async () => {
+    mockSite(
+      {
+        "https://example.com/v2/docs/page":
+          '<a href="guide">g</a><a href="/v1/docs/guide">old</a>',
+        "https://example.com/v2/docs/guide": "guide content",
+      },
+      { "https://example.com/v1/docs/page": "https://example.com/v2/docs/page" }
+    );
+
+    const scraped = await websiteScraper("https://example.com/v1/docs/page");
+
+    expect(storedUrls(scraped)).toEqual([
+      "https://example.com/v2/docs/page",
+      "https://example.com/v2/docs/guide",
+    ]);
+  });
+
+  it("does not spend maxLinks on links back to a redirected start page", async () => {
+    mockSite(
+      {
+        "https://example.com/docs/":
+          '<a href="#overview">o</a><a href="/docs/">home</a>' +
+          '<a href="install.html">i</a>',
+        "https://example.com/docs/install.html": "install content",
+      },
+      { "https://example.com/docs": "https://example.com/docs/" }
+    );
+
+    const scraped = await websiteScraper("https://example.com/docs", 1, 2);
+
+    expect(storedUrls(scraped)).toEqual([
+      "https://example.com/docs/",
+      "https://example.com/docs/install.html",
+    ]);
+  });
+
+  it("stores a page once when a link redirects to a page already stored", async () => {
+    mockSite(
+      {
+        "https://example.com/docs/":
+          '<a href="/docs">home</a><a href="install.html">i</a>',
+        "https://example.com/docs/install.html": "install content",
+      },
+      { "https://example.com/docs": "https://example.com/docs/" }
+    );
+
+    const scraped = await websiteScraper("https://example.com/docs/");
+
+    expect(storedUrls(scraped)).toEqual([
+      "https://example.com/docs/",
+      "https://example.com/docs/install.html",
+    ]);
+    expect(writeToServerDocuments).toHaveBeenCalledTimes(2);
+  });
+
+  it("resolves a redirected child page's links and lists it once", async () => {
+    mockSite(
+      {
+        "https://example.com/docs/page":
+          '<a href="/docs/guide">g</a><a href="/docs/guide/">g</a>',
+        "https://example.com/docs/guide/": '<a href="intro.html">i</a>',
+        "https://example.com/docs/guide/intro.html": "intro content",
+      },
+      { "https://example.com/docs/guide": "https://example.com/docs/guide/" }
+    );
+
+    const scraped = await websiteScraper("https://example.com/docs/page", 2);
+
+    expect(storedUrls(scraped)).toEqual([
+      "https://example.com/docs/page",
+      "https://example.com/docs/guide/",
+      "https://example.com/docs/guide/intro.html",
+    ]);
+  });
+
+  it("does not crawl another site a child page redirects to", async () => {
+    mockSite(
+      {
+        "https://example.com/docs/page": '<a href="/docs/out">o</a>',
+        "https://other.net/landing": '<a href="/secret">s</a>',
+      },
+      { "https://example.com/docs/out": "https://other.net/landing" }
+    );
+
+    await websiteScraper("https://example.com/docs/page", 2);
+
+    expect(fetchedUrls()).not.toContain("https://other.net/secret");
   });
 
   it("survives a start page that cannot be loaded at all", async () => {

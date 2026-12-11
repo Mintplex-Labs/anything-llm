@@ -1,6 +1,4 @@
-const {
-  PuppeteerWebBaseLoader,
-} = require("langchain/document_loaders/web/puppeteer");
+const { PuppeteerWebBaseLoader } = require("./PuppeteerWebBaseLoader");
 
 /**
  * Puppeteer page loader for the collector. Always closes the browser, whether the
