@@ -13,6 +13,7 @@ const { validWorkspaceSlug } = require("../utils/middleware/validWorkspace");
 const { CollectorApi } = require("../utils/collectorApi");
 const { WorkspaceThread } = require("../models/workspaceThread");
 const { WorkspaceParsedFiles } = require("../models/workspaceParsedFiles");
+const { estimateContextUsage } = require("../utils/chats/contextUsage");
 
 function workspaceParsedFilesEndpoints(app) {
   if (!app) return;
@@ -35,9 +36,19 @@ function workspaceParsedFilesEndpoints(app) {
             multiUserMode(response) ? user : null
           );
 
-        return response
-          .status(200)
-          .json({ files, contextWindow, currentContextTokenCount });
+        const contextUsage = await estimateContextUsage({
+          workspace,
+          thread,
+          user: multiUserMode(response) ? user : null,
+          fileTokens: currentContextTokenCount,
+        });
+
+        return response.status(200).json({
+          files,
+          contextWindow,
+          currentContextTokenCount,
+          contextUsage,
+        });
       } catch (e) {
         console.error(e.message, e);
         return response.sendStatus(500).end();
