@@ -18,7 +18,6 @@ import handleSocketResponse, {
   agentEventLoadingState,
   setAgentSessionActive,
   setAgentSessionSocket,
-  endAgentSession,
 } from "@/utils/chat/agent";
 import DnDFileUploaderWrapper from "./DnDWrapper";
 import SpeechRecognition, {
@@ -267,10 +266,7 @@ export default function ChatContainer({
       const lastUserIdx = history.findLastIndex((msg) => msg.role === "user");
       const filteredHistory = history.slice(0, lastUserIdx + 1);
       const lastUserMessage = history[lastUserIdx];
-      Promise.all([
-        endAgentSession(),
-        Workspace.deleteChats(workspace.slug, [chatId]),
-      ])
+      Workspace.deleteChats(workspace.slug, [chatId])
         .then(() =>
           sendCommandRef.current({
             text: lastUserMessage.content,

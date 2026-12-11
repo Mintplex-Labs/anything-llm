@@ -603,22 +603,6 @@ export function toggleAgentSessionTool(skill, enabled, serverName = null) {
   );
 }
 
-/**
- * Close the open agent session, if any. A session keeps the chat history it
- * loaded at start, so after chats are deleted or edited the next message must
- * start a new session that loads the current history.
- * @returns {Promise<void>} Resolves once the socket has closed.
- */
-export function endAgentSession() {
-  const socket = _agentSessionSocket;
-  if (!socket || socket.readyState === WebSocket.CLOSED)
-    return Promise.resolve();
-  return new Promise((resolve) => {
-    socket.addEventListener("close", () => resolve(), { once: true });
-    socket.close();
-  });
-}
-
 export function useIsAgentSessionActive() {
   const [activeSession, setActiveSession] = useState(
     () => !!getAgentSessionActive()

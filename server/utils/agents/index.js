@@ -133,6 +133,22 @@ class AgentHandler {
     }
   }
 
+  /**
+   * Replace the running session's chat history with the visible history in the
+   * database, keeping the pending turn that `aibitat.continue()` resumes. Chats
+   * can be regenerated, edited, or deleted while a session is open, so the
+   * history loaded at session start may still hold text the user discarded.
+   * Registered on the aibitat instance as `reloadChatHistory` so the websocket
+   * plugin can call it before each follow-up.
+   */
+  async #reloadChatHistory() {
+    const pendingTurn = this.aibitat._chats.at(-1);
+    const history = await this.#chatHistory(
+      this.invocation.workspace?.openAiHistory ?? 20
+    );
+    this.aibitat._chats = [...history, pendingTurn];
+  }
+
   checkSetup() {
     switch (this.provider) {
       case "openai":
@@ -940,6 +956,10 @@ class AgentHandler {
     // Register callback so the websocket plugin can toggle tools on/off for the
     // running agent mid-session.
     this.aibitat.toggleAgentTool = (payload) => this.#toggleAgentTool(payload);
+
+    // Register callback so the websocket plugin can reload the visible chat
+    // history before each follow-up.
+    this.aibitat.reloadChatHistory = () => this.#reloadChatHistory();
 
     // Register callback so the websocket plugin can apply the reasoning effort
     // the chat session sends with each message to the agent's next turn.

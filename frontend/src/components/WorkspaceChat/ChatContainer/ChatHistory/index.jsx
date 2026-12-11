@@ -18,7 +18,6 @@ import { ArrowDown } from "@phosphor-icons/react";
 import Chartable from "./Chartable";
 import ModelRouteNotification from "./ModelRouteNotification";
 import Workspace from "@/models/workspace";
-import { endAgentSession } from "@/utils/chat/agent";
 import { useNavigate, useParams } from "react-router-dom";
 import paths from "@/utils/paths";
 import { THREAD_FORK_EVENT } from "@/components/Sidebar/ActiveWorkspaces/ThreadContainer";
@@ -62,7 +61,6 @@ export default forwardRef(function (
       saveOnly = false,
     }) => {
       if (!editedMessage) return;
-      await endAgentSession();
 
       if (role === "user" && saveOnly) {
         const updatedHistory = [...history];

@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Trash } from "@phosphor-icons/react";
 import Workspace from "@/models/workspace";
-import { endAgentSession } from "@/utils/chat/agent";
 import {
   useMessageActionsContext,
   DELETE_EVENT,
@@ -17,7 +16,6 @@ export function useWatchDeleteMessage({ chatId = null, role = "user" }) {
     if (isDeleted && !deleteCalled.current) {
       deleteCalled.current = true;
       if (role === "assistant") {
-        endAgentSession();
         Workspace.deleteChat(chatId);
       }
     }
