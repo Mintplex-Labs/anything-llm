@@ -1041,6 +1041,7 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
     if (depth === 0) {
       this?.flushRoutingMetadata?.(v4());
       this.providerInstance.resetCumulativeUsage();
+      this.providerInstance.recordToolDefinitions?.(functions);
       await this.#reportModelLoading();
     }
 
@@ -1208,6 +1209,7 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
     if (depth === 0) {
       this?.flushRoutingMetadata?.(msgUUID);
       this.providerInstance.resetCumulativeUsage();
+      this.providerInstance.recordToolDefinitions?.(functions);
       await this.#reportModelLoading();
     }
 

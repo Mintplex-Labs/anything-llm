@@ -7,6 +7,10 @@ const prisma = require("../utils/prisma");
 const { directUploadsPath } = require("../utils/files");
 const { safeJsonParse } = require("../utils/http/index.js");
 
+// Ignore files younger than this so a freshly uploaded file isn't deleted in
+// the window between writing it to disk and persisting its attachment record.
+const MIN_AGE_MS = 60 * 60 * 1000;
+
 async function batchDeleteFiles(filesToDelete, batchSize = 500) {
   let deletedCount = 0;
   let failedCount = 0;
@@ -66,10 +70,13 @@ async function batchDeleteFiles(filesToDelete, batchSize = 500) {
     const filesInDirectUploadsPath = fs.readdirSync(directUploadsPath);
     if (filesInDirectUploadsPath.length === 0) return;
 
+    const now = Date.now();
     for (let i = 0; i < filesInDirectUploadsPath.length; i++) {
       const file = filesInDirectUploadsPath[i];
       if (knownFiles.has(file)) continue;
-      filesToDelete.push(path.resolve(directUploadsPath, file));
+      const filePath = path.resolve(directUploadsPath, file);
+      if (now - fs.statSync(filePath).mtimeMs < MIN_AGE_MS) continue;
+      filesToDelete.push(filePath);
     }
 
     if (filesToDelete.length === 0) return; // No orphaned files to delete

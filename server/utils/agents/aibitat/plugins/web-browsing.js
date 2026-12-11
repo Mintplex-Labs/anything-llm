@@ -1,6 +1,7 @@
 const { SystemSettings } = require("../../../../models/systemSettings");
 const { TokenManager } = require("../../../helpers/tiktoken");
 const { getAnythingLLMUserAgent } = require("../../../../endpoints/utils");
+const { webCache } = require("../utils/webCache");
 const tiktoken = new TokenManager();
 
 const webBrowsing = {
@@ -128,11 +129,27 @@ const webBrowsing = {
                 // which falls back to DuckDuckGo on any failure.
                 engine = "_youSearch";
             }
-            return await this[engine](query);
+
+            const cacheKey = `search:${provider}:${query}`;
+            const cached = webCache.get(cacheKey);
+            if (cached) {
+              this.super.introspect(
+                `${this.caller}: Using cached results for this search.`
+              );
+              this.reportSearchResultsCitations(cached.results);
+              return cached.result;
+            }
+
+            this.searchResults = null;
+            const result = await this[engine](query);
+            if (this.searchResults)
+              webCache.set(cacheKey, { result, results: this.searchResults });
+            return result;
           },
 
           /**
-           * Report citations for an array of search results.
+           * Report citations for an array of search results and keep them as
+           * the results of the current search.
            * The URL comes from the first top-level link field, then an http(s)
            * `source_link`, then the first http(s) `apply_options` link (Google Jobs).
            * Results with no URL are not cited.
@@ -140,6 +157,7 @@ const webBrowsing = {
            */
           reportSearchResultsCitations: function (results) {
             if (!Array.isArray(results)) return;
+            this.searchResults = results;
             const isHttpUrl = (value) => {
               try {
                 const parsed = new URL(value);
@@ -250,14 +268,14 @@ const webBrowsing = {
                     snippet,
                   });
                 });
-                response.local_results?.forEach((searchResult) => {
+                response.local_results?.places?.forEach((searchResult) => {
                   const {
                     title,
                     rating,
                     reviews,
                     description,
                     address,
-                    website,
+                    links,
                     extensions,
                   } = searchResult;
                   data.push({
@@ -266,7 +284,7 @@ const webBrowsing = {
                     reviews,
                     description,
                     address,
-                    website,
+                    website: links?.website,
                     extensions,
                   });
                 });

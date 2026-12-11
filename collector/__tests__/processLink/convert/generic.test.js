@@ -42,7 +42,7 @@ function mockFetch({ contentType = "text/html", body = PAGE, finalUrl } = {}) {
     statusText: "OK",
     url: finalUrl ?? url,
     headers: { get: () => contentType },
-    text: async () => body,
+    body: new Response(body).body,
   }));
 }
 
@@ -160,6 +160,161 @@ describe("getPageContent captureAs", () => {
       expect(init.headers).not.toHaveProperty("X-Number");
       expect(init.headers).not.toHaveProperty("   ");
       expect(init.headers["User-Agent"]).toMatch(/Mozilla/);
+    });
+
+    describe("limits on what the fallback reads", () => {
+      const MAX_PAGE_BYTES = 10 * 1024 * 1024;
+
+      // HEAD fails so the link is scraped as a web page whatever the GET returns.
+      function mockGet({
+        contentType = "text/html",
+        contentLength,
+        body = PAGE,
+      }) {
+        const stream =
+          body instanceof ReadableStream ? body : new Response(body).body;
+        const headers = {
+          "content-type": contentType,
+          "content-length": contentLength,
+        };
+        return jest
+          .spyOn(global, "fetch")
+          .mockImplementation(async (url, init) => {
+            if (init?.method === "HEAD") throw new Error("HEAD not allowed");
+            return {
+              ok: true,
+              status: 200,
+              url,
+              headers: { get: (name) => headers[name.toLowerCase()] ?? null },
+              body: stream,
+            };
+          });
+      }
+
+      const FAILED = { success: false, content: null };
+
+      it.each([
+        "text/html",
+        "text/plain",
+        "text/plain; charset=utf-8",
+        "TEXT/HTML",
+        "text/markdown",
+        "text/csv",
+        "application/json",
+        "application/xml",
+        "application/rss+xml",
+        "application/xhtml+xml",
+        "application/ld+json",
+        null,
+      ])("reads a %p response", async (contentType) => {
+        mockGet({ contentType });
+        expect((await scrape("html")).content).toBe(PAGE);
+      });
+
+      it.each([
+        "image/png",
+        "application/pdf",
+        "application/zip",
+        "application/octet-stream",
+        "application/javascript",
+        "application/x-javascript",
+        "application/ecmascript",
+        "text/javascript",
+        "text/javascript; charset=utf-8",
+        "TEXT/JAVASCRIPT",
+        "text/x-javascript",
+        "text/ecmascript",
+      ])("refuses a %p response", async (contentType) => {
+        mockGet({ contentType });
+        expect(await scrape("html")).toEqual(FAILED);
+      });
+
+      it("still reads text types whose names only start like a script type", async () => {
+        mockGet({ contentType: "text/javascript-notes" });
+        expect((await scrape("html")).content).toBe(PAGE);
+      });
+
+      it("refuses a declared Content-Length over the cap without reading the body", async () => {
+        let pulled = false;
+        const body = new ReadableStream(
+          {
+            pull() {
+              pulled = true;
+            },
+          },
+          { highWaterMark: 0 }
+        );
+        mockGet({ contentLength: String(MAX_PAGE_BYTES + 1), body });
+        expect(await scrape("html")).toEqual(FAILED);
+        expect(pulled).toBe(false);
+      });
+
+      it("reads a page of exactly the cap", async () => {
+        const body = "a".repeat(MAX_PAGE_BYTES);
+        mockGet({ contentType: "text/plain", body });
+        expect((await scrape("html")).content).toBe(body);
+      });
+
+      it("stops an undeclared body one byte over the cap", async () => {
+        mockGet({
+          contentType: "text/plain",
+          body: "a".repeat(MAX_PAGE_BYTES + 1),
+        });
+        expect(await scrape("html")).toEqual(FAILED);
+      });
+
+      it("stops reading a body that never ends once it passes the cap", async () => {
+        const chunk = new Uint8Array(1024 * 1024).fill(97);
+        let sent = 0;
+        let cancelled = false;
+        const body = new ReadableStream({
+          pull(controller) {
+            sent += chunk.length;
+            controller.enqueue(chunk);
+          },
+          cancel() {
+            cancelled = true;
+          },
+        });
+        mockGet({ body });
+        expect(await scrape("html")).toEqual(FAILED);
+        expect(sent).toBeLessThanOrEqual(MAX_PAGE_BYTES + 2 * chunk.length);
+        expect(cancelled).toBe(true);
+      });
+
+      it("fails when the body errors partway, as a timeout abort does", async () => {
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("<html>"));
+            controller.error(new DOMException("timed out", "TimeoutError"));
+          },
+        });
+        mockGet({ body });
+        expect(await scrape("html")).toEqual(FAILED);
+      });
+
+      it("gives the GET a deadline", async () => {
+        const fetchMock = mockGet({});
+        await scrape("html");
+        const [, init] = fetchMock.mock.calls.find(
+          ([, opts]) => opts?.method === "GET"
+        );
+        expect(init.signal).toBeInstanceOf(AbortSignal);
+        expect(init.signal.aborted).toBe(false);
+      });
+
+      it("decodes multi-byte UTF-8 split across chunks", async () => {
+        const bytes = new TextEncoder().encode("<p>北京 café</p>");
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(bytes.slice(0, 5));
+            controller.enqueue(bytes.slice(5));
+            controller.close();
+          },
+        });
+        mockGet({ body });
+        expect((await scrape("html")).content).toBe("<p>北京 café</p>");
+      });
     });
   });
 });

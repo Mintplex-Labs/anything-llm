@@ -65,8 +65,15 @@ class LMStudioLLM {
     };
   }
 
-  /** @see ContextWindowCache */
+  /**
+   * Holds the context length each model is currently loaded with. This is the
+   * real limit of a loaded model, whatever the most it supports is. Models
+   * that are not loaded have no entry.
+   * @see ContextWindowCache
+   */
   static contextWindows = new ContextWindowCache({
+    // The loaded length changes whenever the model is reloaded in LM Studio.
+    ttl: 30 * 1000,
     connection: () =>
       `${process.env.LMSTUDIO_BASE_PATH}|${process.env.LMSTUDIO_AUTH_TOKEN ?? ""}`,
     fetchAll: async () => {
@@ -87,7 +94,7 @@ class LMStudioLLM {
       const limits = {};
       for (const model of models) {
         if (model.type === "embeddings") continue;
-        limits[model.id] = model.max_context_length;
+        limits[model.id] = model.loaded_context_length || null;
       }
       return limits;
     },
@@ -119,30 +126,23 @@ class LMStudioLLM {
     return "streamGetChatCompletion" in this;
   }
 
+  /**
+   * The context window of a model, from the most to the least reliable source:
+   * 1. The context length the model is loaded with in LM Studio.
+   * 2. The limit the user set, when the model is not loaded or LM Studio
+   *    could not be asked.
+   * 3. A conservative default.
+   * @param {string} modelName
+   * @returns {number}
+   */
   static promptWindowLimit(modelName) {
-    if (LMStudioLLM.contextWindows.size === 0) {
-      this.#slog(
-        "No context windows cached - Context window may be inaccurately reported."
-      );
-      return process.env.LMSTUDIO_MODEL_TOKEN_LIMIT || 16384;
-    }
+    const loadedLimit = Number(LMStudioLLM.contextWindows.get(modelName));
+    if (loadedLimit > 0) return loadedLimit;
 
-    let userDefinedLimit = null;
-    const systemDefinedLimit =
-      Number(LMStudioLLM.contextWindows.get(modelName)) || 16384;
+    const userDefinedLimit = Number(process.env.LMSTUDIO_MODEL_TOKEN_LIMIT);
+    if (userDefinedLimit > 0) return userDefinedLimit;
 
-    if (
-      process.env.LMSTUDIO_MODEL_TOKEN_LIMIT &&
-      !isNaN(Number(process.env.LMSTUDIO_MODEL_TOKEN_LIMIT)) &&
-      Number(process.env.LMSTUDIO_MODEL_TOKEN_LIMIT) > 0
-    )
-      userDefinedLimit = Number(process.env.LMSTUDIO_MODEL_TOKEN_LIMIT);
-
-    // The user defined limit is always higher priority than the context window limit, but it cannot be higher than the context window limit
-    // so we return the minimum of the two, if there is no user defined limit, we return the system defined limit as-is.
-    if (userDefinedLimit !== null)
-      return Math.min(userDefinedLimit, systemDefinedLimit);
-    return systemDefinedLimit;
+    return 16384;
   }
 
   promptWindowLimit() {

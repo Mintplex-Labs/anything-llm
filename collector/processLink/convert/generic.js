@@ -7,6 +7,7 @@ const {
   returnResult,
   determineContentType,
   processAsFile,
+  parseContentType,
 } = require("../helpers");
 const {
   loadYouTubeTranscript,
@@ -14,6 +15,9 @@ const {
 const RuntimeSettings = require("../../utils/runtimeSettings");
 const { htmlToMarkdown } = require("../helpers/htmlToMarkdown");
 const { decodePathname } = require("../../utils/url");
+
+const FETCH_TIMEOUT_MS = 30_000;
+const MAX_PAGE_BYTES = 10 * 1024 * 1024;
 
 /**
  * Scrape a generic URL and return the content in the specified format
@@ -203,8 +207,9 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/85.0.4183.83 Safari/537.36,gzip(gfe)",
         ...validatedHeaders(headers),
       },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    const pageText = await response.text();
+    const pageText = await readPageText(response);
     if (captureAs === "html") return pageText;
     return htmlToMarkdown(pageText, response.url);
   } catch (error) {
@@ -212,6 +217,37 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
   }
 
   return null;
+}
+
+// Text-like types the fetch fallback reads. Script types are text too, but are
+// refused so a page cannot put raw code into the agent's context.
+const READABLE_CONTENT_TYPE =
+  /^text\/(?!(x-)?(java|ecma)script$)|[+/](xml|json)$/;
+
+/**
+ * Read a fetched page as text, only if it is a text type and no larger than MAX_PAGE_BYTES.
+ * @param {Response} response
+ * @returns {Promise<string>}
+ */
+async function readPageText(response) {
+  try {
+    const contentType = parseContentType(response.headers.get("Content-Type"));
+    if (contentType && !READABLE_CONTENT_TYPE.test(contentType))
+      throw new Error(`Unsupported content type ${contentType}`);
+    if (Number(response.headers.get("Content-Length")) > MAX_PAGE_BYTES)
+      throw new Error("Page is too large");
+
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > MAX_PAGE_BYTES) throw new Error("Page is too large");
+      chunks.push(chunk);
+    }
+    return new TextDecoder().decode(Buffer.concat(chunks));
+  } finally {
+    await response.body?.cancel().catch(() => {});
+  }
 }
 
 module.exports = {
