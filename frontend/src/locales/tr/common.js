@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Model Yönlendirici",
     "image-generation": "Görsel Oluşturma",
     roles: "Roller",
+    "model-pricing": "Model Fiyatlandırması",
   },
   login: {
     "multi-user": {
@@ -821,6 +822,13 @@ const TRANSLATIONS = {
       prompt: "İstem",
       response: "Yanıt",
       at: "Gönderilme Zamanı",
+      model: "Model",
+      cost: "Maliyet",
+      "cost-breakdown":
+        "Toplam: {{total}} · Girdi: {{input}} · Çıktı: {{output}}",
+      "cost-unknown": "Bilinmiyor",
+      "cost-unknown-hint":
+        "Bu model için bilinen bir fiyat yok, bu yüzden maliyeti hesaba katılmıyor. Model Fiyatlandırması bölümünden bir fiyat ekleyin.",
     },
   },
   api: {
@@ -1586,6 +1594,14 @@ const TRANSLATIONS = {
         "enforce-description":
           "Bu örnekteki herkes varsayılan paleti kullanır ve değiştiremez.",
         "save-failed": "Renk paletleri kaydedilemedi: {{error}}",
+      },
+      "display-currency": {
+        title: "Görüntüleme Para Birimi",
+        description:
+          "LLM kullanım maliyetlerini göstermek için kullanılan para birimi.",
+        automatic: "Otomatik ({{currency}})",
+        error: "Görüntüleme para birimi güncellenemedi.",
+        "rates-as-of": "Döviz kurları {{date}} itibarıyla.",
       },
     },
   },
@@ -2353,6 +2369,43 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM Mobil cihazlarını eşleştirin ve kaldırın. Eşleştirilmiş bir cihaz, onu eşleştiren kullanıcı gibi davranır.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Model Fiyatlandırması",
+    description:
+      "Fiyatı bilinmeyen modeller için girdi ve çıktı fiyatlarını ayarlayın veya bir modelin genel fiyatını değiştirin. Bilinen bir fiyatı olmayan sohbetler bilinmiyor olarak gösterilir ve hesaba katılmaz.",
+    add: "Fiyat ekle",
+    "all-models": "Tüm modeller",
+    "no-prices": "Özel fiyat yok",
+    "empty-description":
+      "Genel fiyat bilgisi bulunmadığında kullanım maliyetlerini takip etmek için bir modele fiyat ekleyin.",
+    "delete-confirm":
+      "{{name}} için fiyatı kaldırmak istediğinizden emin misiniz?",
+    "toast-delete-failed": "Fiyat kaldırılamadı: {{error}}",
+    remove: "Fiyatı kaldır",
+    table: {
+      provider: "Sağlayıcı",
+      model: "Model",
+      input: "Girdi / 1M",
+      output: "Çıktı / 1M",
+    },
+    modal: {
+      "new-title": "Model fiyatı ekle",
+      "edit-title": "Model fiyatını düzenle",
+      "model-label": "Sağlayıcı ve Model",
+      "model-description":
+        "Sağlayıcının tüm modellerini fiyatlandırmak için modeli Tüm modeller olarak bırakın.",
+      "input-label": "Girdi fiyatı",
+      "input-hint": "1 milyon istem tokeni başına {{currency}}.",
+      "output-label": "Çıktı fiyatı",
+      "output-hint": "1 milyon yanıt tokeni başına {{currency}}.",
+      "listed-note": "models.dev üzerindeki genel fiyatla dolduruldu.",
+      "provider-required": "Bir sağlayıcı gereklidir.",
+      cancel: "İptal",
+      create: "Fiyat ekle",
+      save: "Kaydet",
+      error: "Model fiyatı kaydedilemedi.",
     },
   },
 };

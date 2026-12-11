@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Modelrouter",
     "image-generation": "Afbeelding genereren",
     roles: "Rollen",
+    "model-pricing": "Modelprijzen",
   },
   login: {
     "multi-user": {
@@ -814,6 +815,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Response",
       at: "Verzonden Om",
+      model: "Model",
+      cost: "Kosten",
+      "cost-breakdown":
+        "Totaal: {{total}} · Invoer: {{input}} · Uitvoer: {{output}}",
+      "cost-unknown": "Onbekend",
+      "cost-unknown-hint":
+        "Er is geen prijs bekend voor dit model, dus de kosten worden niet meegeteld. Voeg er een toe onder Modelprijzen.",
     },
   },
   api: {
@@ -1587,6 +1595,14 @@ const TRANSLATIONS = {
         "enforce-description":
           "Iedereen in deze instantie gebruikt het standaardpalet en kan het niet wijzigen.",
         "save-failed": "Kon de kleurenpaletten niet opslaan: {{error}}",
+      },
+      "display-currency": {
+        title: "Weergavevaluta",
+        description:
+          "Valuta waarin de kosten van LLM-gebruik worden weergegeven.",
+        automatic: "Automatisch ({{currency}})",
+        error: "Bijwerken van weergavevaluta mislukt.",
+        "rates-as-of": "Wisselkoersen per {{date}}.",
       },
     },
   },
@@ -2365,6 +2381,43 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM Mobile-apparaten koppelen en verwijderen. Een gekoppeld apparaat handelt als de gebruiker die het heeft gekoppeld.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Modelprijzen",
+    description:
+      "Stel invoer- en uitvoerprijzen in voor modellen waarvan de prijs onbekend is, of om de openbare prijs van een model te vervangen. Chats zonder bekende prijs worden als onbekend weergegeven en niet meegeteld.",
+    add: "Prijs toevoegen",
+    "all-models": "Alle modellen",
+    "no-prices": "Geen aangepaste prijzen",
+    "empty-description":
+      "Voeg een prijs toe voor een model om de gebruikskosten bij te houden wanneer er geen openbare prijs beschikbaar is.",
+    "delete-confirm":
+      "Weet u zeker dat u de prijs voor {{name}} wilt verwijderen?",
+    "toast-delete-failed": "Verwijderen van prijs mislukt: {{error}}",
+    remove: "Prijs verwijderen",
+    table: {
+      provider: "Provider",
+      model: "Model",
+      input: "Invoer / 1M",
+      output: "Uitvoer / 1M",
+    },
+    modal: {
+      "new-title": "Modelprijs toevoegen",
+      "edit-title": "Modelprijs bewerken",
+      "model-label": "Provider & model",
+      "model-description":
+        "Laat het model op Alle modellen staan om een prijs in te stellen voor alle modellen van de provider.",
+      "input-label": "Invoerprijs",
+      "input-hint": "{{currency}} per 1 miljoen prompttokens.",
+      "output-label": "Uitvoerprijs",
+      "output-hint": "{{currency}} per 1 miljoen uitvoertokens.",
+      "listed-note": "Ingevuld met de openbare prijs van models.dev.",
+      "provider-required": "Een provider is verplicht.",
+      cancel: "Annuleren",
+      create: "Prijs toevoegen",
+      save: "Opslaan",
+      error: "Opslaan van modelprijs mislukt.",
     },
   },
 };

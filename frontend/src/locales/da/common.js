@@ -116,6 +116,7 @@ const TRANSLATIONS = {
     "model-router": "Model-router",
     "image-generation": "Billedgenerering",
     roles: "Roller",
+    "model-pricing": "Modelpriser",
   },
   login: {
     "multi-user": {
@@ -804,6 +805,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Svar",
       at: "Sendt kl.",
+      model: "Model",
+      cost: "Omkostning",
+      "cost-breakdown":
+        "I alt: {{total}} · Input: {{input}} · Output: {{output}}",
+      "cost-unknown": "Ukendt",
+      "cost-unknown-hint":
+        "Der er ingen kendt pris for denne model, så dens omkostning tælles ikke med. Tilføj en under Modelpriser.",
     },
   },
   api: {
@@ -1576,6 +1584,14 @@ const TRANSLATIONS = {
           "Alle på denne instans bruger standardfarvepaletten, og de kan ikke ændre den.",
         "save-failed": "Kunne ikke gemme farvepaletter: {{error}}",
       },
+      "display-currency": {
+        title: "Visningsvaluta",
+        description:
+          "Valuta, der bruges til at vise omkostninger ved LLM-brug.",
+        automatic: "Automatisk ({{currency}})",
+        error: "Kunne ikke opdatere visningsvalutaen.",
+        "rates-as-of": "Valutakurser pr. {{date}}.",
+      },
     },
   },
   "main-page": {
@@ -2338,6 +2354,42 @@ const TRANSLATIONS = {
         description:
           "Par og fjern AnythingLLM Mobile-enheder. En parret enhed handler som den bruger, der parrede den.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Modelpriser",
+    description:
+      "Angiv input- og outputpriser for modeller med ukendt prissætning, eller for at erstatte en models offentlige prissætning. Chats uden kendt pris vises som ukendte og tælles ikke med.",
+    add: "Tilføj pris",
+    "all-models": "Alle modeller",
+    "no-prices": "Ingen brugerdefinerede priser",
+    "empty-description":
+      "Tilføj en pris for en model for at følge dens forbrugsomkostninger, når der ikke findes offentlig prissætning.",
+    "delete-confirm": "Er du sikker på, at du vil fjerne prisen for {{name}}?",
+    "toast-delete-failed": "Kunne ikke fjerne prisen: {{error}}",
+    remove: "Fjern pris",
+    table: {
+      provider: "Udbyder",
+      model: "Model",
+      input: "Input / 1 mio.",
+      output: "Output / 1 mio.",
+    },
+    modal: {
+      "new-title": "Tilføj modelpris",
+      "edit-title": "Rediger modelpris",
+      "model-label": "Udbyder & model",
+      "model-description":
+        "Lad modellen stå som Alle modeller for at prissætte alle udbyderens modeller.",
+      "input-label": "Inputpris",
+      "input-hint": "{{currency}} pr. 1 million prompt-tokens.",
+      "output-label": "Outputpris",
+      "output-hint": "{{currency}} pr. 1 million svar-tokens.",
+      "listed-note": "Udfyldt med den offentlige pris fra models.dev.",
+      "provider-required": "En udbyder er påkrævet.",
+      cancel: "Annullér",
+      create: "Tilføj pris",
+      save: "Gem",
+      error: "Kunne ikke gemme modelprisen.",
     },
   },
 };

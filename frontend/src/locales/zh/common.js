@@ -111,6 +111,7 @@ const TRANSLATIONS = {
     "model-router": "型号路由器",
     "image-generation": "图像生成",
     roles: "角色",
+    "model-pricing": "模型定价",
   },
   login: {
     "multi-user": {
@@ -795,6 +796,12 @@ const TRANSLATIONS = {
       prompt: "提示词",
       response: "响应",
       at: "发送时间",
+      model: "模型",
+      cost: "费用",
+      "cost-breakdown": "总计：{{total}} · 输入：{{input}} · 输出：{{output}}",
+      "cost-unknown": "未知",
+      "cost-unknown-hint":
+        "此模型没有已知价格，因此不计入其费用。请在“模型定价”中添加价格。",
     },
   },
   customization: {
@@ -909,6 +916,13 @@ const TRANSLATIONS = {
         enforce: "强制使用默认调色板",
         "enforce-description": "此实例中的所有人都使用默认调色板，且无法更改。",
         "save-failed": "保存调色板失败：{{error}}",
+      },
+      "display-currency": {
+        title: "显示货币",
+        description: "用于显示 LLM 使用费用的货币。",
+        automatic: "自动（{{currency}}）",
+        error: "更新显示货币失败。",
+        "rates-as-of": "汇率截至 {{date}}。",
       },
     },
   },
@@ -2205,6 +2219,41 @@ const TRANSLATIONS = {
         description:
           "配对和移除 AnythingLLM Mobile 设备。已配对的设备以配对它的用户身份运行。",
       },
+    },
+  },
+  "model-pricing": {
+    title: "模型定价",
+    description:
+      "为价格未知的模型设置输入和输出价格，或替换模型的公开价格。没有已知价格的聊天将显示为未知，且不计入费用。",
+    add: "添加价格",
+    "all-models": "所有模型",
+    "no-prices": "暂无自定义价格",
+    "empty-description": "在没有公开价格时，为模型添加价格以跟踪其使用费用。",
+    "delete-confirm": "确定要删除 {{name}} 的价格吗？",
+    "toast-delete-failed": "删除价格失败：{{error}}",
+    remove: "删除价格",
+    table: {
+      provider: "提供商",
+      model: "模型",
+      input: "输入 / 百万",
+      output: "输出 / 百万",
+    },
+    modal: {
+      "new-title": "添加模型价格",
+      "edit-title": "编辑模型价格",
+      "model-label": "提供商和模型",
+      "model-description":
+        "将模型保留为“所有模型”，即可为该提供商的所有模型定价。",
+      "input-label": "输入价格",
+      "input-hint": "每 100 万个提示词 token 的价格（{{currency}}）。",
+      "output-label": "输出价格",
+      "output-hint": "每 100 万个补全 token 的价格（{{currency}}）。",
+      "listed-note": "已使用 models.dev 的公开价格填充。",
+      "provider-required": "必须选择提供商。",
+      cancel: "取消",
+      create: "添加价格",
+      save: "保存",
+      error: "保存模型价格失败。",
     },
   },
 };

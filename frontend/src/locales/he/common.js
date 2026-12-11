@@ -112,6 +112,7 @@ const TRANSLATIONS = {
     "model-router": "מודל של נתב",
     "image-generation": "יצירת תמונות",
     roles: "תפקידים",
+    "model-pricing": "תמחור מודלים",
   },
   login: {
     "multi-user": {
@@ -817,6 +818,12 @@ const TRANSLATIONS = {
       prompt: "הנחיה",
       response: "תגובה",
       at: "נשלח ב",
+      model: "מודל",
+      cost: "עלות",
+      "cost-breakdown": "סה״כ: {{total}} · קלט: {{input}} · פלט: {{output}}",
+      "cost-unknown": "לא ידוע",
+      "cost-unknown-hint":
+        "אין מחיר ידוע למודל זה, ולכן העלות שלו אינה נספרת. הוסף מחיר בתמחור מודלים.",
     },
   },
   customization: {
@@ -939,6 +946,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "כל המשתמשים במופע זה משתמשים בערכת הצבעים המוגדרת כברירת מחדל ואינם יכולים לשנות אותה.",
         "save-failed": "שמירת ערכות הצבעים נכשלה: {{error}}",
+      },
+      "display-currency": {
+        title: "מטבע תצוגה",
+        description: "המטבע שבו מוצגות עלויות השימוש ב-LLM.",
+        automatic: "אוטומטי ({{currency}})",
+        error: "עדכון מטבע התצוגה נכשל.",
+        "rates-as-of": "שערי חליפין נכון ל-{{date}}.",
       },
     },
   },
@@ -2267,6 +2281,42 @@ const TRANSLATIONS = {
         description:
           "שיוך והסרה של מכשירי AnythingLLM Mobile. מכשיר משויך פועל כמשתמש ששייך אותו.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "תמחור מודלים",
+    description:
+      "הגדר מחירי קלט ופלט למודלים שהתמחור שלהם אינו ידוע, או כדי להחליף את התמחור הציבורי של מודל. צ'אטים ללא מחיר ידוע מוצגים כלא ידועים ואינם נספרים.",
+    add: "הוסף מחיר",
+    "all-models": "כל המודלים",
+    "no-prices": "אין מחירים מותאמים אישית",
+    "empty-description":
+      "הוסף מחיר למודל כדי לעקוב אחר עלויות השימוש בו כאשר אין תמחור ציבורי זמין.",
+    "delete-confirm": "האם אתה בטוח שברצונך להסיר את המחיר עבור {{name}}?",
+    "toast-delete-failed": "הסרת המחיר נכשלה: {{error}}",
+    remove: "הסר מחיר",
+    table: {
+      provider: "ספק",
+      model: "מודל",
+      input: "קלט / 1M",
+      output: "פלט / 1M",
+    },
+    modal: {
+      "new-title": "הוספת מחיר מודל",
+      "edit-title": "עריכת מחיר מודל",
+      "model-label": "ספק ומודל",
+      "model-description":
+        "השאר את המודל על כל המודלים כדי לתמחר את כל המודלים של הספק.",
+      "input-label": "מחיר קלט",
+      "input-hint": "{{currency}} למיליון טוקנים של הנחיה.",
+      "output-label": "מחיר פלט",
+      "output-hint": "{{currency}} למיליון טוקנים של השלמה.",
+      "listed-note": "מולא עם המחיר הציבורי מ-models.dev.",
+      "provider-required": "יש לבחור ספק.",
+      cancel: "בטל",
+      create: "הוסף מחיר",
+      save: "שמור",
+      error: "שמירת מחיר המודל נכשלה.",
     },
   },
 };

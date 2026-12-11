@@ -34,6 +34,7 @@ const AGENT_SETTINGS = [
 const SYSTEM_SETTING_PERMISSIONS = Object.freeze({
   // These are the settings managers could always read and write.
   custom_app_name: PERMISSIONS.customizationManage,
+  display_currency: PERMISSIONS.customizationManage,
   footer_data: PERMISSIONS.customizationManage,
   support_email: PERMISSIONS.customizationManage,
   meta_page_title: PERMISSIONS.customizationManage,

@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Model de router",
     "image-generation": "Generarea de imagini",
     roles: "Roluri",
+    "model-pricing": "Prețuri modele",
   },
   login: {
     "multi-user": {
@@ -1460,6 +1461,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Răspuns",
       at: "Trimis la",
+      model: "Model",
+      cost: "Cost",
+      "cost-breakdown":
+        "Total: {{total}} · Intrare: {{input}} · Ieșire: {{output}}",
+      "cost-unknown": "Necunoscut",
+      "cost-unknown-hint":
+        "Nu există un preț cunoscut pentru acest model, așa că costul său nu este luat în calcul. Adaugă unul în Prețuri modele.",
     },
   },
   customization: {
@@ -1591,6 +1599,14 @@ const TRANSLATIONS = {
         "enforce-description":
           "Toți utilizatorii acestei instanțe folosesc paleta implicită și nu o pot modifica.",
         "save-failed": "Salvarea paletelor de culori a eșuat: {{error}}",
+      },
+      "display-currency": {
+        title: "Moneda de afișare",
+        description:
+          "Moneda folosită pentru afișarea costurilor de utilizare LLM.",
+        automatic: "Automat ({{currency}})",
+        error: "Actualizarea monedei de afișare a eșuat.",
+        "rates-as-of": "Cursuri de schimb valabile la {{date}}.",
       },
     },
   },
@@ -2371,6 +2387,42 @@ const TRANSLATIONS = {
         description:
           "Asociază și elimină dispozitive AnythingLLM Mobile. Un dispozitiv asociat acționează ca utilizatorul care l-a asociat.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Prețuri modele",
+    description:
+      "Setează prețurile de intrare și ieșire pentru modelele al căror preț nu este cunoscut sau pentru a înlocui prețul public al unui model. Conversațiile fără un preț cunoscut sunt afișate ca necunoscute și nu sunt luate în calcul.",
+    add: "Adaugă preț",
+    "all-models": "Toate modelele",
+    "no-prices": "Niciun preț personalizat",
+    "empty-description":
+      "Adaugă un preț pentru un model pentru a-i urmări costurile de utilizare atunci când prețul public nu este disponibil.",
+    "delete-confirm": "Sigur vrei să elimini prețul pentru {{name}}?",
+    "toast-delete-failed": "Eliminarea prețului a eșuat: {{error}}",
+    remove: "Elimină prețul",
+    table: {
+      provider: "Furnizor",
+      model: "Model",
+      input: "Intrare / 1M",
+      output: "Ieșire / 1M",
+    },
+    modal: {
+      "new-title": "Adaugă prețul modelului",
+      "edit-title": "Editează prețul modelului",
+      "model-label": "Furnizor și model",
+      "model-description":
+        "Lasă modelul pe Toate modelele pentru a stabili prețul tuturor modelelor furnizorului.",
+      "input-label": "Preț intrare",
+      "input-hint": "{{currency}} per 1 milion de tokeni de prompt.",
+      "output-label": "Preț ieșire",
+      "output-hint": "{{currency}} per 1 milion de tokeni de răspuns.",
+      "listed-note": "Completat cu prețul public de pe models.dev.",
+      "provider-required": "Este necesar un furnizor.",
+      cancel: "Anulează",
+      create: "Adaugă preț",
+      save: "Salvează",
+      error: "Salvarea prețului modelului a eșuat.",
     },
   },
 };

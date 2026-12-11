@@ -122,6 +122,7 @@ const TRANSLATIONS = {
     "model-router": "Rúter de model",
     "image-generation": "Generació d'imatges",
     roles: "Rols",
+    "model-pricing": "Preus dels models",
   },
   login: {
     "multi-user": {
@@ -867,6 +868,13 @@ const TRANSLATIONS = {
       prompt: "Missatge",
       response: "Resposta",
       at: "Enviat el",
+      model: "Model",
+      cost: "Cost",
+      "cost-breakdown":
+        "Total: {{total}} · Entrada: {{input}} · Sortida: {{output}}",
+      "cost-unknown": "Desconegut",
+      "cost-unknown-hint":
+        "No es coneix cap preu per a aquest model, de manera que el seu cost no es comptabilitza. Afegeix-ne un a Preus dels models.",
     },
   },
   customization: {
@@ -1000,6 +1008,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "Tothom en aquesta instància fa servir la paleta per defecte i no la pot canviar.",
         "save-failed": "No s'han pogut desar les paletes de colors: {{error}}",
+      },
+      "display-currency": {
+        title: "Moneda de visualització",
+        description: "Moneda utilitzada per mostrar els costos d'ús dels LLM.",
+        automatic: "Automàtica ({{currency}})",
+        error: "No s'ha pogut actualitzar la moneda de visualització.",
+        "rates-as-of": "Tipus de canvi a data de {{date}}.",
       },
     },
   },
@@ -2371,6 +2386,42 @@ const TRANSLATIONS = {
         description:
           "Vincula i elimina dispositius AnythingLLM Mobile. Un dispositiu vinculat actua com l'usuari que l'ha vinculat.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Preus dels models",
+    description:
+      "Estableix preus d'entrada i sortida per als models amb preus desconeguts, o per substituir el preu públic d'un model. Els xats sense preu conegut es mostren com a desconeguts i no es comptabilitzen.",
+    add: "Afegeix un preu",
+    "all-models": "Tots els models",
+    "no-prices": "No hi ha preus personalitzats",
+    "empty-description":
+      "Afegeix un preu per a un model per fer el seguiment dels seus costos d'ús quan no hi ha preus públics disponibles.",
+    "delete-confirm": "Estàs segur que vols eliminar el preu de {{name}}?",
+    "toast-delete-failed": "No s'ha pogut eliminar el preu: {{error}}",
+    remove: "Elimina el preu",
+    table: {
+      provider: "Proveïdor",
+      model: "Model",
+      input: "Entrada / 1M",
+      output: "Sortida / 1M",
+    },
+    modal: {
+      "new-title": "Afegeix el preu d'un model",
+      "edit-title": "Edita el preu del model",
+      "model-label": "Proveïdor i model",
+      "model-description":
+        "Deixa el model a Tots els models per posar preu a tots els models del proveïdor.",
+      "input-label": "Preu d'entrada",
+      "input-hint": "{{currency}} per 1 milió de tokens del missatge.",
+      "output-label": "Preu de sortida",
+      "output-hint": "{{currency}} per 1 milió de tokens de la resposta.",
+      "listed-note": "Emplenat amb el preu públic de models.dev.",
+      "provider-required": "Cal un proveïdor.",
+      cancel: "Cancel·la",
+      create: "Afegeix un preu",
+      save: "Desa",
+      error: "No s'ha pogut desar el preu del model.",
     },
   },
 };

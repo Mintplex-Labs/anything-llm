@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Router mẫu",
     "image-generation": "Tạo ảnh",
     roles: "Vai trò",
+    "model-pricing": "Giá mô hình",
   },
   login: {
     "multi-user": {
@@ -807,6 +808,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Phản hồi",
       at: "Gửi lúc",
+      model: "Mô hình",
+      cost: "Chi phí",
+      "cost-breakdown":
+        "Tổng: {{total}} · Đầu vào: {{input}} · Đầu ra: {{output}}",
+      "cost-unknown": "Không xác định",
+      "cost-unknown-hint":
+        "Chưa có giá cho mô hình này nên chi phí của nó không được tính. Hãy thêm giá trong Giá mô hình.",
     },
   },
   api: {
@@ -1572,6 +1580,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "Trên phiên bản này, tất cả người dùng đều sử dụng bảng màu mặc định và không thể thay đổi nó.",
         "save-failed": "Không thể lưu bảng màu: {{error}}",
+      },
+      "display-currency": {
+        title: "Đơn vị tiền tệ hiển thị",
+        description: "Đơn vị tiền tệ dùng để hiển thị chi phí sử dụng LLM.",
+        automatic: "Tự động ({{currency}})",
+        error: "Không thể cập nhật đơn vị tiền tệ hiển thị.",
+        "rates-as-of": "Tỷ giá hối đoái tính đến {{date}}.",
       },
     },
   },
@@ -2340,6 +2355,42 @@ const TRANSLATIONS = {
         description:
           "Ghép nối và gỡ thiết bị AnythingLLM Mobile. Thiết bị đã ghép nối hoạt động như người dùng đã ghép nối nó.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Giá mô hình",
+    description:
+      "Đặt giá đầu vào và đầu ra cho các mô hình chưa rõ giá, hoặc để thay thế giá công khai của một mô hình. Các cuộc trò chuyện không có giá xác định sẽ hiển thị là không xác định và không được tính.",
+    add: "Thêm giá",
+    "all-models": "Tất cả mô hình",
+    "no-prices": "Không có giá tùy chỉnh",
+    "empty-description":
+      "Thêm giá cho một mô hình để theo dõi chi phí sử dụng khi không có giá công khai.",
+    "delete-confirm": "Bạn có chắc chắn muốn xóa giá của {{name}} không?",
+    "toast-delete-failed": "Không thể xóa giá: {{error}}",
+    remove: "Xóa giá",
+    table: {
+      provider: "Nhà cung cấp",
+      model: "Mô hình",
+      input: "Đầu vào / 1M",
+      output: "Đầu ra / 1M",
+    },
+    modal: {
+      "new-title": "Thêm giá mô hình",
+      "edit-title": "Chỉnh sửa giá mô hình",
+      "model-label": "Nhà cung cấp & Mô hình",
+      "model-description":
+        "Để mô hình là Tất cả mô hình để đặt giá cho mọi mô hình của nhà cung cấp.",
+      "input-label": "Giá đầu vào",
+      "input-hint": "{{currency}} cho mỗi 1 triệu token prompt.",
+      "output-label": "Giá đầu ra",
+      "output-hint": "{{currency}} cho mỗi 1 triệu token phản hồi.",
+      "listed-note": "Được điền bằng giá công khai từ models.dev.",
+      "provider-required": "Cần chọn nhà cung cấp.",
+      cancel: "Hủy",
+      create: "Thêm giá",
+      save: "Lưu",
+      error: "Không thể lưu giá mô hình.",
     },
   },
 };

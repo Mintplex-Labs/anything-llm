@@ -121,6 +121,7 @@ const TRANSLATIONS = {
     "model-router": "Modelio maršrutizatorius",
     "image-generation": "Vaizdų kūrimas",
     roles: "Vaidmenys",
+    "model-pricing": "Modelių kainos",
   },
   login: {
     "multi-user": {
@@ -851,6 +852,13 @@ const TRANSLATIONS = {
       prompt: "Užklausa",
       response: "Atsakymas",
       at: "Išsiųsta",
+      model: "Modelis",
+      cost: "Išlaidos",
+      "cost-breakdown":
+        "Iš viso: {{total}} · Įvestis: {{input}} · Išvestis: {{output}}",
+      "cost-unknown": "Nežinoma",
+      "cost-unknown-hint":
+        "Šio modelio kaina nežinoma, todėl jo išlaidos neskaičiuojamos. Pridėkite ją skiltyje „Modelių kainos“.",
     },
   },
   customization: {
@@ -979,6 +987,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "Visi šios instancijos naudotojai naudoja numatytąją paletę ir negali jos pakeisti.",
         "save-failed": "Nepavyko išsaugoti spalvų palečių: {{error}}",
+      },
+      "display-currency": {
+        title: "Rodymo valiuta",
+        description: "Valiuta, kuria rodomos LLM naudojimo išlaidos.",
+        automatic: "Automatinė ({{currency}})",
+        error: "Nepavyko atnaujinti rodymo valiutos.",
+        "rates-as-of": "Valiutų kursai {{date}} duomenimis.",
       },
     },
   },
@@ -2345,6 +2360,42 @@ const TRANSLATIONS = {
         description:
           "Susieti ir pašalinti AnythingLLM mobiliuosius įrenginius. Susietas įrenginys veikia kaip vartotojas, kuris jį susiejo.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Modelių kainos",
+    description:
+      "Nustatykite įvesties ir išvesties kainas modeliams, kurių kaina nežinoma, arba pakeiskite viešą modelio kainą. Pokalbiai be žinomos kainos rodomi kaip nežinomi ir neskaičiuojami.",
+    add: "Pridėti kainą",
+    "all-models": "Visi modeliai",
+    "no-prices": "Nėra pasirinktinių kainų",
+    "empty-description":
+      "Pridėkite modelio kainą, kad galėtumėte sekti jo naudojimo išlaidas, kai vieša kaina nepasiekiama.",
+    "delete-confirm": "Ar tikrai norite pašalinti {{name}} kainą?",
+    "toast-delete-failed": "Nepavyko pašalinti kainos: {{error}}",
+    remove: "Pašalinti kainą",
+    table: {
+      provider: "Tiekėjas",
+      model: "Modelis",
+      input: "Įvestis / 1 mln.",
+      output: "Išvestis / 1 mln.",
+    },
+    modal: {
+      "new-title": "Pridėti modelio kainą",
+      "edit-title": "Redaguoti modelio kainą",
+      "model-label": "Tiekėjas ir modelis",
+      "model-description":
+        "Palikite modelį kaip „Visi modeliai“, kad kaina būtų taikoma visiems tiekėjo modeliams.",
+      "input-label": "Įvesties kaina",
+      "input-hint": "{{currency}} už 1 milijoną užklausos žetonų.",
+      "output-label": "Išvesties kaina",
+      "output-hint": "{{currency}} už 1 milijoną atsakymo žetonų.",
+      "listed-note": "Užpildyta vieša kaina iš models.dev.",
+      "provider-required": "Būtina nurodyti tiekėją.",
+      cancel: "Atšaukti",
+      create: "Pridėti kainą",
+      save: "Išsaugoti",
+      error: "Nepavyko išsaugoti modelio kainos.",
     },
   },
 };

@@ -113,6 +113,7 @@ const TRANSLATIONS = {
     "model-router": "모델 라우터",
     "image-generation": "이미지 생성",
     roles: "역할",
+    "model-pricing": "모델 가격",
   },
   login: {
     "multi-user": {
@@ -821,6 +822,12 @@ const TRANSLATIONS = {
       prompt: "프롬프트",
       response: "응답",
       at: "보낸 시각",
+      model: "모델",
+      cost: "비용",
+      "cost-breakdown": "합계: {{total}} · 입력: {{input}} · 출력: {{output}}",
+      "cost-unknown": "알 수 없음",
+      "cost-unknown-hint":
+        "이 모델의 가격 정보가 없어 비용이 집계되지 않습니다. 모델 가격에서 가격을 추가하세요.",
     },
   },
   customization: {
@@ -946,6 +953,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "이 인스턴스의 모든 사용자가 기본 색상 팔레트를 사용하며 변경할 수 없습니다.",
         "save-failed": "색상 팔레트 저장 실패: {{error}}",
+      },
+      "display-currency": {
+        title: "표시 통화",
+        description: "LLM 사용 비용을 표시할 통화입니다.",
+        automatic: "자동 ({{currency}})",
+        error: "표시 통화를 업데이트하지 못했습니다.",
+        "rates-as-of": "{{date}} 기준 환율입니다.",
       },
     },
   },
@@ -2294,6 +2308,42 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM Mobile 기기를 페어링하고 제거합니다. 페어링된 기기는 페어링한 사용자로 동작합니다.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "모델 가격",
+    description:
+      "가격 정보가 없는 모델의 입력 및 출력 가격을 설정하거나 모델의 공개 가격을 대체합니다. 가격 정보가 없는 채팅은 알 수 없음으로 표시되며 집계되지 않습니다.",
+    add: "가격 추가",
+    "all-models": "모든 모델",
+    "no-prices": "사용자 지정 가격 없음",
+    "empty-description":
+      "공개 가격 정보가 없을 때 사용 비용을 추적하려면 모델 가격을 추가하세요.",
+    "delete-confirm": "{{name}}의 가격을 삭제하시겠습니까?",
+    "toast-delete-failed": "가격 삭제에 실패했습니다: {{error}}",
+    remove: "가격 삭제",
+    table: {
+      provider: "제공자",
+      model: "모델",
+      input: "입력 / 100만",
+      output: "출력 / 100만",
+    },
+    modal: {
+      "new-title": "모델 가격 추가",
+      "edit-title": "모델 가격 편집",
+      "model-label": "제공자 및 모델",
+      "model-description":
+        "제공자의 모든 모델에 가격을 적용하려면 모델을 모든 모델로 두세요.",
+      "input-label": "입력 가격",
+      "input-hint": "프롬프트 토큰 100만 개당 {{currency}}.",
+      "output-label": "출력 가격",
+      "output-hint": "출력 토큰 100만 개당 {{currency}}.",
+      "listed-note": "models.dev의 공개 가격으로 채워졌습니다.",
+      "provider-required": "제공자는 필수입니다.",
+      cancel: "취소",
+      create: "가격 추가",
+      save: "저장",
+      error: "모델 가격을 저장하지 못했습니다.",
     },
   },
 };

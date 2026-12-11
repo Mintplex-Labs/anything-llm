@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Przykładowy router",
     "image-generation": "Generowanie obrazów",
     roles: "Role",
+    "model-pricing": "Ceny modeli",
   },
   login: {
     "multi-user": {
@@ -858,6 +859,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Odpowiedź",
       at: "Wysłane o",
+      model: "Model",
+      cost: "Koszt",
+      "cost-breakdown":
+        "Łącznie: {{total}} · Wejście: {{input}} · Wyjście: {{output}}",
+      "cost-unknown": "Nieznany",
+      "cost-unknown-hint":
+        "Cena tego modelu jest nieznana, więc jego koszt nie jest liczony. Dodaj ją w sekcji Ceny modeli.",
     },
   },
   customization: {
@@ -986,6 +994,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "Wszyscy w tej instancji używają domyślnej palety i nie mogą jej zmienić.",
         "save-failed": "Nie udało się zapisać palet kolorów: {{error}}",
+      },
+      "display-currency": {
+        title: "Waluta wyświetlania",
+        description: "Waluta używana do wyświetlania kosztów użycia LLM.",
+        automatic: "Automatycznie ({{currency}})",
+        error: "Nie udało się zaktualizować waluty wyświetlania.",
+        "rates-as-of": "Kursy wymiany z dnia {{date}}.",
       },
     },
   },
@@ -2365,6 +2380,42 @@ const TRANSLATIONS = {
         description:
           "Parowanie i usuwanie urządzeń AnythingLLM Mobile. Sparowane urządzenie działa jako użytkownik, który je sparował.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Ceny modeli",
+    description:
+      "Ustaw ceny wejścia i wyjścia dla modeli, których cena jest nieznana, lub zastąp publiczną cenę modelu. Czaty bez znanej ceny są oznaczane jako nieznane i nie są liczone.",
+    add: "Dodaj cenę",
+    "all-models": "Wszystkie modele",
+    "no-prices": "Brak niestandardowych cen",
+    "empty-description":
+      "Dodaj cenę dla modelu, aby śledzić koszty jego użycia, gdy publiczna cena jest niedostępna.",
+    "delete-confirm": "Czy na pewno chcesz usunąć cenę dla {{name}}?",
+    "toast-delete-failed": "Nie udało się usunąć ceny: {{error}}",
+    remove: "Usuń cenę",
+    table: {
+      provider: "Dostawca",
+      model: "Model",
+      input: "Wejście / 1 mln",
+      output: "Wyjście / 1 mln",
+    },
+    modal: {
+      "new-title": "Dodaj cenę modelu",
+      "edit-title": "Edytuj cenę modelu",
+      "model-label": "Dostawca i model",
+      "model-description":
+        "Pozostaw model jako Wszystkie modele, aby ustalić cenę dla wszystkich modeli dostawcy.",
+      "input-label": "Cena wejścia",
+      "input-hint": "{{currency}} za 1 milion tokenów promptu.",
+      "output-label": "Cena wyjścia",
+      "output-hint": "{{currency}} za 1 milion tokenów odpowiedzi.",
+      "listed-note": "Uzupełniono publiczną ceną z models.dev.",
+      "provider-required": "Dostawca jest wymagany.",
+      cancel: "Anuluj",
+      create: "Dodaj cenę",
+      save: "Zapisz",
+      error: "Nie udało się zapisać ceny modelu.",
     },
   },
 };

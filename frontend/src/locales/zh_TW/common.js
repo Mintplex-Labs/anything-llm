@@ -111,6 +111,7 @@ const TRANSLATIONS = {
     "model-router": "模型路由器",
     "image-generation": "圖像生成",
     roles: "角色",
+    "model-pricing": "模型定價",
   },
   login: {
     "multi-user": {
@@ -759,6 +760,12 @@ const TRANSLATIONS = {
       prompt: "提示詞",
       response: "回應",
       at: "傳送時間",
+      model: "模型",
+      cost: "費用",
+      "cost-breakdown": "總計：{{total}} · 輸入：{{input}} · 輸出：{{output}}",
+      "cost-unknown": "未知",
+      "cost-unknown-hint":
+        "此模型沒有已知的價格，因此不會計入其費用。請在「模型定價」中新增價格。",
     },
   },
   api: {
@@ -1475,6 +1482,13 @@ const TRANSLATIONS = {
         enforce: "強制使用預設調色盤",
         "enforce-description": "此系統中的所有人都使用預設調色盤，且無法變更。",
         "save-failed": "無法儲存調色盤：{{error}}",
+      },
+      "display-currency": {
+        title: "顯示幣別",
+        description: "用於顯示 LLM 使用費用的幣別。",
+        automatic: "自動（{{currency}}）",
+        error: "無法更新顯示幣別。",
+        "rates-as-of": "匯率截至 {{date}}。",
       },
     },
   },
@@ -2202,6 +2216,41 @@ const TRANSLATIONS = {
         description:
           "配對及移除 AnythingLLM Mobile 裝置。已配對的裝置會以配對它的使用者身分運作。",
       },
+    },
+  },
+  "model-pricing": {
+    title: "模型定價",
+    description:
+      "為價格未知的模型設定輸入與輸出價格，或取代模型的公開價格。沒有已知價格的對話會顯示為未知，且不會計入費用。",
+    add: "新增價格",
+    "all-models": "所有模型",
+    "no-prices": "沒有自訂價格",
+    "empty-description": "在沒有公開價格時，為模型新增價格以追蹤其使用費用。",
+    "delete-confirm": "確定要移除 {{name}} 的價格嗎？",
+    "toast-delete-failed": "無法移除價格：{{error}}",
+    remove: "移除價格",
+    table: {
+      provider: "提供者",
+      model: "模型",
+      input: "輸入 / 百萬",
+      output: "輸出 / 百萬",
+    },
+    modal: {
+      "new-title": "新增模型價格",
+      "edit-title": "編輯模型價格",
+      "model-label": "提供者與模型",
+      "model-description":
+        "將模型保留為「所有模型」，即可為該提供者的所有模型定價。",
+      "input-label": "輸入價格",
+      "input-hint": "每 100 萬個提示詞 token 的價格（{{currency}}）。",
+      "output-label": "輸出價格",
+      "output-hint": "每 100 萬個補全 token 的價格（{{currency}}）。",
+      "listed-note": "已使用 models.dev 的公開價格填入。",
+      "provider-required": "必須選擇提供者。",
+      cancel: "取消",
+      create: "新增價格",
+      save: "儲存",
+      error: "無法儲存模型價格。",
     },
   },
 };

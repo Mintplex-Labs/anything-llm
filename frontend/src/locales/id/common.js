@@ -123,6 +123,7 @@ const TRANSLATIONS = {
     },
     "image-generation": "Pembuatan Gambar",
     roles: "Peran",
+    "model-pricing": "Harga Model",
   },
   login: {
     "multi-user": {
@@ -845,6 +846,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Respons",
       at: "Dikirim Pada",
+      model: "Model",
+      cost: "Biaya",
+      "cost-breakdown":
+        "Total: {{total}} · Input: {{input}} · Output: {{output}}",
+      "cost-unknown": "Tidak diketahui",
+      "cost-unknown-hint":
+        "Harga untuk model ini tidak diketahui, sehingga biayanya tidak dihitung. Tambahkan harga di Harga Model.",
     },
   },
   customization: {
@@ -974,6 +982,14 @@ const TRANSLATIONS = {
         "enforce-description":
           "Semua orang dalam instance ini menggunakan palet standar dan tidak dapat mengubahnya.",
         "save-failed": "Gagal menyimpan palet warna: {{error}}",
+      },
+      "display-currency": {
+        title: "Mata Uang Tampilan",
+        description:
+          "Mata uang yang digunakan untuk menampilkan biaya penggunaan LLM.",
+        automatic: "Otomatis ({{currency}})",
+        error: "Gagal memperbarui mata uang tampilan.",
+        "rates-as-of": "Kurs per {{date}}.",
       },
     },
   },
@@ -2337,6 +2353,42 @@ const TRANSLATIONS = {
         description:
           "Pasangkan dan hapus perangkat AnythingLLM Mobile. Perangkat yang dipasangkan bertindak sebagai pengguna yang memasangkannya.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Harga Model",
+    description:
+      "Atur harga input dan output untuk model yang harganya tidak diketahui, atau untuk menggantikan harga publik suatu model. Obrolan tanpa harga yang diketahui ditampilkan sebagai tidak diketahui dan tidak dihitung.",
+    add: "Tambah harga",
+    "all-models": "Semua model",
+    "no-prices": "Belum ada harga kustom",
+    "empty-description":
+      "Tambahkan harga untuk model agar biaya penggunaannya dapat dilacak saat harga publik tidak tersedia.",
+    "delete-confirm": "Apakah Anda yakin ingin menghapus harga untuk {{name}}?",
+    "toast-delete-failed": "Gagal menghapus harga: {{error}}",
+    remove: "Hapus harga",
+    table: {
+      provider: "Penyedia",
+      model: "Model",
+      input: "Input / 1 jt",
+      output: "Output / 1 jt",
+    },
+    modal: {
+      "new-title": "Tambah harga model",
+      "edit-title": "Edit harga model",
+      "model-label": "Penyedia & Model",
+      "model-description":
+        "Biarkan model sebagai Semua model untuk menetapkan harga bagi setiap model dari penyedia.",
+      "input-label": "Harga input",
+      "input-hint": "{{currency}} per 1 juta token prompt.",
+      "output-label": "Harga output",
+      "output-hint": "{{currency}} per 1 juta token completion.",
+      "listed-note": "Diisi dengan harga publik dari models.dev.",
+      "provider-required": "Penyedia wajib diisi.",
+      cancel: "Batal",
+      create: "Tambah harga",
+      save: "Simpan",
+      error: "Gagal menyimpan harga model.",
     },
   },
 };

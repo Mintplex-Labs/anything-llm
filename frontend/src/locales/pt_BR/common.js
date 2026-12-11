@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "model-router": "Roteador de modelo",
     "image-generation": "Geração de Imagens",
     roles: "Funções",
+    "model-pricing": "Preços de modelos",
   },
   login: {
     "multi-user": {
@@ -855,6 +856,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Resposta",
       at: "Enviado Em",
+      model: "Modelo",
+      cost: "Custo",
+      "cost-breakdown":
+        "Total: {{total}} · Entrada: {{input}} · Saída: {{output}}",
+      "cost-unknown": "Desconhecido",
+      "cost-unknown-hint":
+        "Nenhum preço é conhecido para este modelo, portanto seu custo não é contabilizado. Adicione um em Preços de modelos.",
     },
   },
   customization: {
@@ -977,6 +985,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "Todos nesta instância usam a paleta padrão e não podem alterá-la.",
         "save-failed": "Falha ao salvar as paletas de cores: {{error}}",
+      },
+      "display-currency": {
+        title: "Moeda de exibição",
+        description: "Moeda usada para exibir os custos de uso de LLM.",
+        automatic: "Automática ({{currency}})",
+        error: "Falha ao atualizar a moeda de exibição.",
+        "rates-as-of": "Taxas de câmbio de {{date}}.",
       },
     },
   },
@@ -2336,6 +2351,42 @@ const TRANSLATIONS = {
         description:
           "Parear e remover dispositivos AnythingLLM Mobile. Um dispositivo pareado age como o usuário que o pareou.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Preços de modelos",
+    description:
+      "Defina preços de entrada e saída para modelos cujo preço é desconhecido, ou para substituir o preço público de um modelo. Chats sem preço conhecido são exibidos como desconhecidos e não são contabilizados.",
+    add: "Adicionar preço",
+    "all-models": "Todos os modelos",
+    "no-prices": "Nenhum preço personalizado",
+    "empty-description":
+      "Adicione um preço para um modelo para acompanhar seus custos de uso quando o preço público não estiver disponível.",
+    "delete-confirm": "Tem certeza que deseja remover o preço de {{name}}?",
+    "toast-delete-failed": "Falha ao remover o preço: {{error}}",
+    remove: "Remover preço",
+    table: {
+      provider: "Provedor",
+      model: "Modelo",
+      input: "Entrada / 1M",
+      output: "Saída / 1M",
+    },
+    modal: {
+      "new-title": "Adicionar preço de modelo",
+      "edit-title": "Editar preço de modelo",
+      "model-label": "Provedor e modelo",
+      "model-description":
+        "Deixe o modelo como Todos os modelos para definir o preço de todos os modelos do provedor.",
+      "input-label": "Preço de entrada",
+      "input-hint": "{{currency}} por 1 milhão de tokens de prompt.",
+      "output-label": "Preço de saída",
+      "output-hint": "{{currency}} por 1 milhão de tokens de resposta.",
+      "listed-note": "Preenchido com o preço público do models.dev.",
+      "provider-required": "O provedor é obrigatório.",
+      cancel: "Cancelar",
+      create: "Adicionar preço",
+      save: "Salvar",
+      error: "Falha ao salvar o preço do modelo.",
     },
   },
 };

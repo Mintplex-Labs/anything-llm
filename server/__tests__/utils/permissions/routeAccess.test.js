@@ -222,6 +222,7 @@ describe("permissions", () => {
     );
     expect(managerKeys.sort()).toEqual([
       "custom_app_name",
+      "display_currency",
       "footer_data",
       "meta_page_favicon",
       "meta_page_title",

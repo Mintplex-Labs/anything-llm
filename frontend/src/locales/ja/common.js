@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "model-router": "モデルルーター",
     "image-generation": "画像生成",
     roles: "ロール",
+    "model-pricing": "モデル料金",
   },
   login: {
     "multi-user": {
@@ -794,6 +795,12 @@ const TRANSLATIONS = {
       prompt: "プロンプト",
       response: "応答",
       at: "送信日時",
+      model: "モデル",
+      cost: "コスト",
+      "cost-breakdown": "合計: {{total}} · 入力: {{input}} · 出力: {{output}}",
+      "cost-unknown": "不明",
+      "cost-unknown-hint":
+        "このモデルの料金が不明なため、コストは計上されません。モデル料金で追加してください。",
     },
   },
   api: {
@@ -1557,6 +1564,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "このインスタンスでは、すべてのユーザーがデフォルトのカラーパレットを使用し、変更することはできません。",
         "save-failed": "カラーパレットの保存に失敗しました：{{error}}",
+      },
+      "display-currency": {
+        title: "表示通貨",
+        description: "LLMの使用コストを表示する通貨です。",
+        automatic: "自動 ({{currency}})",
+        error: "表示通貨の更新に失敗しました。",
+        "rates-as-of": "為替レートは{{date}}時点のものです。",
       },
     },
   },
@@ -2329,6 +2343,42 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM Mobileのデバイスをペアリングおよび削除します。ペアリングされたデバイスは、ペアリングしたユーザーとして動作します。",
       },
+    },
+  },
+  "model-pricing": {
+    title: "モデル料金",
+    description:
+      "料金が不明なモデルの入力・出力料金を設定するか、モデルの公開料金を上書きします。料金が不明なチャットは「不明」と表示され、集計されません。",
+    add: "料金を追加",
+    "all-models": "すべてのモデル",
+    "no-prices": "カスタム料金はありません",
+    "empty-description":
+      "公開料金が利用できない場合に使用コストを追跡するには、モデルの料金を追加してください。",
+    "delete-confirm": "本当に{{name}}の料金を削除してもよろしいですか？",
+    "toast-delete-failed": "料金の削除に失敗しました: {{error}}",
+    remove: "料金を削除",
+    table: {
+      provider: "プロバイダー",
+      model: "モデル",
+      input: "入力 / 100万",
+      output: "出力 / 100万",
+    },
+    modal: {
+      "new-title": "モデル料金を追加",
+      "edit-title": "モデル料金を編集",
+      "model-label": "プロバイダーとモデル",
+      "model-description":
+        "プロバイダーのすべてのモデルに料金を設定するには、モデルを「すべてのモデル」のままにしてください。",
+      "input-label": "入力料金",
+      "input-hint": "プロンプトトークン100万あたりの{{currency}}。",
+      "output-label": "出力料金",
+      "output-hint": "出力トークン100万あたりの{{currency}}。",
+      "listed-note": "models.devの公開料金が入力されました。",
+      "provider-required": "プロバイダーは必須です。",
+      cancel: "キャンセル",
+      create: "料金を追加",
+      save: "保存",
+      error: "モデル料金の保存に失敗しました。",
     },
   },
 };

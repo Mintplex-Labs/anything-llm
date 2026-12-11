@@ -122,6 +122,7 @@ const TRANSLATIONS = {
     },
     "image-generation": "Generiranje slika",
     roles: "Uloge",
+    "model-pricing": "Cijene modela",
   },
   login: {
     "multi-user": {
@@ -852,6 +853,13 @@ const TRANSLATIONS = {
       prompt: "Upit",
       response: "Odgovor",
       at: "Poslano u",
+      model: "Model",
+      cost: "Trošak",
+      "cost-breakdown":
+        "Ukupno: {{total}} · Ulaz: {{input}} · Izlaz: {{output}}",
+      "cost-unknown": "Nepoznato",
+      "cost-unknown-hint":
+        "Cijena za ovaj model nije poznata pa se njegov trošak ne računa. Dodajte je u Cijenama modela.",
     },
   },
   customization: {
@@ -980,6 +988,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "Svi na ovoj instanci koriste zadanu paletu i ne mogu je promijeniti.",
         "save-failed": "Spremanje paleta boja nije uspjelo: {{error}}",
+      },
+      "display-currency": {
+        title: "Valuta prikaza",
+        description: "Valuta u kojoj se prikazuju troškovi korištenja LLM-a.",
+        automatic: "Automatski ({{currency}})",
+        error: "Ažuriranje valute prikaza nije uspjelo.",
+        "rates-as-of": "Tečajevi na dan {{date}}.",
       },
     },
   },
@@ -2334,6 +2349,42 @@ const TRANSLATIONS = {
         description:
           "Povezuje i uklanja uređaje s AnythingLLM Mobile. Povezani uređaj djeluje kao korisnik koji ga je povezao.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Cijene modela",
+    description:
+      "Postavite ulazne i izlazne cijene za modele čija cijena nije poznata ili zamijenite javnu cijenu modela. Razgovori bez poznate cijene prikazuju se kao nepoznati i ne računaju se.",
+    add: "Dodaj cijenu",
+    "all-models": "Svi modeli",
+    "no-prices": "Nema prilagođenih cijena",
+    "empty-description":
+      "Dodajte cijenu za model kako biste pratili troškove njegova korištenja kada javna cijena nije dostupna.",
+    "delete-confirm": "Jeste li sigurni da želite ukloniti cijenu za {{name}}?",
+    "toast-delete-failed": "Uklanjanje cijene nije uspjelo: {{error}}",
+    remove: "Ukloni cijenu",
+    table: {
+      provider: "Pružatelj usluga",
+      model: "Model",
+      input: "Ulaz / 1M",
+      output: "Izlaz / 1M",
+    },
+    modal: {
+      "new-title": "Dodaj cijenu modela",
+      "edit-title": "Uredi cijenu modela",
+      "model-label": "Pružatelj usluga i model",
+      "model-description":
+        "Ostavite model na Svi modeli kako bi cijena vrijedila za sve modele pružatelja usluga.",
+      "input-label": "Ulazna cijena",
+      "input-hint": "{{currency}} za 1 milijun tokena upita.",
+      "output-label": "Izlazna cijena",
+      "output-hint": "{{currency}} za 1 milijun tokena odgovora.",
+      "listed-note": "Popunjeno javnom cijenom s models.dev.",
+      "provider-required": "Pružatelj usluga je obavezan.",
+      cancel: "Odustani",
+      create: "Dodaj cijenu",
+      save: "Spremi",
+      error: "Spremanje cijene modela nije uspjelo.",
     },
   },
 };

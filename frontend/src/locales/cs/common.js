@@ -122,6 +122,7 @@ const TRANSLATIONS = {
     "model-router": "Modelový router",
     "image-generation": "Generování obrázků",
     roles: "Role",
+    "model-pricing": "Ceny modelů",
   },
   login: {
     "multi-user": {
@@ -851,6 +852,13 @@ const TRANSLATIONS = {
       prompt: "Výzva",
       response: "Odpověď",
       at: "Odesláno v",
+      model: "Model",
+      cost: "Náklady",
+      "cost-breakdown":
+        "Celkem: {{total}} · Vstup: {{input}} · Výstup: {{output}}",
+      "cost-unknown": "Neznámé",
+      "cost-unknown-hint":
+        "Pro tento model není známa žádná cena, takže se jeho náklady nezapočítávají. Přidejte ji v sekci Ceny modelů.",
     },
   },
   customization: {
@@ -977,6 +985,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "Všichni v této instanci používají výchozí paletu a nemohou ji změnit.",
         "save-failed": "Palety barev se nepodařilo uložit: {{error}}",
+      },
+      "display-currency": {
+        title: "Měna zobrazení",
+        description: "Měna, ve které se zobrazují náklady na používání LLM.",
+        automatic: "Automaticky ({{currency}})",
+        error: "Nepodařilo se aktualizovat měnu zobrazení.",
+        "rates-as-of": "Směnné kurzy ke dni {{date}}.",
       },
     },
   },
@@ -2336,6 +2351,42 @@ const TRANSLATIONS = {
         description:
           "Párovat a odebírat zařízení AnythingLLM Mobile. Spárované zařízení jedná jako uživatel, který jej spároval.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Ceny modelů",
+    description:
+      "Nastavte vstupní a výstupní ceny pro modely s neznámou cenou nebo pro nahrazení veřejné ceny modelu. Chaty bez známé ceny se zobrazují jako neznámé a nezapočítávají se.",
+    add: "Přidat cenu",
+    "all-models": "Všechny modely",
+    "no-prices": "Žádné vlastní ceny",
+    "empty-description":
+      "Přidejte cenu modelu, abyste mohli sledovat náklady na jeho používání, když veřejné ceny nejsou k dispozici.",
+    "delete-confirm": "Opravdu chcete odebrat cenu pro {{name}}?",
+    "toast-delete-failed": "Nepodařilo se odebrat cenu: {{error}}",
+    remove: "Odebrat cenu",
+    table: {
+      provider: "Poskytovatel",
+      model: "Model",
+      input: "Vstup / 1 mil.",
+      output: "Výstup / 1 mil.",
+    },
+    modal: {
+      "new-title": "Přidat cenu modelu",
+      "edit-title": "Upravit cenu modelu",
+      "model-label": "Poskytovatel a model",
+      "model-description":
+        "Ponechte model na Všechny modely, chcete-li nastavit cenu pro všechny modely poskytovatele.",
+      "input-label": "Vstupní cena",
+      "input-hint": "{{currency}} za 1 milion tokenů výzvy.",
+      "output-label": "Výstupní cena",
+      "output-hint": "{{currency}} za 1 milion tokenů odpovědi.",
+      "listed-note": "Vyplněno veřejnou cenou z models.dev.",
+      "provider-required": "Poskytovatel je povinný.",
+      cancel: "Zrušit",
+      create: "Přidat cenu",
+      save: "Uložit",
+      error: "Nepodařilo se uložit cenu modelu.",
     },
   },
 };

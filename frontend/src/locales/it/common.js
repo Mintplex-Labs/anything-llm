@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Router dei modelli",
     "image-generation": "Generazione di immagini",
     roles: "Ruoli",
+    "model-pricing": "Prezzi dei modelli",
   },
   login: {
     "multi-user": {
@@ -827,6 +828,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Risposta",
       at: "Inviato a",
+      model: "Modello",
+      cost: "Costo",
+      "cost-breakdown":
+        "Totale: {{total}} · Input: {{input}} · Output: {{output}}",
+      "cost-unknown": "Sconosciuto",
+      "cost-unknown-hint":
+        "Nessun prezzo noto per questo modello, quindi il suo costo non viene conteggiato. Aggiungine uno in Prezzi dei modelli.",
     },
   },
   api: {
@@ -1611,6 +1619,14 @@ const TRANSLATIONS = {
           "Tutti gli utenti di questa istanza usano la tavolozza predefinita e non possono modificarla.",
         "save-failed": "Impossibile salvare le tavolozze di colori: {{error}}",
       },
+      "display-currency": {
+        title: "Valuta di visualizzazione",
+        description:
+          "Valuta utilizzata per mostrare i costi di utilizzo degli LLM.",
+        automatic: "Automatica ({{currency}})",
+        error: "Impossibile aggiornare la valuta di visualizzazione.",
+        "rates-as-of": "Tassi di cambio aggiornati al {{date}}.",
+      },
     },
   },
   "main-page": {
@@ -2389,6 +2405,42 @@ const TRANSLATIONS = {
         description:
           "Associa e rimuovi i dispositivi AnythingLLM Mobile. Un dispositivo associato agisce come l'utente che lo ha associato.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Prezzi dei modelli",
+    description:
+      "Imposta i prezzi di input e output per i modelli con prezzo sconosciuto, oppure per sostituire il prezzo pubblico di un modello. Le chat senza un prezzo noto vengono mostrate come sconosciute e non vengono conteggiate.",
+    add: "Aggiungi prezzo",
+    "all-models": "Tutti i modelli",
+    "no-prices": "Nessun prezzo personalizzato",
+    "empty-description":
+      "Aggiungi un prezzo per un modello per monitorarne i costi di utilizzo quando il prezzo pubblico non è disponibile.",
+    "delete-confirm": "Sei sicuro di voler rimuovere il prezzo per {{name}}?",
+    "toast-delete-failed": "Impossibile rimuovere il prezzo: {{error}}",
+    remove: "Rimuovi prezzo",
+    table: {
+      provider: "Fornitore",
+      model: "Modello",
+      input: "Input / 1M",
+      output: "Output / 1M",
+    },
+    modal: {
+      "new-title": "Aggiungi prezzo del modello",
+      "edit-title": "Modifica prezzo del modello",
+      "model-label": "Fornitore e modello",
+      "model-description":
+        "Lascia il modello su Tutti i modelli per applicare il prezzo a tutti i modelli del fornitore.",
+      "input-label": "Prezzo di input",
+      "input-hint": "{{currency}} per 1 milione di token di prompt.",
+      "output-label": "Prezzo di output",
+      "output-hint": "{{currency}} per 1 milione di token di completamento.",
+      "listed-note": "Compilato con il prezzo pubblico di models.dev.",
+      "provider-required": "È necessario un fornitore.",
+      cancel: "Annulla",
+      create: "Aggiungi prezzo",
+      save: "Salva",
+      error: "Impossibile salvare il prezzo del modello.",
     },
   },
 };

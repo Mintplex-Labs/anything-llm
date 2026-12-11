@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Modell-Router",
     "image-generation": "Bildgenerierung",
     roles: "Rollen",
+    "model-pricing": "Modellpreise",
   },
   login: {
     "multi-user": {
@@ -862,6 +863,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Antwort",
       at: "Gesendet am",
+      model: "Modell",
+      cost: "Kosten",
+      "cost-breakdown":
+        "Gesamt: {{total}} · Eingabe: {{input}} · Ausgabe: {{output}}",
+      "cost-unknown": "Unbekannt",
+      "cost-unknown-hint":
+        "Für dieses Modell ist kein Preis bekannt, daher werden seine Kosten nicht gezählt. Fügen Sie unter Modellpreise einen hinzu.",
     },
   },
   customization: {
@@ -991,6 +999,14 @@ const TRANSLATIONS = {
         "enforce-description":
           "Alle Benutzer dieser Instanz verwenden die Standard-Farbpalette und können sie nicht ändern.",
         "save-failed": "Fehler beim Speichern der Farbpaletten: {{error}}",
+      },
+      "display-currency": {
+        title: "Anzeigewährung",
+        description:
+          "Währung, in der die Kosten der LLM-Nutzung angezeigt werden.",
+        automatic: "Automatisch ({{currency}})",
+        error: "Anzeigewährung konnte nicht aktualisiert werden.",
+        "rates-as-of": "Wechselkurse vom {{date}}.",
       },
     },
   },
@@ -2386,6 +2402,43 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM-Mobile-Geräte koppeln und entfernen. Ein gekoppeltes Gerät handelt als der Benutzer, der es gekoppelt hat.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Modellpreise",
+    description:
+      "Legen Sie Eingabe- und Ausgabepreise für Modelle mit unbekannten Preisen fest oder ersetzen Sie die öffentlichen Preise eines Modells. Chats ohne bekannten Preis werden als unbekannt angezeigt und nicht gezählt.",
+    add: "Preis hinzufügen",
+    "all-models": "Alle Modelle",
+    "no-prices": "Keine benutzerdefinierten Preise",
+    "empty-description":
+      "Fügen Sie einen Preis für ein Modell hinzu, um dessen Nutzungskosten zu verfolgen, wenn keine öffentlichen Preise verfügbar sind.",
+    "delete-confirm":
+      "Sind Sie sicher, dass Sie den Preis für {{name}} entfernen möchten?",
+    "toast-delete-failed": "Preis konnte nicht entfernt werden: {{error}}",
+    remove: "Preis entfernen",
+    table: {
+      provider: "Anbieter",
+      model: "Modell",
+      input: "Eingabe / 1 Mio.",
+      output: "Ausgabe / 1 Mio.",
+    },
+    modal: {
+      "new-title": "Modellpreis hinzufügen",
+      "edit-title": "Modellpreis bearbeiten",
+      "model-label": "Anbieter & Modell",
+      "model-description":
+        "Belassen Sie das Modell auf Alle Modelle, um alle Modelle des Anbieters zu bepreisen.",
+      "input-label": "Eingabepreis",
+      "input-hint": "{{currency}} pro 1 Million Prompt-Tokens.",
+      "output-label": "Ausgabepreis",
+      "output-hint": "{{currency}} pro 1 Million Antwort-Tokens.",
+      "listed-note": "Mit dem öffentlichen Preis von models.dev ausgefüllt.",
+      "provider-required": "Ein Anbieter ist erforderlich.",
+      cancel: "Abbrechen",
+      create: "Preis hinzufügen",
+      save: "Speichern",
+      error: "Modellpreis konnte nicht gespeichert werden.",
     },
   },
 };

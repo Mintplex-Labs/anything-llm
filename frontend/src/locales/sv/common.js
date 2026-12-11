@@ -122,6 +122,7 @@ const TRANSLATIONS = {
       telegram: "Telegram",
     },
     roles: "Roller",
+    "model-pricing": "Modellpriser",
   },
   login: {
     "multi-user": {
@@ -842,6 +843,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Svar",
       at: "Skickat den",
+      model: "Modell",
+      cost: "Kostnad",
+      "cost-breakdown":
+        "Totalt: {{total}} · Indata: {{input}} · Utdata: {{output}}",
+      "cost-unknown": "Okänd",
+      "cost-unknown-hint":
+        "Inget pris är känt för den här modellen, så dess kostnad räknas inte. Lägg till ett i Modellpriser.",
     },
   },
   customization: {
@@ -968,6 +976,14 @@ const TRANSLATIONS = {
         "enforce-description":
           "Alla på den här instansen använder standardpaletten och kan inte ändra den.",
         "save-failed": "Misslyckades med att spara färgpaletter: {{error}}",
+      },
+      "display-currency": {
+        title: "Visningsvaluta",
+        description:
+          "Valuta som används för att visa kostnader för LLM-användning.",
+        automatic: "Automatisk ({{currency}})",
+        error: "Det gick inte att uppdatera visningsvalutan.",
+        "rates-as-of": "Växelkurser per {{date}}.",
       },
     },
   },
@@ -2319,6 +2335,42 @@ const TRANSLATIONS = {
         description:
           "Para ihop och ta bort AnythingLLM Mobile-enheter. En ihopkopplad enhet agerar som användaren som kopplade ihop den.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Modellpriser",
+    description:
+      "Ange priser för indata och utdata för modeller vars pris är okänt, eller för att ersätta en modells offentliga pris. Chattar utan känt pris visas som okända och räknas inte.",
+    add: "Lägg till pris",
+    "all-models": "Alla modeller",
+    "no-prices": "Inga anpassade priser",
+    "empty-description":
+      "Lägg till ett pris för en modell för att följa dess användningskostnader när offentliga priser saknas.",
+    "delete-confirm": "Är du säker på att du vill ta bort priset för {{name}}?",
+    "toast-delete-failed": "Det gick inte att ta bort priset: {{error}}",
+    remove: "Ta bort pris",
+    table: {
+      provider: "Leverantör",
+      model: "Modell",
+      input: "Indata / 1M",
+      output: "Utdata / 1M",
+    },
+    modal: {
+      "new-title": "Lägg till modellpris",
+      "edit-title": "Redigera modellpris",
+      "model-label": "Leverantör och modell",
+      "model-description":
+        "Låt modellen stå som Alla modeller för att prissätta alla leverantörens modeller.",
+      "input-label": "Indatapris",
+      "input-hint": "{{currency}} per 1 miljon prompttokens.",
+      "output-label": "Utdatapris",
+      "output-hint": "{{currency}} per 1 miljon svarstokens.",
+      "listed-note": "Ifyllt med det offentliga priset från models.dev.",
+      "provider-required": "En leverantör krävs.",
+      cancel: "Avbryt",
+      create: "Lägg till pris",
+      save: "Spara",
+      error: "Det gick inte att spara modellpriset.",
     },
   },
 };

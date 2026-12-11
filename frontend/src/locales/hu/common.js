@@ -123,6 +123,7 @@ const TRANSLATIONS = {
       telegram: "Telegram",
     },
     roles: "Szerepkörök",
+    "model-pricing": "Modellárazás",
   },
   login: {
     "multi-user": {
@@ -847,6 +848,13 @@ const TRANSLATIONS = {
       prompt: "Prompt",
       response: "Válasz",
       at: "Küldés ideje",
+      model: "Modell",
+      cost: "Költség",
+      "cost-breakdown":
+        "Összesen: {{total}} · Bemenet: {{input}} · Kimenet: {{output}}",
+      "cost-unknown": "Ismeretlen",
+      "cost-unknown-hint":
+        "Ehhez a modellhez nem ismert ár, ezért a költsége nem számít bele. Adjon meg egyet a Modellárazás oldalon.",
     },
   },
   customization: {
@@ -973,6 +981,14 @@ const TRANSLATIONS = {
         "enforce-description":
           "Ebben a példányban mindenki az alapértelmezett palettát használja, és nem módosíthatja.",
         "save-failed": "Nem sikerült a színpalettákat menteni: {{error}}",
+      },
+      "display-currency": {
+        title: "Megjelenítési pénznem",
+        description:
+          "Az LLM-használati költségek megjelenítéséhez használt pénznem.",
+        automatic: "Automatikus ({{currency}})",
+        error: "Nem sikerült frissíteni a megjelenítési pénznemet.",
+        "rates-as-of": "Árfolyamok {{date}} szerint.",
       },
     },
   },
@@ -2338,6 +2354,42 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM Mobile eszközök párosítása és eltávolítása. A párosított eszköz annak a felhasználónak nevében működik, aki párosította.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Modellárazás",
+    description:
+      "Adjon meg bemeneti és kimeneti árakat azokhoz a modellekhez, amelyek árazása ismeretlen, vagy írja felül egy modell nyilvános árazását. Az ismert ár nélküli csevegések ismeretlenként jelennek meg, és nem számítanak bele.",
+    add: "Ár hozzáadása",
+    "all-models": "Összes modell",
+    "no-prices": "Nincsenek egyéni árak",
+    "empty-description":
+      "Adjon meg árat egy modellhez, hogy nyomon követhesse a használati költségeit, ha nyilvános árazás nem érhető el.",
+    "delete-confirm": "Biztosan eltávolítja a(z) {{name}} árát?",
+    "toast-delete-failed": "Nem sikerült eltávolítani az árat: {{error}}",
+    remove: "Ár eltávolítása",
+    table: {
+      provider: "Szolgáltató",
+      model: "Modell",
+      input: "Bemenet / 1M",
+      output: "Kimenet / 1M",
+    },
+    modal: {
+      "new-title": "Modellár hozzáadása",
+      "edit-title": "Modellár szerkesztése",
+      "model-label": "Szolgáltató és modell",
+      "model-description":
+        "Hagyja a modellt az Összes modell értéken, hogy az ár a szolgáltató minden modelljére vonatkozzon.",
+      "input-label": "Bemeneti ár",
+      "input-hint": "{{currency}} 1 millió prompttokenenként.",
+      "output-label": "Kimeneti ár",
+      "output-hint": "{{currency}} 1 millió kimeneti tokenenként.",
+      "listed-note": "Kitöltve a models.dev nyilvános árával.",
+      "provider-required": "Szolgáltató megadása kötelező.",
+      cancel: "Mégse",
+      create: "Ár hozzáadása",
+      save: "Mentés",
+      error: "Nem sikerült menteni a modellárat.",
     },
   },
 };

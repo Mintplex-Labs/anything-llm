@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "model-router": "Modeļa routers",
     "image-generation": "Attēlu ģenerēšana",
     roles: "Lomas",
+    "model-pricing": "Modeļu cenas",
   },
   login: {
     "multi-user": {
@@ -848,6 +849,13 @@ const TRANSLATIONS = {
       prompt: "Uzvedne",
       response: "Atbilde",
       at: "Nosūtīts",
+      model: "Modelis",
+      cost: "Izmaksas",
+      "cost-breakdown":
+        "Kopā: {{total}} · Ievade: {{input}} · Izvade: {{output}}",
+      "cost-unknown": "Nezināms",
+      "cost-unknown-hint":
+        "Šī modeļa cena nav zināma, tāpēc tā izmaksas netiek uzskaitītas. Pievienojiet to sadaļā „Modeļu cenas”.",
     },
   },
   customization: {
@@ -976,6 +984,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "Visi šīs instances lietotāji izmanto noklusējuma paleti un nevar to mainīt.",
         "save-failed": "Neizdevās saglabāt krāsu paletes: {{error}}",
+      },
+      "display-currency": {
+        title: "Attēlošanas valūta",
+        description: "Valūta, kurā tiek rādītas LLM lietošanas izmaksas.",
+        automatic: "Automātiski ({{currency}})",
+        error: "Neizdevās atjaunināt attēlošanas valūtu.",
+        "rates-as-of": "Valūtas kursi uz {{date}}.",
       },
     },
   },
@@ -2353,6 +2368,42 @@ const TRANSLATIONS = {
         description:
           "Savienot pārī un noņemt AnythingLLM Mobile ierīces. Savienota ierīce darbojas kā lietotājs, kurš to savienoja pārī.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Modeļu cenas",
+    description:
+      "Iestatiet ievades un izvades cenas modeļiem, kuru cena nav zināma, vai aizstājiet modeļa publisko cenu. Sarunas bez zināmas cenas tiek rādītas kā nezināmas un netiek uzskaitītas.",
+    add: "Pievienot cenu",
+    "all-models": "Visi modeļi",
+    "no-prices": "Nav pielāgotu cenu",
+    "empty-description":
+      "Pievienojiet modeļa cenu, lai sekotu tā lietošanas izmaksām, ja publiskā cena nav pieejama.",
+    "delete-confirm": "Vai tiešām vēlaties noņemt {{name}} cenu?",
+    "toast-delete-failed": "Neizdevās noņemt cenu: {{error}}",
+    remove: "Noņemt cenu",
+    table: {
+      provider: "Pakalpojuma sniedzējs",
+      model: "Modelis",
+      input: "Ievade / 1 milj.",
+      output: "Izvade / 1 milj.",
+    },
+    modal: {
+      "new-title": "Pievienot modeļa cenu",
+      "edit-title": "Rediģēt modeļa cenu",
+      "model-label": "Pakalpojuma sniedzējs un modelis",
+      "model-description":
+        "Atstājiet modeli kā „Visi modeļi”, lai noteiktu cenu visiem pakalpojuma sniedzēja modeļiem.",
+      "input-label": "Ievades cena",
+      "input-hint": "{{currency}} par 1 miljonu uzvednes tokenu.",
+      "output-label": "Izvades cena",
+      "output-hint": "{{currency}} par 1 miljonu atbildes tokenu.",
+      "listed-note": "Aizpildīts ar publisko cenu no models.dev.",
+      "provider-required": "Pakalpojuma sniedzējs ir obligāts.",
+      cancel: "Atcelt",
+      create: "Pievienot cenu",
+      save: "Saglabāt",
+      error: "Neizdevās saglabāt modeļa cenu.",
     },
   },
 };

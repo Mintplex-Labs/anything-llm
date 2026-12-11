@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "model-router": "Mudel: reiting",
     "image-generation": "Pildi genereerimine",
     roles: "Rollid",
+    "model-pricing": "Mudelite hinnad",
   },
   login: {
     "multi-user": {
@@ -831,6 +832,13 @@ const TRANSLATIONS = {
       prompt: "Päring",
       response: "Vastus",
       at: "Saadetud",
+      model: "Mudel",
+      cost: "Kulu",
+      "cost-breakdown":
+        "Kokku: {{total}} · Sisend: {{input}} · Väljund: {{output}}",
+      "cost-unknown": "Teadmata",
+      "cost-unknown-hint":
+        "Selle mudeli hind pole teada, seega selle kulu ei arvestata. Lisa hind jaotises Mudelite hinnad.",
     },
   },
   customization: {
@@ -954,6 +962,13 @@ const TRANSLATIONS = {
         "enforce-description":
           "Kõik selle instantsi kasutajad kasutavad vaikepaletti ega saa seda muuta.",
         "save-failed": "Värvipalettide salvestamine ebaõnnestus: {{error}}",
+      },
+      "display-currency": {
+        title: "Kuvamisvaluuta",
+        description: "Valuuta, milles kuvatakse LLM-i kasutuskulud.",
+        automatic: "Automaatne ({{currency}})",
+        error: "Kuvamisvaluuta uuendamine ebaõnnestus.",
+        "rates-as-of": "Vahetuskursid seisuga {{date}}.",
       },
     },
   },
@@ -2294,6 +2309,43 @@ const TRANSLATIONS = {
         description:
           "Seo ja eemalda AnythingLLM Mobile'i seadmeid. Seotud seade tegutseb selle kasutajana, kes seadme seostas.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "Mudelite hinnad",
+    description:
+      "Määra sisendi ja väljundi hinnad mudelitele, mille hind pole teada, või asenda mudeli avalik hind. Vestlused, millel pole teadaolevat hinda, kuvatakse teadmatana ja neid ei arvestata.",
+    add: "Lisa hind",
+    "all-models": "Kõik mudelid",
+    "no-prices": "Kohandatud hindu pole",
+    "empty-description":
+      "Lisa mudelile hind, et jälgida selle kasutuskulusid, kui avalik hinnainfo puudub.",
+    "delete-confirm":
+      "Kas olete kindel, et soovite eemaldada mudeli {{name}} hinna?",
+    "toast-delete-failed": "Hinna eemaldamine ebaõnnestus: {{error}}",
+    remove: "Eemalda hind",
+    table: {
+      provider: "Pakkuja",
+      model: "Mudel",
+      input: "Sisend / 1 mln",
+      output: "Väljund / 1 mln",
+    },
+    modal: {
+      "new-title": "Lisa mudeli hind",
+      "edit-title": "Muuda mudeli hinda",
+      "model-label": "Pakkuja ja mudel",
+      "model-description":
+        "Jäta mudeliks Kõik mudelid, et määrata hind kõigile pakkuja mudelitele.",
+      "input-label": "Sisendi hind",
+      "input-hint": "{{currency}} 1 miljoni päringutokeni kohta.",
+      "output-label": "Väljundi hind",
+      "output-hint": "{{currency}} 1 miljoni vastusetokeni kohta.",
+      "listed-note": "Täidetud models.dev avaliku hinnaga.",
+      "provider-required": "Pakkuja on kohustuslik.",
+      cancel: "Tühista",
+      create: "Lisa hind",
+      save: "Salvesta",
+      error: "Mudeli hinna salvestamine ebaõnnestus.",
     },
   },
 };

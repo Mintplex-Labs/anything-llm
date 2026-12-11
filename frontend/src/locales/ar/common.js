@@ -113,6 +113,7 @@ const TRANSLATIONS = {
     "model-router": "نموذج جهاز التوجيه",
     "image-generation": "إنشاء الصور",
     roles: "الأدوار",
+    "model-pricing": "تسعير النماذج",
   },
   login: {
     "multi-user": {
@@ -801,6 +802,13 @@ const TRANSLATIONS = {
       prompt: "نداء",
       response: "استجابة",
       at: "أرسلت في",
+      model: "النموذج",
+      cost: "التكلفة",
+      "cost-breakdown":
+        "الإجمالي: {{total}} · المدخلات: {{input}} · المخرجات: {{output}}",
+      "cost-unknown": "غير معروفة",
+      "cost-unknown-hint":
+        "لا يوجد سعر معروف لهذا النموذج، لذا لا تُحتسب تكلفته. أضف سعرًا في تسعير النماذج.",
     },
   },
   api: {
@@ -1552,6 +1560,14 @@ const TRANSLATIONS = {
         "enforce-description":
           "يستخدم الجميع في هذا المثيل لوحة الألوان الافتراضية ولا يمكنهم تغييرها.",
         "save-failed": "فشل حفظ مجموعات الألوان: {{error}}",
+      },
+      "display-currency": {
+        title: "عملة العرض",
+        description:
+          "العملة المستخدمة لعرض تكاليف استخدام نماذج التعلم العميق.",
+        automatic: "تلقائي ({{currency}})",
+        error: "فشل تحديث عملة العرض.",
+        "rates-as-of": "أسعار الصرف بتاريخ {{date}}.",
       },
     },
   },
@@ -2305,6 +2321,42 @@ const TRANSLATIONS = {
         description:
           "إقران أجهزة AnythingLLM Mobile وإزالتها. يعمل الجهاز المقترن كالمستخدم الذي أقرنه.",
       },
+    },
+  },
+  "model-pricing": {
+    title: "تسعير النماذج",
+    description:
+      "حدد أسعار المدخلات والمخرجات للنماذج غير المعروفة أسعارها، أو لاستبدال السعر العام لنموذج ما. المحادثات التي ليس لها سعر معروف تظهر كغير معروفة ولا تُحتسب.",
+    add: "إضافة سعر",
+    "all-models": "جميع النماذج",
+    "no-prices": "لا توجد أسعار مخصصة",
+    "empty-description":
+      "أضف سعرًا لنموذج لتتبع تكاليف استخدامه عندما لا يتوفر تسعير عام.",
+    "delete-confirm": "هل أنت متأكد من أنك تريد إزالة سعر {{name}}؟",
+    "toast-delete-failed": "فشلت إزالة السعر: {{error}}",
+    remove: "إزالة السعر",
+    table: {
+      provider: "الموفر",
+      model: "النموذج",
+      input: "المدخلات / 1M",
+      output: "المخرجات / 1M",
+    },
+    modal: {
+      "new-title": "إضافة سعر نموذج",
+      "edit-title": "تعديل سعر النموذج",
+      "model-label": "الموفر والنموذج",
+      "model-description":
+        "اترك النموذج على «جميع النماذج» لتسعير جميع نماذج الموفر.",
+      "input-label": "سعر المدخلات",
+      "input-hint": "{{currency}} لكل مليون رمز من رموز النداء.",
+      "output-label": "سعر المخرجات",
+      "output-hint": "{{currency}} لكل مليون رمز من رموز الاستجابة.",
+      "listed-note": "تم ملؤه بالسعر العام من models.dev.",
+      "provider-required": "الموفر مطلوب.",
+      cancel: "إلغاء",
+      create: "إضافة سعر",
+      save: "حفظ",
+      error: "فشل حفظ سعر النموذج.",
     },
   },
 };
