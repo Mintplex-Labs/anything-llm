@@ -327,23 +327,34 @@ class LanceDb extends VectorDatabase {
   }
 
   async deleteDocumentFromNamespace(namespace, docId) {
+    return await this.deleteDocumentsFromNamespace(namespace, [docId]);
+  }
+
+  /**
+   * Delete documents from a namespace in batches, since each delete scans the whole table.
+   * @param {string} namespace
+   * @param {string[]} docIds
+   * @returns {Promise<boolean|undefined>}
+   */
+  async deleteDocumentsFromNamespace(namespace, docIds = []) {
     const { client } = await this.connect();
     const exists = await this.namespaceExists(client, namespace);
     if (!exists) {
       this.logger(
-        `deleteDocumentFromNamespace - namespace ${namespace} does not exist.`
+        `deleteDocumentsFromNamespace - namespace ${namespace} does not exist.`
       );
       return;
     }
 
     const { DocumentVectors } = require("../../../models/vectors");
     const table = await client.openTable(namespace);
-    const vectorIds = (await DocumentVectors.where({ docId })).map(
-      (record) => record.vectorId
-    );
+    const vectorIds = (
+      await DocumentVectors.where({ docId: { in: docIds } })
+    ).map((record) => record.vectorId);
 
     if (vectorIds.length === 0) return;
-    await table.delete(`id IN (${vectorIds.map((v) => `'${v}'`).join(",")})`);
+    for (const ids of toChunks(vectorIds, 1000))
+      await table.delete(`id IN (${ids.map((v) => `'${v}'`).join(",")})`);
     return true;
   }
 

@@ -11,7 +11,9 @@ const { WorkspaceThread } = require("../../models/workspaceThread");
 const { EmbedConfig } = require("../../models/embedConfig");
 const { User } = require("../../models/user");
 const { Document } = require("../../models/documents");
+const { Role } = require("../../models/role");
 const { safeJsonParse } = require("../http");
+const { ADMIN_TIER_PERMISSIONS } = require("../permissions");
 const { ROLES } = require("./multiUserProtected");
 const SCOPES = ApiKey.scopes;
 
@@ -77,9 +79,14 @@ const CHECKS = {
         ),
 
   // An admin can sign in and create a full access key, so a scoped key cannot
-  // make one.
-  noAdminRole: (request) =>
-    bodyField(request, "role") === ROLES.admin ? adminDenial() : null,
+  // make one, or give a custom role with admin permissions.
+  noAdminRole: async (request) => {
+    const role = bodyField(request, "role");
+    if (role === undefined) return null;
+    if (typeof role !== "string")
+      return deny(400, "Invalid role.", { success: false });
+    return (await isAdminTierRole(role)) ? adminDenial() : null;
+  },
 
   // An invite adds the new user to workspaces.
   inviteWithinWorkspaces: (request, apiKey) => {
@@ -123,6 +130,17 @@ const CHECKS = {
         );
   },
 };
+
+/**
+ * Whether a role is admin or a custom role holding any admin permission.
+ * @param {string} role
+ * @returns {Promise<boolean>}
+ */
+async function isAdminTierRole(role) {
+  if (role === ROLES.admin) return true;
+  const permissions = (await Role.permissionsOf(role)) ?? [];
+  return permissions.some((item) => ADMIN_TIER_PERMISSIONS.includes(item));
+}
 
 function adminDenial() {
   return deny(
@@ -375,7 +393,7 @@ async function loadTargetUser(request, response, rule) {
   if (!user) return deny(404, "User not found.", { success: false });
 
   const scopedKey = !ApiKey.isFullAccess(response.locals.apiKey);
-  if (scopedKey && user.role === ROLES.admin && !rule.adminTarget)
+  if (scopedKey && !rule.adminTarget && (await isAdminTierRole(user.role)))
     return adminDenial();
 
   response.locals.targetUser = user;

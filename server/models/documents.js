@@ -252,30 +252,26 @@ const Document = {
     const VectorDb = getVectorDbClass();
     if (removals.length === 0) return;
 
-    let removed = 0;
-    for (const path of removals) {
-      const documents = await this.where({
-        docpath: path,
-        workspaceId: workspace.id,
-      });
-      for (const document of documents) {
-        await VectorDb.deleteDocumentFromNamespace(
-          workspace.slug,
-          document.docId
-        );
+    const documents = await this.where({
+      docpath: { in: removals },
+      workspaceId: workspace.id,
+    });
+    if (documents.length === 0) return true;
 
-        try {
-          await prisma.workspace_documents.delete({
-            where: { id: document.id, workspaceId: workspace.id },
-          });
-          await prisma.document_vectors.deleteMany({
-            where: { docId: document.docId },
-          });
-          removed++;
-        } catch (error) {
-          console.error(error.message);
-        }
-      }
+    const docIds = documents.map((document) => document.docId);
+    await VectorDb.deleteDocumentsFromNamespace(workspace.slug, docIds);
+
+    let removed = 0;
+    try {
+      const { count } = await prisma.workspace_documents.deleteMany({
+        where: { docId: { in: docIds }, workspaceId: workspace.id },
+      });
+      await prisma.document_vectors.deleteMany({
+        where: { docId: { in: docIds } },
+      });
+      removed = count;
+    } catch (error) {
+      console.error(error.message);
     }
 
     // Only log when this workspace actually lost a document, so callers that

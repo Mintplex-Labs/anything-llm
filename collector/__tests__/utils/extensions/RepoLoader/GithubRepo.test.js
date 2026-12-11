@@ -800,4 +800,15 @@ describe("GitHubRepoLoader single file decoding", () => {
       "console.log('hi');"
     );
   });
+
+  test("resolves to null when the file is gone from the repo", async () => {
+    fetchMock = mockGithubApi({ files: {} });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/acme/demo",
+      branch: "main",
+    });
+    await loader.init();
+
+    await expect(loader.fetchSingleFile("README.md")).resolves.toBeNull();
+  });
 });
