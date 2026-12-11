@@ -41,6 +41,14 @@ class RuntimeSettings {
         return args;
       },
     },
+    pageLoadTimeout: {
+      default: 180_000,
+      // Value must be a positive number of milliseconds that fits a timer
+      validate: (value) => {
+        const ms = Number(value);
+        return ms > 0 && ms < 2 ** 31 ? ms : 180_000;
+      },
+    },
   };
 
   constructor() {

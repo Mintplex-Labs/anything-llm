@@ -1705,6 +1705,8 @@ function dumpENV() {
 
     // Specify Chromium args for collector
     "ANYTHINGLLM_CHROMIUM_ARGS",
+    // Specify the page load timeout for collector
+    "COLLECTOR_PAGE_LOAD_TIMEOUT_MS",
 
     // Allow setting a custom response timeout for Ollama
     "OLLAMA_RESPONSE_TIMEOUT",

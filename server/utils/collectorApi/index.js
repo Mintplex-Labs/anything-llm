@@ -79,6 +79,7 @@ class CollectorApi {
       runtimeSettings: {
         allowAnyIp: process.env.COLLECTOR_ALLOW_ANY_IP ?? "false",
         browserLaunchArgs: process.env.ANYTHINGLLM_CHROMIUM_ARGS ?? [],
+        pageLoadTimeout: process.env.COLLECTOR_PAGE_LOAD_TIMEOUT_MS ?? null,
       },
     };
   }
