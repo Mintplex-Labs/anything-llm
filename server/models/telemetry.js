@@ -6,6 +6,11 @@ const { SystemSettings } = require("./systemSettings");
 // prevent spamming the logs.
 const TelemetryCooldown = new Map();
 
+// Shared PostHog client so every event is queued on the same instance. Creating
+// a client per event meant each queue never reached the batch size and shutdown
+// could never flush the queues that actually held the events.
+let posthogClient = null;
+
 const Telemetry = {
   // Write-only key. It can't read events or any of your other data, so it's safe to use in public apps.
   pubkey: "phc_9qu7QLpV8L84P3vFmEiZxL020t2EqIubP7HHHxrSsqS",
@@ -48,8 +53,10 @@ const Telemetry = {
 
   client: function () {
     if (process.env.DISABLE_TELEMETRY === "true" || this.isDev()) return null;
+    if (posthogClient) return posthogClient;
     const { PostHog } = require("posthog-node");
-    return new PostHog(this.pubkey);
+    posthogClient = new PostHog(this.pubkey);
+    return posthogClient;
   },
 
   runtime: function () {
@@ -125,8 +132,9 @@ const Telemetry = {
   },
 
   flush: async function () {
-    const client = this.client();
-    if (!client) return;
+    if (!posthogClient) return;
+    const client = posthogClient;
+    posthogClient = null;
     await client.shutdownAsync();
   },
 
