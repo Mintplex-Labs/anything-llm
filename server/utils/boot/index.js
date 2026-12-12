@@ -29,6 +29,7 @@ function bootSSL(app, port = 3001) {
     const certificate = fs.readFileSync(process.env.HTTPS_CERT_PATH);
     const credentials = { key: privateKey, cert: certificate };
     const server = https.createServer(credentials, app);
+    catchSigTerms();
 
     server
       .listen(port, async () => {
@@ -63,6 +64,7 @@ function bootSSL(app, port = 3001) {
 
 function bootHTTP(app, port = 3001) {
   if (!app) throw new Error('No "app" defined - crashing!');
+  catchSigTerms();
 
   app
     .listen(port, async () => {
@@ -82,15 +84,21 @@ function bootHTTP(app, port = 3001) {
   return { app, server: null };
 }
 
+let sigTermsRegistered = false;
 function catchSigTerms() {
-  process.once("SIGUSR2", function () {
-    Telemetry.flush();
-    process.kill(process.pid, "SIGUSR2");
-  });
-  process.on("SIGINT", function () {
-    Telemetry.flush();
-    process.kill(process.pid, "SIGINT");
-  });
+  if (sigTermsRegistered) return;
+  sigTermsRegistered = true;
+
+  for (const signal of ["SIGUSR2", "SIGINT", "SIGTERM"]) {
+    process.once(signal, async function () {
+      try {
+        await Telemetry.flush();
+      } catch {
+        // Telemetry is best-effort and must never block process shutdown.
+      }
+      process.kill(process.pid, signal);
+    });
+  }
 }
 
 module.exports = {
