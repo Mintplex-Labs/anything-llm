@@ -20,6 +20,15 @@ function messageToSpeech(message = "") {
   text = text.replace(/`([^`]*)`/g, "$1");
 
   // Images are dropped, links keep their label
+  text = text.replace(
+    /!\[[^\]]*\]\((?:[^()\r\n\u2028\u2029]|\([^()\r\n\u2028\u2029]*\))*\)/g,
+    " "
+  );
+  text = text.replace(
+    /\[([^\]]+)\]\((?:[^()\r\n\u2028\u2029]|\([^()\r\n\u2028\u2029]*\))*\)/g,
+    "$1"
+  );
+  // Fall back to the original regexes so unsupported destinations keep prior behavior.
   text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
   text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
   text = text.replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, "");
