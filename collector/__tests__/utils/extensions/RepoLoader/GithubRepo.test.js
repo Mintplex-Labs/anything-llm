@@ -431,6 +431,41 @@ describe("GitHubRepoLoader request urls", () => {
     }
   );
 
+  test.each(["feature/#42-login", "fix/a&b", "release+1"])(
+    "repository imports send the whole branch name %s as the ref",
+    async (branch) => {
+      const { GithubRepoLoader: ActualGithubLoader } = jest.requireActual(
+        "../../../../utils/extensions/RepoLoader/GithubRepo/RepoLoader/GithubRepoLoader"
+      );
+      const fetchMock = jest
+        .spyOn(global, "fetch")
+        .mockImplementation(async (url) =>
+          new URL(url).pathname.includes("/contents/")
+            ? jsonResponse([
+                {
+                  type: "file",
+                  path: "README.md",
+                  size: 7,
+                  download_url: "https://raw.example.com/README.md",
+                },
+              ])
+            : { ok: true, status: 200, text: async () => "# hello" }
+        );
+
+      const docs = await new ActualGithubLoader("https://github.com/org/repo", {
+        branch,
+        maxRetries: 0,
+      }).load();
+
+      expect(docs.map((doc) => doc.pageContent)).toEqual(["# hello"]);
+      const listingRefs = requestedUrls(fetchMock)
+        .map((url) => new URL(url))
+        .filter(({ pathname }) => pathname.includes("/contents/"))
+        .map(({ searchParams }) => searchParams.get("ref"));
+      expect(listingRefs).toEqual([branch]);
+    }
+  );
+
   test.each([
     ["docs/a#b.md", "docs/a%23b.md"],
     ["docs/a?b.md", "docs/a%3Fb.md"],
