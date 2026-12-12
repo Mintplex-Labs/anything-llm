@@ -62,7 +62,7 @@ AnythingLLM supports multiple users as well where you can control the access and
 - [Dynamic Model Routing](https://docs.anythingllm.com/model-router/overview) - Automatically route chats to the best provider & model for the conversation based on rules you define.
 - [Automatic & User Managed Memories](https://docs.anythingllm.com/features/memories) - Have your LLM remember important information about you or your workspace.
 - [Scheduled Tasks](https://docs.anythingllm.com/scheduled-jobs/overview) - Run recurring tasks or prompts on a cron schedule with full agent capabilities.
-- [Intelligent Skill Selection](https://docs.anythingllm.com/agent/intelligent-tool-selection) Enable **unlimited** tools for your models while reducing token usage by up to 80% per query
+- [Intelligent Skill Selection](https://docs.anythingllm.com/agent/intelligent-tool-selection) - Enable **unlimited** tools for your models while reducing token usage by up to 80% per query.
 - [No-code AI Agent builder](https://docs.anythingllm.com/agent-flows/overview)
 - [MCP-compatibility](https://docs.anythingllm.com/mcp-compatibility/overview)
 - [Multi-modal support (both closed and open-source LLMs!)](https://docs.anythingllm.com/features/language-models)
@@ -70,7 +70,7 @@ AnythingLLM supports multiple users as well where you can control the access and
 - 👤 Multi-user instance support and permissioning _Docker version only_
 - 🔐 [Custom Roles](https://docs.anythingllm.com/features/custom-roles) - Build your own user roles and choose exactly what each person on your team can do. _Docker version only_
 - 🎨 [Custom color themes & white-labeling](https://docs.anythingllm.com/features/branding) - Pick a built-in palette like True Dark or create your own from your brand colors, and set it for everyone on your instance. _Docker version only_
-- 🦾 Agents inside your workspace (browse the web, etc)
+- 🦾 Agents inside your workspace (browse the web, etc.)
 - 💬 [Custom Embeddable Chat widget for your website](https://github.com/Mintplex-Labs/anythingllm-embed/blob/main/README.md) _Docker version only_
 - 📖 Multiple document type support (PDF, TXT, DOCX, etc)
 - Intuitive chat UI with drag-and-drop uploads and source citations.
@@ -123,7 +123,7 @@ AnythingLLM supports multiple users as well where you can control the access and
 - [Cerebras (chat models)](https://www.cerebras.ai/)
 - [oMLX](https://github.com/jundot/omlx)
 
-**Embedder models:**
+**Embedder Models:**
 
 - [AnythingLLM Native Embedder](/server/storage/models/README.md) (default)
 - [OpenAI](https://openai.com)
