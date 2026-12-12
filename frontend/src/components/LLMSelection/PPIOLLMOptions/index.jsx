@@ -2,6 +2,9 @@ import System from "@/models/system";
 import { useState, useEffect } from "react";
 
 export default function PPIOLLMOptions({ settings }) {
+  const [inputValue, setInputValue] = useState(settings?.PPIOApiKey);
+  const [apiKey, setApiKey] = useState(settings?.PPIOApiKey);
+
   return (
     <div className="w-full flex flex-col gap-y-7">
       <div className="w-full flex items-start gap-[36px] mt-1.5">
@@ -18,24 +21,26 @@ export default function PPIOLLMOptions({ settings }) {
             required={true}
             autoComplete="off"
             spellCheck={false}
+            onChange={(e) => setInputValue(e.target.value)}
+            onBlur={() => setApiKey(inputValue)}
           />
         </div>
         {!settings?.credentialsOnly && (
-          <PPIOModelSelection settings={settings} />
+          <PPIOModelSelection settings={settings} apiKey={apiKey} />
         )}
       </div>
     </div>
   );
 }
 
-function PPIOModelSelection({ settings }) {
+function PPIOModelSelection({ settings, apiKey }) {
   const [groupedModels, setGroupedModels] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function fetchModels() {
       setLoading(true);
-      const { models } = await System.customModels("ppio");
+      const { models } = await System.customModels("ppio", apiKey);
       if (models?.length > 0) {
         const modelsByOrganization = models.reduce((acc, model) => {
           acc[model.organization] = acc[model.organization] || [];
@@ -47,7 +52,7 @@ function PPIOModelSelection({ settings }) {
       setLoading(false);
     }
     fetchModels();
-  }, []);
+  }, [apiKey]);
 
   if (loading || Object.keys(groupedModels).length === 0) {
     return (

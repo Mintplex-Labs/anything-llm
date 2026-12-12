@@ -204,14 +204,15 @@ class GiteeAILLM {
   }
 }
 
-async function giteeAiModels() {
+async function giteeAiModels(providedApiKey = null) {
+  const apiKey = providedApiKey || process.env.GITEE_AI_API_KEY || null;
   const url = new URL("https://ai.gitee.com/v1/models");
   url.searchParams.set("type", "text2text");
   return await fetch(url.toString(), {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.GITEE_AI_API_KEY}`,
+      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
     },
   })
     .then((res) => res.json())

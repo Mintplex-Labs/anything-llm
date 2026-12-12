@@ -127,7 +127,7 @@ async function getCustomModels(
     case "novita":
       return await getNovitaModels();
     case "cometapi":
-      return await getCometApiModels();
+      return await getCometApiModels(apiKey);
     case "xai":
       return await getXAIModels(apiKey);
     case "nvidia-nim":
@@ -651,8 +651,12 @@ async function getNovitaModels() {
   return { models, error: null };
 }
 
-async function getCometApiModels() {
-  const knownModels = await fetchCometApiModels();
+async function getCometApiModels(_apiKey = null) {
+  const apiKey =
+    _apiKey === true
+      ? process.env.COMETAPI_LLM_API_KEY
+      : _apiKey || process.env.COMETAPI_LLM_API_KEY || null;
+  const knownModels = await fetchCometApiModels(apiKey);
   if (!Object.keys(knownModels).length === 0)
     return { models: [], error: null };
   const models = Object.values(knownModels).map((model) => {
@@ -846,9 +850,13 @@ async function getDeepSeekModels(apiKey = null) {
   return { models, error: null };
 }
 
-async function getGiteeAIModels() {
+async function getGiteeAIModels(_apiKey = null) {
+  const apiKey =
+    _apiKey === true
+      ? process.env.GITEE_AI_API_KEY
+      : _apiKey || process.env.GITEE_AI_API_KEY || null;
   const { giteeAiModels } = require("../AiProviders/giteeai");
-  const modelMap = await giteeAiModels();
+  const modelMap = await giteeAiModels(apiKey);
   if (!Object.keys(modelMap).length === 0) return { models: [], error: null };
   const models = Object.values(modelMap).map((model) => {
     return {
@@ -932,8 +940,12 @@ async function getGeminiModels(_apiKey = null) {
   return { models, error: null };
 }
 
-async function getPPIOModels() {
-  const ppioModels = await fetchPPIOModels();
+async function getPPIOModels(_apiKey = null) {
+  const apiKey =
+    _apiKey === true
+      ? process.env.PPIO_API_KEY
+      : _apiKey || process.env.PPIO_API_KEY || null;
+  const ppioModels = await fetchPPIOModels(apiKey);
   if (!Object.keys(ppioModels).length === 0) return { models: [], error: null };
   const models = Object.values(ppioModels).map((model) => {
     return {

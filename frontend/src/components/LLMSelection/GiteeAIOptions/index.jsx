@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import System from "@/models/system";
 
 export default function GiteeAIOptions({ settings }) {
+  const [inputValue, setInputValue] = useState(settings?.GiteeAIApiKey);
+  const [apiKey, setApiKey] = useState(settings?.GiteeAIApiKey);
+
   return (
     <div className="flex gap-[36px] mt-1.5">
       <div className="flex flex-col w-60">
@@ -17,11 +20,13 @@ export default function GiteeAIOptions({ settings }) {
           required={true}
           autoComplete="off"
           spellCheck={false}
+          onChange={(e) => setInputValue(e.target.value)}
+          onBlur={() => setApiKey(inputValue)}
         />
       </div>
       {!settings?.credentialsOnly && (
         <>
-          <GiteeAIModelSelection settings={settings} />
+          <GiteeAIModelSelection settings={settings} apiKey={apiKey} />
           <div className="flex flex-col w-60">
             <label className="text-white text-sm font-semibold block mb-2">
               Model context window
@@ -44,14 +49,14 @@ export default function GiteeAIOptions({ settings }) {
   );
 }
 
-function GiteeAIModelSelection({ settings }) {
+function GiteeAIModelSelection({ settings, apiKey }) {
   const [groupedModels, setGroupedModels] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function findCustomModels() {
       setLoading(true);
-      const { models = [] } = await System.customModels("giteeai");
+      const { models = [] } = await System.customModels("giteeai", apiKey);
       if (models?.length > 0) {
         const modelsByOrganization = models.reduce((acc, model) => {
           acc[model.organization] = acc[model.organization] || [];
@@ -64,7 +69,7 @@ function GiteeAIModelSelection({ settings }) {
       setLoading(false);
     }
     findCustomModels();
-  }, []);
+  }, [apiKey]);
 
   if (loading) {
     return (
