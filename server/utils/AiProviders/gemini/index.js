@@ -470,7 +470,12 @@ class GeminiLLM {
   async compressMessages(promptArgs = {}, rawHistory = []) {
     const { messageArrayCompressor } = require("../../helpers/chat");
     const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+    return await messageArrayCompressor(
+      this,
+      messageArray,
+      rawHistory,
+      promptArgs
+    );
   }
 
   // Simple wrapper for dynamic embedder & normalize interface for all LLM implementations

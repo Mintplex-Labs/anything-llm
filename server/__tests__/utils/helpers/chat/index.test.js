@@ -301,6 +301,60 @@ describe("messageArrayCompressor", () => {
     expect(rawHistory.map((r) => r.id)).toEqual([1, 2]);
   });
 
+  it("prunes the oldest turn before cutting the workspace prompt or compacted summary (#7625)", async () => {
+    const rawHistory = [makeHistoryRecord(1), makeHistoryRecord(2)];
+    const messages = buildMessages(rawHistory, "USER TURN 3: short");
+    const system = [
+      tokensOfText("Workspace instructions", 400),
+      "<conversation_summary>",
+      tokensOfText("Earlier decisions", 400),
+      "</conversation_summary>",
+      "Context:\n[CONTEXT 0]:\nDocument text\n[END CONTEXT 0]",
+    ].join("\n");
+    messages[0].content = system;
+    const expected = [messages[0], ...messages.slice(3)];
+    const window = tm.statsFrom(expected) + 600;
+    const llm = {
+      model: "gpt-4o",
+      promptWindowLimit: () => window,
+      limits: { history: 200, system: 200, user: 1000 },
+    };
+
+    const result = await messageArrayCompressor(llm, messages, rawHistory);
+
+    expect(result[0].content).toBe(system);
+    expect(result).toEqual(expected);
+    expect(messages).toHaveLength(6);
+    expect(rawHistory.map((r) => r.id)).toEqual([1, 2]);
+  });
+
+  it.each([
+    [
+      "an emulated system prompt",
+      [userMsg("Instructions"), { role: "assistant", content: "Okay." }],
+    ],
+    ["no system prompt", []],
+  ])("keeps the current image and handles %s", async (_label, prefix) => {
+    const rawHistory = [makeHistoryRecord(1)];
+    const content = [
+      { type: "text", text: "What is this?" },
+      { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } },
+    ];
+    const chatHistory = buildMessages(rawHistory, content).slice(1, -1);
+    const messages = [...prefix, ...chatHistory, userMsg(content)];
+    const expected = [...prefix, userMsg(content)];
+    const llm = {
+      model: "gpt-4o",
+      promptWindowLimit: () => tm.statsFrom(expected) + 600,
+      limits: { history: 100, system: 100, user: 500 },
+    };
+
+    const result = await messageArrayCompressor(llm, messages, rawHistory, {
+      chatHistory,
+    });
+    expect(result).toEqual(expected);
+  });
+
   it("lets an oversized user prompt hijack the thread: single cannonballed message", async () => {
     const head = "HEAD_SENTINEL";
     const tail = "TAIL_SENTINEL";
@@ -380,19 +434,14 @@ describe("messageArrayCompressor", () => {
     const rawHistory = [1, 2, 3, 4, 5, 6].map((n) =>
       makeHistoryRecord(n, { size: 100 })
     );
-    const pairTokens =
-      tm.countFromString(rawHistory[0].prompt) +
-      tm.countFromString(JSON.parse(rawHistory[0].response).text);
     const user = "USER TURN 7: what did I just say?";
     const messages = buildMessages(rawHistory, user);
+    // Size the window for the two newest complete turns and the reply.
+    const window = tm.statsFrom([messages[0], ...messages.slice(-5)]) + 600;
     const llm = {
       model: "gpt-4o",
-      promptWindowLimit: () => tm.statsFrom(messages), // force compression
-      limits: {
-        history: Math.ceil(pairTokens * 2.5), // budget fits exactly 2 pairs
-        system: 10_000,
-        user: 100_000,
-      },
+      promptWindowLimit: () => window,
+      limits: { history: 450, system: 450, user: 2100 },
     };
 
     const result = await messageArrayCompressor(llm, messages, rawHistory);
@@ -451,39 +500,21 @@ describe("messageArrayCompressor", () => {
     expect(turnsIn(result)).toEqual(turnsIn(control));
   });
 
-  it("cannonballs only the oversized side of a recent pair instead of dropping it", async () => {
-    const assistantText = "ASSISTANT TURN 1: brief answer";
-    const rawHistory = [
-      {
-        id: 1,
-        prompt: tokensOfText("USER TURN 1:", 400),
-        response: JSON.stringify({
-          text: assistantText,
-          sources: [],
-          attachments: [],
-        }),
-      },
-    ];
+  it("drops a whole oversized turn without leaving a partial reply", async () => {
+    const rawHistory = [makeHistoryRecord(1, { size: 400 })];
     const messages = buildMessages(rawHistory, "USER TURN 2: short");
+    const expected = [messages[0], messages.at(-1)];
     const llm = {
       model: "gpt-4o",
-      promptWindowLimit: () => tm.statsFrom(messages),
-      limits: { history: 300, system: 10_000, user: 100_000 },
+      promptWindowLimit: () => 1000,
+      limits: { history: 300, system: 150, user: 700 },
     };
 
     const result = await messageArrayCompressor(llm, messages, rawHistory);
-    const historyMsgs = result.slice(1, -1);
-
-    expect(turnsIn(historyMsgs)).toEqual(["user:1", "assistant:1"]);
-    expect(historyMsgs[0].content).toContain(CANNONBALL_MARKER);
-    expect(historyMsgs[1].content).toBe(assistantText);
-    expect(tm.statsFrom(historyMsgs)).toBeLessThanOrEqual(300);
+    expect(result).toEqual(expected);
   });
 
-  it("drops oversized pairs beyond the 3 most recent instead of cannonballing them", async () => {
-    // The 3 most recent pairs are small and leave plenty of history budget.
-    // The 4th-from-newest pair is oversized but WOULD fit if cannonballed —
-    // only the "most recent 3 pairs" cutoff keeps it out.
+  it("preserves the latest three turns when the oldest does not fit", async () => {
     const rawHistory = [
       {
         id: 1,
@@ -498,16 +529,12 @@ describe("messageArrayCompressor", () => {
       makeHistoryRecord(3, { size: 30 }),
       makeHistoryRecord(4, { size: 30 }),
     ];
-    const smallPair =
-      tm.countFromString(rawHistory[1].prompt) +
-      tm.countFromString(JSON.parse(rawHistory[1].response).text);
     const messages = buildMessages(rawHistory, "USER TURN 5: short");
+    const window = tm.statsFrom([messages[0], ...messages.slice(3)]) + 600;
     const llm = {
       model: "gpt-4o",
-      promptWindowLimit: () => tm.statsFrom(messages),
-      // 400 tokens of slack beyond the recent pairs: enough for a cannonballed
-      // turn 1, so only the recency cutoff can exclude it.
-      limits: { history: smallPair * 3 + 400, system: 10_000, user: 100_000 },
+      promptWindowLimit: () => window,
+      limits: { history: 200, system: 200, user: 900 },
     };
 
     const result = await messageArrayCompressor(llm, messages, rawHistory);
@@ -579,10 +606,13 @@ describe("messageArrayCompressor", () => {
         tm.countFromString(rawHistory[1].prompt) +
         tm.countFromString(JSON.parse(rawHistory[1].response).text);
       const messages = buildMessages(rawHistory, "USER TURN 5: short");
+      // Exercise the fallback: even without history the system prompt
+      // and current question leave less than 600 tokens for the reply.
+      messages[0].content = tokensOfText("Instructions", 1200);
       const llm = {
         model: "gpt-4o",
-        promptWindowLimit: () => tm.statsFrom(messages),
-        limits: { history: smallPair * 2 + 400, system: 10_000, user: 100_000 },
+        promptWindowLimit: () => 1800,
+        limits: { history: smallPair * 2 + 400, system: 300, user: 1200 },
       };
 
       const result = await messageArrayCompressor(llm, messages, rawHistory);
@@ -755,6 +785,34 @@ describe("messageStringCompressor", () => {
 
     const result = await messageStringCompressor(llm, promptArgs, []);
     expect(result).toBe(llm.constructPrompt(promptArgs));
+  });
+
+  it("keeps the full summary, context and attachment when only the history overflows (#7625)", async () => {
+    const rawHistory = [1, 2, 3].map((n) => makeHistoryRecord(n));
+    const {
+      convertToPromptHistory,
+    } = require("../../../../utils/helpers/chat/responses");
+    const promptArgs = {
+      systemPrompt:
+        tokensOfText("<conversation_summary>", 500) + "</conversation_summary>",
+      userPrompt: "What changed?",
+      contextTexts: ["Retrieved text"],
+      attachments: [{ name: "chart.png" }],
+      chatHistory: convertToPromptHistory(rawHistory),
+    };
+    const expected = makeLLM({}).constructPrompt({
+      ...promptArgs,
+      chatHistory: promptArgs.chatHistory.slice(4),
+    });
+    const llm = makeLLM({
+      window: tm.statsFrom(expected) + 600,
+      limits: { history: 200, system: 200, user: 1000 },
+    });
+
+    const result = await messageStringCompressor(llm, promptArgs, rawHistory);
+
+    expect(result).toBe(expected);
+    expect(promptArgs.chatHistory).toHaveLength(6);
   });
 
   it("lets an oversized user prompt hijack the whole prompt", async () => {

@@ -3,58 +3,79 @@ const { safeJsonParse } = require("../../http");
 const { TokenManager } = require("../tiktoken");
 const { convertToPromptHistory } = require("./responses");
 
-/*
-What is the message Array compressor?
-TLDR: So anyway, i started blasting (your prompts & stuff)
+// Reserve room for a reply before deciding whether to discard history.
+const REPLY_TOKENS = 600;
 
-messageArrayCompressor arose out of a need for users to be able to insert unlimited token prompts
-and also maintain coherent history, system instructions and context, if applicable.
+/**
+ * Drop whole turns before truncating any content. The system message holds
+ * the workspace instructions, compaction summary and retrieved documents.
+ * Return null if even the current turn and system prompt need compression.
+ */
+function pruneHistory(llm, tokenManager, prompt, promptArgs) {
+  const budget = llm.promptWindowLimit() - REPLY_TOKENS;
+  let tokens = tokenManager.statsFrom(prompt);
+  if (tokens <= budget) return prompt;
+  if (budget <= 0) return null;
 
-We took an opinionated approach that after much back-testing we have found retained a highly coherent answer
-under most user conditions that a user would take while using this specific system. While other systems may
-use a more advanced model for compressing message history or simplify text through a recursive approach - our is much more simple.
+  // A string template can add separators and role labels. Measure the rendered
+  // prompt, keeping the longest suffix of complete turns that fits.
+  if (typeof prompt === "string") {
+    const history = promptArgs?.chatHistory ?? [];
+    if (
+      history.some(
+        (message, i) => message.role !== (i % 2 === 0 ? "user" : "assistant")
+      ) ||
+      history.length % 2 !== 0
+    )
+      return null;
+    let low = 1;
+    let high = history.length / 2;
+    let best = null;
+    while (low <= high) {
+      const drop = Math.floor((low + high) / 2);
+      const candidate = llm.constructPrompt({
+        ...promptArgs,
+        chatHistory: history.slice(drop * 2),
+      });
+      if (tokenManager.statsFrom(candidate) <= budget) {
+        best = candidate;
+        high = drop - 1;
+      } else low = drop + 1;
+    }
+    return best;
+  }
 
-We "cannonball" the input.
-Cannonball (verb): To ensure a prompt fits through a model window we blast a hole in the center of any inputs blocking our path to doing so.
-This starts by dissecting the input as tokens and delete from the middle-out bi-directionally until the prompt window is satisfied.
-You may think: "Doesn't this result in massive data loss?" - yes & no.
-Under the use cases we expect the tool to be used, which is mostly chatting with documents, we are able to use this approach with minimal blowback
-on the quality of responses.
+  // Gemini and Bedrock can emulate a system message with a user/assistant
+  // pair. Bedrock can also omit an empty system prompt entirely.
+  const start = promptArgs
+    ? prompt.length - (promptArgs.chatHistory?.length ?? 0) - 1
+    : 1;
+  if (start < 0) return null;
+  const overhead = tokenManager.statsFrom([]);
+  for (let i = start; i + 2 < prompt.length; i += 2) {
+    if (
+      prompt[i].role !== "user" ||
+      prompt[i + 1].role !== "assistant" ||
+      prompt[i + 2].role !== "user"
+    )
+      return null;
+    // statsFrom adds a fixed overhead once per array, not once per turn.
+    tokens -= tokenManager.statsFrom(prompt.slice(i, i + 2)) - overhead;
+    if (tokens <= budget)
+      return [...prompt.slice(0, start), ...prompt.slice(i + 2)];
+  }
+  return null;
+}
 
-We accomplish this by taking a rate-limit approach that is proportional to the model capacity. Since we support more than openAI models, this needs to 
-be generic and reliance on a "better summary" model just is not a luxury we can afford. The added latency overhead during prompting is also unacceptable.
-In general:
-  system: at best 15% of token capacity
-  history: at best 15% of token capacity
-  prompt: at best 70% of token capacity.
-
-we handle overflows by taking an aggressive path for two main cases.
-
-1. Very large user prompt
-- Likely uninterested in context, history, or even system prompt. This is a "standalone" prompt that highjacks the whole thread.
-- We run this prompt on its own since a prompt that is over 70% of context window certainly is standalone.
-
-2. Context window is exceeded in regular use.
-- We do not touch prompt since it is very likely to be <70% of window.
-- We check system prompt is not outrageous - if it is we cannonball it and keep context if present.
-- We check a sliding window of history, only allowing up to 15% of the history to pass through if it fits, with a 
-preference for recent history if we can cannonball to fit it, otherwise it is omitted.
-
-We end up with a rather large prompt that fits through a given window with a lot of room for response in most use-cases.
-We also take the approach that history is the least important and most flexible of the items in this array of responses.
-
-There is a supplemental version of this function that also returns a formatted string for models like Claude-2
-*/
-
-async function messageArrayCompressor(llm, messages = [], rawHistory = []) {
-  // assume the response will be at least 600 tokens. If the total prompt + reply is over we need to proactively
-  // run the compressor to ensure the prompt has enough space to reply.
-  // realistically - most users will not be impacted by this.
-  const tokenBuffer = 600;
+async function messageArrayCompressor(
+  llm,
+  messages = [],
+  rawHistory = [],
+  promptArgs
+) {
   const tokenManager = new TokenManager(llm.model);
-  // If no work needs to be done, just pass through.
-  if (tokenManager.statsFrom(messages) + tokenBuffer < llm.promptWindowLimit())
-    return messages;
+  const pruned = pruneHistory(llm, tokenManager, messages, promptArgs);
+  if (pruned !== null) return pruned;
 
   const system = messages.shift();
   const user = messages.pop();
@@ -225,14 +246,10 @@ function splitSystemContext(content = "") {
 
 // Implementation of messageArrayCompressor, but for string only completion models
 async function messageStringCompressor(llm, promptArgs = {}, rawHistory = []) {
-  const tokenBuffer = 600;
   const tokenManager = new TokenManager(llm.model);
   const initialPrompt = llm.constructPrompt(promptArgs);
-  if (
-    tokenManager.statsFrom(initialPrompt) + tokenBuffer <
-    llm.promptWindowLimit()
-  )
-    return initialPrompt;
+  const pruned = pruneHistory(llm, tokenManager, initialPrompt, promptArgs);
+  if (pruned !== null) return pruned;
 
   const system = promptArgs.systemPrompt;
   const user = promptArgs.userPrompt;

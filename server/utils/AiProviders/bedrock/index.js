@@ -409,7 +409,12 @@ class AWSBedrockLLM {
   async compressMessages(promptArgs = {}, rawHistory = []) {
     const { messageArrayCompressor } = require("../../helpers/chat");
     const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+    return await messageArrayCompressor(
+      this,
+      messageArray,
+      rawHistory,
+      promptArgs
+    );
   }
 }
 
