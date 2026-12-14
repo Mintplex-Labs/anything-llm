@@ -289,30 +289,71 @@ describe("AIbitat reasoning effort per route", () => {
   });
 });
 
-test("non-streaming direct output sends the receipt before usage metrics", async () => {
-  const agent = new AIbitat();
-  agent.socket = { send: jest.fn() };
-  agent.providerInstance = {
-    resetCumulativeUsage() {},
-    getCumulativeUsage: () => ({}),
-    isModelLoaded: async () => true,
-    complete: async () => ({ functionCall: { name: "digest", arguments: {} } }),
-  };
-  agent.function({
-    name: "digest",
-    handler: async () => {
-      agent.skipHandleExecution = true;
-      return "receipt";
-    },
+describe("AIbitat non-streaming direct output", () => {
+  function setup({ complete }) {
+    const agent = new AIbitat();
+    agent.socket = { send: jest.fn() };
+    agent.providerInstance = {
+      resetCumulativeUsage() {},
+      getCumulativeUsage: () => ({}),
+      isModelLoaded: async () => true,
+      complete: jest.fn(complete),
+    };
+    agent.function({
+      name: "digest",
+      handler: async () => {
+        agent.skipHandleExecution = true;
+        return "receipt";
+      },
+    });
+    const streamEvents = (type) =>
+      agent.socket.send.mock.calls.filter(
+        ([event, data]) => event === "reportStreamEvent" && data.type === type
+      );
+    return { agent, streamEvents };
+  }
+
+  test("sends the result once, before usage metrics, and stops calling the model", async () => {
+    const { agent, streamEvents } = setup({
+      complete: async () => ({
+        functionCall: { name: "digest", arguments: {} },
+      }),
+    });
+
+    await expect(agent.handleExecution([], [], null, 0, "turn")).resolves.toBe(
+      "receipt"
+    );
+
+    // The chat UI appends every fullTextResponse, so it must arrive exactly once.
+    expect(streamEvents("fullTextResponse")).toEqual([
+      [
+        "reportStreamEvent",
+        { type: "fullTextResponse", uuid: "turn", content: "receipt" },
+      ],
+    ]);
+    const types = agent.socket.send.mock.calls.map(([, data]) => data?.type);
+    expect(types.indexOf("fullTextResponse")).toBeLessThan(
+      types.indexOf("usageMetrics")
+    );
+    expect(agent.providerInstance.complete).toHaveBeenCalledTimes(1);
+    expect(agent.skipHandleExecution).toBe(false);
   });
-  await expect(agent.handleExecution([], [], null, 0, "turn")).resolves.toBe(
-    "receipt"
-  );
-  expect(agent.socket.send.mock.calls.slice(0, 2)).toEqual([
-    [
-      "reportStreamEvent",
-      { type: "fullTextResponse", uuid: "turn", content: "receipt" },
-    ],
-    ["reportStreamEvent", { type: "usageMetrics", uuid: "turn", metrics: {} }],
-  ]);
+
+  test("a tool without direct output does not send a fullTextResponse", async () => {
+    const { agent, streamEvents } = setup({
+      complete: async () => ({ textResponse: "model text" }),
+    });
+    agent.function({ name: "lookup", handler: async () => "data" });
+    agent.providerInstance.complete
+      .mockResolvedValueOnce({
+        functionCall: { name: "lookup", arguments: {} },
+      })
+      .mockResolvedValueOnce({ textResponse: "model text" });
+
+    await expect(agent.handleExecution([], [], null, 0, "turn")).resolves.toBe(
+      "model text"
+    );
+    expect(streamEvents("fullTextResponse")).toEqual([]);
+    expect(streamEvents("usageMetrics")).toHaveLength(1);
+  });
 });
