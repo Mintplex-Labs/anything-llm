@@ -16,7 +16,7 @@ describe("FlowExecutor: getValueFromPath", () => {
     expect(executor.getValueFromPath(obj, -1)).toBe("");
     expect(executor.getValueFromPath(obj, undefined)).toBe("");
     expect(executor.getValueFromPath(obj, [1, 2, 3])).toBe("");
-    expect(executor.getValueFromPath(obj, () => { })).toBe("");
+    expect(executor.getValueFromPath(obj, () => {})).toBe("");
   });
 
   it("should be able to resolve a value from a dot path at various levels", () => {
@@ -31,9 +31,9 @@ describe("FlowExecutor: getValueFromPath", () => {
             { id: 1, name: "answer2" },
             { id: 2, name: "answer3" },
             { id: 3, name: "answer4" },
-          ]
-        }
-      }
+          ],
+        },
+      },
     };
     expect(executor.getValueFromPath(obj, "a.prop")).toBe("top-prop");
     expect(executor.getValueFromPath(obj, "a.b.c")).toBe("answer");
@@ -42,9 +42,13 @@ describe("FlowExecutor: getValueFromPath", () => {
     expect(executor.getValueFromPath(obj, "a.b.arr[1]")).toBe(2);
     expect(executor.getValueFromPath(obj, "a.b.arr[2]")).toBe(3);
     expect(executor.getValueFromPath(obj, "a.b.subarr[0].id")).toBe(1);
-    expect(executor.getValueFromPath(obj, "a.b.subarr[0].name")).toBe("answer2");
+    expect(executor.getValueFromPath(obj, "a.b.subarr[0].name")).toBe(
+      "answer2"
+    );
     expect(executor.getValueFromPath(obj, "a.b.subarr[1].id")).toBe(2);
-    expect(executor.getValueFromPath(obj, "a.b.subarr[2].name")).toBe("answer4");
+    expect(executor.getValueFromPath(obj, "a.b.subarr[2].name")).toBe(
+      "answer4"
+    );
     expect(executor.getValueFromPath(obj, "a.b.subarr[2].id")).toBe(3);
   });
 
@@ -60,14 +64,20 @@ describe("FlowExecutor: getValueFromPath", () => {
 
   it("can return a stringified item if the path target is not an object or array", () => {
     const obj = { a: { b: { c: "answer", numbers: [1, 2, 3] } } };
-    expect(executor.getValueFromPath(obj, "a.b")).toEqual(JSON.stringify(obj.a.b));
-    expect(executor.getValueFromPath(obj, "a.b.numbers")).toEqual(JSON.stringify(obj.a.b.numbers));
+    expect(executor.getValueFromPath(obj, "a.b")).toEqual(
+      JSON.stringify(obj.a.b)
+    );
+    expect(executor.getValueFromPath(obj, "a.b.numbers")).toEqual(
+      JSON.stringify(obj.a.b.numbers)
+    );
     expect(executor.getValueFromPath(obj, "a.b.c")).toBe("answer");
   });
 
   it("can return a stringified object if the path target is an array", () => {
     const obj = { a: { b: [1, 2, 3] } };
-    expect(executor.getValueFromPath(obj, "a.b")).toEqual(JSON.stringify(obj.a.b));
+    expect(executor.getValueFromPath(obj, "a.b")).toEqual(
+      JSON.stringify(obj.a.b)
+    );
     expect(executor.getValueFromPath(obj, "a.b[0]")).toBe(1);
     expect(executor.getValueFromPath(obj, "a.b[1]")).toBe(2);
     expect(executor.getValueFromPath(obj, "a.b[2]")).toBe(3);
@@ -78,17 +88,21 @@ describe("FlowExecutor: getValueFromPath", () => {
       a: {
         items: [
           {
-            'my-long-key': [
+            "my-long-key": [
               { id: 1, name: "answer1" },
               { id: 2, name: "answer2" },
               { id: 3, name: "answer3" },
-            ]
+            ],
           },
         ],
-      }
+      },
     };
-    expect(executor.getValueFromPath(obj, "a.items[0]['my-long-key'][1].id")).toBe(2);
-    expect(executor.getValueFromPath(obj, "a.items[0]['my-long-key'][1].name")).toBe("answer2");
+    expect(
+      executor.getValueFromPath(obj, "a.items[0]['my-long-key'][1].id")
+    ).toBe(2);
+    expect(
+      executor.getValueFromPath(obj, "a.items[0]['my-long-key'][1].name")
+    ).toBe("answer2");
   });
 });
 
@@ -204,5 +218,29 @@ describe("FlowExecutor: replaceVariables", () => {
         n: 5,
       });
     });
+  });
+});
+
+describe("FlowExecutor: executeFlow", () => {
+  it("does not start a subsequent HTTP step after the agent stops", async () => {
+    const abortController = new AbortController();
+    const flow = new FlowExecutor();
+    const execute = jest
+      .spyOn(flow, "executeStep")
+      .mockImplementation(async () => {
+        abortController.abort();
+        return "read";
+      });
+    const steps = ["GET", "POST"].map((method) => ({
+      type: "apiCall",
+      config: { method },
+    }));
+    const result = await flow.executeFlow(
+      { config: { steps } },
+      {},
+      { abortController }
+    );
+    expect(execute).toHaveBeenCalledTimes(1);
+    expect(result.success).toBe(false);
   });
 });

@@ -284,6 +284,7 @@ class FlowExecutor {
 
     for (const step of flow.config.steps) {
       try {
+        aibitat?.abortController?.signal.throwIfAborted();
         const result = await this.executeStep(step);
 
         // If the step has directOutput, stop processing and return the result
