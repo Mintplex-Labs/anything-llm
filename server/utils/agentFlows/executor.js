@@ -284,7 +284,6 @@ class FlowExecutor {
 
     for (const step of flow.config.steps) {
       try {
-        // The agent can stop while the preceding block is awaiting I/O.
         aibitat?.abortController?.signal.throwIfAborted();
         const result = await this.executeStep(step);
 
