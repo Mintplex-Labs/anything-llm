@@ -538,7 +538,7 @@ function workspaceEndpoints(app) {
         await WorkspaceChats.markThreadHistoryInvalidV2({
           workspaceId: workspace.id,
           thread_id: null,
-          api_session_id: null, // API session chats share the default thread; UI edits only touch UI chats
+          api_session_id: null,
           user_id: user?.id,
           id: { gte: Number(startingId) },
         });
