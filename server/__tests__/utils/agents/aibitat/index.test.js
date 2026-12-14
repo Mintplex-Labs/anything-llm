@@ -288,3 +288,98 @@ describe("AIbitat reasoning effort per route", () => {
     });
   });
 });
+
+describe("AIbitat non-streaming final reply", () => {
+  function setup({ complete }) {
+    const agent = new AIbitat();
+    agent.socket = { send: jest.fn() };
+    agent.providerInstance = {
+      resetCumulativeUsage() {},
+      getCumulativeUsage: () => ({}),
+      isModelLoaded: async () => true,
+      complete: jest.fn(complete),
+    };
+    agent.function({
+      name: "digest",
+      handler: async () => {
+        agent.skipHandleExecution = true;
+        return "receipt";
+      },
+    });
+    const streamEvents = (type) =>
+      agent.socket.send.mock.calls.filter(
+        ([event, data]) => event === "reportStreamEvent" && data.type === type
+      );
+    return { agent, streamEvents };
+  }
+
+  test("sends the result once, before usage metrics, and stops calling the model", async () => {
+    const { agent, streamEvents } = setup({
+      complete: async () => ({
+        functionCall: { name: "digest", arguments: {} },
+      }),
+    });
+
+    await expect(agent.handleExecution([], [], null, 0, "turn")).resolves.toBe(
+      "receipt"
+    );
+
+    // The chat UI appends every fullTextResponse, so it must arrive exactly once.
+    expect(streamEvents("fullTextResponse")).toEqual([
+      [
+        "reportStreamEvent",
+        { type: "fullTextResponse", uuid: "turn", content: "receipt" },
+      ],
+    ]);
+    const types = agent.socket.send.mock.calls.map(([, data]) => data?.type);
+    expect(types.indexOf("fullTextResponse")).toBeLessThan(
+      types.indexOf("usageMetrics")
+    );
+    expect(agent.providerInstance.complete).toHaveBeenCalledTimes(1);
+    expect(agent.skipHandleExecution).toBe(false);
+  });
+
+  function expectSingleReplyBeforeMetrics(agent, streamEvents, content) {
+    expect(streamEvents("fullTextResponse")).toEqual([
+      [
+        "reportStreamEvent",
+        { type: "fullTextResponse", uuid: "turn", content },
+      ],
+    ]);
+    expect(streamEvents("usageMetrics")).toHaveLength(1);
+    const types = agent.socket.send.mock.calls.map(([, data]) => data?.type);
+    expect(types.indexOf("fullTextResponse")).toBeLessThan(
+      types.indexOf("usageMetrics")
+    );
+  }
+
+  test("a plain model reply is sent once, before usage metrics", async () => {
+    const { agent, streamEvents } = setup({
+      complete: async () => ({ textResponse: "Hello!" }),
+    });
+
+    await expect(agent.handleExecution([], [], null, 0, "turn")).resolves.toBe(
+      "Hello!"
+    );
+    expectSingleReplyBeforeMetrics(agent, streamEvents, "Hello!");
+  });
+
+  test("after tool rounds only the final reply is sent, once", async () => {
+    const { agent, streamEvents } = setup({});
+    agent.function({ name: "lookup", handler: async () => "data" });
+    agent.providerInstance.complete
+      .mockResolvedValueOnce({
+        functionCall: { name: "lookup", arguments: {} },
+      })
+      .mockResolvedValueOnce({
+        functionCall: { name: "lookup", arguments: {} },
+      })
+      .mockResolvedValueOnce({ textResponse: "model text" });
+
+    await expect(agent.handleExecution([], [], null, 0, "turn")).resolves.toBe(
+      "model text"
+    );
+    expect(agent.providerInstance.complete).toHaveBeenCalledTimes(3);
+    expectSingleReplyBeforeMetrics(agent, streamEvents, "model text");
+  });
+});

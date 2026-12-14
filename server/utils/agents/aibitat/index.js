@@ -1284,6 +1284,11 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
           `${fn.caller} tool call resulted in direct output! Returning raw result as string. NO MORE TOOL CALLS WILL BE EXECUTED.`
         );
         eventHandler?.("reportStreamEvent", {
+          type: "fullTextResponse",
+          uuid: msgUUID,
+          content: result,
+        });
+        eventHandler?.("reportStreamEvent", {
           type: "usageMetrics",
           uuid: msgUUID,
           metrics: this.providerInstance.getCumulativeUsage(),
@@ -1323,6 +1328,11 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       );
     }
 
+    eventHandler?.("reportStreamEvent", {
+      type: "fullTextResponse",
+      uuid: msgUUID,
+      content: completion?.textResponse,
+    });
     eventHandler?.("reportStreamEvent", {
       type: "usageMetrics",
       uuid: msgUUID,
