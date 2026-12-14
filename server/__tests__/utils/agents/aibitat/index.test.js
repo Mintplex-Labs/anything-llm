@@ -288,3 +288,31 @@ describe("AIbitat reasoning effort per route", () => {
     });
   });
 });
+
+test("non-streaming direct output sends the receipt before usage metrics", async () => {
+  const agent = new AIbitat();
+  agent.socket = { send: jest.fn() };
+  agent.providerInstance = {
+    resetCumulativeUsage() {},
+    getCumulativeUsage: () => ({}),
+    isModelLoaded: async () => true,
+    complete: async () => ({ functionCall: { name: "digest", arguments: {} } }),
+  };
+  agent.function({
+    name: "digest",
+    handler: async () => {
+      agent.skipHandleExecution = true;
+      return "receipt";
+    },
+  });
+  await expect(agent.handleExecution([], [], null, 0, "turn")).resolves.toBe(
+    "receipt"
+  );
+  expect(agent.socket.send.mock.calls.slice(0, 2)).toEqual([
+    [
+      "reportStreamEvent",
+      { type: "fullTextResponse", uuid: "turn", content: "receipt" },
+    ],
+    ["reportStreamEvent", { type: "usageMetrics", uuid: "turn", metrics: {} }],
+  ]);
+});

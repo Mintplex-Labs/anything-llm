@@ -1283,6 +1283,12 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
         this.handlerProps?.log?.(
           `${fn.caller} tool call resulted in direct output! Returning raw result as string. NO MORE TOOL CALLS WILL BE EXECUTED.`
         );
+        // Metrics switch the client to stream events, hiding the plain reply.
+        eventHandler?.("reportStreamEvent", {
+          type: "fullTextResponse",
+          uuid: msgUUID,
+          content: result,
+        });
         eventHandler?.("reportStreamEvent", {
           type: "usageMetrics",
           uuid: msgUUID,
