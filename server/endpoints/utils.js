@@ -221,6 +221,9 @@ function getModelTag() {
     case "moonshotai":
       model = process.env.MOONSHOT_AI_MODEL_PREF;
       break;
+    case "sinogate":
+      model = process.env.SINOGATE_MODEL_PREF;
+      break;
     case "zai":
       model = process.env.ZAI_MODEL_PREF;
       break;

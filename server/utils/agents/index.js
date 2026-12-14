@@ -281,6 +281,10 @@ class AgentHandler {
         if (!process.env.COMETAPI_LLM_API_KEY)
           throw new Error("CometAPI API Key must be provided to use agents.");
         break;
+      case "sinogate":
+        if (!process.env.SINOGATE_API_KEY)
+          throw new Error("SinoGate API Key must be provided to use agents.");
+        break;
       case "foundry":
         if (!process.env.FOUNDRY_BASE_PATH)
           throw new Error("Foundry base path must be provided to use agents.");
@@ -413,6 +417,8 @@ class AgentHandler {
         return process.env.GEMINI_LLM_MODEL_PREF ?? "gemini-3.1-flash-lite";
       case "cometapi":
         return process.env.COMETAPI_LLM_MODEL_PREF ?? "gpt-6.1-terra";
+      case "sinogate":
+        return process.env.SINOGATE_MODEL_PREF ?? "deepseek-v4-1-flash-261017";
       case "foundry":
         return process.env.FOUNDRY_MODEL_PREF ?? null;
       case "giteeai":

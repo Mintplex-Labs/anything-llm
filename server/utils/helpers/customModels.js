@@ -38,6 +38,7 @@ const SUPPORT_CUSTOM_MODELS = [
   "gemini",
   "ppio",
   "moonshotai",
+  "sinogate",
   "foundry",
   "cohere",
   "zai",
@@ -138,6 +139,8 @@ async function getCustomModels(
       return await getPPIOModels(apiKey);
     case "moonshotai":
       return await getMoonshotAiModels(apiKey);
+    case "sinogate":
+      return await getSinoGateModels(apiKey);
     case "foundry":
       return await getFoundryModels(basePath);
     case "cohere":
@@ -971,6 +974,29 @@ async function getMoonshotAiModels(_apiKey = null) {
 
   // Api Key was successful so lets save it for future uses
   if (models.length > 0) process.env.MOONSHOT_AI_API_KEY = apiKey;
+  return { models, error: null };
+}
+
+async function getSinoGateModels(_apiKey = null) {
+  const apiKey =
+    _apiKey === true
+      ? process.env.SINOGATE_API_KEY
+      : _apiKey || process.env.SINOGATE_API_KEY || null;
+
+  const { OpenAI: OpenAIApi } = require("openai");
+  const openai = new OpenAIApi({
+    baseURL: "https://api.sinogate.ai/v1",
+    apiKey,
+  });
+  const models = await openai.models
+    .list()
+    .then((results) => results.data)
+    .catch((e) => {
+      console.error(`SinoGate:listModels`, e.message);
+      return [];
+    });
+
+  if (models.length > 0 && apiKey) process.env.SINOGATE_API_KEY = apiKey;
   return { models, error: null };
 }
 

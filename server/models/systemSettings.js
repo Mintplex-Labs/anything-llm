@@ -994,6 +994,11 @@ const SystemSettings = {
       MoonshotAiModelPref:
         process.env.MOONSHOT_AI_MODEL_PREF || "moonshot-v1-32k",
 
+      // SinoGate Keys
+      SinoGateApiKey: !!process.env.SINOGATE_API_KEY,
+      SinoGateModelPref:
+        process.env.SINOGATE_MODEL_PREF || "deepseek-v4-1-flash-261017",
+
       // Generic OpenAI Keys
       GenericOpenAiBasePath: process.env.GENERIC_OPEN_AI_BASE_PATH,
       GenericOpenAiModelPref: process.env.GENERIC_OPEN_AI_MODEL_PREF,

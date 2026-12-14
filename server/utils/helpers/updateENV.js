@@ -958,6 +958,16 @@ const KEY_MAPPING = {
     checks: [isNotEmpty],
   },
 
+  // SinoGate Options
+  SinoGateApiKey: {
+    envKey: "SINOGATE_API_KEY",
+    checks: [isNotEmpty],
+  },
+  SinoGateModelPref: {
+    envKey: "SINOGATE_MODEL_PREF",
+    checks: [isNotEmpty],
+  },
+
   // Foundry Options
   FoundryBasePath: {
     envKey: "FOUNDRY_BASE_PATH",
@@ -1262,6 +1272,7 @@ function supportedLLM(input = "") {
     "ppio",
     "moonshotai",
     "cometapi",
+    "sinogate",
     "foundry",
     "zai",
     "giteeai",

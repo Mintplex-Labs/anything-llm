@@ -37,6 +37,7 @@ const ENABLED_PROVIDERS = [
   "gemini",
   "moonshotai",
   "cometapi",
+  "sinogate",
   "foundry",
   "zai",
   "giteeai",

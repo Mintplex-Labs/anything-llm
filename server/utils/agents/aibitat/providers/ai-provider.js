@@ -447,6 +447,14 @@ class Provider {
           apiKey: process.env.COMETAPI_LLM_API_KEY ?? null,
           ...config,
         });
+      case "sinogate":
+        return new ChatOpenAI({
+          configuration: {
+            baseURL: "https://api.sinogate.ai/v1",
+          },
+          apiKey: process.env.SINOGATE_API_KEY ?? null,
+          ...config,
+        });
       case "giteeai":
         return new ChatOpenAI({
           configuration: {
