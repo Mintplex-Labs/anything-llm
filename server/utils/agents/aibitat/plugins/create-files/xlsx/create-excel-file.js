@@ -4,6 +4,7 @@ const {
   validateCSVData,
   detectDelimiter,
   inferCellType,
+  resolveDateFormat,
   applyBranding,
   autoFitColumns,
   applyHeaderStyle,
@@ -24,7 +25,9 @@ module.exports.CreateExcelFile = {
             "Create an Excel spreadsheet (.xlsx) from CSV data. " +
             "Supports multiple sheets, automatic type detection (numbers, dates, booleans), " +
             "header styling, column auto-fit, zebra striping, and frozen panes. " +
-            "Provide data in CSV format with comma, semicolon, tab, or pipe delimiters.",
+            "Provide data in CSV format with comma, semicolon, tab, or pipe delimiters. " +
+            "Set options.dateFormat to 'DMY' or 'MDY' when dates are written NN/NN/YYYY and you know the user's convention, " +
+            "or 'text' to keep dates exactly as written.",
           examples: [
             {
               prompt: "Create an Excel file with sales data",
@@ -137,6 +140,12 @@ module.exports.CreateExcelFile = {
                           description:
                             "Override auto-detected delimiter. One of: comma, semicolon, tab, pipe.",
                         },
+                        dateFormat: {
+                          type: "string",
+                          enum: ["DMY", "MDY", "text"],
+                          description:
+                            "Optional. Overrides options.dateFormat for this sheet. Omit to use options.dateFormat.",
+                        },
                       },
                     },
                   },
@@ -152,6 +161,15 @@ module.exports.CreateExcelFile = {
                   autoFit: { type: "boolean" },
                   freezeHeader: { type: "boolean" },
                   zebraStripes: { type: "boolean" },
+                  dateFormat: {
+                    type: "string",
+                    enum: ["DMY", "MDY", "text"],
+                    description:
+                      "Optional. How to read dates written NN/NN/YYYY or NN-NN-YYYY. " +
+                      "DMY: day first (05/03/2024 is 5 March). MDY: month first (05/03/2024 is May 3). " +
+                      "text: keep every date as text, exactly as written. " +
+                      "Omit to guess month-first unless the first number is above 12.",
+                  },
                 },
               },
             },
@@ -235,6 +253,7 @@ module.exports.CreateExcelFile = {
                   ...options,
                   ...(sheetDef.options || {}),
                 };
+                const dateFormat = resolveDateFormat(sheetDef.options, options);
 
                 const delimiterMap = {
                   comma: ",",
@@ -278,7 +297,9 @@ module.exports.CreateExcelFile = {
                     const cellValue = rowData[colIndex];
                     const cell = row.getCell(colIndex + 1);
                     const typedValue =
-                      rowIndex === 0 ? cellValue : inferCellType(cellValue);
+                      rowIndex === 0
+                        ? cellValue
+                        : inferCellType(cellValue, { dateFormat });
 
                     cell.value = typedValue;
 

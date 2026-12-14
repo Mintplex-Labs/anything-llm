@@ -152,11 +152,44 @@ function fitsInDouble(numericText) {
 }
 
 /**
+ * Date orders a caller can ask for. DMY and MDY fix how NN/NN/YYYY is read;
+ * text keeps every date as text. Any other value, or none, keeps the default
+ * guess (see parseDate).
+ */
+const DATE_FORMATS = ["DMY", "MDY", "text"];
+
+/**
+ * @param {*} dateFormat - The caller's dateFormat option.
+ * @returns {"DMY"|"MDY"|"text"|null} The format, or null for the default guess.
+ */
+function normalizeDateFormat(dateFormat) {
+  if (typeof dateFormat !== "string") return null;
+  const wanted = dateFormat.trim().toLowerCase();
+  return DATE_FORMATS.find((format) => format.toLowerCase() === wanted) ?? null;
+}
+
+/**
+ * Picks the dateFormat for one sheet: the sheet's own when it is a real
+ * format, otherwise the workbook's, otherwise null (the default guess).
+ * @param {Object} [sheetOptions] - The sheet's own options, as the model sent them.
+ * @param {Object} [workbookOptions] - The workbook-wide options.
+ * @returns {"DMY"|"MDY"|"text"|null}
+ */
+function resolveDateFormat(sheetOptions, workbookOptions) {
+  return (
+    normalizeDateFormat(sheetOptions?.dateFormat) ??
+    normalizeDateFormat(workbookOptions?.dateFormat)
+  );
+}
+
+/**
  * Attempts to convert a string value to an appropriate type (number, date, boolean, or string).
  * @param {string} value - The string value to convert
+ * @param {Object} [options]
+ * @param {string} [options.dateFormat] - "DMY", "MDY" or "text"; anything else uses the default guess.
  * @returns {string|number|Date|boolean} The converted value
  */
-function inferCellType(value) {
+function inferCellType(value, { dateFormat } = {}) {
   if (value === "" || value === null || value === undefined) {
     return "";
   }
@@ -170,7 +203,9 @@ function inferCellType(value) {
   const num = parseNumber(trimmed);
   if (num !== null) return num;
 
-  return parseDate(trimmed) ?? value;
+  const format = normalizeDateFormat(dateFormat);
+  if (format === "text") return value;
+  return parseDate(trimmed, format) ?? value;
 }
 
 const MINUS = "[-−–]";
@@ -235,13 +270,16 @@ function parseNumber(text) {
 
 /**
  * Parses YYYY-MM-DD (UTC midnight), YYYY/MM/DD, and NN/NN/YYYY or NN-NN-YYYY
- * (local midnight). NN/NN/YYYY is read as MM/DD unless the first part can only
- * be a day (13/03/2024). Days that do not exist on the calendar (2024-02-31)
- * return null instead of rolling over into the next month.
+ * (local midnight). NN/NN/YYYY is read as DD/MM for "DMY" and MM/DD for
+ * "MDY". With no order given it is read as MM/DD unless the first part can
+ * only be a day (13/03/2024). Days that do not exist on the calendar
+ * (2024-02-31, or 05/13/2024 read as DMY) return null instead of rolling over
+ * or being swapped.
  * @param {string} text - A trimmed cell value.
+ * @param {"DMY"|"MDY"|null} [order=null] - How to read NN/NN/YYYY.
  * @returns {Date|null}
  */
-function parseDate(text) {
+function parseDate(text, order = null) {
   let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (match) return calendarDate(+match[1], +match[2], +match[3], true);
 
@@ -251,6 +289,8 @@ function parseDate(text) {
   match = /^(\d{2})([/-])(\d{2})\2(\d{4})$/.exec(text);
   if (!match) return null;
   const [first, second, year] = [+match[1], +match[3], +match[4]];
+  if (order === "DMY") return calendarDate(year, second, first);
+  if (order === "MDY") return calendarDate(year, first, second);
   return first > 12 && second <= 12
     ? calendarDate(year, second, first)
     : calendarDate(year, first, second);
@@ -415,6 +455,7 @@ module.exports = {
   validateCSVData,
   detectDelimiter,
   inferCellType,
+  resolveDateFormat,
   applyBranding,
   autoFitColumns,
   applyHeaderStyle,
