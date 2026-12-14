@@ -25,10 +25,15 @@ async function asDocX({
   metadata = {},
 }) {
   console.log(`-- Working ${filename} --`);
-  const { value } = await readDocx(await openZip({ path: fullFilePath }));
-  const content = convertElementToRawText(preserveBreaks(value));
+  let content = "";
+  try {
+    const { value } = await readDocx(await openZip({ path: fullFilePath }));
+    content = convertElementToRawText(preserveBreaks(value));
+  } catch (error) {
+    console.error(`Could not parse docx file ${filename}`, error);
+  }
 
-  if (!content.length) {
+  if (!content?.trim()) {
     console.error(`Resulting text content was empty for ${filename}.`);
     if (!options.absolutePath) trashFile(fullFilePath);
     return {
