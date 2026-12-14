@@ -449,7 +449,9 @@ class GithubRepoLoader {
   async fetchRepoFiles(path) {
     const url = `${this.apiUrl}/repos/${this.owner}/${
       this.repo
-    }/contents/${encodeURIComponent(path)}?ref=${this.branch}`;
+    }/contents/${encodeURIComponent(path)}?ref=${encodeURIComponent(
+      this.branch
+    )}`;
     return this.caller.call(async () => {
       this.log(`Fetching ${url}`);
       const response = await fetch(url, { headers: this.headers });
