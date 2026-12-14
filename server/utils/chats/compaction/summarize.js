@@ -57,8 +57,9 @@ class CompactionCancelled extends Error {
  * Stands in for the HTTP response when a connector streams a completion that
  * must not be shown to the client. The connector's stream handler collects the
  * text itself, so the chunks written here are dropped. Only an error is kept,
- * because the stream handlers report a failed stream by writing it. The close
- * of the real response is passed on so the handlers stop when the client leaves.
+ * because the stream handlers report a failed stream by writing it, either in
+ * an `abort` chunk or in a closing chunk, so any chunk with an error counts. The
+ * close of the real response is passed on so the handlers stop when the client leaves.
  * @param {import("express").Response} response
  * @returns {EventEmitter & {error: string|null, write: function, release: function}}
  */
@@ -68,7 +69,7 @@ function silentStreamResponse(response) {
   sink.error = null;
   sink.write = (data) => {
     const chunk = safeJsonParse(String(data).replace(/^data: /, ""), null);
-    if (chunk?.type === "abort" && chunk.error) sink.error = chunk.error;
+    if (chunk?.error) sink.error = chunk.error;
   };
   sink.release = () => response.removeListener("close", onClose);
   response.on("close", onClose);

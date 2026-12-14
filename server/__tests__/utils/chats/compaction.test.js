@@ -390,6 +390,34 @@ describe("compactChat", () => {
     expect(WorkspaceChatSummary.create).not.toHaveBeenCalled();
   });
 
+  it("reports a failed stream from a provider that sends its error as a text chunk", async () => {
+    const { OllamaAILLM } = require("../../../utils/AiProviders/ollama");
+    WorkspaceChats.where.mockResolvedValue([chat(1, "Hello", "Hi there.")]);
+    const failing = (async function* () {
+      yield { message: { content: "A partial " } };
+      throw new Error("model runner has unexpectedly stopped");
+    })();
+    failing.endMeasurement = jest.fn();
+    const connector = fakeConnector([failing]);
+    connector.handleStream = OllamaAILLM.prototype.handleStream;
+
+    const result = await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      null,
+      null,
+      fakeResponse()
+    );
+
+    expect(result).toMatchObject({
+      type: "abort",
+      error:
+        "The chat could not be summarized: Ollama:streaming - could not stream chat. model runner has unexpectedly stopped",
+    });
+    expect(WorkspaceChatSummary.create).not.toHaveBeenCalled();
+  });
+
   it("does not call the model when there is nothing to summarize", async () => {
     WorkspaceChats.where.mockResolvedValue([chat(1, "No reply yet", "")]);
     fakeConnector([]);
