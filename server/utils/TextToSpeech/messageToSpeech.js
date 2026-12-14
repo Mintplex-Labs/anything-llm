@@ -28,7 +28,7 @@ function messageToSpeech(message = "") {
     /\[([^\]]+)\]\((?:[^()\r\n\u2028\u2029]|\([^()\r\n\u2028\u2029]*\))*\)/g,
     "$1"
   );
-  // Fall back to the original regexes so unsupported destinations keep prior behavior.
+  // Catch-all for destinations the balanced pass skips (deeper nesting, unbalanced parens): strip up to the first ")".
   text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
   text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
   text = text.replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, "");
