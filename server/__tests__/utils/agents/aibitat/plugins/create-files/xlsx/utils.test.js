@@ -423,15 +423,89 @@ describe("inferCellType", () => {
       );
     });
 
-    test.each([undefined, null, "", "YMD", "auto", 42])(
-      "falls back to the default guess for %j",
+    test.each([" DMY ", "\tdmy\n", "Dmy"])(
+      "accepts %j as DMY after trimming and ignoring case",
       (dateFormat) => {
         expect(inferCellType("05/03/2024", { dateFormat }).getTime()).toBe(
-          local(2024, 5, 3)
+          local(2024, 3, 5)
         );
-        expect(inferCellType("13/03/2024", { dateFormat }).getTime()).toBe(
-          local(2024, 3, 13)
-        );
+      }
+    );
+
+    // A model can send anything here. Whatever it sends, a value that is not
+    // exactly one of the three formats must fall back to the default guess,
+    // never throw, and never be half-matched as DMY, MDY or text.
+    test.each([
+      undefined,
+      null,
+      "",
+      "   ",
+      "YMD",
+      "auto",
+      "D/M/Y",
+      "DD/MM/YYYY",
+      "dd-mm-yyyy",
+      "day-first",
+      "D M Y",
+      "DM",
+      "DMYY",
+      "DMY,MDY",
+      "plaintext",
+      "string",
+      "ＤＭＹ",
+      "__proto__",
+      "constructor",
+      "toString",
+      "x".repeat(10000),
+      42,
+      0,
+      NaN,
+      true,
+      false,
+      {},
+      [],
+      ["DMY"],
+      ["text"],
+      { dateFormat: "DMY" },
+      { toString: () => "DMY" },
+    ])("falls back to the default guess for %p", (dateFormat) => {
+      expect(inferCellType("05/03/2024", { dateFormat }).getTime()).toBe(
+        local(2024, 5, 3)
+      );
+      expect(inferCellType("13/03/2024", { dateFormat }).getTime()).toBe(
+        local(2024, 3, 13)
+      );
+      expect(inferCellType("2024-03-15", { dateFormat }).toISOString()).toBe(
+        "2024-03-15T00:00:00.000Z"
+      );
+    });
+
+    test.each(["DMY", "MDY", "text", "junk", ["DMY"], {}])(
+      "does not change how non-dates are read for %p",
+      (dateFormat) => {
+        expect(inferCellType("1,234.5", { dateFormat })).toBe(1234.5);
+        expect(inferCellType("007", { dateFormat })).toBe("007");
+        expect(inferCellType("false", { dateFormat })).toBe(false);
+        expect(inferCellType("05/03", { dateFormat })).toBe("05/03");
+        expect(inferCellType("hello", { dateFormat })).toBe("hello");
+      }
+    );
+
+    test.each(["DMY", "MDY"])(
+      "%s keeps impossible and malformed dates as text",
+      (dateFormat) => {
+        for (const input of [
+          "00/00/2024",
+          "31/31/2024",
+          "99/99/9999",
+          "5/3/2024",
+          "05/03/24",
+          "05/03-2024",
+          "05.03.2024",
+          " 05/03/2024x",
+        ]) {
+          expect(inferCellType(input, { dateFormat })).toBe(input);
+        }
       }
     );
   });
