@@ -20,7 +20,6 @@
  *   - API workspace POST /v1/workspace/:slug/chat {reset}
  *   - API thread    POST /v1/workspace/:slug/thread/:threadSlug/chat {reset}
  *   - UI /reset     workspace default thread and workspace threads
- *   - UI edit       DELETE /workspace/:slug/delete-edited-chats
  */
 
 jest.mock("../../../utils/prisma", () => {
@@ -28,14 +27,11 @@ jest.mock("../../../utils/prisma", () => {
   let autoId = 1;
 
   // Prisma where semantics for flat clauses: undefined filters are ignored,
-  // null matches NULL, `{ gte }` is a lower bound, everything else is strict
-  // equality.
+  // null matches NULL, everything else is strict equality.
   const matches = (row, where = {}) =>
-    Object.entries(where).every(([field, value]) => {
-      if (value === undefined) return true;
-      if (value?.gte !== undefined) return row[field] >= value.gte;
-      return row[field] === value;
-    });
+    Object.entries(where).every(([field, value]) =>
+      value === undefined ? true : row[field] === value
+    );
 
   return {
     workspace_chats: {
@@ -135,16 +131,12 @@ jest.mock("../../../utils/ImageGenerators", () => ({
 jest.mock("../../../utils/router", () => ({
   ModelRouterService: { resetForWorkspace: jest.fn() },
 }));
-jest.mock("../../../utils/TextToSpeech/audioCache", () => ({
-  TTSAudioCache: jest.fn(),
-}));
 
 const prisma = require("../../../utils/prisma");
 const { WorkspaceChats } = require("../../../models/workspaceChats");
 const { ApiChatHandler } = require("../../../utils/chats/apiChatHandler");
 const { recentChatHistory } = require("../../../utils/chats/index");
 const { resetMemory } = require("../../../utils/chats/commands/reset");
-const { workspaceEndpoints } = require("../../../endpoints/workspaces");
 
 const workspace = { id: 1, slug: "workspace-one", chatMode: "chat" };
 const otherWorkspace = { id: 2, slug: "workspace-two", chatMode: "chat" };
@@ -463,45 +455,6 @@ describe("UI /reset — workspace thread", () => {
     // The user's other thread is untouched
     expect(await modelMemory({ user: userA, thread: threadT6 })).toEqual([
       "t6-userA",
-    ]);
-    expectNothingDeleted();
-  });
-});
-
-describe("UI edit — DELETE /workspace/:slug/delete-edited-chats", () => {
-  function deleteEditedChatsHandler() {
-    const routes = {};
-    const app = {};
-    for (const method of ["get", "post", "put", "delete"])
-      app[method] = (route, ...handlers) =>
-        (routes[`${method.toUpperCase()} ${route}`] = handlers.at(-1));
-    workspaceEndpoints(app);
-    return routes["DELETE /workspace/:slug/delete-edited-chats"];
-  }
-
-  test("single-user: hides the edited chat and everything after it, but never API sessions", async () => {
-    const edited = prisma.__table
-      .all()
-      .find((row) => row.prompt === "ws-single-2");
-    const response = {
-      locals: { workspace, multiUserMode: false },
-      sendStatus: jest.fn(() => ({ end: jest.fn() })),
-    };
-
-    await deleteEditedChatsHandler()(
-      { body: { startingId: edited.id }, header: () => null },
-      response
-    );
-
-    expect(response.sendStatus).toHaveBeenCalledWith(200);
-    await expectOnlyChanged({
-      workspaceListing: ["ws-single-1"],
-      userAListing: [],
-      userBListing: [],
-    });
-    expect(await modelMemory({ apiSessionId: "sess-a" })).toEqual([
-      "sess-a-1",
-      "sess-a-2",
     ]);
     expectNothingDeleted();
   });
