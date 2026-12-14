@@ -1329,6 +1329,12 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       );
     }
 
+    // Metrics switch the client to stream events, hiding the plain reply.
+    eventHandler?.("reportStreamEvent", {
+      type: "fullTextResponse",
+      uuid: msgUUID,
+      content: completion?.textResponse,
+    });
     eventHandler?.("reportStreamEvent", {
       type: "usageMetrics",
       uuid: msgUUID,

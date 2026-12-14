@@ -289,7 +289,7 @@ describe("AIbitat reasoning effort per route", () => {
   });
 });
 
-describe("AIbitat non-streaming direct output", () => {
+describe("AIbitat non-streaming final reply", () => {
   function setup({ complete }) {
     const agent = new AIbitat();
     agent.socket = { send: jest.fn() };
@@ -339,12 +339,38 @@ describe("AIbitat non-streaming direct output", () => {
     expect(agent.skipHandleExecution).toBe(false);
   });
 
-  test("a tool without direct output does not send a fullTextResponse", async () => {
+  function expectSingleReplyBeforeMetrics(agent, streamEvents, content) {
+    expect(streamEvents("fullTextResponse")).toEqual([
+      [
+        "reportStreamEvent",
+        { type: "fullTextResponse", uuid: "turn", content },
+      ],
+    ]);
+    expect(streamEvents("usageMetrics")).toHaveLength(1);
+    const types = agent.socket.send.mock.calls.map(([, data]) => data?.type);
+    expect(types.indexOf("fullTextResponse")).toBeLessThan(
+      types.indexOf("usageMetrics")
+    );
+  }
+
+  test("a plain model reply is sent once, before usage metrics", async () => {
     const { agent, streamEvents } = setup({
-      complete: async () => ({ textResponse: "model text" }),
+      complete: async () => ({ textResponse: "Hello!" }),
     });
+
+    await expect(agent.handleExecution([], [], null, 0, "turn")).resolves.toBe(
+      "Hello!"
+    );
+    expectSingleReplyBeforeMetrics(agent, streamEvents, "Hello!");
+  });
+
+  test("after tool rounds only the final reply is sent, once", async () => {
+    const { agent, streamEvents } = setup({});
     agent.function({ name: "lookup", handler: async () => "data" });
     agent.providerInstance.complete
+      .mockResolvedValueOnce({
+        functionCall: { name: "lookup", arguments: {} },
+      })
       .mockResolvedValueOnce({
         functionCall: { name: "lookup", arguments: {} },
       })
@@ -353,7 +379,7 @@ describe("AIbitat non-streaming direct output", () => {
     await expect(agent.handleExecution([], [], null, 0, "turn")).resolves.toBe(
       "model text"
     );
-    expect(streamEvents("fullTextResponse")).toEqual([]);
-    expect(streamEvents("usageMetrics")).toHaveLength(1);
+    expect(agent.providerInstance.complete).toHaveBeenCalledTimes(3);
+    expectSingleReplyBeforeMetrics(agent, streamEvents, "model text");
   });
 });
