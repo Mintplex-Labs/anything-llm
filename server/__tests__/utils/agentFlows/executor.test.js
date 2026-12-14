@@ -206,3 +206,25 @@ describe("FlowExecutor: replaceVariables", () => {
     });
   });
 });
+
+it("does not start a subsequent HTTP step after the agent stops", async () => {
+  const abortController = new AbortController();
+  const flow = new FlowExecutor();
+  const execute = jest
+    .spyOn(flow, "executeStep")
+    .mockImplementation(async () => {
+      abortController.abort();
+      return "read";
+    });
+  const steps = ["GET", "POST"].map((method) => ({
+    type: "apiCall",
+    config: { method },
+  }));
+  const result = await flow.executeFlow(
+    { config: { steps } },
+    {},
+    { abortController }
+  );
+  expect(execute).toHaveBeenCalledTimes(1);
+  expect(result.success).toBe(false);
+});

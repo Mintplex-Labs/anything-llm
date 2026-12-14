@@ -14,6 +14,7 @@ async function executeApiCall(config, context) {
 
   const requestConfig = {
     method,
+    signal: context.aibitat?.abortController?.signal,
     headers: headers.reduce((acc, h) => {
       const name = String(h?.key ?? "").trim();
       if (name) acc[name] = h.value;
