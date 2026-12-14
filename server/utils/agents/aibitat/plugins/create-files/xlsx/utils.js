@@ -169,6 +169,20 @@ function normalizeDateFormat(dateFormat) {
 }
 
 /**
+ * Picks the dateFormat for one sheet: the sheet's own when it is a real
+ * format, otherwise the workbook's, otherwise null (the default guess).
+ * @param {Object} [sheetOptions] - The sheet's own options, as the model sent them.
+ * @param {Object} [workbookOptions] - The workbook-wide options.
+ * @returns {"DMY"|"MDY"|"text"|null}
+ */
+function resolveDateFormat(sheetOptions, workbookOptions) {
+  return (
+    normalizeDateFormat(sheetOptions?.dateFormat) ??
+    normalizeDateFormat(workbookOptions?.dateFormat)
+  );
+}
+
+/**
  * Attempts to convert a string value to an appropriate type (number, date, boolean, or string).
  * @param {string} value - The string value to convert
  * @param {Object} [options]
@@ -441,6 +455,7 @@ module.exports = {
   validateCSVData,
   detectDelimiter,
   inferCellType,
+  resolveDateFormat,
   applyBranding,
   autoFitColumns,
   applyHeaderStyle,

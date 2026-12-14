@@ -4,6 +4,7 @@ const {
   validateCSVData,
   detectDelimiter,
   inferCellType,
+  resolveDateFormat,
   applyBranding,
   autoFitColumns,
   applyHeaderStyle,
@@ -143,7 +144,7 @@ module.exports.CreateExcelFile = {
                           type: "string",
                           enum: ["DMY", "MDY", "text"],
                           description:
-                            "Optional. Overrides options.dateFormat for this sheet.",
+                            "Optional. Overrides options.dateFormat for this sheet. Omit to use options.dateFormat.",
                         },
                       },
                     },
@@ -252,6 +253,7 @@ module.exports.CreateExcelFile = {
                   ...options,
                   ...(sheetDef.options || {}),
                 };
+                const dateFormat = resolveDateFormat(sheetDef.options, options);
 
                 const delimiterMap = {
                   comma: ",",
@@ -297,9 +299,7 @@ module.exports.CreateExcelFile = {
                     const typedValue =
                       rowIndex === 0
                         ? cellValue
-                        : inferCellType(cellValue, {
-                            dateFormat: sheetOptions.dateFormat,
-                          });
+                        : inferCellType(cellValue, { dateFormat });
 
                     cell.value = typedValue;
 

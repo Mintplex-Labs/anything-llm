@@ -5,6 +5,7 @@ const {
   validateCSVData,
   detectDelimiter,
   inferCellType,
+  resolveDateFormat,
   applyBranding,
   autoFitColumns,
   applyHeaderStyle,
@@ -509,6 +510,50 @@ describe("inferCellType", () => {
       }
     );
   });
+});
+
+describe("resolveDateFormat", () => {
+  test("uses the sheet's format when it is a real one", () => {
+    expect(
+      resolveDateFormat({ dateFormat: "text" }, { dateFormat: "DMY" })
+    ).toBe("text");
+    expect(
+      resolveDateFormat({ dateFormat: " mdy " }, { dateFormat: "DMY" })
+    ).toBe("MDY");
+  });
+
+  test.each([
+    undefined,
+    null,
+    {},
+    "DMY",
+    ["MDY"],
+    { dateFormat: undefined },
+    { dateFormat: null },
+    { dateFormat: "" },
+    { dateFormat: "dd/mm/yyyy" },
+    { dateFormat: ["MDY"] },
+    { dateFormat: {} },
+    { dateFormat: 7 },
+  ])(
+    "falls back to the workbook's format when the sheet options are %p",
+    (sheet) => {
+      expect(resolveDateFormat(sheet, { dateFormat: "DMY" })).toBe("DMY");
+    }
+  );
+
+  test.each([
+    [undefined, undefined],
+    [null, null],
+    [{ dateFormat: "nope" }, { dateFormat: "junk" }],
+    [{ dateFormat: null }, { dateFormat: ["DMY"] }],
+    [{}, "DMY"],
+  ])(
+    "returns null (the default guess) for sheet %p and workbook %p",
+    (sheet, workbook) => {
+      expect(resolveDateFormat(sheet, workbook)).toBeNull();
+    }
+  );
 });
 
 describe("applyBranding", () => {
