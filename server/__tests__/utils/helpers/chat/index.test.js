@@ -523,6 +523,70 @@ describe("messageArrayCompressor", () => {
     ]);
   });
 
+  it("regression #7662: never sends an older pair while a newer pair is missing", async () => {
+    // Turn 3 (newest) takes most of the history budget. Turn 2 cannonballed
+    // to the fixed per-message target is still too large for what is left,
+    // while the smaller turn 1 would fit in the remainder. The compressor
+    // used to skip turn 2 and send turns 1 and 3, leaving a gap.
+    const rawHistory = [
+      makeHistoryRecord(1, { size: 70 }),
+      makeHistoryRecord(2, { size: 400 }),
+      makeHistoryRecord(3, { size: 200 }),
+    ];
+    const messages = buildMessages(rawHistory, "USER TURN 4: short");
+    const llm = {
+      model: "gpt-4o",
+      promptWindowLimit: () => tm.statsFrom(messages),
+      limits: { history: 1000, system: 10_000, user: 100_000 },
+    };
+
+    const result = await messageArrayCompressor(llm, messages, rawHistory);
+
+    expect(turnsIn(result)).toEqual([
+      "user:2",
+      "assistant:2",
+      "user:3",
+      "assistant:3",
+      "user:4",
+    ]);
+    const historyMsgs = result.slice(1, -1);
+    expect(tm.statsFrom(historyMsgs)).toBeLessThanOrEqual(1000);
+  });
+
+  it("regression #7662: retrying against the remaining budget keeps a short side intact", async () => {
+    const rawHistory = [
+      {
+        id: 2,
+        prompt: "USER TURN 2: short question",
+        response: JSON.stringify({
+          text: tokensOfText("ASSISTANT TURN 2:", 1200),
+          sources: [],
+          attachments: [],
+        }),
+      },
+      makeHistoryRecord(3, { size: 200 }),
+    ];
+    const messages = buildMessages(rawHistory, "USER TURN 4: short");
+    const llm = {
+      model: "gpt-4o",
+      promptWindowLimit: () => tm.statsFrom(messages),
+      limits: { history: 1000, system: 10_000, user: 100_000 },
+    };
+
+    const result = await messageArrayCompressor(llm, messages, rawHistory);
+
+    expect(turnsIn(result)).toEqual([
+      "user:2",
+      "assistant:2",
+      "user:3",
+      "assistant:3",
+      "user:4",
+    ]);
+    // Only the long side is shortened further; the short question is verbatim.
+    expect(result[1].content).toBe("USER TURN 2: short question");
+    expect(result[2].content).toContain(CANNONBALL_MARKER);
+  });
+
   describe("regression #6737: history records convertToPromptHistory skips", () => {
     it.each([
       ["a null response text", { response: JSON.stringify({ text: null }) }],
@@ -897,6 +961,37 @@ describe("messageStringCompressor", () => {
       "user:5",
     ]);
     expect(result).toContain(CANNONBALL_MARKER);
+  });
+
+  it("regression #7662: never sends an older pair while a newer pair is missing", async () => {
+    const rawHistory = [
+      makeHistoryRecord(1, { size: 70 }),
+      makeHistoryRecord(2, { size: 400 }),
+      makeHistoryRecord(3, { size: 200 }),
+    ];
+    const promptArgs = {
+      systemPrompt: "You are helpful.",
+      userPrompt: "USER TURN 4: short",
+      contextTexts: [],
+      chatHistory: [],
+    };
+    const llm = makeLLM({
+      window: 100,
+      limits: { history: 1000, system: 10_000, user: 100_000 },
+    });
+
+    const result = await messageStringCompressor(llm, promptArgs, rawHistory);
+
+    const turnOrder = [
+      ...result.matchAll(/(user|assistant): (?:USER|ASSISTANT) TURN (\d)/g),
+    ].map((m) => `${m[1]}:${m[2]}`);
+    expect(turnOrder).toEqual([
+      "user:2",
+      "assistant:2",
+      "user:3",
+      "assistant:3",
+      "user:4",
+    ]);
   });
 
   it("cannonballs a system prompt over its limit", async () => {

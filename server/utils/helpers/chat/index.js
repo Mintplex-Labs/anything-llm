@@ -46,6 +46,107 @@ We also take the approach that history is the least important and most flexible 
 There is a supplemental version of this function that also returns a formatted string for models like Claude-2
 */
 
+/**
+ * Picks the history pairs that fit the history budget, newest first.
+ * The pairs sent to the model are always the most recent ones, in a row:
+ * once a pair cannot be made to fit, no older pair is sent in its place,
+ * so the model never sees an older exchange while a newer one is missing.
+ * @param {Object} llm - provider instance carrying `limits.history`
+ * @param {object[]} rawHistory - history records, oldest first
+ * @param {TokenManager} tokenManager
+ * @returns {object[]} eligible user/assistant messages, oldest first
+ */
+function compressHistory(llm, rawHistory, tokenManager) {
+  const eligibleHistoryItems = [];
+  let historyTokenCount = 0;
+  let pairIndex = 0;
+
+  for (const history of rawHistory.reverse()) {
+    const converted = convertToPromptHistory([history]);
+    // convertToPromptHistory skips records with a non-string prompt or text.
+    if (converted.length !== 2) continue;
+    const [user, assistant] = converted;
+    // Count only usable pairs so a skipped record can't take a "most recent 3" slot.
+    const i = pairIndex++;
+    const userTokens = tokenManager.countFromString(user.content);
+    const assistantTokens = tokenManager.countFromString(assistant.content);
+    const total = userTokens + assistantTokens;
+
+    // If during the loop the token cost of adding this history
+    // is small, we can add it to history and move onto next.
+    if (historyTokenCount + total < llm.limits.history) {
+      eligibleHistoryItems.unshift(user, assistant);
+      historyTokenCount += total;
+      continue;
+    }
+
+    // If we reach here the overhead of adding this history item will
+    // be too much of the limit. So now, we are prioritizing
+    // the most recent 3 message pairs - if we are already past those - exit loop and stop
+    // trying to make history work.
+    if (i > 2) break;
+
+    // We are over the limit and we are within the first 3 most recent chats.
+    // so now we cannonball them to make them fit into the window.
+    // max size = llm.limit.history; Each component of the message, can at most
+    // be 50% of the history. We cannonball whichever is the problem.
+    // The math isnt perfect for tokens, so we have to add a fudge factor for safety.
+    const originalUserContent = user.content;
+    const originalAssistantContent = assistant.content;
+    const cannonballPair = (userTarget, assistantTarget) => {
+      user.content =
+        userTokens > userTarget
+          ? cannonball({
+              input: originalUserContent,
+              targetTokenSize: userTarget,
+              tiktokenInstance: tokenManager,
+            })
+          : originalUserContent;
+      assistant.content =
+        assistantTokens > assistantTarget
+          ? cannonball({
+              input: originalAssistantContent,
+              targetTokenSize: assistantTarget,
+              tiktokenInstance: tokenManager,
+            })
+          : originalAssistantContent;
+      return tokenManager.statsFrom([user, assistant]);
+    };
+
+    const maxTargetSize = Math.floor(llm.limits.history / 2.2);
+    let newTotal = cannonballPair(maxTargetSize, maxTargetSize);
+
+    if (historyTokenCount + newTotal > llm.limits.history) {
+      // The fixed target above is sized off the whole history budget, so a
+      // pair can still be too large for what is left once newer pairs are
+      // in. Shorten it again against the remaining budget, starting from
+      // the original text. A side that is already short keeps its full
+      // text and the other side gets the rest of the budget.
+      const remaining = llm.limits.history - historyTokenCount;
+      // statsFrom adds per-message overhead on top of the content tokens.
+      const budget = Math.floor((remaining - 11) / 1.1);
+      let userTarget = Math.floor(budget / 2);
+      let assistantTarget = budget - userTarget;
+      if (userTokens <= userTarget) {
+        userTarget = userTokens;
+        assistantTarget = budget - userTokens;
+      } else if (assistantTokens <= assistantTarget) {
+        assistantTarget = assistantTokens;
+        userTarget = budget - assistantTokens;
+      }
+      newTotal = cannonballPair(userTarget, assistantTarget);
+    }
+
+    // Still does not fit: stop here instead of skipping to an older pair.
+    // Sending an older exchange while this newer one is missing leaves a
+    // gap in the middle of the history the model sees.
+    if (historyTokenCount + newTotal > llm.limits.history) break;
+    eligibleHistoryItems.unshift(user, assistant);
+    historyTokenCount += newTotal;
+  }
+  return eligibleHistoryItems;
+}
+
 async function messageArrayCompressor(llm, messages = [], rawHistory = []) {
   // assume the response will be at least 600 tokens. If the total prompt + reply is over we need to proactively
   // run the compressor to ensure the prompt has enough space to reply.
@@ -127,67 +228,9 @@ async function messageArrayCompressor(llm, messages = [], rawHistory = []) {
 
   // We always aggressively compress history because it is the least
   // important data to retain in full-fidelity.
-  const compressedHistory = new Promise((resolve) => {
-    const eligibleHistoryItems = [];
-    var historyTokenCount = 0;
-    var pairIndex = 0;
-
-    for (const history of rawHistory.reverse()) {
-      const converted = convertToPromptHistory([history]);
-      // convertToPromptHistory skips records with a non-string prompt or text.
-      if (converted.length !== 2) continue;
-      const [user, assistant] = converted;
-      // Count only usable pairs so a skipped record can't take a "most recent 3" slot.
-      const i = pairIndex++;
-      const [userTokens, assistantTokens] = [
-        tokenManager.countFromString(user.content),
-        tokenManager.countFromString(assistant.content),
-      ];
-      const total = userTokens + assistantTokens;
-
-      // If during the loop the token cost of adding this history
-      // is small, we can add it to history and move onto next.
-      if (historyTokenCount + total < llm.limits.history) {
-        eligibleHistoryItems.unshift(user, assistant);
-        historyTokenCount += total;
-        continue;
-      }
-
-      // If we reach here the overhead of adding this history item will
-      // be too much of the limit. So now, we are prioritizing
-      // the most recent 3 message pairs - if we are already past those - exit loop and stop
-      // trying to make history work.
-      if (i > 2) break;
-
-      // We are over the limit and we are within the first 3 most recent chats.
-      // so now we cannonball them to make them fit into the window.
-      // max size = llm.limit.history; Each component of the message, can at most
-      // be 50% of the history. We cannonball whichever is the problem.
-      // The math isnt perfect for tokens, so we have to add a fudge factor for safety.
-      const maxTargetSize = Math.floor(llm.limits.history / 2.2);
-      if (userTokens > maxTargetSize) {
-        user.content = cannonball({
-          input: user.content,
-          targetTokenSize: maxTargetSize,
-          tiktokenInstance: tokenManager,
-        });
-      }
-
-      if (assistantTokens > maxTargetSize) {
-        assistant.content = cannonball({
-          input: assistant.content,
-          targetTokenSize: maxTargetSize,
-          tiktokenInstance: tokenManager,
-        });
-      }
-
-      const newTotal = tokenManager.statsFrom([user, assistant]);
-      if (historyTokenCount + newTotal > llm.limits.history) continue;
-      eligibleHistoryItems.unshift(user, assistant);
-      historyTokenCount += newTotal;
-    }
-    resolve(eligibleHistoryItems);
-  });
+  const compressedHistory = Promise.resolve(
+    compressHistory(llm, rawHistory, tokenManager)
+  );
 
   const [cSystem, cHistory, cPrompt] = await Promise.all([
     compressedSystem,
@@ -274,67 +317,9 @@ async function messageStringCompressor(llm, promptArgs = {}, rawHistory = []) {
 
   // We always aggressively compress history because it is the least
   // important data to retain in full-fidelity.
-  const compressedHistory = new Promise((resolve) => {
-    const eligibleHistoryItems = [];
-    var historyTokenCount = 0;
-    var pairIndex = 0;
-
-    for (const history of rawHistory.reverse()) {
-      const converted = convertToPromptHistory([history]);
-      // convertToPromptHistory skips records with a non-string prompt or text.
-      if (converted.length !== 2) continue;
-      const [user, assistant] = converted;
-      // Count only usable pairs so a skipped record can't take a "most recent 3" slot.
-      const i = pairIndex++;
-      const [userTokens, assistantTokens] = [
-        tokenManager.countFromString(user.content),
-        tokenManager.countFromString(assistant.content),
-      ];
-      const total = userTokens + assistantTokens;
-
-      // If during the loop the token cost of adding this history
-      // is small, we can add it to history and move onto next.
-      if (historyTokenCount + total < llm.limits.history) {
-        eligibleHistoryItems.unshift(user, assistant);
-        historyTokenCount += total;
-        continue;
-      }
-
-      // If we reach here the overhead of adding this history item will
-      // be too much of the limit. So now, we are prioritizing
-      // the most recent 3 message pairs - if we are already past those - exit loop and stop
-      // trying to make history work.
-      if (i > 2) break;
-
-      // We are over the limit and we are within the first 3 most recent chats.
-      // so now we cannonball them to make them fit into the window.
-      // max size = llm.limit.history; Each component of the message, can at most
-      // be 50% of the history. We cannonball whichever is the problem.
-      // The math isnt perfect for tokens, so we have to add a fudge factor for safety.
-      const maxTargetSize = Math.floor(llm.limits.history / 2.2);
-      if (userTokens > maxTargetSize) {
-        user.content = cannonball({
-          input: user.content,
-          targetTokenSize: maxTargetSize,
-          tiktokenInstance: tokenManager,
-        });
-      }
-
-      if (assistantTokens > maxTargetSize) {
-        assistant.content = cannonball({
-          input: assistant.content,
-          targetTokenSize: maxTargetSize,
-          tiktokenInstance: tokenManager,
-        });
-      }
-
-      const newTotal = tokenManager.statsFrom([user, assistant]);
-      if (historyTokenCount + newTotal > llm.limits.history) continue;
-      eligibleHistoryItems.unshift(user, assistant);
-      historyTokenCount += newTotal;
-    }
-    resolve(eligibleHistoryItems);
-  });
+  const compressedHistory = Promise.resolve(
+    compressHistory(llm, rawHistory, tokenManager)
+  );
 
   const [cSystem, cHistory, cPrompt] = await Promise.all([
     compressedSystem,
