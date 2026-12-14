@@ -1,6 +1,44 @@
 const outlookLib = require("../lib.js");
 const { handleSkillError } = outlookLib;
 
+// Same fields the approval card shows. Body matches the card: HTML is reduced
+// to text, and attachments are names only (never file bytes).
+function previewedDraft(draft) {
+  const source = draft || {};
+  return {
+    to: source.to,
+    cc: source.cc,
+    bcc: source.bcc,
+    subject: source.subject,
+    body:
+      source.bodyType === "html"
+        ? String(source.body)
+            .replace(/<[^>]+>/g, "")
+            .trim()
+        : source.body,
+    attachments: attachmentNames(source.attachments),
+  };
+}
+
+function attachmentNames(attachments) {
+  if (!Array.isArray(attachments)) return [];
+  return attachments.map((attachment) =>
+    typeof attachment === "string" ? attachment : attachment?.name || ""
+  );
+}
+
+function samePreview(left, right) {
+  return (
+    left.to === right.to &&
+    left.cc === right.cc &&
+    left.bcc === right.bcc &&
+    left.subject === right.subject &&
+    left.body === right.body &&
+    left.attachments.length === right.attachments.length &&
+    left.attachments.every((name, index) => name === right.attachments[index])
+  );
+}
+
 module.exports.OutlookSendDraft = {
   name: "outlook-send-draft",
   plugin: function () {
@@ -43,20 +81,24 @@ module.exports.OutlookSendDraft = {
 
               if (this.super.requestToolApproval) {
                 const lookup = await outlookLib.getDraft(draftId);
-                const draft = lookup.success ? lookup.data : {};
+                if (!lookup.success) {
+                  this.super.introspect(
+                    `${this.caller}: Failed to get draft - ${lookup.error}`
+                  );
+                  return `Error retrieving Outlook draft: ${lookup.error}`;
+                }
+
+                const preview = previewedDraft(lookup.data);
                 const approval = await this.super.requestToolApproval({
                   skillName: this.name,
                   payload: {
                     draftId,
-                    to: draft.to,
-                    cc: draft.cc,
-                    subject: draft.subject,
-                    body:
-                      draft.bodyType === "html"
-                        ? String(draft.body)
-                            .replace(/<[^>]+>/g, "")
-                            .trim()
-                        : draft.body,
+                    to: preview.to,
+                    cc: preview.cc,
+                    bcc: preview.bcc,
+                    subject: preview.subject,
+                    body: preview.body,
+                    attachments: preview.attachments,
                   },
                   description: `Send draft ${draftId}? This will send the email immediately.`,
                 });
@@ -65,6 +107,23 @@ module.exports.OutlookSendDraft = {
                     `${this.caller}: User rejected the ${this.name} request.`
                   );
                   return approval.message;
+                }
+
+                const current = await outlookLib.getDraft(draftId);
+                if (!current.success) {
+                  this.super.introspect(
+                    `${this.caller}: Failed to get draft - ${current.error}`
+                  );
+                  return `Error retrieving Outlook draft before sending: ${current.error}`;
+                }
+                if (!samePreview(preview, previewedDraft(current.data))) {
+                  this.super.introspect(
+                    `${this.caller}: Outlook draft ${draftId} changed since the preview and was not sent.`
+                  );
+                  return (
+                    "The Outlook draft changed since the preview and was not sent. " +
+                    "Review the draft again before sending."
+                  );
                 }
               }
 

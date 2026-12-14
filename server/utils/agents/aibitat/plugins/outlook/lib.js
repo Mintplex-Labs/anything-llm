@@ -1165,7 +1165,7 @@ class OutlookBridge {
    * @returns {Promise<{success: boolean, data?: object, error?: string}>}
    */
   async readMessage(messageId) {
-    const endpoint = `/me/messages/${messageId}?$select=id,subject,from,toRecipients,ccRecipients,receivedDateTime,isRead,hasAttachments,body,conversationId&$expand=attachments`;
+    const endpoint = `/me/messages/${messageId}?$select=id,subject,from,toRecipients,ccRecipients,bccRecipients,receivedDateTime,isRead,hasAttachments,body,conversationId&$expand=attachments`;
 
     const result = await this.request(endpoint);
     if (!result.success) return result;

@@ -1,5 +1,38 @@
 const gmailLib = require("../lib.js");
 
+// The approval card shows these fields. Attachment names are included even
+// though the card does not render them, so an edit to the files is not sent.
+function previewedDraft(draft) {
+  const source = draft || {};
+  return {
+    to: source.to,
+    cc: source.cc,
+    bcc: source.bcc,
+    subject: source.subject,
+    body: source.body,
+    attachments: attachmentNames(source.attachments),
+  };
+}
+
+function attachmentNames(attachments) {
+  if (!Array.isArray(attachments)) return [];
+  return attachments.map((attachment) =>
+    typeof attachment === "string" ? attachment : attachment?.name || ""
+  );
+}
+
+function samePreview(left, right) {
+  return (
+    left.to === right.to &&
+    left.cc === right.cc &&
+    left.bcc === right.bcc &&
+    left.subject === right.subject &&
+    left.body === right.body &&
+    left.attachments.length === right.attachments.length &&
+    left.attachments.every((name, index) => name === right.attachments[index])
+  );
+}
+
 module.exports.GmailSendDraft = {
   name: "gmail-send-draft",
   plugin: function () {
@@ -43,12 +76,24 @@ module.exports.GmailSendDraft = {
 
               if (this.super.requestToolApproval) {
                 const lookup = await gmailLib.getDraft(draftId);
-                const { to, cc, bcc, subject, body } = lookup.success
-                  ? lookup.data
-                  : {};
+                if (!lookup.success) {
+                  this.super.introspect(
+                    `${this.caller}: Failed to get draft - ${lookup.error}`
+                  );
+                  return `Error retrieving Gmail draft: ${lookup.error}`;
+                }
+
+                const preview = previewedDraft(lookup.data);
                 const approval = await this.super.requestToolApproval({
                   skillName: this.name,
-                  payload: { draftId, to, cc, bcc, subject, body },
+                  payload: {
+                    draftId,
+                    to: preview.to,
+                    cc: preview.cc,
+                    bcc: preview.bcc,
+                    subject: preview.subject,
+                    body: preview.body,
+                  },
                   description: `Send Gmail draft "${draftId}" - This will send the email immediately`,
                 });
                 if (!approval.approved) {
@@ -56,6 +101,23 @@ module.exports.GmailSendDraft = {
                     `${this.caller}: User rejected the ${this.name} request.`
                   );
                   return approval.message;
+                }
+
+                const current = await gmailLib.getDraft(draftId);
+                if (!current.success) {
+                  this.super.introspect(
+                    `${this.caller}: Failed to get draft - ${current.error}`
+                  );
+                  return `Error retrieving Gmail draft before sending: ${current.error}`;
+                }
+                if (!samePreview(preview, previewedDraft(current.data))) {
+                  this.super.introspect(
+                    `${this.caller}: Gmail draft ${draftId} changed since the preview and was not sent.`
+                  );
+                  return (
+                    "The Gmail draft changed since the preview and was not sent. " +
+                    "Review the draft again before sending."
+                  );
                 }
               }
 
