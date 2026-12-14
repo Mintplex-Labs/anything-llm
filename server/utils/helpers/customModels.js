@@ -127,7 +127,7 @@ async function getCustomModels(
     case "novita":
       return await getNovitaModels();
     case "cometapi":
-      return await getCometApiModels();
+      return await getCometApiModels(apiKey);
     case "xai":
       return await getXAIModels(apiKey);
     case "nvidia-nim":
@@ -651,8 +651,12 @@ async function getNovitaModels() {
   return { models, error: null };
 }
 
-async function getCometApiModels() {
-  const knownModels = await fetchCometApiModels();
+async function getCometApiModels(_apiKey = null) {
+  const apiKey =
+    _apiKey === true
+      ? process.env.COMETAPI_LLM_API_KEY
+      : _apiKey || process.env.COMETAPI_LLM_API_KEY || null;
+  const knownModels = await fetchCometApiModels(apiKey);
   if (!Object.keys(knownModels).length === 0)
     return { models: [], error: null };
   const models = Object.values(knownModels).map((model) => {

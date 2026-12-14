@@ -3,6 +3,9 @@ import { CaretDown, CaretUp } from "@phosphor-icons/react";
 import { useState, useEffect } from "react";
 
 export default function CometApiLLMOptions({ settings }) {
+  const [inputValue, setInputValue] = useState(settings?.CometApiLLMApiKey);
+  const [apiKey, setApiKey] = useState(settings?.CometApiLLMApiKey);
+
   return (
     <div className="w-full flex flex-col gap-y-7">
       <div className="w-full flex items-start gap-[36px] mt-1.5">
@@ -19,10 +22,12 @@ export default function CometApiLLMOptions({ settings }) {
             required={true}
             autoComplete="off"
             spellCheck={false}
+            onChange={(e) => setInputValue(e.target.value)}
+            onBlur={() => setApiKey(inputValue)}
           />
         </div>
         {!settings?.credentialsOnly && (
-          <CometApiModelSelection settings={settings} />
+          <CometApiModelSelection settings={settings} apiKey={apiKey} />
         )}
       </div>
       <AdvancedControls settings={settings} />
@@ -74,7 +79,7 @@ function AdvancedControls({ settings }) {
   );
 }
 
-function CometApiModelSelection({ settings }) {
+function CometApiModelSelection({ settings, apiKey }) {
   // TODO: For now, CometAPI models list is noisy; show a flat, deduped list without grouping.
   // Revisit after CometAPI model list API provides better categorization/metadata.
   const [models, setModels] = useState([]);
@@ -83,7 +88,10 @@ function CometApiModelSelection({ settings }) {
   useEffect(() => {
     async function findCustomModels() {
       setLoading(true);
-      const { models: fetched = [] } = await System.customModels("cometapi");
+      const { models: fetched = [] } = await System.customModels(
+        "cometapi",
+        apiKey
+      );
       if (fetched?.length > 0) {
         // De-duplicate by id (case-insensitive) and sort by name for readability
         const seen = new Set();
@@ -105,7 +113,7 @@ function CometApiModelSelection({ settings }) {
       setLoading(false);
     }
     findCustomModels();
-  }, []);
+  }, [apiKey]);
 
   if (loading || models.length === 0) {
     return (

@@ -393,12 +393,13 @@ class CometApiLLM {
  * Fetches available models from CometAPI and filters out non-chat models
  * Based on cometapi.md specifications
  */
-async function fetchCometApiModels() {
+async function fetchCometApiModels(providedApiKey = null) {
+  const apiKey = providedApiKey || process.env.COMETAPI_LLM_API_KEY || null;
   return await fetch(`https://api.cometapi.com/v1/models`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.COMETAPI_LLM_API_KEY}`,
+      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
     },
   })
     .then((res) => res.json())

@@ -211,7 +211,9 @@ async function giteeAiModels() {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.GITEE_AI_API_KEY}`,
+      ...(process.env.GITEE_AI_API_KEY
+        ? { Authorization: `Bearer ${process.env.GITEE_AI_API_KEY}` }
+        : {}),
     },
   })
     .then((res) => res.json())
