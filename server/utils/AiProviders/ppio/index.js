@@ -245,13 +245,12 @@ class PPIOLLM {
   }
 }
 
-async function fetchPPIOModels(providedApiKey = null) {
-  const apiKey = providedApiKey || process.env.PPIO_API_KEY || null;
+async function fetchPPIOModels() {
   return await fetch(`https://api.ppinfra.com/v3/openai/models`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+      Authorization: `Bearer ${process.env.PPIO_API_KEY}`,
     },
   })
     .then((res) => res.json())

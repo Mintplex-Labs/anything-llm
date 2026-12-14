@@ -850,13 +850,9 @@ async function getDeepSeekModels(apiKey = null) {
   return { models, error: null };
 }
 
-async function getGiteeAIModels(_apiKey = null) {
-  const apiKey =
-    _apiKey === true
-      ? process.env.GITEE_AI_API_KEY
-      : _apiKey || process.env.GITEE_AI_API_KEY || null;
+async function getGiteeAIModels() {
   const { giteeAiModels } = require("../AiProviders/giteeai");
-  const modelMap = await giteeAiModels(apiKey);
+  const modelMap = await giteeAiModels();
   if (!Object.keys(modelMap).length === 0) return { models: [], error: null };
   const models = Object.values(modelMap).map((model) => {
     return {
@@ -940,12 +936,8 @@ async function getGeminiModels(_apiKey = null) {
   return { models, error: null };
 }
 
-async function getPPIOModels(_apiKey = null) {
-  const apiKey =
-    _apiKey === true
-      ? process.env.PPIO_API_KEY
-      : _apiKey || process.env.PPIO_API_KEY || null;
-  const ppioModels = await fetchPPIOModels(apiKey);
+async function getPPIOModels() {
+  const ppioModels = await fetchPPIOModels();
   if (!Object.keys(ppioModels).length === 0) return { models: [], error: null };
   const models = Object.values(ppioModels).map((model) => {
     return {
