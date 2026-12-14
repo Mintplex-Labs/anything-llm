@@ -259,6 +259,30 @@ describe("websocket plugin handleToolToggle", () => {
   });
 });
 
+describe("websocket plugin chat history reload", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it("reloads the visible chat history before the agent's next turn", async () => {
+    const { socket, aibitat } = setupPlugin();
+    const order = [];
+    aibitat.reloadChatHistory = jest.fn(async () =>
+      order.push("reloadChatHistory")
+    );
+    aibitat.continue = jest.fn(async () => order.push("continue"));
+
+    const onInterrupt = aibitat.onInterrupt.mock.calls[0][0];
+    const done = onInterrupt({ from: "USER", to: "@agent" });
+    await flushPromises();
+    await socket.handleFeedback(
+      JSON.stringify({ type: "awaitingFeedback", feedback: "next" })
+    );
+    await done;
+
+    expect(order).toEqual(["reloadChatHistory", "continue"]);
+  });
+});
+
 describe("websocket plugin session reasoning effort", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
