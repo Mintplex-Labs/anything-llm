@@ -358,6 +358,83 @@ describe("inferCellType", () => {
       expect(inferCellType(input)).toBe(input);
     }
   );
+  describe("dateFormat", () => {
+    const local = (y, m, d) => new Date(y, m - 1, d).getTime();
+
+    test.each(["05/03/2024", "05-03-2024"])(
+      "DMY reads %j as 5 March",
+      (input) => {
+        expect(inferCellType(input, { dateFormat: "DMY" }).getTime()).toBe(
+          local(2024, 3, 5)
+        );
+      }
+    );
+
+    test("DMY reads every row of a mixed column day-first", () => {
+      const read = (v) => inferCellType(v, { dateFormat: "DMY" }).getTime();
+      expect(read("05/03/2024")).toBe(local(2024, 3, 5));
+      expect(read("13/03/2024")).toBe(local(2024, 3, 13));
+    });
+
+    test.each(["05/03/2024", "05-03-2024"])(
+      "MDY reads %j as May 3",
+      (input) => {
+        expect(inferCellType(input, { dateFormat: "MDY" }).getTime()).toBe(
+          local(2024, 5, 3)
+        );
+      }
+    );
+
+    test.each([
+      ["DMY", "05/13/2024"],
+      ["MDY", "13/03/2024"],
+      ["DMY", "29/02/2023"],
+    ])("%s keeps %j as text instead of swapping it", (dateFormat, input) => {
+      expect(inferCellType(input, { dateFormat })).toBe(input);
+    });
+
+    test.each(["DMY", "MDY"])("%s still reads ISO dates", (dateFormat) => {
+      expect(inferCellType("2024-03-15", { dateFormat }).toISOString()).toBe(
+        "2024-03-15T00:00:00.000Z"
+      );
+      expect(inferCellType("2024/03/15", { dateFormat }).getTime()).toBe(
+        local(2024, 3, 15)
+      );
+    });
+
+    test.each(["05/03/2024", "2024-03-15", "2024/03/15", "13-03-2024"])(
+      "text keeps %j as written",
+      (input) => {
+        expect(inferCellType(input, { dateFormat: "text" })).toBe(input);
+      }
+    );
+
+    test("text still converts numbers and booleans", () => {
+      expect(inferCellType("1,234.5", { dateFormat: "text" })).toBe(1234.5);
+      expect(inferCellType("true", { dateFormat: "text" })).toBe(true);
+    });
+
+    test("accepts any letter case", () => {
+      expect(inferCellType("05/03/2024", { dateFormat: "dmy" }).getTime()).toBe(
+        local(2024, 3, 5)
+      );
+      expect(inferCellType("05/03/2024", { dateFormat: "TEXT" })).toBe(
+        "05/03/2024"
+      );
+    });
+
+    test.each([undefined, null, "", "YMD", "auto", 42])(
+      "falls back to the default guess for %j",
+      (dateFormat) => {
+        expect(inferCellType("05/03/2024", { dateFormat }).getTime()).toBe(
+          local(2024, 5, 3)
+        );
+        expect(inferCellType("13/03/2024", { dateFormat }).getTime()).toBe(
+          local(2024, 3, 13)
+        );
+      }
+    );
+  });
 });
 
 describe("applyBranding", () => {
