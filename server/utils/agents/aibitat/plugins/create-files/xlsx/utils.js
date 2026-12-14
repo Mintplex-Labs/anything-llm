@@ -437,7 +437,6 @@ function freezePanes(worksheet, rows = 1, columns = 0) {
 }
 
 module.exports = {
-  DATE_FORMATS,
   parseCSV,
   validateCSVData,
   detectDelimiter,

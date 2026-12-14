@@ -1,6 +1,5 @@
 const createFilesLib = require("../lib.js");
 const {
-  DATE_FORMATS,
   parseCSV,
   validateCSVData,
   detectDelimiter,
@@ -11,16 +10,6 @@ const {
   applyZebraStriping,
   freezePanes,
 } = require("./utils.js");
-
-const DATE_FORMAT_SCHEMA = {
-  type: "string",
-  enum: DATE_FORMATS,
-  description:
-    "How to read dates written NN/NN/YYYY or NN-NN-YYYY. " +
-    "DMY: day first (05/03/2024 is 5 March). MDY: month first (05/03/2024 is May 3). " +
-    "text: keep every date as text, exactly as written. " +
-    "Omit to guess month-first unless the first number is above 12.",
-};
 
 module.exports.CreateExcelFile = {
   name: "create-excel-file",
@@ -150,7 +139,12 @@ module.exports.CreateExcelFile = {
                           description:
                             "Override auto-detected delimiter. One of: comma, semicolon, tab, pipe.",
                         },
-                        dateFormat: DATE_FORMAT_SCHEMA,
+                        dateFormat: {
+                          type: "string",
+                          enum: ["DMY", "MDY", "text"],
+                          description:
+                            "Optional. Overrides options.dateFormat for this sheet.",
+                        },
                       },
                     },
                   },
@@ -166,7 +160,15 @@ module.exports.CreateExcelFile = {
                   autoFit: { type: "boolean" },
                   freezeHeader: { type: "boolean" },
                   zebraStripes: { type: "boolean" },
-                  dateFormat: DATE_FORMAT_SCHEMA,
+                  dateFormat: {
+                    type: "string",
+                    enum: ["DMY", "MDY", "text"],
+                    description:
+                      "Optional. How to read dates written NN/NN/YYYY or NN-NN-YYYY. " +
+                      "DMY: day first (05/03/2024 is 5 March). MDY: month first (05/03/2024 is May 3). " +
+                      "text: keep every date as text, exactly as written. " +
+                      "Omit to guess month-first unless the first number is above 12.",
+                  },
                 },
               },
             },
