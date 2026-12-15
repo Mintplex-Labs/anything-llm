@@ -477,7 +477,7 @@ export default function useDocumentPicker({ slug }) {
   const refresh = useCallback(async () => {
     const [listing, currentWorkspace] = await Promise.all([
       System.localFiles(),
-      Workspace.bySlug(slug),
+      Workspace.bySlug(slug, { includeDocuments: true }),
     ]);
 
     // A failed listing must not wipe the tree the user is looking at.
