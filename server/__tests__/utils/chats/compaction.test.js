@@ -11,6 +11,10 @@ jest.mock("../../../models/workspaceChatSummary", () => ({
     create: jest.fn(),
   },
 }));
+// Reads attachments of stored chats off disk. None of these chats has any.
+jest.mock("../../../utils/files", () => ({
+  chatHistoryAttachments: () => [],
+}));
 jest.mock("../../../utils/helpers", () => ({
   ...jest.requireActual("../../../utils/helpers"),
   resolveProviderConnector: jest.fn(),
@@ -26,6 +30,7 @@ const {
 } = require("../../../utils/helpers/chat/responses");
 const {
   compactChat,
+  compactOverflowingChat,
   afterSummary,
   appendChatSummary,
   withSummaryMarkers,
@@ -433,6 +438,208 @@ describe("compactChat", () => {
 
     expect(result).toMatchObject({ type: "textResponse", close: true });
     expect(resolveProviderConnector).not.toHaveBeenCalled();
+    expect(WorkspaceChatSummary.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("compactOverflowingChat", () => {
+  const words = (count, word) => Array(count).fill(word).join(" ");
+  // Six chats of ~1,000 tokens each: more than a 4,000 token window holds.
+  const longChats = [1, 2, 3, 4, 5, 6].map((id) =>
+    chat(id, `question ${id}`, words(500, `reply${id}`))
+  );
+  // The five chats that get summarized do not fit one request, so the summary
+  // is made in steps. The same text is returned for each of them.
+  const summaryOf = (text) => Array(5).fill(text);
+  const asHistory = (chats) =>
+    chats.flatMap(({ prompt, response }) => [
+      { role: "user", content: prompt },
+      { role: "assistant", content: JSON.parse(response).text },
+    ]);
+
+  /** A connector whose prompt has the chat history in it, as the real ones do. */
+  function chatConnector(replies, options) {
+    const connector = fakeConnector(replies, options);
+    connector.constructPrompt = ({
+      systemPrompt,
+      chatHistory = [],
+      userPrompt,
+    }) => [
+      { role: "system", content: systemPrompt },
+      ...chatHistory,
+      { role: "user", content: userPrompt },
+    ];
+    return connector;
+  }
+
+  const compact = (LLMConnector, overrides = {}) =>
+    compactOverflowingChat({
+      workspace,
+      thread,
+      user,
+      LLMConnector,
+      promptArgs: {
+        systemPrompt: "You are helpful.",
+        chatHistory: asHistory(longChats),
+        userPrompt: "And then?",
+      },
+      rawHistory: longChats,
+      ...overrides,
+    });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    WorkspaceChatSummary.latest.mockResolvedValue(null);
+    WorkspaceChats.where.mockResolvedValue(longChats);
+    WorkspaceChatSummary.create.mockImplementation(async (_, data) => ({
+      summary: { id: 1, createdAt: new Date(), ...data },
+      message: null,
+    }));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("does nothing while the prompt fits the context window", async () => {
+    const connector = chatConnector([], { promptWindowLimit: 100_000 });
+    expect(await compact(connector)).toBeNull();
+    expect(connector.streamGetChatCompletion).not.toHaveBeenCalled();
+    expect(WorkspaceChatSummary.create).not.toHaveBeenCalled();
+  });
+
+  it("summarizes the older chats and keeps the most recent ones as they are", async () => {
+    const connector = chatConnector(
+      summaryOf("They went through replies one to five."),
+      { promptWindowLimit: 4_000 }
+    );
+    const result = await compact(connector);
+    const sent = connector.streamGetChatCompletion.mock.calls
+      .map(([messages]) => messages[1].content)
+      .join("\n");
+
+    // Half the window is ~2,000 tokens, less the summary: one ~1,000 token chat stays.
+    expect(WorkspaceChatSummary.create).toHaveBeenCalledWith(
+      { workspace, thread, user },
+      expect.objectContaining({
+        summary: "They went through replies one to five.",
+        lastChatId: 5,
+        chatCount: 5,
+      })
+    );
+    expect(sent).toContain("reply1");
+    expect(sent).toContain("reply5");
+    expect(sent).not.toContain("reply6");
+    expect(result.summary.lastChatId).toBe(5);
+    expect(result.rawHistory).toEqual([longChats[5]]);
+    expect(result.chatHistory).toEqual(asHistory([longChats[5]]));
+  });
+
+  it("extends the summary the conversation already has", async () => {
+    WorkspaceChatSummary.latest.mockResolvedValue({
+      summary: "Earlier they planned a trip.",
+      lastChatId: 0,
+      chatCount: 3,
+      originalTokens: 500,
+    });
+    const connector = chatConnector(
+      summaryOf("Trip planned, replies discussed."),
+      { promptWindowLimit: 4_000 }
+    );
+    await compact(connector);
+
+    expect(sentPrompt(connector)).toContain("Earlier they planned a trip.");
+    expect(WorkspaceChatSummary.create).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ chatCount: 8, lastChatId: 5 })
+    );
+  });
+
+  it("tells the chat UI that the chat is being compacted and where the summary goes", async () => {
+    const response = fakeResponse();
+    await compact(
+      chatConnector(summaryOf("A summary."), { promptWindowLimit: 4_000 }),
+      { response, uuid: "chat-uuid" }
+    );
+
+    expect(response.chunks[0]).toEqual({
+      uuid: "chat-uuid",
+      type: "chatCompactionPending",
+      auto: true,
+      close: false,
+    });
+    // Every chunk but the last reports progress, and none closes the response:
+    // the reply to the chat still follows.
+    for (const chunk of response.chunks.slice(0, -1))
+      expect(chunk).toMatchObject({
+        type: "chatCompactionPending",
+        close: false,
+      });
+    expect(response.chunks.at(-1)).toEqual({
+      uuid: "chat-uuid",
+      type: "chatCompaction",
+      auto: true,
+      close: false,
+      lastChatId: 5,
+      summary: expect.objectContaining({
+        type: "chatCompaction",
+        content: "A summary.",
+      }),
+    });
+  });
+
+  it("leaves a workspace that is set to prune alone", async () => {
+    const connector = chatConnector([], { promptWindowLimit: 4_000 });
+    const result = await compact(connector, {
+      workspace: { ...workspace, messageHistoryOverflow: "prune" },
+    });
+    expect(result).toBeNull();
+    expect(connector.streamGetChatCompletion).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when there is no answered chat to summarize", async () => {
+    // A pinned document as large as the window, in a new conversation.
+    const connector = chatConnector([], { promptWindowLimit: 4_000 });
+    WorkspaceChats.where.mockResolvedValue([chat(7, "And then?", "")]);
+    const result = await compact(connector, {
+      promptArgs: {
+        systemPrompt: words(5_000, "document"),
+        chatHistory: [],
+        userPrompt: "And then?",
+      },
+      rawHistory: [],
+    });
+    expect(result).toBeNull();
+    expect(connector.streamGetChatCompletion).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed summary and lets the chat go on without one", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const connector = chatConnector([], { promptWindowLimit: 4_000 });
+    connector.streamGetChatCompletion.mockRejectedValue(
+      new Error("model is down")
+    );
+    const response = fakeResponse();
+
+    expect(
+      await compact(connector, { response, uuid: "chat-uuid" })
+    ).toBeNull();
+    expect(WorkspaceChatSummary.create).not.toHaveBeenCalled();
+    expect(response.chunks.at(-1)).toMatchObject({
+      type: "chatCompactionFailed",
+      close: false,
+    });
+  });
+
+  it("stops without saving when the client stops the request", async () => {
+    const response = fakeResponse();
+    const connector = chatConnector([], { promptWindowLimit: 4_000 });
+    connector.streamGetChatCompletion.mockImplementation(async () => {
+      response.emit("close");
+      return streamOf("Half a summ");
+    });
+
+    await expect(
+      compact(connector, { response, uuid: "chat-uuid" })
+    ).rejects.toThrow("Compaction was cancelled.");
     expect(WorkspaceChatSummary.create).not.toHaveBeenCalled();
   });
 });

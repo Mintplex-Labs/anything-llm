@@ -383,3 +383,63 @@ describe("AIbitat non-streaming final reply", () => {
     expectSingleReplyBeforeMetrics(agent, streamEvents, "model text");
   });
 });
+
+describe("AIbitat reply with a chat history that does not fit", () => {
+  const makeAibitat = () => {
+    const aibitat = new AIbitat({
+      provider: "openai",
+      model: "gpt-4o",
+      chats: [
+        ["USER", "@agent", "old question"],
+        ["@agent", "USER", "old answer"],
+        ["USER", "@agent", "new question"],
+      ].map(([from, to, content]) => ({ from, to, content, state: "success" })),
+    });
+    aibitat.getAgentConfig = () => ({
+      role: "You are an agent.",
+      functions: [],
+    });
+    aibitat.getProviderForConfig = () => ({
+      supportsAgentStreaming: false,
+      attachHandlerProps: jest.fn(),
+    });
+    aibitat.handleExecution = jest.fn().mockResolvedValue("done");
+    aibitat.fetchParsedFileContext = jest
+      .fn()
+      .mockResolvedValue("\n<document>pinned</document>");
+    return aibitat;
+  };
+  const sentMessages = (aibitat) => aibitat.handleExecution.mock.calls[0][0];
+
+  test("sends the history that is left after it was made to fit", async () => {
+    const aibitat = makeAibitat();
+    aibitat.fitChatHistory = jest.fn(async () => {
+      aibitat._chats = aibitat._chats.slice(2);
+      return true;
+    });
+
+    await aibitat.reply({ from: "@agent", to: "USER" });
+
+    // It is given the messages as they would be sent, documents included.
+    expect(aibitat.fitChatHistory.mock.calls[0][0].messages).toHaveLength(4);
+    expect(sentMessages(aibitat)).toEqual([
+      { role: "system", content: "You are an agent." },
+      {
+        role: "user",
+        content: "new question\n<document>pinned</document>",
+      },
+    ]);
+    expect(aibitat.fetchParsedFileContext).toHaveBeenCalledTimes(1);
+  });
+
+  test("sends the whole history when fitting it fails", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const aibitat = makeAibitat();
+    aibitat.fitChatHistory = jest.fn().mockRejectedValue(new Error("no db"));
+
+    await aibitat.reply({ from: "@agent", to: "USER" });
+
+    expect(sentMessages(aibitat)).toHaveLength(4);
+    jest.restoreAllMocks();
+  });
+});

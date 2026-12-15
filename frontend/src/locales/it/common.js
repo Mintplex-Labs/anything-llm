@@ -205,12 +205,6 @@ const TRANSLATIONS = {
         title: "Agente",
       },
     },
-    history: {
-      title: "Cronologia della chat",
-      "desc-start":
-        "Numero di chat precedenti che verranno incluse nella memoria a breve termine della risposta.",
-      recommend: "Recommend 20. ",
-    },
     prompt: {
       title: "Prompt",
       description:
@@ -264,6 +258,18 @@ const TRANSLATIONS = {
       "La risposta ha raggiunto il limite massimo di token di output consentito. Aumentare il limite massimo di token di output del modello per consentire risposte più lunghe.",
     no_response: "Il modello non è riuscito a rispondere.",
     agent_session_exited: "Hai terminato la sessione dell'agente.",
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identificatore del database vettoriale",

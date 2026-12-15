@@ -2,6 +2,9 @@ const { sourceIdentifier } = require("../../chats");
 const { safeJsonParse } = require("../../http");
 const { messageHistoryManager } = require("./messageHistoryManager");
 
+/** How many of the most recent chats are searched for sources to backfill. */
+const BACKFILL_CHAT_LIMIT = 20;
+
 /**
  * Fill the sources window with the priority of
  * 1. Pinned documents (handled prior to function)
@@ -63,11 +66,9 @@ function fillSourceWindow({
   // (or missing) and would mark every other chunk of that document as already seen.
   const seenChunks = new Set(searchResults.map((source) => source.text));
 
-  // We need to reverse again because we need to iterate from bottom of array (most recent chats)
-  // Looking at this function by itself you may think that this loop could be extreme for long history chats,
-  // but this was already handled where `history` we derived. This comes from `recentChatHistory` which
-  // includes a limit for history (default: 20). So this loop does not look as extreme as on first glance.
-  for (const chat of [...history].reverse()) {
+  // Iterate from the most recent chat back. `history` is every chat since the
+  // last summary, which can be many, so only the most recent ones are looked at.
+  for (const chat of history.slice(-BACKFILL_CHAT_LIMIT).reverse()) {
     if (sources.length >= nDocs) {
       log(
         `Citations backfilled to ${nDocs} references from ${searchResults.length} original citations.`

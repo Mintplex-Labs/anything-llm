@@ -46,6 +46,77 @@ export function pendingCompaction(command) {
 }
 
 /**
+ * Whether a chunk of a chat stream, or an agent socket event, reports that the
+ * server is compacting the chat by itself because it no longer fits the model's
+ * context window.
+ * @param {string} type
+ * @returns {boolean}
+ */
+export function isAutoCompactionEvent(type) {
+  return [
+    "chatCompactionPending",
+    CHAT_COMPACTION,
+    "chatCompactionFailed",
+  ].includes(type);
+}
+
+/**
+ * Shows a compaction the server started by itself, while the reply to the
+ * user's message is still on its way. The marker goes where it is after a
+ * reload: below the last message the summary covers. While the summary is
+ * being written it sits above the message being answered.
+ * @param {Object} event - the chunk or socket event
+ * @param {Object[]} history - the chat history as shown
+ * @returns {Object[]} the chat history to show
+ */
+export function withAutoCompaction(event, history = []) {
+  const { type, summary, lastChatId, step, steps } = event;
+  const isPending = (message) =>
+    message.type === CHAT_COMPACTION && !!message.pending && !!message.auto;
+  const shown = history.filter((message) => !isPending(message));
+
+  if (type === "chatCompactionPending") {
+    const pending = history.find(isPending) ?? {
+      type: CHAT_COMPACTION,
+      uuid: v4(),
+      role: "system",
+      // Messages without content are swept from the history by agent events.
+      content: "auto",
+      pending: true,
+      auto: true,
+    };
+    const lastPrompt = shown.findLastIndex(
+      (message) => message.role === "user"
+    );
+    const at = lastPrompt === -1 ? shown.length : lastPrompt;
+    return [
+      ...shown.slice(0, at),
+      { ...pending, step, steps },
+      ...shown.slice(at),
+    ];
+  }
+
+  if (type === CHAT_COMPACTION && summary) {
+    const lastCovered = shown.findLastIndex(
+      (message) => !!message.chatId && message.chatId <= lastChatId
+    );
+    const lastPrompt = shown.findLastIndex(
+      (message) => message.role === "user"
+    );
+    const at =
+      lastCovered !== -1
+        ? lastCovered + 1
+        : lastPrompt === -1
+          ? shown.length
+          : lastPrompt;
+    return [...shown.slice(0, at), summary, ...shown.slice(at)];
+  }
+
+  // It failed: the chat goes on without a summary.
+  return shown;
+}
+
+/**
  * Handles the stream of the /compact command, in place of `handleChat`.
  * Only a finished summary changes the chat. When the user stops it, when it
  * fails and when there is nothing to summarize, the chat is put back as it was.

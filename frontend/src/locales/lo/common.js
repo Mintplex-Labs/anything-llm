@@ -248,12 +248,6 @@ const TRANSLATIONS = {
           "ຈະໃຫ້ຄຳຕອບ <b>ສະເພາະ</b> ເມື່ອພົບຂໍ້ມູນໃນເອກະສານເທົ່ານັ້ນ.<br />ທ່ານຕ້ອງໃຊ້ຄຳສັ່ງ @agent ເພື່ອໃຊ້ເຄື່ອງມື.",
       },
     },
-    history: {
-      title: "ປະຫວັດການສົນທະນາ",
-      "desc-start":
-        "ຈຳນວນການສົນທະນາກ່ອນໜ້າທີ່ຈະຖືກລວມເຂົ້າໃນຄວາມຈຳໄລຍະສັ້ນສຳລັບການຕອບໂຕ້.",
-      recommend: "ແນະນຳແມ່ນ 20.",
-    },
     prompt: {
       title: "System Prompt",
       description:
@@ -305,6 +299,18 @@ const TRANSLATIONS = {
       "ຄຳຕອບຮອດຂີດຈຳກັດໂທເຄັນຜົນລັບສູງສຸດແລ້ວ. ເພີ່ມໂທເຄັນຜົນລັບສູງສຸດຂອງໂມເດວເພື່ອໃຫ້ຕອບໄດ້ຍາວຂຶ້ນ.",
     no_response: "ໂມເດວບໍ່ສາມາດຕອບໄດ້.",
     agent_session_exited: "ທ່ານໄດ້ຈົບເຊດຊັນເອເຈນແລ້ວ.",
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
+      },
+    },
   },
   "vector-workspace": {
     identifier: "ຕົວລະບຸຖານຂໍ້ມູນເວກເຕີ",

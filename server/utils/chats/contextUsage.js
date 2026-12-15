@@ -37,10 +37,10 @@ async function recentChats({ workspace, thread, user, summary = null }) {
       include: true,
       ...afterSummary(summary),
     },
-    workspace.openAiHistory ?? 20,
-    { id: "desc" }
+    null,
+    { id: "asc" }
   );
-  return chats.reverse().map((chat) => ({
+  return chats.map((chat) => ({
     prompt: chat.prompt,
     createdAt: chat.createdAt,
     response: safeJsonParse(chat.response, {}),

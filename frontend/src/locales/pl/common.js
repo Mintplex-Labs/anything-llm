@@ -240,12 +240,6 @@ const TRANSLATIONS = {
         title: "Agencja",
       },
     },
-    history: {
-      title: "Historia czatu",
-      "desc-start":
-        "Liczba poprzednich wiadomości, które zostaną uwzględnione w pamięci krótkotrwałej",
-      recommend: "Zalecane: 20.",
-    },
     prompt: {
       title: "Instrukcja systemowa",
       description:
@@ -298,6 +292,18 @@ const TRANSLATIONS = {
       "Odpowiedź osiągnęła maksymalną dopuszczalną liczbę tokenów. Zwiększ limit maksymalnej liczby tokenów, które model może wygenerować, aby uzyskać dłuższe odpowiedzi.",
     no_response: "Model nie odpowiedział.",
     agent_session_exited: "Sesja agenta została zakończona.",
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identyfikator wektorowej bazy danych",

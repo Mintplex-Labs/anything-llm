@@ -236,11 +236,6 @@ const TRANSLATIONS = {
         title: "סוכן",
       },
     },
-    history: {
-      title: "היסטוריית צ'אט",
-      "desc-start": "מספר הצ'אטים הקודמים שייכללו בזיכרון לטווח קצר של התגובה.",
-      recommend: "מומלץ 20. ",
-    },
     prompt: {
       title: "הנחיית מערכת",
       description:
@@ -293,6 +288,18 @@ const TRANSLATIONS = {
       "התגובה הגיעה למגבלת מספר הטוקנים המקסימלי. הגדילו את מספר הטוקנים המקסימלי שהמודל יכול להפיק, כדי לאפשר תגובות ארוכות יותר.",
     no_response: "המודל לא הצליח להגיב.",
     agent_session_exited: "סיימת את הסשן עם הסוכן.",
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
+      },
+    },
   },
   "vector-workspace": {
     identifier: "מזהה מסד נתונים וקטורי",

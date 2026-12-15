@@ -877,6 +877,57 @@ ${this.getHistory({ to: route.to })
   }
 
   /**
+   * The messages to answer a chat with: the system prompt and the chat history,
+   * with the attached documents added to the last user message.
+   * @param route
+   * @param {object} fromConfig - config of the node that replies
+   * @param {string} [parsedContext] - attached documents, as text
+   * @returns {{messages: object[], userPrompt: string|null}} userPrompt is what the user asked, without the documents
+   */
+  #replyMessages(route, fromConfig, parsedContext = "") {
+    const chatHistory = this.getOrFormatNodeChatHistory(route);
+    // Captured before document injection below - skill reranking and model
+    // routing must run on what the user asked, not on attached file contents.
+    const userPrompt = this.#extractUserPrompt(chatHistory);
+
+    if (parsedContext) {
+      // Find the last user message and append context to it
+      for (let i = chatHistory.length - 1; i >= 0; i--) {
+        if (chatHistory[i].role === "user") {
+          chatHistory[i] = {
+            ...chatHistory[i],
+            content: chatHistory[i].content + parsedContext,
+          };
+          break;
+        }
+      }
+    }
+
+    return {
+      messages: [{ content: fromConfig.role, role: "system" }, ...chatHistory],
+      userPrompt,
+    };
+  }
+
+  /**
+   * Lets the handler that owns the stored conversation make the chat history
+   * fit the model's context window (see `fitAgentChatHistory`).
+   * A failure here must not stop the chat, so it is only logged.
+   * @param {object[]} messages
+   * @param {object[]} functions
+   * @returns {Promise<boolean>} whether the chats changed and the messages have to be built again
+   */
+  async #fitChatHistory(messages, functions = []) {
+    if (!this.fitChatHistory) return false;
+    try {
+      return await this.fitChatHistory({ messages, functions });
+    } catch (error) {
+      console.error(`[AIbitat] Could not fit chat history: ${error.message}`);
+      return false;
+    }
+  }
+
+  /**
    * Ask the for the AI provider to generate a reply to the chat.
    * This will load the functions that the node can call and the chat history.
    * Then before calling the provider, it will check if the provider supports agent streaming.
@@ -889,35 +940,15 @@ ${this.getHistory({ to: route.to })
    */
   async reply(route) {
     const fromConfig = this.getAgentConfig(route.from);
-    const chatHistory = this.getOrFormatNodeChatHistory(route);
-    // Captured before document injection below - skill reranking and model
-    // routing must run on what the user asked, not on attached file contents.
-    const userPrompt = this.#extractUserPrompt(chatHistory);
-
-    // Fetch fresh parsed file context and inject into the last user message
-    if (this.fetchParsedFileContext) {
-      const parsedContext = await this.fetchParsedFileContext();
-      if (parsedContext) {
-        // Find the last user message and append context to it
-        for (let i = chatHistory.length - 1; i >= 0; i--) {
-          if (chatHistory[i].role === "user") {
-            chatHistory[i] = {
-              ...chatHistory[i],
-              content: chatHistory[i].content + parsedContext,
-            };
-            break;
-          }
-        }
-      }
-    }
-
-    const messages = [
-      {
-        content: fromConfig.role,
-        role: "system",
-      },
-      ...chatHistory,
-    ];
+    // Fetch fresh parsed file context to inject into the last user message
+    const parsedContext = this.fetchParsedFileContext
+      ? await this.fetchParsedFileContext()
+      : "";
+    let { messages, userPrompt } = this.#replyMessages(
+      route,
+      fromConfig,
+      parsedContext
+    );
 
     // get the functions that the node can call
     let functions = fromConfig.functions
@@ -956,6 +987,11 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       ...fromConfig,
     });
     this.providerInstance.attachHandlerProps(this.handlerProps);
+
+    // A conversation that no longer fits the model's context window is
+    // compacted, or has its oldest chats dropped, before it is sent.
+    if (await this.#fitChatHistory(messages, functions))
+      ({ messages } = this.#replyMessages(route, fromConfig, parsedContext));
 
     let content;
     if (this.providerInstance.supportsAgentStreaming) {

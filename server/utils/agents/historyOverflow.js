@@ -1,0 +1,142 @@
+const { TokenManager } = require("../helpers/tiktoken");
+const { getLLMProvider } = require("../helpers");
+const {
+  RESPONSE_TOKEN_RESERVE,
+  PRUNED_WINDOW_SHARE,
+} = require("../helpers/chat/messageHistoryManager");
+const { autoCompact, keptHistoryTokens } = require("../chats/compaction");
+const { Workspace } = require("../../models/workspace");
+
+/** What `TokenManager.statsFrom` adds for each message on top of its content. */
+const TOKENS_PER_MESSAGE = 3;
+
+function log(text) {
+  console.log(`\x1b[36m[AgentHistoryOverflow]\x1b[0m ${text}`);
+}
+
+/**
+ * Token estimate of the tool definitions as the provider sends them.
+ * @param {TokenManager} tokenManager
+ * @param {object[]} functions
+ * @returns {number}
+ */
+function toolTokens(tokenManager, functions = []) {
+  if (!functions?.length) return 0;
+  return tokenManager.countFromString(
+    JSON.stringify(
+      functions.map(({ name, description, parameters }) => ({
+        name,
+        description,
+        parameters,
+      }))
+    )
+  );
+}
+
+/**
+ * Drops the oldest chats the agent holds until the prompt is under
+ * `PRUNED_WINDOW_SHARE` of the context window. The last chat is the message
+ * being answered and always stays, and what is kept starts on a user message.
+ * The chats stay dropped for the rest of the session, so the start of the
+ * prompt only changes when this runs again.
+ * @returns {boolean} whether any chat was dropped
+ */
+function pruneAgentChats({ aibitat, tokenManager, promptTokens, tokenTarget }) {
+  const chats = aibitat._chats;
+  const userName = chats.at(-1)?.from;
+  let tokens = promptTokens;
+  let dropped = 0;
+  while (
+    dropped < chats.length - 1 &&
+    (tokens >= tokenTarget || chats[dropped].from !== userName)
+  ) {
+    tokens -=
+      tokenManager.countFromContent(chats[dropped].content) +
+      TOKENS_PER_MESSAGE;
+    dropped++;
+  }
+  if (dropped === 0) return false;
+
+  aibitat._chats = chats.slice(dropped);
+  log(
+    `Prompt of ~${promptTokens} tokens does not fit ${aibitat.model}. Dropped the ${dropped} oldest of ${chats.length - 1} history messages -> ~${tokens} tokens.`
+  );
+  return true;
+}
+
+/**
+ * Makes the chat history an agent is about to send fit the model's context
+ * window. An agent has no other handling of this: without it a long
+ * conversation is rejected by the provider.
+ *
+ * The conversation is compacted like a regular chat (see `autoCompact`): the
+ * summary is saved for the conversation, so later chats and agent sessions
+ * start from it, and the chat UI is told over the agent's socket. When the
+ * workspace is set to prune, the conversation has no summaries (API
+ * sessions), or compacting did nothing, the oldest chats are dropped instead.
+ *
+ * Only the history is handled. Tool calls and results of the turn that is
+ * running are not part of it.
+ * @param {Object} params
+ * @param {import("./aibitat")} params.aibitat
+ * @param {object[]} params.messages - the system prompt, the history and last the message being answered
+ * @param {object[]} [params.functions] - the tools that are sent with them
+ * @param {import("../../models/workspaceChatSummary").Conversation|null} params.conversation - null when the conversation has no summaries
+ * @param {() => Promise<void>} params.reloadChats - reloads the agent's chats from storage after a compaction
+ * @returns {Promise<boolean>} whether the agent's chats changed, so the messages have to be built again
+ */
+async function fitAgentChatHistory({
+  aibitat,
+  messages = [],
+  functions = [],
+  conversation = null,
+  reloadChats,
+}) {
+  if (messages.length < 3) return false; // no history to compact or drop
+
+  let LLMConnector;
+  try {
+    LLMConnector = getLLMProvider({
+      provider: aibitat.provider,
+      model: aibitat.model,
+    });
+  } catch {
+    return false;
+  }
+  const contextWindow = LLMConnector?.promptWindowLimit?.();
+  if (!(contextWindow > 0)) return false;
+
+  const tokenManager = new TokenManager(aibitat.model);
+  const tokensOfTools = toolTokens(tokenManager, functions);
+  const promptTokens = tokenManager.statsFrom(messages) + tokensOfTools;
+  const tokenBudget = contextWindow - RESPONSE_TOKEN_RESERVE;
+  if (promptTokens < tokenBudget) return false;
+
+  if (conversation && Workspace.compactsOnOverflow(conversation.workspace)) {
+    const fixedTokens =
+      tokenManager.statsFrom([messages[0], messages.at(-1)]) + tokensOfTools;
+    const summary = await autoCompact({
+      conversation,
+      LLMConnector,
+      keepTokens: keptHistoryTokens(contextWindow, fixedTokens, LLMConnector),
+      user: conversation.user ?? null,
+      onEvent: (event) => aibitat.socket?.send?.(event.type, event),
+    });
+    if (summary) {
+      await reloadChats();
+      return true;
+    }
+  }
+
+  return pruneAgentChats({
+    aibitat,
+    tokenManager,
+    promptTokens,
+    tokenTarget: Math.min(
+      tokenBudget,
+      Math.floor(contextWindow * PRUNED_WINDOW_SHARE)
+    ),
+  });
+}
+
+module.exports = { fitAgentChatHistory };

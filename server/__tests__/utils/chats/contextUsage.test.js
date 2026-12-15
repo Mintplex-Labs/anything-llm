@@ -25,7 +25,7 @@ jest.mock("../../../models/workspaceParsedFiles", () => ({
   WorkspaceParsedFiles: { totalTokenCount: jest.fn() },
 }));
 
-const workspace = { id: 1, chatModel: null, openAiHistory: 7 };
+const workspace = { id: 1, chatModel: null };
 const PROMPT = "What is the capital of France?";
 const REPLY = "The capital of France is Paris.";
 const savedChat = (
@@ -36,9 +36,8 @@ const savedChat = (
   createdAt,
   response: JSON.stringify({ text, metrics }),
 });
-/** The model returns the newest chat first. */
 const mockChats = (...oldestFirst) =>
-  WorkspaceChats.where.mockResolvedValue([...oldestFirst].reverse());
+  WorkspaceChats.where.mockResolvedValue([...oldestFirst]);
 
 const tokenManager = new TokenManager();
 const systemTokens = tokenManager.countFromString(
@@ -167,7 +166,7 @@ describe("estimateContextUsage", () => {
     ["a user's thread in multi-user mode", { id: 3 }, { id: 9 }, 3, 9],
     ["the default thread in single-user mode", null, null, null, null],
   ])(
-    "reads only the chats of %s, up to the workspace's history limit",
+    "reads every chat of %s and no others",
     async (_, user, thread, userId, threadId) => {
       await estimateContextUsage({ workspace, thread, user });
 
@@ -179,8 +178,8 @@ describe("estimateContextUsage", () => {
           api_session_id: null,
           include: true,
         },
-        7,
-        { id: "desc" }
+        null,
+        { id: "asc" }
       );
     }
   );

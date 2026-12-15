@@ -1,6 +1,10 @@
 import { THREAD_RENAME_EVENT } from "@/components/Sidebar/ActiveWorkspaces/ThreadContainer";
 import { emitAssistantMessageCompleteEvent } from "@/components/contexts/TTSProvider";
 import { getAgentSessionActive } from "@/utils/chat/agent";
+import {
+  isAutoCompactionEvent,
+  withAutoCompaction,
+} from "@/utils/chat/compaction";
 export const ABORT_STREAM_EVENT = "abort-chat-stream";
 
 // For handling of chat responses in the frontend by their various types.
@@ -26,6 +30,23 @@ export default function handleChat(
     routedTo = null,
     outputs = null,
   } = chatResult;
+
+  // The server is compacting the chat by itself before it replies. Both
+  // histories are updated in place: later chunks rebuild the chat from them.
+  if (isAutoCompactionEvent(type)) {
+    remHistory.splice(
+      0,
+      remHistory.length,
+      ...withAutoCompaction(chatResult, remHistory)
+    );
+    _chatHistory.splice(
+      0,
+      _chatHistory.length,
+      ...withAutoCompaction(chatResult, _chatHistory)
+    );
+    setChatHistory([..._chatHistory]);
+    return;
+  }
 
   if (type === "modelRouteNotification") {
     _chatHistory.push({
