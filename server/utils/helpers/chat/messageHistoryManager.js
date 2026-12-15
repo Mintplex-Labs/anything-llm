@@ -98,9 +98,10 @@ function messageHistoryManager(llm, promptArgs = {}) {
   let pruned = pruneTo(
     Math.min(tokenBudget, Math.floor(contextWindow * PRUNED_WINDOW_SHARE))
   );
-  // The system prompt and current message can be over that share by
-  // themselves (eg: a large pinned document). Keeping the headroom would then
-  // cost the whole history, so keep the history that still fits the window.
+  // That share can be out of reach with any history left: the system prompt
+  // and current message are over it by themselves (eg: a large pinned
+  // document), or the last exchange is very long. Keeping the headroom would
+  // then cost the whole history, so keep the history that still fits the window.
   if (pruned.dropped === chatHistory.length && pruned.tokenTarget < tokenBudget)
     pruned = pruneTo(tokenBudget);
 
