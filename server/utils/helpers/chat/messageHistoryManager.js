@@ -6,6 +6,15 @@ const { TokenManager } = require("../tiktoken");
  */
 const RESPONSE_TOKEN_RESERVE = 600;
 
+/**
+ * How much of the context window a prompt may fill once history has to be
+ * dropped. Dropping only down to the edge of the window leaves a long chat
+ * there on every turn, where it depends on the estimate being exact. It is not:
+ * the model has its own tokenizer (local models measured 6-8% over the
+ * estimate) and images are not counted at all.
+ */
+const PRUNED_WINDOW_SHARE = 0.75;
+
 /** What `TokenManager.statsFrom` adds for each message on top of its content. */
 const TOKENS_PER_MESSAGE = 3;
 
@@ -19,9 +28,11 @@ function log(text) {
  *
  * - A prompt that already fits is returned as the provider built it.
  * - Otherwise history is dropped from the oldest message on, whole messages
- *   only, until the prompt fits. The history that is kept is always the most
- *   recent part of the conversation and always starts on a user message, so
- *   an exchange is never split.
+ *   only, until the prompt is under `PRUNED_WINDOW_SHARE` of the window. The
+ *   history that is kept is always the most recent part of the conversation
+ *   and always starts on a user message, so an exchange is never split.
+ *   When that share cannot be reached with any history left, the history
+ *   that still fits the window is kept.
  * - Nothing else is changed. The system prompt (with its retrieved context,
  *   memories and any `/compact` summary), the current user message and every
  *   attachment of a kept message are sent whole. When they do not fit by
@@ -45,7 +56,7 @@ function log(text) {
  * @returns {object[]} the messages to send to the provider
  */
 function messageHistoryManager(llm, promptArgs = {}) {
-  let messages = llm.constructPrompt(promptArgs);
+  const messages = llm.constructPrompt(promptArgs);
   const tokenManager = new TokenManager(llm.model);
   const contextWindow = llm.promptWindowLimit();
   const tokenBudget = contextWindow - RESPONSE_TOKEN_RESERVE;
@@ -53,42 +64,58 @@ function messageHistoryManager(llm, promptArgs = {}) {
   if (promptTokens < tokenBudget) return messages;
 
   const chatHistory = promptArgs.chatHistory ?? [];
-  let remainingTokens = promptTokens;
-  let dropped = 0;
-  while (remainingTokens >= tokenBudget && dropped < chatHistory.length) {
-    // Estimate how many messages have to go from their stored text, then
-    // measure the prompt the provider builds without them. A provider can
-    // send less of a message than is stored (eg: Ollama leaves out saved
-    // reasoning), and then dropping it frees less than estimated.
-    let estimatedTokens = remainingTokens;
-    do {
-      estimatedTokens -=
-        tokenManager.countFromContent(chatHistory[dropped]?.content) +
-        TOKENS_PER_MESSAGE;
-      dropped++;
-    } while (
-      dropped < chatHistory.length &&
-      (estimatedTokens >= tokenBudget || chatHistory[dropped]?.role !== "user")
-    );
+  const pruneTo = (tokenTarget) => {
+    const pruned = { messages, tokens: promptTokens, dropped: 0, tokenTarget };
+    while (
+      pruned.tokens >= tokenTarget &&
+      pruned.dropped < chatHistory.length
+    ) {
+      // Estimate how many messages have to go from their stored text, then
+      // measure the prompt the provider builds without them. A provider can
+      // send less of a message than is stored (eg: Ollama leaves out saved
+      // reasoning), and then dropping it frees less than estimated.
+      let estimatedTokens = pruned.tokens;
+      do {
+        estimatedTokens -=
+          tokenManager.countFromContent(chatHistory[pruned.dropped]?.content) +
+          TOKENS_PER_MESSAGE;
+        pruned.dropped++;
+      } while (
+        pruned.dropped < chatHistory.length &&
+        (estimatedTokens >= tokenTarget ||
+          chatHistory[pruned.dropped]?.role !== "user")
+      );
 
-    messages = llm.constructPrompt({
-      ...promptArgs,
-      chatHistory: chatHistory.slice(dropped),
-    });
-    remainingTokens = tokenManager.statsFrom(messages);
-  }
+      pruned.messages = llm.constructPrompt({
+        ...promptArgs,
+        chatHistory: chatHistory.slice(pruned.dropped),
+      });
+      pruned.tokens = tokenManager.statsFrom(pruned.messages);
+    }
+    return pruned;
+  };
+
+  let pruned = pruneTo(
+    Math.min(tokenBudget, Math.floor(contextWindow * PRUNED_WINDOW_SHARE))
+  );
+  // The system prompt and current message can be over that share by
+  // themselves (eg: a large pinned document). Keeping the headroom would then
+  // cost the whole history, so keep the history that still fits the window.
+  if (pruned.dropped === chatHistory.length && pruned.tokenTarget < tokenBudget)
+    pruned = pruneTo(tokenBudget);
 
   log(
-    `Prompt of ~${promptTokens} tokens is over the ${tokenBudget} token budget of ${llm.model} (${contextWindow} token window, ${RESPONSE_TOKEN_RESERVE} kept for the reply). Dropped the ${dropped} oldest of ${chatHistory.length} history messages -> ~${remainingTokens} tokens.`
+    `Prompt of ~${promptTokens} tokens is over the ${tokenBudget} token budget of ${llm.model} (${contextWindow} token window, ${RESPONSE_TOKEN_RESERVE} kept for the reply). Dropped the ${pruned.dropped} oldest of ${chatHistory.length} history messages to get under ${pruned.tokenTarget} tokens -> ~${pruned.tokens} tokens.`
   );
-  if (remainingTokens >= tokenBudget)
+  if (pruned.tokens >= tokenBudget)
     log(
       `Prompt is still over budget with no history left to drop. The system prompt, context and current message are sent as they are, so the model may reject or cut the prompt.`
     );
-  return messages;
+  return pruned.messages;
 }
 
 module.exports = {
   messageHistoryManager,
   RESPONSE_TOKEN_RESERVE,
+  PRUNED_WINDOW_SHARE,
 };

@@ -19,6 +19,7 @@ jest.mock("../../../../models/workspaceChatSummary", () => ({
 const {
   messageHistoryManager,
   RESPONSE_TOKEN_RESERVE,
+  PRUNED_WINDOW_SHARE,
 } = require("../../../../utils/helpers/chat/messageHistoryManager");
 const {
   convertToPromptHistory,
@@ -327,7 +328,7 @@ describe("messageHistoryManager", () => {
         `${llm.window - RESPONSE_TOKEN_RESERVE} token budget of gpt-4o`
       );
       expect(managerLogs()[0]).toContain(
-        `Dropped the 4 oldest of 12 history messages -> ~${tm.statsFrom(messages)} tokens.`
+        `Dropped the 4 oldest of 12 history messages to get under ${llm.window - RESPONSE_TOKEN_RESERVE} tokens -> ~${tm.statsFrom(messages)} tokens.`
       );
     });
 
@@ -366,6 +367,105 @@ describe("messageHistoryManager", () => {
 
       expect(turnsIn(messages)).toEqual(["user:4", "assistant:4"]);
       expect(fits(llm, messages)).toBe(true);
+    });
+  });
+
+  describe("how far it prunes", () => {
+    // Exchanges of ~1.5k tokens each.
+    const longChat = (exchanges, size = 500) => ({
+      systemPrompt: "SYSTEM: You are helpful.",
+      chatHistory: historyOf(exchanges, { size }),
+      userPrompt: "USER TURN 99: the current question",
+    });
+
+    it("prunes down to a share of the window, not to its edge", () => {
+      const llm = fakeLLM(16_000);
+      const args = longChat(40);
+      const target = 16_000 * PRUNED_WINDOW_SHARE;
+
+      const messages = messageHistoryManager(llm, args);
+      const kept = messages.length - 2;
+      const withOneMore = llm.constructPrompt({
+        ...args,
+        chatHistory: args.chatHistory.slice(-(kept + 2)),
+      });
+
+      expect(tm.statsFrom(messages)).toBeLessThan(target);
+      expect(tm.statsFrom(withOneMore)).toBeGreaterThanOrEqual(target);
+      expect(managerLogs()[0]).toContain("to get under 12000 tokens");
+    });
+
+    it("leaves a prompt alone that is over that share but fits the window", () => {
+      const llm = fakeLLM(16_000);
+      const args = longChat(9);
+      const promptTokens = tm.statsFrom(llm.constructPrompt(args));
+      expect(promptTokens).toBeGreaterThan(16_000 * PRUNED_WINDOW_SHARE);
+      expect(promptTokens).toBeLessThan(16_000 - RESPONSE_TOKEN_RESERVE);
+      llm.constructPrompt.mockClear();
+
+      const messages = messageHistoryManager(llm, args);
+
+      expect(llm.constructPrompt).toHaveBeenCalledTimes(1);
+      expect(turnsIn(messages)).toHaveLength(19);
+      expect(managerLogs()).toEqual([]);
+    });
+
+    it("prunes to the reply reserve on a window too small for the share", () => {
+      // 75% of 2,000 is more than what the reply reserve leaves.
+      const llm = fakeLLM(2_000);
+      const args = longChat(4, 200);
+
+      const messages = messageHistoryManager(llm, args);
+
+      expect(turnsIn(messages)).toEqual([
+        "user:3",
+        "assistant:3",
+        "user:4",
+        "assistant:4",
+        "user:99",
+      ]);
+      expect(tm.statsFrom(messages)).toBeLessThan(1_400);
+      expect(fits(llm, messages)).toBe(true);
+      expect(managerLogs()[0]).toContain("to get under 1400 tokens");
+    });
+
+    it("keeps the history that fits when the rest is over the share by itself", () => {
+      const llm = fakeLLM(16_000);
+      const args = {
+        systemPrompt: "SYSTEM",
+        // ~13.5k tokens, over the 12k the share allows.
+        contextTexts: [textOf("PINNED DOCUMENT", 9_000)],
+        chatHistory: historyOf(6, { size: 200 }),
+        userPrompt: "USER TURN 7: and the second one?",
+      };
+
+      const messages = messageHistoryManager(llm, args);
+
+      expect(fits(llm, messages)).toBe(true);
+      expect(turnsIn(messages).slice(-3)).toEqual([
+        "user:6",
+        "assistant:6",
+        "user:7",
+      ]);
+      expect(turnsIn(messages).length).toBeLessThan(13);
+      expect(managerLogs()).toHaveLength(1);
+      expect(managerLogs()[0]).toContain("to get under 15400 tokens");
+    });
+
+    it("drops all history when the rest only just fits the window", () => {
+      const llm = fakeLLM(16_000);
+      const args = {
+        systemPrompt: "SYSTEM",
+        contextTexts: [textOf("PINNED DOCUMENT", 10_000)],
+        chatHistory: historyOf(4, { size: 500 }),
+        userPrompt: "USER TURN 5: summarize it",
+      };
+
+      const messages = messageHistoryManager(llm, args);
+
+      expect(messages).toHaveLength(2);
+      expect(fits(llm, messages)).toBe(true);
+      expect(managerLogs()).toHaveLength(1);
     });
   });
 
@@ -603,14 +703,14 @@ describe("messageHistoryManager", () => {
 
       const messages = messageHistoryManager(llm, args);
 
-      expect(fits(llm, messages)).toBe(true);
+      expect(tm.statsFrom(messages)).toBeLessThan(16_000 * PRUNED_WINDOW_SHARE);
       expect(messages[0].content).toContain(summaryText);
       expect(messages[0].content).toContain("CHUNK 4");
       const turns = turnsIn(messages);
       expect(turns.at(-1)).toBe("user:21");
       expect(turns.slice(-3, -1)).toEqual(["user:20", "assistant:20"]);
-      // The rest of the window is recent conversation: 7 whole exchanges.
-      expect(turns).toHaveLength(15);
+      // What is left of the 12k is recent conversation: 5 whole exchanges.
+      expect(turns).toHaveLength(11);
       expect(turns[0]).toMatch(/^user:/);
     });
   });
