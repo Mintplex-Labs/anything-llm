@@ -64,6 +64,7 @@ const PROVIDER_ID_MAP = {
   zai: "zai",
   minimax: "minimax",
   cerebras: "cerebras",
+  iteracompute: "iteracompute",
 };
 
 const CACHE_EXPIRY_MS = 1000 * 60 * 60 * 24 * 3; // 3 days

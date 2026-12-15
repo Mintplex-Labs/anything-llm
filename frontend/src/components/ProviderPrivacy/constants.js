@@ -43,6 +43,7 @@ import GiteeAILogo from "@/media/llmprovider/giteeai.png";
 import LlmmanLogo from "@/media/llmprovider/llmman.png";
 import PrivateModeLogo from "@/media/llmprovider/privatemode.png";
 import SambaNovaLogo from "@/media/llmprovider/sambanova.png";
+import IteraComputeLogo from "@/media/llmprovider/iteracompute.png";
 import LemonadeLogo from "@/media/llmprovider/lemonade.png";
 import OMLXLogo from "@/media/llmprovider/omlx.png";
 import MinimaxLogo from "@/media/llmprovider/minimax.png";
@@ -206,6 +207,11 @@ const LLM_PROVIDER_PRIVACY_MAP = {
     name: "Moonshot AI",
     policyUrl: "https://platform.moonshot.ai/docs/agreement/userprivacy",
     logo: MoonshotAiLogo,
+  },
+  iteracompute: {
+    name: "IteraCompute",
+    policyUrl: "https://iteracompute.com/privacy.html",
+    logo: IteraComputeLogo,
   },
   cometapi: {
     name: "CometAPI",

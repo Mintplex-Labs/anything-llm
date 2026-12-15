@@ -44,6 +44,7 @@ const ENABLED_PROVIDERS = [
   "llmman",
   "privatemode",
   "sambanova",
+  "iteracompute",
   "lemonade",
   "omlx",
   "minimax",

@@ -1060,6 +1060,16 @@ const KEY_MAPPING = {
     checks: [isNotEmpty],
   },
 
+  // IteraCompute Options
+  IteraComputeApiKey: {
+    envKey: "ITERACOMPUTE_API_KEY",
+    checks: [isNotEmpty],
+  },
+  IteraComputeModelPref: {
+    envKey: "ITERACOMPUTE_MODEL_PREF",
+    checks: [isNotEmpty],
+  },
+
   // Embedded Lemonade Options
   ...require("../AiProviders/embeddedLemonade/config").ENV_KEYS,
 
@@ -1268,6 +1278,7 @@ function supportedLLM(input = "") {
     "llmman",
     "privatemode",
     "sambanova",
+    "iteracompute",
     "lemonade",
     ...require("../AiProviders/embeddedLemonade/config").supportedProviders(),
     "minimax",

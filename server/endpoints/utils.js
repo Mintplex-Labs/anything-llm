@@ -239,6 +239,9 @@ function getModelTag() {
     case "sambanova":
       model = process.env.SAMBANOVA_LLM_MODEL_PREF;
       break;
+    case "iteracompute":
+      model = process.env.ITERACOMPUTE_MODEL_PREF;
+      break;
     case "lemonade":
       model = process.env.LEMONADE_LLM_MODEL_PREF;
       break;

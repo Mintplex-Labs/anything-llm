@@ -12,6 +12,7 @@ const { parseNvidiaNimBasePath } = require("../AiProviders/nvidiaNim");
 const { fetchPPIOModels } = require("../AiProviders/ppio");
 const { GeminiLLM } = require("../AiProviders/gemini");
 const { fetchCometApiModels } = require("../AiProviders/cometapi");
+const { fetchIteraComputeModels } = require("../AiProviders/iteracompute");
 const { getAllLemonadeModels } = require("../AiProviders/lemonade");
 
 const SUPPORT_CUSTOM_MODELS = [
@@ -45,6 +46,7 @@ const SUPPORT_CUSTOM_MODELS = [
   "llmman",
   "privatemode",
   "sambanova",
+  "iteracompute",
   "lemonade",
   "embedded_lemonade",
   "embedded_lemonade-all",
@@ -188,6 +190,8 @@ async function getCustomModels(
       return await getPrivatemodeModels(basePath, "generate");
     case "sambanova":
       return await getSambaNovaModels(apiKey);
+    case "iteracompute":
+      return await getIteraComputeModels(apiKey);
     case "lemonade":
       return await getLemonadeModels(basePath);
     case "embedded_lemonade":
@@ -1770,6 +1774,21 @@ async function getOpenRouterImageModels() {
       console.error(`OpenRouter:listImageModels`, e.message);
       return [];
     });
+  return { models, error: null };
+}
+
+async function getIteraComputeModels(_apiKey = null) {
+  const apiKey =
+    _apiKey === true
+      ? process.env.ITERACOMPUTE_API_KEY
+      : _apiKey || process.env.ITERACOMPUTE_API_KEY || null;
+  const knownModels = await fetchIteraComputeModels(apiKey);
+  if (!Object.keys(knownModels).length) return { models: [], error: null };
+  const models = Object.values(knownModels).map((model) => ({
+    id: model.id,
+    organization: model.organization,
+    name: model.name,
+  }));
   return { models, error: null };
 }
 

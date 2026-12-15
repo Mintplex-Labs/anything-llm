@@ -1584,6 +1584,8 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
         return new Providers.PrivatemodeProvider({ model: config.model });
       case "sambanova":
         return new Providers.SambaNovaProvider({ model: config.model });
+      case "iteracompute":
+        return new Providers.IteraComputeProvider({ model: config.model });
       case "lemonade":
         return new Providers.LemonadeProvider({
           model: config.model,

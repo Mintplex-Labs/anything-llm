@@ -34,6 +34,7 @@ import GiteeAILogo from "@/media/llmprovider/giteeai.png";
 import LlmmanLogo from "@/media/llmprovider/llmman.png";
 import PrivateModeLogo from "@/media/llmprovider/privatemode.png";
 import SambaNovaLogo from "@/media/llmprovider/sambanova.png";
+import IteraComputeLogo from "@/media/llmprovider/iteracompute.png";
 import LemonadeLogo from "@/media/llmprovider/lemonade.png";
 import OMLXLogo from "@/media/llmprovider/omlx.png";
 import MinimaxLogo from "@/media/llmprovider/minimax.png";
@@ -73,6 +74,7 @@ import GiteeAiOptions from "@/components/LLMSelection/GiteeAIOptions";
 import LlmmanOptions from "@/components/LLMSelection/LlmmanOptions";
 import PrivateModeOptions from "@/components/LLMSelection/PrivateModeOptions";
 import SambaNovaOptions from "@/components/LLMSelection/SambaNovaOptions";
+import IteraComputeLLMOptions from "@/components/LLMSelection/IteraComputeLLMOptions";
 import LemonadeOptions from "@/components/LLMSelection/LemonadeOptions";
 import { withEmbeddedLemonade } from "@/components/LLMSelection/EmbeddedLemonadeOptions";
 import OMLXOptions from "@/components/LLMSelection/OMLXOptions";
@@ -173,6 +175,13 @@ const LLMS = [
     logo: SambaNovaLogo,
     options: (settings) => <SambaNovaOptions settings={settings} />,
     description: "Run open source models from SambaNova.",
+  },
+  {
+    name: "IteraCompute",
+    value: "iteracompute",
+    logo: IteraComputeLogo,
+    options: (settings) => <IteraComputeLLMOptions settings={settings} />,
+    description: "Unified OpenAI-compatible AI gateway with frontier models.",
   },
   {
     name: "Novita AI",

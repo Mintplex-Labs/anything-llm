@@ -39,6 +39,7 @@ import GiteeAILogo from "@/media/llmprovider/giteeai.png";
 import LlmmanLogo from "@/media/llmprovider/llmman.png";
 import PrivateModeLogo from "@/media/llmprovider/privatemode.png";
 import SambaNovaLogo from "@/media/llmprovider/sambanova.png";
+import IteraComputeLogo from "@/media/llmprovider/iteracompute.png";
 import LemonadeLogo from "@/media/llmprovider/lemonade.png";
 import MinimaxLogo from "@/media/llmprovider/minimax.png";
 import CerebrasLogo from "@/media/llmprovider/cerebras.png";
@@ -80,6 +81,7 @@ import GiteeAIOptions from "@/components/LLMSelection/GiteeAIOptions/index.jsx";
 import LlmmanOptions from "@/components/LLMSelection/LlmmanOptions";
 import PrivateModeOptions from "@/components/LLMSelection/PrivateModeOptions";
 import SambaNovaOptions from "@/components/LLMSelection/SambaNovaOptions";
+import IteraComputeLLMOptions from "@/components/LLMSelection/IteraComputeLLMOptions";
 import LemonadeOptions from "@/components/LLMSelection/LemonadeOptions";
 import { withEmbeddedLemonade } from "@/components/LLMSelection/EmbeddedLemonadeOptions";
 import MinimaxOptions from "@/components/LLMSelection/MinimaxOptions";
@@ -187,6 +189,14 @@ export const AVAILABLE_LLM_PROVIDERS = [
     options: (settings) => <SambaNovaOptions settings={settings} />,
     description: "Run open source models from SambaNova.",
     requiredConfig: ["SambaNovaLLMApiKey"],
+  },
+  {
+    name: "IteraCompute",
+    value: "iteracompute",
+    logo: IteraComputeLogo,
+    options: (settings) => <IteraComputeLLMOptions settings={settings} />,
+    description: "Unified OpenAI-compatible AI gateway with frontier models.",
+    requiredConfig: ["IteraComputeApiKey"],
   },
   {
     name: "Local AI",

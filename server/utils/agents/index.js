@@ -319,6 +319,10 @@ class AgentHandler {
         if (!process.env.SAMBANOVA_LLM_API_KEY)
           throw new Error("SambaNova API key must be provided to use agents.");
         break;
+      case "iteracompute":
+        if (!process.env.ITERACOMPUTE_API_KEY)
+          throw new Error("IteraCompute API key must be provided to use agents.");
+        break;
       case "lemonade":
         if (!process.env.LEMONADE_LLM_BASE_PATH)
           throw new Error("Lemonade base path must be provided to use agents.");
@@ -437,6 +441,10 @@ class AgentHandler {
         return process.env.PRIVATEMODE_LLM_MODEL_PREF ?? null;
       case "sambanova":
         return process.env.SAMBANOVA_LLM_MODEL_PREF ?? null;
+      case "iteracompute":
+        return (
+          process.env.ITERACOMPUTE_MODEL_PREF ?? "deepseek/deepseek-v4.1-flash"
+        );
       case "lemonade":
         return process.env.LEMONADE_LLM_MODEL_PREF ?? null;
       case "embedded_lemonade":

@@ -1067,6 +1067,10 @@ const SystemSettings = {
       SambaNovaLLMApiKey: !!process.env.SAMBANOVA_LLM_API_KEY,
       SambaNovaLLMModelPref: process.env.SAMBANOVA_LLM_MODEL_PREF,
 
+      // IteraCompute Keys
+      IteraComputeApiKey: !!process.env.ITERACOMPUTE_API_KEY,
+      IteraComputeModelPref: process.env.ITERACOMPUTE_MODEL_PREF,
+
       // Lemonade Keys
       LemonadeLLMBasePath: process.env.LEMONADE_LLM_BASE_PATH,
       LemonadeLLMApiKey: !!process.env.LEMONADE_LLM_API_KEY,
