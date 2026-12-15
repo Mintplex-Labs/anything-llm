@@ -366,10 +366,26 @@ const TRANSLATIONS = {
       wait: "-- čekanje na modele --",
     },
     skill: {
-      rag: {
-        title: "RAG i dugotrajna memorija",
+      contextSearch: {
+        title: "Pretraživanje konteksta",
         description:
-          'Dopustite agentu da koristi vaše lokalne dokumente za odgovaranje na upit ili zatražite od agenta da "zapamti" dijelove sadržaja za dugotrajno dohvaćanje iz memorije.',
+          "Dopustite agentu da pretražuje vaše ugrađene dokumente i memorije kako bi lakše odgovorio na upit te da sprema nove memorije kada to zatražite.",
+        skills: {
+          "search-documents": {
+            title: "Ugrađeni dokumenti",
+            description: "Pretraži dokumente ugrađene u radni prostor",
+          },
+          "search-memories": {
+            title: "Memorije",
+            description:
+              "Pretraži svoje globalne memorije i memorije radnog prostora",
+          },
+          "save-memory": {
+            title: "Spremi memorije",
+            description:
+              "Spremi memoriju radnog prostora kada zatražite od agenta da nešto zapamti",
+          },
+        },
       },
       view: {
         title: "Prikaz i sažimanje dokumenata",
@@ -1843,16 +1859,10 @@ const TRANSLATIONS = {
     },
     memories: {
       title: "Memorije",
-      empty:
-        "Još nema memorija. Nakon što više interagirate s chatbotom, memorije će se popunjavati ili",
-      empty_cta: "stvori novu memoriju",
+      empty: "Još nema memorija. Zamolite agenta da nešto zapamti ili",
+      empty_cta: "stvorite novu memoriju",
       tab_workspace: "Radni prostor",
       tab_global: "Globalno",
-      toggle: {
-        label: "Omogući personalizaciju",
-        description:
-          "Dopustite svom asistentu da pamti činjenice o vama ili ovom radnom prostoru i koristi ih u razgovorima",
-      },
       auto_extraction: {
         label: "Automatske memorije",
         description: "Neka vaš asistent automatski stvara memorije u pozadini",

@@ -320,10 +320,27 @@ const TRANSLATIONS = {
       wait: "-- en attente des modèles --",
     },
     skill: {
-      rag: {
-        title: "RAG et mémoire à long terme",
+      contextSearch: {
+        title: "Recherche de contexte",
         description:
-          "Permettez à l'agent de s'appuyer sur vos documents locaux pour répondre à une requête ou demandez à l'agent de se souvenir de morceaux de contenu pour la récupération de mémoire à long terme.",
+          "Permettez à l'agent de rechercher dans vos documents intégrés et vos souvenirs pour aider à répondre à une requête, et d'enregistrer de nouveaux souvenirs lorsque vous le demandez.",
+        skills: {
+          "search-documents": {
+            title: "Documents intégrés",
+            description:
+              "Rechercher dans les documents intégrés à l'espace de travail",
+          },
+          "search-memories": {
+            title: "Souvenirs",
+            description:
+              "Rechercher dans vos souvenirs globaux et ceux de l'espace de travail",
+          },
+          "save-memory": {
+            title: "Enregistrer des souvenirs",
+            description:
+              "Enregistrer un souvenir de l'espace de travail lorsque vous demandez à l'agent de retenir quelque chose",
+          },
+        },
       },
       view: {
         title: "Voir et résumer des documents",
@@ -1429,15 +1446,10 @@ const TRANSLATIONS = {
     memories: {
       title: "Souvenirs",
       empty:
-        "Pour l'instant, aucune donnée mémorisée. Cependant, à mesure que vous interagissez davantage avec le chatbot, de nouveaux souvenirs seront enregistrés.",
+        "Aucun souvenir pour le moment. Vous pouvez demander à l'agent de retenir quelque chose ou",
       empty_cta: "créer un nouveau souvenir",
       tab_workspace: "Espace de travail",
       tab_global: "Global",
-      toggle: {
-        label: "Activer la personnalisation",
-        description:
-          "Permettez à votre assistant de se souvenir d'informations sur vous ou sur cet espace de travail et de les utiliser lors de conversations.",
-      },
       auto_extraction: {
         label: "Souvenirs automatisés",
         description:

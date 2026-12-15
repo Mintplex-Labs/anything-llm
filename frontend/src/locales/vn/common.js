@@ -318,10 +318,27 @@ const TRANSLATIONS = {
       wait: "-- đang chờ mô hình --",
     },
     skill: {
-      rag: {
-        title: "RAG & bộ nhớ dài hạn",
+      contextSearch: {
+        title: "Tìm kiếm ngữ cảnh",
         description:
-          'Cho phép agent sử dụng tài liệu cục bộ của bạn để trả lời truy vấn hoặc yêu cầu agent "ghi nhớ" các phần nội dung để truy xuất bộ nhớ dài hạn.',
+          "Cho phép agent tìm kiếm trong các tài liệu đã nhúng và kỷ niệm của bạn để hỗ trợ trả lời truy vấn, đồng thời lưu kỷ niệm mới khi bạn yêu cầu.",
+        skills: {
+          "search-documents": {
+            title: "Tài liệu đã nhúng",
+            description:
+              "Tìm kiếm trong các tài liệu được nhúng trong không gian làm việc",
+          },
+          "search-memories": {
+            title: "Kỷ niệm",
+            description:
+              "Tìm kiếm kỷ niệm toàn cầu và kỷ niệm của không gian làm việc",
+          },
+          "save-memory": {
+            title: "Lưu kỷ niệm",
+            description:
+              "Lưu một kỷ niệm của không gian làm việc khi bạn nhờ agent ghi nhớ điều gì đó",
+          },
+        },
       },
       view: {
         title: "Xem & tóm tắt tài liệu",
@@ -1399,16 +1416,10 @@ const TRANSLATIONS = {
     sub_skills: "Kỹ năng chuyên môn",
     memories: {
       title: "Những kỷ niệm",
-      empty:
-        "Hiện tại chưa có thông tin nào. Sau khi bạn tương tác với chatbot, các thông tin sẽ dần được điền vào.",
+      empty: "Chưa có kỷ niệm nào. Hãy nhờ agent ghi nhớ điều gì đó, hoặc",
       empty_cta: "tạo ra một ký ức mới",
       tab_workspace: "Không gian làm việc",
       tab_global: "Toàn cầu",
-      toggle: {
-        label: "Kích hoạt tùy chỉnh",
-        description:
-          "Cho phép trợ lý của bạn nhớ lại thông tin về bạn hoặc không gian làm việc này và sử dụng chúng trong các cuộc trò chuyện.",
-      },
       auto_extraction: {
         label: "Nhớ ôtô",
         description:

@@ -349,10 +349,25 @@ const TRANSLATIONS = {
       wait: "-- 모델 기다리는 중 --",
     },
     skill: {
-      rag: {
-        title: "RAG와 장기 메모리",
+      contextSearch: {
+        title: "문맥 검색",
         description:
-          '에이전트가 제공된 문서를 활용하여 쿼리에 답변하거나 에이전트에게 "기억"할 내용을 요청하여 장기 메모리 검색을 허용합니다.',
+          "에이전트가 임베딩된 문서와 추억을 검색해 쿼리에 답하는 데 도움이 되고, 요청 시 새 추억을 저장할 수 있도록 합니다.",
+        skills: {
+          "search-documents": {
+            title: "임베딩된 문서",
+            description: "업무 공간에 임베딩된 문서를 검색합니다",
+          },
+          "search-memories": {
+            title: "추억",
+            description: "글로벌 추억과 업무 공간 추억을 검색합니다",
+          },
+          "save-memory": {
+            title: "추억 저장",
+            description:
+              "에이전트에게 무언가를 기억하라고 요청하면 업무 공간 추억을 저장합니다",
+          },
+        },
       },
       view: {
         title: "문서 보기 및 요약",
@@ -1531,15 +1546,10 @@ const TRANSLATIONS = {
     memories: {
       title: "추억",
       empty:
-        "현재까지 기억은 없습니다. 하지만 챗봇과 상호 작용하면 점차 기억이 채워질 것입니다.",
-      empty_cta: "새로운 기억을 만들다",
+        "아직 기억이 없습니다. 에이전트에게 무언가를 기억하도록 요청하거나",
+      empty_cta: "새로운 기억을 만들어 보세요",
       tab_workspace: "업무 공간",
       tab_global: "글로벌",
-      toggle: {
-        label: "개인 맞춤 설정 활성화",
-        description:
-          "조수에게 당신이나 이 업무 공간에 대한 정보를 기억하도록 하고, 대화에서 활용하도록 하세요.",
-      },
       auto_extraction: {
         label: "자동으로 기록된 기억",
         description: "비서에게 자동으로 추억을 저장하도록 설정하세요.",

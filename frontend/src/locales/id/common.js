@@ -364,10 +364,25 @@ const TRANSLATIONS = {
       wait: "-- menunggu model --",
     },
     skill: {
-      rag: {
-        title: "RAG & memori jangka panjang",
+      contextSearch: {
+        title: "Pencarian konteks",
         description:
-          'Izinkan agen memanfaatkan dokumen lokal Anda untuk menjawab kueri atau meminta agen "mengingat" potongan konten untuk pengambilan memori jangka panjang.',
+          "Izinkan agen mencari dokumen tertanam dan memori Anda untuk membantu menjawab kueri, serta menyimpan memori baru saat Anda memintanya.",
+        skills: {
+          "search-documents": {
+            title: "Dokumen tertanam",
+            description: "Cari dokumen yang tertanam di ruang kerja",
+          },
+          "search-memories": {
+            title: "Memori",
+            description: "Cari memori global dan memori ruang kerja Anda",
+          },
+          "save-memory": {
+            title: "Simpan memori",
+            description:
+              "Simpan memori ruang kerja saat Anda meminta agen untuk mengingat sesuatu",
+          },
+        },
       },
       view: {
         title: "Lihat & ringkas dokumen",
@@ -1840,16 +1855,10 @@ const TRANSLATIONS = {
     },
     memories: {
       title: "Memori",
-      empty:
-        "Belum ada memori. Setelah Anda berinteraksi dengan chatbot, lebih banyak memori akan terisi atau",
+      empty: "Belum ada memori. Minta agen untuk mengingat sesuatu, atau",
       empty_cta: "buat memori baru",
       tab_workspace: "Ruang Kerja",
       tab_global: "Global",
-      toggle: {
-        label: "Aktifkan Personalisasi",
-        description:
-          "Izinkan asisten Anda mengingat fakta tentang Anda atau ruang kerja ini dan menggunakannya dalam percakapan",
-      },
       auto_extraction: {
         label: "Memori Otomatis",
         description:
