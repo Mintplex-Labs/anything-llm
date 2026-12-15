@@ -13,8 +13,8 @@ const encoders = new Map();
  * @notice
  * We cannot do estimation of tokens here like we do in the collector
  * because we need to know the model to do it.
- * Other issues are we also do reverse tokenization here for the chat history during cannonballing.
- * So here we are stuck doing the actual tokenization and encoding until we figure out what to do with prompt overflows.
+ * Chat compaction also cuts text by tokens and decodes it again, so we do the
+ * actual tokenization and encoding here.
  */
 class TokenManager {
   constructor(model = "gpt-3.5-turbo") {

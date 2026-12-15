@@ -40,8 +40,7 @@ class LlmmanLLM {
     });
     this.embedder = embedder ?? new NativeEmbedder();
 
-    // Limits are resolved in assertModelContextLimits; start the lookup now.
-    this.limits = null;
+    // The context window is resolved in assertModelContextLimits; start the lookup now.
     LlmmanLLM.contextWindows.ensure(this.model);
     this.#log(`initialized with model: ${this.model}`);
   }
@@ -55,14 +54,8 @@ class LlmmanLLM {
   }
 
   async assertModelContextLimits() {
-    if (this.limits !== null) return;
     await LlmmanLLM.contextWindows.ensure(this.model);
     await this.#syncLoadedContextWindow();
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
     this.#log(
       `model ${this.model} is using a max context window of ${this.promptWindowLimit()}/${LlmmanLLM.maxContextWindow(this.model)} tokens.`
     );
@@ -573,11 +566,10 @@ class LlmmanLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
+  async compressMessages(promptArgs = {}) {
     await this.assertModelContextLimits();
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

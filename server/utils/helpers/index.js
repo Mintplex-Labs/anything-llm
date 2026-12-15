@@ -45,7 +45,7 @@
  * @property {Function} handleStream - Handles the streaming response.
  * @property {Function} embedTextInput - Embeds the provided text input using the specified embedder.
  * @property {Function} embedChunks - Embeds multiple chunks of text using the specified embedder.
- * @property {Function} compressMessages - Compresses chat messages to fit within the token limit.
+ * @property {Function} compressMessages - Builds the chat messages, dropping the oldest chat history when they would not fit the context window.
  */
 
 /**

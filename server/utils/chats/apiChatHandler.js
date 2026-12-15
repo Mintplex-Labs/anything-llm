@@ -435,23 +435,20 @@ async function chatSync({
     };
   }
 
-  // Compress & Assemble message to ensure prompt passes token limit with room for response
-  // and build system messages based on inputs and history.
+  // Build the messages for the LLM. The oldest chat history is dropped when
+  // the prompt would not leave room for a response.
   const systemPrompt = await chatPrompt(workspace, user, {
     prompt: message,
     rawHistory,
     summary,
   });
-  const messages = await LLMConnector.compressMessages(
-    {
-      systemPrompt,
-      userPrompt: message,
-      contextTexts,
-      chatHistory,
-      attachments,
-    },
-    rawHistory
-  );
+  const messages = await LLMConnector.compressMessages({
+    systemPrompt,
+    userPrompt: message,
+    contextTexts,
+    chatHistory,
+    attachments,
+  });
 
   // Send the text completion.
   const { textResponse, metrics: completionMetrics } =
@@ -839,23 +836,20 @@ async function streamChat({
     return;
   }
 
-  // Compress & Assemble message to ensure prompt passes token limit with room for response
-  // and build system messages based on inputs and history.
+  // Build the messages for the LLM. The oldest chat history is dropped when
+  // the prompt would not leave room for a response.
   const streamSystemPrompt = await chatPrompt(workspace, user, {
     prompt: message,
     rawHistory,
     summary,
   });
-  const messages = await LLMConnector.compressMessages(
-    {
-      systemPrompt: streamSystemPrompt,
-      userPrompt: message,
-      contextTexts,
-      chatHistory,
-      attachments,
-    },
-    rawHistory
-  );
+  const messages = await LLMConnector.compressMessages({
+    systemPrompt: streamSystemPrompt,
+    userPrompt: message,
+    contextTexts,
+    chatHistory,
+    attachments,
+  });
 
   // If streaming is not explicitly enabled for connector
   // we do regular waiting of a response and send a single chunk.

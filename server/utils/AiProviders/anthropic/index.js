@@ -43,11 +43,6 @@ class AnthropicLLM {
       modelPreference ||
       process.env.ANTHROPIC_MODEL_PREF ||
       "claude-sonnet-4-6";
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
 
     this.maxTokens = null;
     this.embedder = embedder ?? new NativeEmbedder();
@@ -407,14 +402,9 @@ class AnthropicLLM {
     );
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageStringCompressor } = require("../../helpers/chat");
-    const compressedPrompt = await messageStringCompressor(
-      this,
-      promptArgs,
-      rawHistory
-    );
-    return compressedPrompt;
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 
   // Simple wrapper for dynamic embedder & normalize interface for all LLM implementations

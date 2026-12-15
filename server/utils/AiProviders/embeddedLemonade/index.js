@@ -54,7 +54,6 @@ class EmbeddedLemonadeLLM {
       baseURL: EmbeddedLemonadeLLM.openaiBasePath(),
       apiKey: "not-used",
     });
-    this.#setLimits();
     this.#log(`initialized with model: ${this.model}`);
   }
 
@@ -75,14 +74,6 @@ class EmbeddedLemonadeLLM {
     return await EmbeddedLemonadeEngine.bootOrContinue();
   }
 
-  #setLimits() {
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
-  }
-
   /**
    * Boots the engine and looks up the model's trained context window so prompt limits match what the model is
    * loaded with. Safe to call on every request - the lookup is cached per model.
@@ -90,7 +81,6 @@ class EmbeddedLemonadeLLM {
   async assertModelContextLimits() {
     if (!(await EmbeddedLemonadeLLM.bootOrContinue())) return;
     await EmbeddedLemonadeLLM.cacheContextWindow(this.model);
-    this.#setLimits();
   }
 
   /**
@@ -790,11 +780,10 @@ class EmbeddedLemonadeLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
+  async compressMessages(promptArgs = {}) {
     await this.assertModelContextLimits();
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

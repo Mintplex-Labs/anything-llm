@@ -287,8 +287,8 @@ async function streamChatWithWorkspace(
       chatId: chat.id,
     });
 
-  // Compress & Assemble message to ensure prompt passes token limit with room for response
-  // and build system messages based on inputs and history.
+  // Build the messages for the LLM. The oldest chat history is dropped when
+  // the prompt would not leave room for a response.
   // Reuse the system prompt from routing pre-fetch when available.
   const systemPrompt =
     prefetchedContext?.systemPrompt ??
@@ -297,16 +297,13 @@ async function streamChatWithWorkspace(
       rawHistory,
       summary,
     }));
-  const messages = await LLMConnector.compressMessages(
-    {
-      systemPrompt,
-      userPrompt: updatedMessage,
-      contextTexts,
-      chatHistory,
-      attachments,
-    },
-    rawHistory
-  );
+  const messages = await LLMConnector.compressMessages({
+    systemPrompt,
+    userPrompt: updatedMessage,
+    contextTexts,
+    chatHistory,
+    attachments,
+  });
 
   const reasoningEffort = await resolveReasoningEffort(
     LLMConnector,

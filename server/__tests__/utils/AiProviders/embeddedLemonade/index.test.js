@@ -119,15 +119,6 @@ describe("promptWindowLimit", () => {
     EmbeddedLemonadeLLM.modelContextWindows[LONG.id] = 65536;
     expect(EmbeddedLemonadeLLM.promptWindowLimit(LONG.id)).toBe(65536);
   });
-
-  it("splits the window into history, system and user limits", () => {
-    const llm = new EmbeddedLemonadeLLM(null, LONG.id);
-    expect(llm.limits).toEqual({
-      history: 16384 * 0.15,
-      system: 16384 * 0.15,
-      user: 16384 * 0.7,
-    });
-  });
 });
 
 describe("loadModel", () => {

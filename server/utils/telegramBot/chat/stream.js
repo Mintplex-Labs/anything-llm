@@ -139,16 +139,13 @@ async function streamResponse({
 
   const contextTexts = [...pinnedContextTexts, ...searchContextTexts];
   const sources = [...pinnedSources, ...searchSources];
-  const messages = await LLMConnector.compressMessages(
-    {
-      systemPrompt: await chatPrompt(workspace, null, { summary }),
-      userPrompt: updatedMessage,
-      contextTexts,
-      chatHistory,
-      attachments,
-    },
-    rawHistory
-  );
+  const messages = await LLMConnector.compressMessages({
+    systemPrompt: await chatPrompt(workspace, null, { summary }),
+    userPrompt: updatedMessage,
+    contextTexts,
+    chatHistory,
+    attachments,
+  });
 
   try {
     const { completeText, metrics } = await generateResponse({
