@@ -1,5 +1,7 @@
 const { User } = require("../../../models/user");
 const { Role } = require("../../../models/role");
+const { Workspace } = require("../../../models/workspace");
+const { safeJsonParse } = require("../../http");
 const { ROLES } = require("../../middleware/multiUserProtected");
 const { PERMISSIONS, permissionsFor, canGrant } = require("../../permissions");
 
@@ -23,6 +25,21 @@ async function validRoleSelection(currentUser = {}, newUserParams = {}) {
   if (wanted === null || !canGrant(held, wanted))
     return { valid: false, error: "Invalid role selection for user." };
   return { valid: true, error: null };
+}
+
+// Whether this user could have created this invite: they can give its role and
+// reach every workspace it adds its user to.
+async function canIssueInvite(currentUser, invite) {
+  if (currentUser.role === ROLES.admin) return true;
+  if (invite.role) {
+    const { valid } = await validRoleSelection(currentUser, {
+      role: invite.role,
+    });
+    if (!valid) return false;
+  }
+  for (const id of safeJsonParse(invite.workspaceIds, []))
+    if (!(await Workspace.userCanReach(currentUser, id))) return false;
+  return true;
 }
 
 // Check to make sure with this update that includes a role change to an existing admin to a non-admin
@@ -65,4 +82,5 @@ module.exports = {
   validCanModify,
   validRoleSelection,
   canModifyAdmin,
+  canIssueInvite,
 };
