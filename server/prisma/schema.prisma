@@ -140,8 +140,9 @@ model workspaces {
   vectorTag                    String?
   createdAt                    DateTime                       @default(now())
   openAiTemp                   Float?
-  // Unused. Kept because dropping a column means rebuilding the table.
-  openAiHistory                Int                            @default(20)
+  // Unused, and left out of the client so it is never read or returned.
+  // Kept because dropping a column means rebuilding the table.
+  openAiHistory                Int                            @default(20) @ignore
   // What is done when a chat no longer fits the context window: "compact" or
   // "prune". Null is "compact".
   messageHistoryOverflow       String?
