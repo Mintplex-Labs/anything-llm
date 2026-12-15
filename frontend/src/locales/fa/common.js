@@ -204,12 +204,6 @@ const TRANSLATIONS = {
         title: "نمایندگی",
       },
     },
-    history: {
-      title: "تاریخچه گفتگو",
-      "desc-start":
-        "تعداد گفتگوهای قبلی که در حافظه کوتاه‌مدت پاسخ گنجانده خواهد شد.",
-      recommend: "پیشنهاد: ۲۰. ",
-    },
     prompt: {
       title: "پیش‌متن",
       description:
@@ -263,6 +257,18 @@ const TRANSLATIONS = {
       "پاسخ به حداکثر تعداد توکن‌های خروجی رسیده است. برای امکان تولید پاسخ‌های طولانی‌تر، حداکثر تعداد توکن‌های خروجی مدل را افزایش دهید.",
     no_response: "مدل نتوانست پاسخ دهد.",
     agent_session_exited: "شما جلسه عامل را پایان دادید.",
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
+      },
+    },
   },
   "vector-workspace": {
     identifier: "شناسه پایگاه داده برداری",
@@ -1253,6 +1259,7 @@ const TRANSLATIONS = {
       after: "بعد",
       stopped: "خلاصه‌سازی متوقف شد. گفتگوی شما تغییر نکرد.",
       failed: "خلاصه کردن گفتگو ممکن نشد.",
+      description_kept_recent: null,
     },
     loading_chat_history: "در حال بارگذاری تاریخچه گفتگو...",
     loading_chat_recalling: "در حال بازیابی گفتگوی ما...",

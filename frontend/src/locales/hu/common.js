@@ -249,12 +249,6 @@ const TRANSLATIONS = {
           "<b>csak</b> akkor válaszol, ha talál dokumentumkontextust.<br />Az eszközök használatához az @agent parancsot kell használnia.",
       },
     },
-    history: {
-      title: "Csevegési előzmények",
-      "desc-start":
-        "A válasz rövid távú memóriájába bevont korábbi üzenetváltások száma.",
-      recommend: "Ajánlott: 20. ",
-    },
     prompt: {
       title: "Rendszerprompt",
       description:
@@ -307,6 +301,18 @@ const TRANSLATIONS = {
     },
     no_response: "A modell nem tudott válaszolni.",
     agent_session_exited: "Ön befejezte az ügynökmunkamenetet.",
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Vektoradatbázis-azonosító",
@@ -1710,6 +1716,7 @@ const TRANSLATIONS = {
       after: "Utána",
       stopped: "Az összefoglalás leállt. A csevegés nem változott.",
       failed: "A csevegést nem sikerült összefoglalni.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Csevegési előzmények betöltése...",
     loading_chat_recalling: "Betöltöm a beszélgetésünket...",

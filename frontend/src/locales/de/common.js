@@ -241,12 +241,6 @@ const TRANSLATIONS = {
         title: "Vertreter",
       },
     },
-    history: {
-      title: "Chat-Verlauf",
-      "desc-start":
-        "Die Anzahl der vorherigen Chats, die in das Kurzzeitgedächtnis der Antwort einbezogen werden.",
-      recommend: "Empfohlen 20. ",
-    },
     prompt: {
       title: "Prompt",
       description:
@@ -299,6 +293,18 @@ const TRANSLATIONS = {
       "Die Antwort hat das maximale Limit an Ausgabe-Token erreicht. Erhöhen Sie die maximale Anzahl an Ausgabe-Token des Modells, um längere Antworten zu ermöglichen.",
     no_response: "Das Modell hat nicht geantwortet.",
     agent_session_exited: "Sie haben die Agentensitzung beendet.",
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Vektordatenbank-Identifikator",
@@ -1450,6 +1456,7 @@ const TRANSLATIONS = {
       stopped:
         "Das Zusammenfassen wurde abgebrochen. Ihr Chat wurde nicht verändert.",
       failed: "Der Chat konnte nicht zusammengefasst werden.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Chatverlauf wird geladen...",
     loading_chat_recalling: "Unser Gespräch wird abgerufen...",

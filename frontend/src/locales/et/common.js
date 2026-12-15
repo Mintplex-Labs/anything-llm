@@ -238,11 +238,6 @@ const TRANSLATIONS = {
         title: "Esindaja",
       },
     },
-    history: {
-      title: "Vestlusajalugu",
-      "desc-start": "Eelmiste sõnumite arv, mis kaasatakse vastuse lühimällu.",
-      recommend: "Soovitatav 20. ",
-    },
     prompt: {
       title: "Süsteemprompt",
       description:
@@ -295,6 +290,18 @@ const TRANSLATIONS = {
       "Vastus jõudis maksimaalse väljundtokenite piirini. Pikemate vastuste lubamiseks suurendage mudeli maksimaalset väljundtokenite arvu.",
     no_response: "Mudel ei suutnud vastata.",
     agent_session_exited: "Lõpetasite agendi seansi.",
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Vektoriandmebaasi identifikaator",
@@ -1394,6 +1401,7 @@ const TRANSLATIONS = {
       after: "Pärast",
       stopped: "Kokkuvõtte tegemine peatati. Vestlust ei muudetud.",
       failed: "Vestlust ei õnnestunud kokku võtta.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Vestluse ajaloo laadimine...",
     loading_chat_recalling: "Taastan meie vestlust...",

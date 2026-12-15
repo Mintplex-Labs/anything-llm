@@ -249,12 +249,6 @@ const TRANSLATIONS = {
           "موڈ <b>صرف</b> اسی صورت میں جواب دیتا ہے جب دستاویزی کانٹیکسٹ مل جائے۔<br />ٹولز استعمال کرنے کے لیے آپ کو @agent کمانڈ استعمال کرنی ہوگی۔",
       },
     },
-    history: {
-      title: "چیٹ ہسٹری",
-      "desc-start":
-        "پچھلی چیٹس کی وہ تعداد جو جواب کی قلیل مدتی یادداشت میں شامل کی جائے گی۔",
-      recommend: "تجویز کردہ: 20۔ ",
-    },
     prompt: {
       title: "سسٹم پرامپٹ",
       description:
@@ -305,6 +299,18 @@ const TRANSLATIONS = {
         high: "زیادہ",
         xhigh: "بہت زیادہ",
         max: "زیادہ سے زیادہ",
+      },
+    },
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
       },
     },
   },
@@ -1712,6 +1718,7 @@ const TRANSLATIONS = {
       after: "بعد",
       stopped: "خلاصہ کرنا روک دیا گیا۔ آپ کی چیٹ میں کوئی تبدیلی نہیں کی گئی۔",
       failed: "چیٹ کا خلاصہ نہیں کیا جا سکا۔",
+      description_kept_recent: null,
     },
     loading_chat_history: "چیٹ ہسٹری لوڈ ہو رہی ہے...",
     loading_chat_recalling: "ہماری گفتگو یاد کی جا رہی ہے...",

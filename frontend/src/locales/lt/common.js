@@ -247,12 +247,6 @@ const TRANSLATIONS = {
           'bus teikiamos atsakomybė <b>tik</b>, jei dokumento kontekstas bus nustatytas. <br />Norėdami naudoti įrankius, jums reikės naudoti "@agent" komandą.',
       },
     },
-    history: {
-      title: "Pokalbių istorija",
-      "desc-start":
-        "Ankstesnių pokalbių skaičius, kuris bus įtrauktas į atsakymo trumpalaikę atmintį.",
-      recommend: "Rekomenduojama 20. ",
-    },
     prompt: {
       title: "Sistemos instrukcija",
       description:
@@ -305,6 +299,18 @@ const TRANSLATIONS = {
       "Atsakymas pasiekė maksimalų išvesties žetonų limitą. Padidinkite modelio maksimalų išvesties žetonų skaičių, kad būtų galimi ilgesni atsakymai.",
     no_response: "Modelis nesugebėjo atsakyti.",
     agent_session_exited: "Jūs baigėte agento seansą.",
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Vektorių duomenų bazės identifikatorius",
@@ -1454,6 +1460,7 @@ const TRANSLATIONS = {
       stopped:
         "Apibendrinimas buvo sustabdytas. Jūsų pokalbis nebuvo pakeistas.",
       failed: "Pokalbio apibendrinti nepavyko.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Įkeliama pokalbių istorija...",
     loading_chat_recalling: "Atkuriu mūsų pokalbį...",

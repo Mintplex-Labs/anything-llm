@@ -240,12 +240,6 @@ const TRANSLATIONS = {
         title: "Agente",
       },
     },
-    history: {
-      title: "Histórico de Chat",
-      "desc-start":
-        "Número de chats anteriores que serão incluídos na memória de curto prazo.",
-      recommend: "Recomendado: 20. ",
-    },
     prompt: {
       title: "Prompt de Sistema",
       description:
@@ -298,6 +292,18 @@ const TRANSLATIONS = {
       "A resposta atingiu o limite máximo de tokens de saída. Aumente o limite máximo de tokens de saída do modelo para permitir respostas mais longas.",
     no_response: "O modelo não conseguiu responder.",
     agent_session_exited: "Você encerrou a sessão do agente.",
+    history_overflow: {
+      title: null,
+      description: null,
+      compact: {
+        title: null,
+        description: null,
+      },
+      prune: {
+        title: null,
+        description: null,
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identificador do banco de dados",
@@ -1424,6 +1430,7 @@ const TRANSLATIONS = {
       after: "Após",
       stopped: "O resumo foi interrompido. Sua conversa não foi alterada.",
       failed: "Não foi possível resumir a conversa.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Carregando histórico do chat...",
     loading_chat_recalling: "Recuperando nossa conversa...",
