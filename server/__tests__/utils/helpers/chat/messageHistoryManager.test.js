@@ -763,6 +763,46 @@ describe("providers", () => {
     expect(fits(llm, messages)).toBe(true);
   });
 
+  it("Ollama: fits a history whose saved reasoning it does not send", async () => {
+    // Ollama strips the <think> blocks of earlier replies when it builds the
+    // prompt, so dropping such a reply frees less than its stored text.
+    process.env.OLLAMA_BASE_PATH = "http://127.0.0.1:11434";
+    const { OllamaAILLM } = require("../../../../utils/AiProviders/ollama");
+    jest.spyOn(OllamaAILLM.contextWindows, "ensure").mockResolvedValue();
+    const thinking = `<think>${textOf("reasoning", 400)}</think>`;
+    const args = {
+      systemPrompt: "SYSTEM: You are helpful.",
+      chatHistory: convertToPromptHistory(
+        [1, 2, 3, 4, 5, 6].map((n) =>
+          chatRecord(n, {
+            text: `${thinking}${textOf(`ASSISTANT TURN ${n}:`, 40)}`,
+          })
+        )
+      ),
+      userPrompt: "USER TURN 7: and now?",
+    };
+    const llm = new OllamaAILLM(null, "qwen3:latest");
+    const promptTokens = tm.statsFrom(llm.constructPrompt(args));
+    // Three of the six exchanges have to go.
+    const overBy = oldestExchangeTokens(llm.constructPrompt(args).slice(1)) * 2;
+    llm.promptWindowLimit = () =>
+      promptTokens + RESPONSE_TOKEN_RESERVE - overBy;
+
+    const messages = await llm.compressMessages(args);
+
+    expect(fits(llm, messages)).toBe(true);
+    expect(turnsIn(messages)).toEqual([
+      "user:4",
+      "assistant:4",
+      "user:5",
+      "assistant:5",
+      "user:6",
+      "assistant:6",
+      "user:7",
+    ]);
+    expect(textIn(messages[2])).not.toContain("<think>");
+  });
+
   it("keeps both messages of a provider that emulates the system prompt", () => {
     // What Gemini builds for a model without system prompt support.
     const llm = fakeLLM();

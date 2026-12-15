@@ -31,8 +31,9 @@ function log(text) {
  * Token counts are estimates from `TokenManager` and count text only, so
  * images do not add to the size of a prompt.
  *
- * The provider builds the messages both times, so every provider keeps its
- * own message shape (content parts, attachments, system prompt emulation).
+ * The provider builds the messages every time, so every provider keeps its
+ * own message shape (content parts, attachments, system prompt emulation),
+ * and the prompt that is sent is the one that was measured.
  *
  * @param {import("..").BaseLLMProvider} llm
  * @param {Object} promptArgs - the arguments of the provider's `constructPrompt`
@@ -44,7 +45,7 @@ function log(text) {
  * @returns {object[]} the messages to send to the provider
  */
 function messageHistoryManager(llm, promptArgs = {}) {
-  const messages = llm.constructPrompt(promptArgs);
+  let messages = llm.constructPrompt(promptArgs);
   const tokenManager = new TokenManager(llm.model);
   const contextWindow = llm.promptWindowLimit();
   const tokenBudget = contextWindow - RESPONSE_TOKEN_RESERVE;
@@ -54,14 +55,27 @@ function messageHistoryManager(llm, promptArgs = {}) {
   const chatHistory = promptArgs.chatHistory ?? [];
   let remainingTokens = promptTokens;
   let dropped = 0;
-  while (
-    dropped < chatHistory.length &&
-    (remainingTokens >= tokenBudget || chatHistory[dropped]?.role !== "user")
-  ) {
-    remainingTokens -=
-      tokenManager.countFromContent(chatHistory[dropped]?.content) +
-      TOKENS_PER_MESSAGE;
-    dropped++;
+  while (remainingTokens >= tokenBudget && dropped < chatHistory.length) {
+    // Estimate how many messages have to go from their stored text, then
+    // measure the prompt the provider builds without them. A provider can
+    // send less of a message than is stored (eg: Ollama leaves out saved
+    // reasoning), and then dropping it frees less than estimated.
+    let estimatedTokens = remainingTokens;
+    do {
+      estimatedTokens -=
+        tokenManager.countFromContent(chatHistory[dropped]?.content) +
+        TOKENS_PER_MESSAGE;
+      dropped++;
+    } while (
+      dropped < chatHistory.length &&
+      (estimatedTokens >= tokenBudget || chatHistory[dropped]?.role !== "user")
+    );
+
+    messages = llm.constructPrompt({
+      ...promptArgs,
+      chatHistory: chatHistory.slice(dropped),
+    });
+    remainingTokens = tokenManager.statsFrom(messages);
   }
 
   log(
@@ -71,12 +85,7 @@ function messageHistoryManager(llm, promptArgs = {}) {
     log(
       `Prompt is still over budget with no history left to drop. The system prompt, context and current message are sent as they are, so the model may reject or cut the prompt.`
     );
-
-  if (dropped === 0) return messages;
-  return llm.constructPrompt({
-    ...promptArgs,
-    chatHistory: chatHistory.slice(dropped),
-  });
+  return messages;
 }
 
 module.exports = {
