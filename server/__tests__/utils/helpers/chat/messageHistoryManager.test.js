@@ -26,6 +26,9 @@ const {
   formatChatHistory,
 } = require("../../../../utils/helpers/chat/responses");
 const { TokenManager } = require("../../../../utils/helpers/tiktoken");
+const {
+  formatHistoryMessage,
+} = require("../../../../endpoints/api/openai/helpers");
 const { appendChatSummary } = require("../../../../utils/chats/compaction");
 const {
   summaryTokenBudget,
@@ -67,7 +70,7 @@ function historyOf(count, options = {}) {
 
 /** The text of a message, whatever shape the provider gave its content. */
 function textIn(message) {
-  if (typeof message.content === "string") return message.content;
+  if (!Array.isArray(message.content)) return String(message.content ?? "");
   return message.content.map((part) => part.text ?? "").join("");
 }
 
@@ -903,6 +906,32 @@ describe("providers", () => {
     expect(textIn(messages[2])).not.toContain("<think>");
   });
 
+  it("Bedrock: keeps the system prompt it emulates for a model without one", async () => {
+    process.env.AWS_BEDROCK_LLM_API_KEY = "test";
+    process.env.AWS_BEDROCK_LLM_REGION = "us-east-1";
+    const { AWSBedrockLLM } = require("../../../../utils/AiProviders/bedrock");
+    const args = promptArgs();
+    const llm = shrinkWindow(
+      new AWSBedrockLLM(null, "amazon.titan-text-express-v1"),
+      args
+    );
+
+    const messages = await llm.compressMessages(args);
+
+    expect(messages).toEqual(
+      llm.constructPrompt({ ...args, chatHistory: args.chatHistory.slice(4) })
+    );
+    expect(messages.slice(0, 2).map((m) => m.role)).toEqual([
+      "user",
+      "assistant",
+    ]);
+    expect(messages[0].content).toContain("SYSTEM: You are helpful.");
+    expect(messages[0].content).toContain("CHUNK ONE");
+    expect(turnsIn(messages)).toEqual(["user:3", "assistant:3", "user:4"]);
+    expect(messages[2].content[1].type).toBe("image_url");
+    expect(fits(llm, messages)).toBe(true);
+  });
+
   it("keeps both messages of a provider that emulates the system prompt", () => {
     // What Gemini builds for a model without system prompt support.
     const llm = fakeLLM();
@@ -934,4 +963,198 @@ describe("providers", () => {
     ]);
     expect(turnsIn(messages)).toEqual(["user:3", "assistant:3", "user:4"]);
   });
+});
+
+describe("shapes that have broken the prompt before", () => {
+  it.each([
+    ["a promise", Promise.resolve(8_000)],
+    ["NaN", NaN],
+    ["undefined", undefined],
+    ["null", null],
+    ["zero", 0],
+    ["a negative number", -1],
+  ])("sends the prompt as built when the window is %s", (_, window) => {
+    const llm = fakeLLM();
+    llm.window = window;
+    const args = {
+      systemPrompt: "SYSTEM",
+      chatHistory: historyOf(20, { size: 500 }),
+      userPrompt: "USER TURN 21: still here?",
+    };
+
+    const messages = messageHistoryManager(llm, args);
+
+    expect(llm.constructPrompt).toHaveBeenCalledTimes(1);
+    expect(turnsIn(messages)).toHaveLength(41);
+    expect(managerLogs()).toHaveLength(1);
+    expect(managerLogs()[0]).toContain("did not report a context window");
+  });
+
+  it("reads a window given as a numeric string", () => {
+    const llm = fakeLLM("16000");
+    const args = {
+      systemPrompt: "SYSTEM",
+      chatHistory: historyOf(20, { size: 500 }),
+      userPrompt: "USER TURN 21: still here?",
+    };
+
+    const messages = messageHistoryManager(llm, args);
+
+    expect(tm.statsFrom(messages)).toBeLessThan(12_000);
+    expect(turnsIn(messages).at(-2)).toBe("assistant:20");
+  });
+
+  it("does not read a `Context:` in the prompt or a chunk as a place to cut", () => {
+    const args = {
+      systemPrompt:
+        "Context: you answer questions.\nContext:\n[CONTEXT 0]: never.",
+      contextTexts: [
+        "Context: a chunk that says Context:\n[CONTEXT 0]:",
+        "CHUNK TWO",
+      ],
+      chatHistory: historyOf(4),
+      userPrompt: "Context: what now?",
+    };
+    const llm = overflowBy(fakeLLM(), args, 10);
+    const [system] = llm.constructPrompt(args);
+    llm.constructPrompt.mockClear();
+
+    const messages = messageHistoryManager(llm, args);
+
+    expect(messages[0]).toEqual(system);
+    expect(messages.at(-1).content).toBe("Context: what now?");
+    expect(turnsIn(messages)).toHaveLength(6);
+  });
+
+  it("counts the text of history messages that carry an image", () => {
+    const chatHistory = convertToPromptHistory(
+      [1, 2, 3, 4, 5, 6].map((n) => chatRecord(n, { attachments: [IMAGE] }))
+    );
+    const args = { systemPrompt: "SYSTEM", chatHistory, userPrompt: "now" };
+    const llm = overflowBy(fakeLLM(), args, oldestExchangeTokens(chatHistory));
+
+    const messages = messageHistoryManager(llm, args);
+
+    expect(turnsIn(messages)).toEqual([
+      "user:3",
+      "assistant:3",
+      "user:4",
+      "assistant:4",
+      "user:5",
+      "assistant:5",
+      "user:6",
+      "assistant:6",
+    ]);
+    expect(fits(llm, messages)).toBe(true);
+  });
+
+  it("prunes a history taken from an OpenAI compatible request", () => {
+    // What the endpoint passes on: every message but the system one and the
+    // last user one, with content parts turned into text and attachments.
+    const part = (text) => ({ type: "text", text });
+    const image = {
+      type: "image_url",
+      image_url: { url: IMAGE.contentString },
+    };
+    const chatHistory = [
+      { role: "user", content: [part(textOf("USER TURN 1:", 40)), image] },
+      { role: "assistant", content: textOf("ASSISTANT TURN 1:", 40) },
+      {
+        role: "user",
+        content: [part(textOf("USER TURN 2:", 40)), null, image],
+      },
+      // A reply that was only a tool call, and its result.
+      { role: "assistant", content: null, tool_calls: [{ id: "call_1" }] },
+      { role: "tool", tool_call_id: "call_1", content: "TOOL TURN 2: 42" },
+      { role: "assistant", content: textOf("ASSISTANT TURN 2:", 40) },
+      { role: "user", content: textOf("USER TURN 3:", 40) },
+      { role: "assistant", content: [part(textOf("ASSISTANT TURN 3:", 40))] },
+    ].map(formatHistoryMessage);
+    const args = { systemPrompt: "SYSTEM", chatHistory, userPrompt: "now" };
+    const llm = overflowBy(fakeLLM(), args, 10);
+
+    const messages = messageHistoryManager(llm, args);
+
+    expect(turnsIn(messages)).toEqual([
+      "user:2",
+      "tool:2",
+      "assistant:2",
+      "user:3",
+      "assistant:3",
+    ]);
+    expect(messages[1].content[1].image_url.url).toBe(IMAGE.contentString);
+    expect(messages[2]).toEqual(chatHistory[3]);
+    expect(fits(llm, messages)).toBe(true);
+  });
+});
+
+describe("random chats", () => {
+  /** A seeded generator, so a failure can be run again. */
+  function random(seed) {
+    let state = seed;
+    return () => {
+      state = (state * 1664525 + 1013904223) % 4294967296;
+      return state / 4294967296;
+    };
+  }
+
+  it.each([2_048, 4_096, 8_192, 16_384])(
+    "always keeps the newest history, whole and in a row, on a %i window",
+    (window) => {
+      const next = random(window);
+      const between = (min, max) => Math.floor(min + next() * (max - min));
+      // Long turns grow with the window, so every window gets chats over it.
+      const scale = window / 4_096;
+
+      let pruned = 0;
+      for (let chat = 0; chat < 12; chat++) {
+        const records = Array.from({ length: between(0, 21) }, (_, i) => {
+          // Mostly short turns, with the odd very long reply or pasted text.
+          const size =
+            next() < 0.2
+              ? Math.round(between(300, 1_200) * scale)
+              : between(5, 150);
+          return chatRecord(i + 1, {
+            size,
+            ...(next() < 0.15 ? { attachments: [IMAGE] } : {}),
+          });
+        });
+        const args = {
+          systemPrompt: textOf("SYSTEM:", between(10, 600)),
+          contextTexts: Array.from({ length: between(0, 5) }, (_, i) =>
+            textOf(`CHUNK ${i}`, between(50, 300))
+          ),
+          chatHistory: convertToPromptHistory(records),
+          userPrompt: textOf("USER TURN 99:", between(5, 400)),
+        };
+        const llm = fakeLLM(window);
+        const unpruned = llm.constructPrompt(args);
+        const budget = window - RESPONSE_TOKEN_RESERVE;
+        const fixedTokens = tm.statsFrom(
+          llm.constructPrompt({ ...args, chatHistory: [] })
+        );
+
+        const messages = messageHistoryManager(llm, args);
+        const history = messages.slice(1, -1);
+
+        // The system prompt and the current message are never changed.
+        expect(messages[0]).toEqual(unpruned[0]);
+        expect(messages.at(-1)).toEqual(unpruned.at(-1));
+        // What is kept is the end of the history, message for message.
+        expect(history).toEqual(
+          history.length ? unpruned.slice(1, -1).slice(-history.length) : []
+        );
+        if (history.length) expect(history[0].role).toBe("user");
+        // A prompt that fit is not touched, and one that can fit does.
+        if (tm.statsFrom(unpruned) < budget) expect(messages).toEqual(unpruned);
+        if (fixedTokens < budget) expect(fits(llm, messages)).toBe(true);
+        // History is only given up when the prompt was over the window.
+        if (history.length < args.chatHistory.length)
+          expect(tm.statsFrom(unpruned)).toBeGreaterThanOrEqual(budget);
+        if (history.length < args.chatHistory.length) pruned++;
+      }
+      // Enough of the chats were over the window for this to mean something.
+      expect(pruned).toBeGreaterThan(3);
+    }
+  );
 });

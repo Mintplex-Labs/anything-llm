@@ -57,8 +57,16 @@ function log(text) {
  */
 function messageHistoryManager(llm, promptArgs = {}) {
   const messages = llm.constructPrompt(promptArgs);
-  const tokenManager = new TokenManager(llm.model);
   const contextWindow = llm.promptWindowLimit();
+  // Without a usable window there is nothing to measure against, and guessing
+  // would drop history from every chat.
+  if (!(contextWindow > 0)) {
+    log(
+      `${llm.model} did not report a context window (${contextWindow}), so the prompt is sent as it is.`
+    );
+    return messages;
+  }
+  const tokenManager = new TokenManager(llm.model);
   const tokenBudget = contextWindow - RESPONSE_TOKEN_RESERVE;
   const promptTokens = tokenManager.statsFrom(messages);
   if (promptTokens < tokenBudget) return messages;
