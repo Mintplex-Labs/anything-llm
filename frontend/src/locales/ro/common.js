@@ -1020,7 +1020,7 @@ const TRANSLATIONS = {
         readActions: "Cite",
         writeActions: "Acțiuni",
         warning:
-          "Accesul la sistemul de fișiere poate fi periculos, deoarece poate modifica sau șterge fișiere. Vă rugăm să consultați documentația <a>înainte de a-l activa.",
+          "Accesul la sistemul de fișiere poate fi periculos, deoarece poate modifica sau șterge fișiere. Vă rugăm să consultați <a>documentația</a> înainte de a-l activa.",
         skills: {
           "read-text-file": {
             title: "Citește fișierul",
@@ -1102,7 +1102,7 @@ const TRANSLATIONS = {
       gmail: {
         title: "Conectorul GMail",
         description:
-          "Permite-i agentului tău să interacționeze cu Gmail: caută e-mailuri, citește conversații, redactează proiecte, trimite e-mailuri și gestionează folderul tău de e-mail. Consultă documentația disponibilă aici.",
+          "Permite-i agentului tău să interacționeze cu Gmail: caută e-mailuri, citește conversații, redactează proiecte, trimite e-mailuri și gestionează folderul tău de e-mail. <a>Consultă documentația disponibilă aici</a>.",
         multiUserWarning:
           "Integrarea cu Gmail nu este disponibilă în modul multi-utilizator, din motive de securitate. Vă rugăm să dezactivați modul multi-utilizator pentru a utiliza această funcție.",
         configuration: "Configurarea contului Gmail",
@@ -1225,7 +1225,7 @@ const TRANSLATIONS = {
       outlook: {
         title: "Conector Outlook",
         description:
-          "Permiteți-i agentului dumneavoastră să interacționeze cu Microsoft Outlook – să caute e-mailuri, să citească conversații, să redacteze proiecte, să trimită e-mailuri și să gestioneze folderul de intrare, folosind Microsoft Graph API. Consultați documentația aici.",
+          "Permiteți-i agentului dumneavoastră să interacționeze cu Microsoft Outlook – să caute e-mailuri, să citească conversații, să redacteze proiecte, să trimită e-mailuri și să gestioneze folderul de intrare, folosind Microsoft Graph API. <a>Consultați documentația aici</a>.",
         multiUserWarning:
           "Integrarea cu Outlook nu este disponibilă în modul pentru utilizatori multipli, din motive de securitate. Vă rugăm să dezactivați modul pentru utilizatori multipli pentru a utiliza această funcție.",
         configuration: "Configurarea Outlook-ului",
@@ -1329,7 +1329,7 @@ const TRANSLATIONS = {
       googleCalendar: {
         title: "Conector Google Calendar",
         description:
-          "Permite-ți agentului să interacționeze cu Google Calendar – vizualizează calendare, obține evenimente, creează și actualizează evenimente, și gestionează răspunsurile la invitații. Consultă documentația<a>.",
+          "Permite-ți agentului să interacționeze cu Google Calendar – vizualizează calendare, obține evenimente, creează și actualizează evenimente, și gestionează răspunsurile la invitații. <a>Consultă documentația</a>.",
         multiUserWarning:
           "Integrarea cu Google Calendar nu este disponibilă în modul multi-utilizator, din motive de securitate. Vă rugăm să dezactivați modul multi-utilizator pentru a utiliza această funcție.",
         configuration: "Configurarea calendarului Google",

@@ -446,7 +446,7 @@ const TRANSLATIONS = {
       gmail: {
         title: "Gmail 连接器",
         description:
-          "让您的代理能够与Gmail互动：搜索邮件、阅读邮件线程、撰写草稿、发送邮件以及管理您的收件箱。请参考相关文档。",
+          "让您的代理能够与Gmail互动：搜索邮件、阅读邮件线程、撰写草稿、发送邮件以及管理您的收件箱。请参考<a>相关文档</a>。",
         multiUserWarning:
           "为了安全原因，在多用户模式下无法使用 Gmail 集成功能。请先禁用多用户模式，然后才能使用此功能。",
         configuration: "Gmail 设置",
@@ -558,7 +558,7 @@ const TRANSLATIONS = {
       outlook: {
         title: "Outlook 连接器",
         description:
-          "让您的代理通过 Microsoft Graph API 与 Microsoft Outlook 交互——搜索邮件、阅读邮件线程、撰写草稿、发送邮件以及管理您的收件箱。请查阅相关文档。",
+          "让您的代理通过 Microsoft Graph API 与 Microsoft Outlook 交互——搜索邮件、阅读邮件线程、撰写草稿、发送邮件以及管理您的收件箱。请查阅<a>相关文档</a>。",
         multiUserWarning:
           "由于安全原因，在多用户模式下无法使用 Outlook 集成功能。请先关闭多用户模式，然后再使用此功能。",
         configuration: "Outlook 设置",
@@ -649,7 +649,7 @@ const TRANSLATIONS = {
       googleCalendar: {
         title: "Google 日历连接器",
         description:
-          "让您的代理能够与 Google 日历互动：查看日历、获取活动、创建和更新活动，以及管理确认回复。请参考相关文档。",
+          "让您的代理能够与 Google 日历互动：查看日历、获取活动、创建和更新活动，以及管理确认回复。请参考<a>相关文档</a>。",
         multiUserWarning:
           "由于安全原因，在多用户模式下无法使用 Google 日历集成功能。请先禁用多用户模式，然后再使用此功能。",
         configuration: "谷歌日历配置",

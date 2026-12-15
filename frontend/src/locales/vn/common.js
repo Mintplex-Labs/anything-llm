@@ -348,7 +348,7 @@ const TRANSLATIONS = {
         readActions: "Đọc hành động",
         writeActions: "Các hành động",
         warning:
-          "Việc truy cập hệ thống tệp có thể gây nguy hiểm vì nó có thể sửa đổi hoặc xóa các tệp. Vui lòng tham khảo tài liệu <a> trước khi kích hoạt.",
+          "Việc truy cập hệ thống tệp có thể gây nguy hiểm vì nó có thể sửa đổi hoặc xóa các tệp. Vui lòng tham khảo <a>tài liệu</a> trước khi kích hoạt.",
         skills: {
           "read-text-file": {
             title: "Đọc tệp",
@@ -431,7 +431,7 @@ const TRANSLATIONS = {
       gmail: {
         title: "Kết nối GMail",
         description:
-          "Cho phép đại lý của bạn tương tác với Gmail – tìm kiếm email, đọc các cuộc trò chuyện, soạn thảo bản nháp, gửi email và quản lý hộp thư. Đọc tài liệu hướng dẫn<a>.",
+          "Cho phép đại lý của bạn tương tác với Gmail – tìm kiếm email, đọc các cuộc trò chuyện, soạn thảo bản nháp, gửi email và quản lý hộp thư. <a>Đọc tài liệu hướng dẫn</a>.",
         multiUserWarning:
           "Tính năng tích hợp với Gmail không khả dụng trong chế độ nhiều người dùng vì lý do bảo mật. Vui lòng tắt chế độ nhiều người dùng để sử dụng tính năng này.",
         configuration: "Cấu hình Gmail",
@@ -550,7 +550,7 @@ const TRANSLATIONS = {
       outlook: {
         title: "Kết nối Outlook",
         description:
-          "Cho phép đại lý của bạn tương tác với Microsoft Outlook – tìm kiếm email, đọc các cuộc thảo luận, soạn thảo bản nháp, gửi email và quản lý hộp thư đến thông qua Microsoft Graph API. Đọc tài liệu hướng dẫn <a>.",
+          "Cho phép đại lý của bạn tương tác với Microsoft Outlook – tìm kiếm email, đọc các cuộc thảo luận, soạn thảo bản nháp, gửi email và quản lý hộp thư đến thông qua Microsoft Graph API. <a>Đọc tài liệu hướng dẫn</a>.",
         multiUserWarning:
           "Tính năng tích hợp với Outlook không khả dụng trong chế độ nhiều người dùng vì lý do bảo mật. Vui lòng tắt chế độ nhiều người dùng để sử dụng tính năng này.",
         configuration: "Cấu hình Outlook",

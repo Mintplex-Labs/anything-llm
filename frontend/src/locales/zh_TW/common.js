@@ -409,7 +409,7 @@ const TRANSLATIONS = {
       gmail: {
         title: "Gmail 連接器",
         description:
-          "讓您的代理能夠與 Gmail 互動：搜尋郵件、閱讀郵件討論、撰寫草稿、發送郵件，以及管理您的收件匣。請參閱相關文件。",
+          "讓您的代理能夠與 Gmail 互動：搜尋郵件、閱讀郵件討論、撰寫草稿、發送郵件，以及管理您的收件匣。請參閱<a>相關文件</a>。",
         multiUserWarning:
           "由於安全考量，Gmail 整合功能在多使用者模式下無法使用。請停用多使用者模式才能使用此功能。",
         configuration: "Gmail 設定",
