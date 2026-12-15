@@ -20,7 +20,6 @@ function isNullOrNaN(value) {
  * @property {string} slug - The slug of the workspace
  * @property {string} openAiPrompt - The OpenAI prompt of the workspace
  * @property {string} openAiTemp - The OpenAI temperature of the workspace
- * @property {number} openAiHistory - No longer read. The whole chat history is loaded.
  * @property {"compact"|"prune"|null} messageHistoryOverflow - What is done when a chat no longer fits the context window. Null is "compact".
  * @property {number} similarityThreshold - The similarity threshold of the workspace
  * @property {string} chatProvider - The chat provider of the workspace
@@ -58,7 +57,6 @@ const Workspace = {
     // "slug",
     // "vectorTag",
     "openAiTemp",
-    // "openAiHistory", no longer read: the whole chat history is loaded
     "messageHistoryOverflow",
     "lastUpdatedAt",
     "openAiPrompt",

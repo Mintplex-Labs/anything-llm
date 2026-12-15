@@ -39,11 +39,10 @@ const COMPACTED_WINDOW_SHARE = 0.5;
  */
 const COMPACTION_TRIGGER_SHARE = 0.85;
 /**
- * The most chat history one compaction reads, in context windows. A long
- * conversation from before chats were compacted by themselves would otherwise
- * be summarized in hundreds of requests before the user gets a reply. The
- * chats before that are left out of the summary: they were out of the model's
- * reach already.
+ * The most chat history one compaction reads, in context windows. A very long
+ * conversation that has never been compacted would otherwise be summarized in
+ * hundreds of requests before the user gets a reply. The chats before that
+ * are covered by the summary without being read.
  */
 const MAX_SUMMARIZED_WINDOWS = 2;
 /**

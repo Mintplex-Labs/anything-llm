@@ -1919,7 +1919,7 @@
                       "createdAt": "2023-08-17 00:45:03",
                       "openAiTemp": null,
                       "lastUpdatedAt": "2023-08-17 00:45:03",
-                      "openAiHistory": 20,
+                      "messageHistoryOverflow": null,
                       "openAiPrompt": null
                     },
                     "message": "Workspace created"
@@ -1959,7 +1959,7 @@
                 "name": "My New Workspace",
                 "similarityThreshold": 0.7,
                 "openAiTemp": 0.7,
-                "openAiHistory": 20,
+                "messageHistoryOverflow": "compact",
                 "openAiPrompt": "Custom prompt for responses",
                 "queryRefusalResponse": "Custom refusal message",
                 "chatMode": "chat",
@@ -1993,7 +1993,7 @@
                         "createdAt": "2023-08-17 00:45:03",
                         "openAiTemp": null,
                         "lastUpdatedAt": "2023-08-17 00:45:03",
-                        "openAiHistory": 20,
+                        "messageHistoryOverflow": null,
                         "openAiPrompt": null,
                         "threads": []
                       }
@@ -2057,7 +2057,7 @@
                         "createdAt": "2023-08-17 00:45:03",
                         "openAiTemp": null,
                         "lastUpdatedAt": "2023-08-17 00:45:03",
-                        "openAiHistory": 20,
+                        "messageHistoryOverflow": null,
                         "openAiPrompt": null,
                         "documents": [],
                         "threads": []
@@ -2161,7 +2161,7 @@
                       "createdAt": "2023-08-17 00:45:03",
                       "openAiTemp": null,
                       "lastUpdatedAt": "2023-08-17 00:45:03",
-                      "openAiHistory": 20,
+                      "messageHistoryOverflow": null,
                       "openAiPrompt": null,
                       "documents": []
                     },
@@ -2198,7 +2198,7 @@
               "example": {
                 "name": "Updated Workspace Name",
                 "openAiTemp": 0.2,
-                "openAiHistory": 20,
+                "messageHistoryOverflow": "prune",
                 "openAiPrompt": "Respond to all inquires and questions in binary - do not respond in any other format."
               }
             }
@@ -2332,7 +2332,7 @@
                       "createdAt": "2023-08-17 00:45:03",
                       "openAiTemp": null,
                       "lastUpdatedAt": "2023-08-17 00:45:03",
-                      "openAiHistory": 20,
+                      "messageHistoryOverflow": null,
                       "openAiPrompt": null,
                       "documents": []
                     },

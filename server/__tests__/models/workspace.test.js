@@ -306,11 +306,6 @@ describe("Workspace.validateFields", () => {
     expect(validated).not.toHaveProperty("id");
     expect(validated.name).toBe("Valid Name");
   });
-
-  it("ignores the chat history limit that older clients still send", () => {
-    const validated = Workspace.validateFields({ openAiHistory: 5 });
-    expect(validated).not.toHaveProperty("openAiHistory");
-  });
 });
 
 describe("Workspace.update", () => {

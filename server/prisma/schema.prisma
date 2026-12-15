@@ -140,7 +140,7 @@ model workspaces {
   vectorTag                    String?
   createdAt                    DateTime                       @default(now())
   openAiTemp                   Float?
-  // No longer read: the whole chat history is loaded. See messageHistoryOverflow.
+  // Unused. Kept because dropping a column means rebuilding the table.
   openAiHistory                Int                            @default(20)
   // What is done when a chat no longer fits the context window: "compact" or
   // "prune". Null is "compact".
