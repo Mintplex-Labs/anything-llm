@@ -121,8 +121,6 @@ function markerChatId(summary) {
 function summaryMarker(summary) {
   return {
     type: "chatCompaction",
-    // Whether the chats right above the marker were left out of the summary.
-    keptRecent: markerChatId(summary) !== summary.lastChatId,
     uuid: `chat-compaction-${summary.id}`,
     role: "system",
     content: summary.summary,
