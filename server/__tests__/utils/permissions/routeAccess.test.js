@@ -151,6 +151,41 @@ describe("route access", () => {
     }
   });
 
+  it("requires documents.manage to upload or embed through the browser extension", async () => {
+    const extensionOnly = {
+      role: "extension-only",
+      permissions: [PERMISSIONS.browserExtensionManage],
+    };
+    const extensionAndDocuments = {
+      role: "extension-and-documents",
+      permissions: [
+        PERMISSIONS.browserExtensionManage,
+        PERMISSIONS.documentsManage,
+      ],
+    };
+    for (const key of [
+      "POST /browser-extension/embed-content",
+      "POST /browser-extension/upload-content",
+    ]) {
+      expect(routes[key]).toBeDefined();
+      expect(
+        await allowed(routes[key], {
+          multiUserMode: true,
+          user: extensionOnly,
+        })
+      ).toBe(false);
+      expect(
+        await allowed(routes[key], {
+          multiUserMode: true,
+          user: extensionAndDocuments,
+        })
+      ).toBe(true);
+      expect(
+        await allowed(routes[key], { multiUserMode: false, user: null })
+      ).toBe(true);
+    }
+  });
+
   it("only uses role lists for admin only routes and routes open to all", () => {
     const allowedLists = [[ROLES.admin], [ROLES.all]];
     for (const [key, guards] of Object.entries(routes))

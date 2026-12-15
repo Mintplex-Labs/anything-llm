@@ -140,6 +140,8 @@
   "POST /experimental/agent-plugins/:hubId/toggle": {"singleUser":true,"roles":["admin"]},
   "POST /experimental/agent-plugins/:hubId/config": {"singleUser":true,"roles":["admin"]},
   "DELETE /experimental/agent-plugins/:hubId": {"singleUser":true,"roles":["admin"]},
+  "POST /browser-extension/embed-content": {"singleUser":true,"roles":["admin","manager"]},
+  "POST /browser-extension/upload-content": {"singleUser":true,"roles":["admin","manager"]},
   "GET /browser-extension/api-keys": {"singleUser":true,"roles":["admin","manager"]},
   "POST /browser-extension/api-keys/new": {"singleUser":true,"roles":["admin","manager"]},
   "DELETE /browser-extension/api-keys/:id": {"singleUser":true,"roles":["admin","manager"]},

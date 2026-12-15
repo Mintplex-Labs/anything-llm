@@ -38,6 +38,7 @@ const {
 } = require("../utils/browserExtension/interactiveAgent");
 const { AgentSkillWhitelist } = require("../models/agentSkillWhitelist");
 const { SlashCommandPresets } = require("../models/slashCommandsPresets");
+const { allowedAttachments } = require("./chat");
 
 /** Pages per message; enough for a comparison without flooding the context window. */
 const MAX_CONTEXT_PAGES = 5;
@@ -111,7 +112,10 @@ function browserExtensionEndpoints(app) {
 
   app.post(
     "/browser-extension/embed-content",
-    [validBrowserExtensionApiKey],
+    [
+      validBrowserExtensionApiKey,
+      flexPermissionValid(PERMISSIONS.documentsManage),
+    ],
     async (request, response) => {
       try {
         const { workspaceId, textContent, metadata } = reqBody(request);
@@ -158,7 +162,10 @@ function browserExtensionEndpoints(app) {
 
   app.post(
     "/browser-extension/upload-content",
-    [validBrowserExtensionApiKey],
+    [
+      validBrowserExtensionApiKey,
+      flexPermissionValid(PERMISSIONS.documentsManage),
+    ],
     async (request, response) => {
       try {
         const { textContent, metadata } = reqBody(request);
@@ -334,7 +341,11 @@ function browserExtensionEndpoints(app) {
           message,
           user,
           thread,
-          attachments: Array.isArray(attachments) ? attachments : [],
+          attachments: allowedAttachments(
+            response,
+            user,
+            Array.isArray(attachments) ? attachments : []
+          ),
           contextDocuments: pagesToContextDocuments(context),
           userSlashCommands: true,
           agentEventListener: listener,
