@@ -24,11 +24,6 @@ class MinimaxLLM {
     });
     this.model =
       modelPreference || process.env.MINIMAX_MODEL_PREF || "MiniMax-M2.7";
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
 
     this.embedder = embedder ?? new NativeEmbedder();
     this.log(
@@ -166,10 +161,9 @@ class MinimaxLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

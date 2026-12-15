@@ -26,8 +26,7 @@ class LocalAiLLM {
 
     this.embedder = embedder ?? new NativeEmbedder();
 
-    // Limits are resolved in assertModelContextLimits; start the lookup now.
-    this.limits = null;
+    // The context window is resolved in assertModelContextLimits; start the lookup now.
     LocalAiLLM.contextWindows.ensure(this.model);
     this.#log(`initialized with model: ${this.model}`);
   }
@@ -41,13 +40,7 @@ class LocalAiLLM {
   }
 
   async assertModelContextLimits() {
-    if (this.limits !== null) return;
     await LocalAiLLM.contextWindows.ensure(this.model);
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
     this.#log(
       `${this.model} is using a max context window of ${this.promptWindowLimit()} tokens.`
     );
@@ -335,11 +328,10 @@ class LocalAiLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
+  async compressMessages(promptArgs = {}) {
     await this.assertModelContextLimits();
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

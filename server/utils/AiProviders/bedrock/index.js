@@ -58,11 +58,6 @@ class AWSBedrockLLM {
     this.region = process.env.AWS_BEDROCK_LLM_REGION;
 
     const contextWindowLimit = this.promptWindowLimit();
-    this.limits = {
-      history: Math.floor(contextWindowLimit * 0.15),
-      system: Math.floor(contextWindowLimit * 0.15),
-      user: Math.floor(contextWindowLimit * 0.7),
-    };
 
     this.openai = new OpenAIApi({
       apiKey: process.env.AWS_BEDROCK_LLM_API_KEY,
@@ -406,10 +401,9 @@ class AWSBedrockLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

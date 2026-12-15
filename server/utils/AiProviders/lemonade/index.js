@@ -35,12 +35,6 @@ class LemonadeLLM {
     this.model = modelPreference || process.env.LEMONADE_LLM_MODEL_PREF;
     this.embedder = embedder ?? new NativeEmbedder();
 
-    // We can establish here since we cannot dynamically curl the context window limit from the API.
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
     this.#log(`initialized with model: ${this.model}`);
   }
 
@@ -50,18 +44,6 @@ class LemonadeLLM {
 
   static slog(text, ...args) {
     console.log(`\x1b[32m[Lemonade]\x1b[0m ${text}`, ...args);
-  }
-
-  async assertModelContextLimits() {
-    if (this.limits !== null) return;
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
-    this.#log(
-      `${this.model} is using a max context window of ${this.promptWindowLimit()} tokens.`
-    );
   }
 
   #appendContext(contextTexts = []) {
@@ -366,11 +348,9 @@ class LemonadeLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    await this.assertModelContextLimits();
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

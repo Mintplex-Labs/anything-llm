@@ -203,21 +203,18 @@ async function streamChatWithForEmbed(
     return;
   }
 
-  // Compress message to ensure prompt passes token limit with room for response
-  // and build system messages based on inputs and history.
-  const messages = await LLMConnector.compressMessages(
-    {
-      // Embed visitors are anonymous - never pass request-supplied identity
-      // into chatPrompt and never inject stored memories into the prompt.
-      systemPrompt: await chatPrompt(embed.workspace, null, {
-        skipMemories: true,
-      }),
-      userPrompt: message,
-      contextTexts,
-      chatHistory,
-    },
-    rawHistory
-  );
+  // Build the messages for the LLM. The oldest chat history is dropped when
+  // the prompt would not leave room for a response.
+  const messages = await LLMConnector.compressMessages({
+    // Embed visitors are anonymous - never pass request-supplied identity
+    // into chatPrompt and never inject stored memories into the prompt.
+    systemPrompt: await chatPrompt(embed.workspace, null, {
+      skipMemories: true,
+    }),
+    userPrompt: message,
+    contextTexts,
+    chatHistory,
+  });
 
   // If streaming is not explicitly enabled for connector
   // we do regular waiting of a response and send a single chunk.

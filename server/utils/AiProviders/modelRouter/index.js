@@ -227,8 +227,8 @@ class AnythingLLMModelRouter {
     return this.delegateProvider.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs, rawHistory) {
-    return this.delegateProvider.compressMessages(promptArgs, rawHistory);
+  async compressMessages(promptArgs) {
+    return this.delegateProvider.compressMessages(promptArgs);
   }
 }
 

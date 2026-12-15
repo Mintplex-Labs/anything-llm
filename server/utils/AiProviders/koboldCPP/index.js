@@ -34,7 +34,6 @@ class KoboldCPPLLM {
       ? Number(process.env.KOBOLD_CPP_MAX_TOKENS)
       : null;
 
-    this.limits = null;
     KoboldCPPLLM.cacheContextWindow();
     this.log(
       `Inference API: ${this.basePath} Model: ${this.model} Context Window: ${this.promptWindowLimit()}`
@@ -68,13 +67,7 @@ class KoboldCPPLLM {
   }
 
   async assertModelContextLimits() {
-    if (this.limits !== null) return;
     await KoboldCPPLLM.cacheContextWindow();
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
   }
 
   #appendContext(contextTexts = []) {
@@ -239,11 +232,10 @@ class KoboldCPPLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
+  async compressMessages(promptArgs = {}) {
     await this.assertModelContextLimits();
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 
