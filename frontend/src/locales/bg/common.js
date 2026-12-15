@@ -304,15 +304,18 @@ const TRANSLATIONS = {
     no_response: "Моделът не успя да отговори.",
     agent_session_exited: "Прекратихте сесията с агента.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Управление на контекста",
+      description:
+        "Какво се случва, когато чатът вече не се събира в контекстния прозорец на модела.",
       compact: {
-        title: null,
-        description: null,
+        title: "Обобщаване на по-старите съобщения (препоръчително)",
+        description:
+          "По-старите съобщения се заменят с обобщение, както прави /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Отхвърляне на най-старите съобщения",
+        description:
+          "Най-старите съобщения не се подават на модела. Нищо не се обобщава.",
       },
     },
   },

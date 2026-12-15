@@ -302,15 +302,18 @@ const TRANSLATIONS = {
     no_response: "Modellen kunde inte svara.",
     agent_session_exited: "Du avslutade agentsessionen.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Kontexthantering",
+      description:
+        "Vad som händer när en chatt inte längre ryms i modellens kontextfönster.",
       compact: {
-        title: null,
-        description: null,
+        title: "Sammanfatta äldre meddelanden (rekommenderas)",
+        description:
+          "Äldre meddelanden ersätts av en sammanfattning, som /compact gör.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Ta bort de äldsta meddelandena",
+        description:
+          "De äldsta meddelandena utelämnas från det modellen får. Inget sammanfattas.",
       },
     },
   },

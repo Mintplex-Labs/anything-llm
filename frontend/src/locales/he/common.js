@@ -289,15 +289,15 @@ const TRANSLATIONS = {
     no_response: "המודל לא הצליח להגיב.",
     agent_session_exited: "סיימת את הסשן עם הסוכן.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "ניהול הקשר",
+      description: "מה קורה כשהשיחה כבר לא נכנסת בחלון ההקשר של המודל.",
       compact: {
-        title: null,
-        description: null,
+        title: "סיכום הודעות ישנות (מומלץ)",
+        description: "הודעות ישנות מוחלפות בסיכום, כפי שהפקודה /compact עושה.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "השמטת ההודעות הישנות ביותר",
+        description: "ההודעות הישנות ביותר לא מועברות למודל. שום דבר לא מסוכם.",
       },
     },
   },

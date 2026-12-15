@@ -257,15 +257,18 @@ const TRANSLATIONS = {
     no_response: "Mô hình không thể phản hồi.",
     agent_session_exited: "Bạn đã kết thúc phiên tác tử.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Quản lý ngữ cảnh",
+      description:
+        "Điều xảy ra khi cuộc trò chuyện không còn vừa với cửa sổ ngữ cảnh của mô hình.",
       compact: {
-        title: null,
-        description: null,
+        title: "Tóm tắt các tin nhắn cũ (khuyến nghị)",
+        description:
+          "Các tin nhắn cũ được thay bằng bản tóm tắt, giống như lệnh /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Bỏ các tin nhắn cũ nhất",
+        description:
+          "Các tin nhắn cũ nhất không được gửi cho mô hình. Không có gì được tóm tắt.",
       },
     },
   },

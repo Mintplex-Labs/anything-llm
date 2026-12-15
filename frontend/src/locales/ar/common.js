@@ -257,15 +257,17 @@ const TRANSLATIONS = {
     no_response: "فشل النموذج في الرد.",
     agent_session_exited: "لقد أنهيت جلسة الوكيل.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "إدارة السياق",
+      description: "ما يحدث عندما لا تعود المحادثة تتسع في نافذة سياق النموذج.",
       compact: {
-        title: null,
-        description: null,
+        title: "تلخيص الرسائل الأقدم (موصى به)",
+        description:
+          "يتم استبدال الرسائل الأقدم بملخص، كما يفعل الأمر /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "حذف أقدم الرسائل",
+        description:
+          "تُستبعد أقدم الرسائل مما يُعطى للنموذج. لا يتم تلخيص أي شيء.",
       },
     },
   },

@@ -258,15 +258,18 @@ const TRANSLATIONS = {
     no_response: "Model kon niet reageren.",
     agent_session_exited: "Je hebt de agentsessie beëindigd.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Contextbeheer",
+      description:
+        "Wat er gebeurt als een chat niet meer in het contextvenster van het model past.",
       compact: {
-        title: null,
-        description: null,
+        title: "Oudere berichten samenvatten (aanbevolen)",
+        description:
+          "Oudere berichten worden vervangen door een samenvatting, zoals /compact doet.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "De oudste berichten weglaten",
+        description:
+          "De oudste berichten worden niet meegegeven aan het model. Er wordt niets samengevat.",
       },
     },
   },

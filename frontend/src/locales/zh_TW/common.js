@@ -248,15 +248,15 @@ const TRANSLATIONS = {
     no_response: "模型未能回應。",
     agent_session_exited: "你已結束代理程式工作階段。",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "上下文管理",
+      description: "當對話內容超出模型的上下文視窗時，系統如何處理。",
       compact: {
-        title: null,
-        description: null,
+        title: "總結較早的訊息（建議）",
+        description: "較早的訊息會由摘要取代，與 /compact 的效果相同。",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "捨棄最早的訊息",
+        description: "最早的訊息不會提供給模型，也不會產生總結。",
       },
     },
   },

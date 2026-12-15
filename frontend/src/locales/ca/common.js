@@ -304,15 +304,18 @@ const TRANSLATIONS = {
     no_response: "El model no ha pogut respondre.",
     agent_session_exited: "Has finalitzat la sessió de l'agent.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Gestió del context",
+      description:
+        "Què passa quan un xat ja no cap a la finestra de context del model.",
       compact: {
-        title: null,
-        description: null,
+        title: "Resumeix els missatges antics (recomanat)",
+        description:
+          "Els missatges antics se substitueixen per un resum, com fa /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Descarta els missatges més antics",
+        description:
+          "Els missatges més antics no s'envien al model. No es resumeix res.",
       },
     },
   },

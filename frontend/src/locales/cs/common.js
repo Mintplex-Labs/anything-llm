@@ -301,15 +301,17 @@ const TRANSLATIONS = {
     no_response: "Model nedokázal odpovědět.",
     agent_session_exited: "Ukončili jste relaci agenta.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Správa kontextu",
+      description:
+        "Co se stane, když se chat už nevejde do kontextového okna modelu.",
       compact: {
-        title: null,
-        description: null,
+        title: "Shrnout starší zprávy (doporučeno)",
+        description:
+          "Starší zprávy se nahradí shrnutím, stejně jako při použití /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Vynechat nejstarší zprávy",
+        description: "Nejstarší zprávy se modelu nepředají. Nic se neshrnuje.",
       },
     },
   },

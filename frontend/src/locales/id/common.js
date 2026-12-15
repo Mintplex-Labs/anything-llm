@@ -303,15 +303,18 @@ const TRANSLATIONS = {
     no_response: "Model gagal merespons.",
     agent_session_exited: "Anda telah mengakhiri sesi agen.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Manajemen Konteks",
+      description:
+        "Apa yang terjadi saat obrolan tidak lagi muat di jendela konteks model.",
       compact: {
-        title: null,
-        description: null,
+        title: "Ringkas pesan lama (disarankan)",
+        description:
+          "Pesan lama diganti dengan ringkasan, seperti yang dilakukan /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Hapus pesan paling lama",
+        description:
+          "Pesan paling lama tidak disertakan dalam yang diberikan ke model. Tidak ada yang diringkas.",
       },
     },
   },

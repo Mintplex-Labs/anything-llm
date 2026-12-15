@@ -260,15 +260,18 @@ const TRANSLATIONS = {
     no_response: "Modellen kunne ikke svare.",
     agent_session_exited: "Du afsluttede agent-sessionen.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Konteksthåndtering",
+      description:
+        "Hvad der sker, når en chat ikke længere kan være i modellens kontekstvindue.",
       compact: {
-        title: null,
-        description: null,
+        title: "Opsummer ældre beskeder (anbefalet)",
+        description:
+          "Ældre beskeder erstattes af en opsummering, ligesom /compact gør.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Fjern de ældste beskeder",
+        description:
+          "De ældste beskeder udelades fra det, modellen får. Intet opsummeres.",
       },
     },
   },

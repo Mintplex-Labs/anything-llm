@@ -294,15 +294,18 @@ const TRANSLATIONS = {
     no_response: "Modelul nu a putut răspunde.",
     agent_session_exited: "Ați încheiat sesiunea agentului.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Gestionarea contextului",
+      description:
+        "Ce se întâmplă atunci când o conversație nu mai încape în fereastra de context a modelului.",
       compact: {
-        title: null,
-        description: null,
+        title: "Rezumă mesajele mai vechi (recomandat)",
+        description:
+          "Mesajele mai vechi sunt înlocuite cu un rezumat, așa cum face /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Elimină cele mai vechi mesaje",
+        description:
+          "Cele mai vechi mesaje nu sunt trimise modelului. Nimic nu este rezumat.",
       },
     },
   },

@@ -256,15 +256,18 @@ const TRANSLATIONS = {
     no_response: "モデルが応答できませんでした。",
     agent_session_exited: "エージェントセッションを終了しました。",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "コンテキスト管理",
+      description:
+        "チャットがモデルのコンテキストウィンドウに収まらなくなったときの動作です。",
       compact: {
-        title: null,
-        description: null,
+        title: "古いメッセージを要約する(推奨)",
+        description:
+          "古いメッセージは、/compact と同様に要約に置き換えられます。",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "最も古いメッセージを除外する",
+        description:
+          "最も古いメッセージはモデルに渡されません。要約は行われません。",
       },
     },
   },

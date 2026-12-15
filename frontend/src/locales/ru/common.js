@@ -257,15 +257,18 @@ const TRANSLATIONS = {
     no_response: "Модель не смогла ответить.",
     agent_session_exited: "Вы завершили сеанс агента.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Управление контекстом",
+      description:
+        "Что происходит, когда чат больше не помещается в контекстное окно модели.",
       compact: {
-        title: null,
-        description: null,
+        title: "Обобщать старые сообщения (рекомендуется)",
+        description:
+          "Старые сообщения заменяются сводкой, как это делает /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Отбрасывать самые старые сообщения",
+        description:
+          "Самые старые сообщения не передаются модели. Сводка не создаётся.",
       },
     },
   },

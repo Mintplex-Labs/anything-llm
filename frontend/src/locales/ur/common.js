@@ -302,15 +302,18 @@ const TRANSLATIONS = {
       },
     },
     history_overflow: {
-      title: null,
-      description: null,
+      title: "کانٹیکسٹ کا انتظام",
+      description:
+        "جب کوئی چیٹ ماڈل کی کانٹیکسٹ ونڈو میں مزید نہ سمائے تو کیا ہوتا ہے۔",
       compact: {
-        title: null,
-        description: null,
+        title: "پرانے پیغامات کا خلاصہ کریں (تجویز کردہ)",
+        description:
+          "پرانے پیغامات کی جگہ ایک خلاصہ لے لیتا ہے، جیسا کہ /compact کرتا ہے۔",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "سب سے پرانے پیغامات ہٹا دیں",
+        description:
+          "سب سے پرانے پیغامات ماڈل کو دی جانے والی چیزوں سے نکال دیے جاتے ہیں۔ کسی کا خلاصہ نہیں کیا جاتا۔",
       },
     },
   },

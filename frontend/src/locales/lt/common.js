@@ -300,15 +300,18 @@ const TRANSLATIONS = {
     no_response: "Modelis nesugebėjo atsakyti.",
     agent_session_exited: "Jūs baigėte agento seansą.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Konteksto valdymas",
+      description:
+        "Kas nutinka, kai pokalbis nebetelpa modelio konteksto lange.",
       compact: {
-        title: null,
-        description: null,
+        title: "Apibendrinti senesnes žinutes (rekomenduojama)",
+        description:
+          "Senesnės žinutės pakeičiamos santrauka, kaip daro /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Praleisti seniausias žinutes",
+        description:
+          "Seniausios žinutės neįtraukiamos į tai, ką gauna modelis. Niekas neapibendrinama.",
       },
     },
   },

@@ -258,15 +258,18 @@ const TRANSLATIONS = {
     no_response: "مدل نتوانست پاسخ دهد.",
     agent_session_exited: "شما جلسه عامل را پایان دادید.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "مدیریت زمینه",
+      description:
+        "اینکه وقتی گفتگو دیگر در پنجره زمینه مدل جا نمی‌شود چه اتفاقی می‌افتد.",
       compact: {
-        title: null,
-        description: null,
+        title: "خلاصه‌سازی پیام‌های قدیمی‌تر (پیشنهادی)",
+        description:
+          "پیام‌های قدیمی‌تر با یک خلاصه جایگزین می‌شوند، همان‌طور که /compact این کار را می‌کند.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "حذف قدیمی‌ترین پیام‌ها",
+        description:
+          "قدیمی‌ترین پیام‌ها از آنچه به مدل داده می‌شود کنار گذاشته می‌شوند. چیزی خلاصه نمی‌شود.",
       },
     },
   },

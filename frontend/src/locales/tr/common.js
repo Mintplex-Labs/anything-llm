@@ -257,15 +257,18 @@ const TRANSLATIONS = {
     no_response: "Model yanıt veremedi.",
     agent_session_exited: "Ajan oturumunu sonlandırdınız.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Bağlam Yönetimi",
+      description:
+        "Bir sohbet modelin bağlam penceresine artık sığmadığında ne olacağını belirler.",
       compact: {
-        title: null,
-        description: null,
+        title: "Eski mesajları özetle (önerilir)",
+        description:
+          "Eski mesajlar, /compact komutunda olduğu gibi bir özetle değiştirilir.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "En eski mesajları çıkar",
+        description:
+          "En eski mesajlar modele verilenlerin dışında bırakılır. Hiçbir şey özetlenmez.",
       },
     },
   },

@@ -304,15 +304,18 @@ const TRANSLATIONS = {
     no_response: "Model nije uspio odgovoriti.",
     agent_session_exited: "Završili ste sesiju agenta.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Upravljanje kontekstom",
+      description:
+        "Što se događa kada razgovor više ne stane u kontekstni prozor modela.",
       compact: {
-        title: null,
-        description: null,
+        title: "Sažmite starije poruke (preporučeno)",
+        description:
+          "Starije poruke zamjenjuje sažetak, kao što to radi /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Izostavite najstarije poruke",
+        description:
+          "Najstarije poruke ne šalju se modelu. Ništa se ne sažima.",
       },
     },
   },

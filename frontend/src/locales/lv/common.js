@@ -293,15 +293,18 @@ const TRANSLATIONS = {
     no_response: "Modelis nespēja atbildēt.",
     agent_session_exited: "Jūs beidzāt aģenta sesiju.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Konteksta pārvaldība",
+      description:
+        "Kas notiek, kad saruna vairs neietilpst modeļa konteksta logā.",
       compact: {
-        title: null,
-        description: null,
+        title: "Apkopot vecākos ziņojumus (ieteicams)",
+        description:
+          "Vecākie ziņojumi tiek aizstāti ar kopsavilkumu, kā to dara /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Izlaist vecākos ziņojumus",
+        description:
+          "Vecākie ziņojumi netiek nodoti modelim. Nekas netiek apkopots.",
       },
     },
   },

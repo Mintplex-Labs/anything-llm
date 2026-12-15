@@ -293,15 +293,18 @@ const TRANSLATIONS = {
     no_response: "Model nie odpowiedział.",
     agent_session_exited: "Sesja agenta została zakończona.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Zarządzanie kontekstem",
+      description:
+        "Co się dzieje, gdy rozmowa nie mieści się już w oknie kontekstowym modelu.",
       compact: {
-        title: null,
-        description: null,
+        title: "Podsumuj starsze wiadomości (zalecane)",
+        description:
+          "Starsze wiadomości są zastępowane podsumowaniem, tak jak robi to /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Pomiń najstarsze wiadomości",
+        description:
+          "Najstarsze wiadomości nie są przekazywane modelowi. Nic nie jest podsumowywane.",
       },
     },
   },

@@ -285,15 +285,15 @@ const TRANSLATIONS = {
     no_response: "模型未能响应。",
     agent_session_exited: "你已结束智能体会话。",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "上下文管理",
+      description: "当聊天内容超出模型的上下文窗口时，系统如何处理。",
       compact: {
-        title: null,
-        description: null,
+        title: "总结较早的消息（推荐）",
+        description: "较早的消息将被摘要取代，与 /compact 的效果相同。",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "丢弃最早的消息",
+        description: "最早的消息不会提供给模型，也不会生成总结。",
       },
     },
   },

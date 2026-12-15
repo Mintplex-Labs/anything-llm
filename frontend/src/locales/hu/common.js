@@ -302,15 +302,18 @@ const TRANSLATIONS = {
     no_response: "A modell nem tudott válaszolni.",
     agent_session_exited: "Ön befejezte az ügynökmunkamenetet.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Kontextuskezelés",
+      description:
+        "Mi történik, ha a csevegés már nem fér bele a modell kontextusablakába.",
       compact: {
-        title: null,
-        description: null,
+        title: "Régebbi üzenetek összefoglalása (ajánlott)",
+        description:
+          "A régebbi üzenetek helyét összefoglaló veszi át, ahogy a /compact is teszi.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "A legrégebbi üzenetek elhagyása",
+        description:
+          "A legrégebbi üzeneteket a modell nem kapja meg. Semmi nem kerül összefoglalásra.",
       },
     },
   },

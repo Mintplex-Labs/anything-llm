@@ -301,15 +301,18 @@ const TRANSLATIONS = {
     no_response: "मॉडल प्रतिक्रिया देने में विफल रहा।",
     agent_session_exited: "आपने एजेंट सत्र समाप्त कर दिया।",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "संदर्भ प्रबंधन",
+      description:
+        "जब कोई चैट मॉडल की संदर्भ विंडो में समाना बंद कर दे, तब क्या होता है।",
       compact: {
-        title: null,
-        description: null,
+        title: "पुराने संदेशों का सारांश बनाएँ (अनुशंसित)",
+        description:
+          "पुराने संदेशों की जगह एक सारांश ले लेता है, जैसा /compact करता है।",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "सबसे पुराने संदेश हटाएँ",
+        description:
+          "सबसे पुराने संदेश मॉडल को नहीं दिए जाते। किसी का सारांश नहीं बनाया जाता।",
       },
     },
   },

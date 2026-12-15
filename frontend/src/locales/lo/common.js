@@ -300,15 +300,17 @@ const TRANSLATIONS = {
     no_response: "ໂມເດວບໍ່ສາມາດຕອບໄດ້.",
     agent_session_exited: "ທ່ານໄດ້ຈົບເຊດຊັນເອເຈນແລ້ວ.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "ການຈັດການ context",
+      description:
+        "ສິ່ງທີ່ເກີດຂຶ້ນເມື່ອການສົນທະນາບໍ່ພໍດີກັບ context window ຂອງໂມເດວອີກຕໍ່ໄປ.",
       compact: {
-        title: null,
-        description: null,
+        title: "ສະຫຼຸບຂໍ້ຄວາມເກົ່າ (ແນະນຳ)",
+        description:
+          "ຂໍ້ຄວາມເກົ່າຈະຖືກແທນທີ່ດ້ວຍບົດສະຫຼຸບ ຄືກັບທີ່ /compact ເຮັດ.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "ຍົກເວັ້ນຂໍ້ຄວາມເກົ່າສຸດ",
+        description: "ຂໍ້ຄວາມເກົ່າສຸດຈະບໍ່ຖືກສົ່ງໃຫ້ໂມເດວ. ບໍ່ມີຫຍັງຖືກສະຫຼຸບ.",
       },
     },
   },

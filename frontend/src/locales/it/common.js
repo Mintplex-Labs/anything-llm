@@ -259,15 +259,18 @@ const TRANSLATIONS = {
     no_response: "Il modello non è riuscito a rispondere.",
     agent_session_exited: "Hai terminato la sessione dell'agente.",
     history_overflow: {
-      title: null,
-      description: null,
+      title: "Gestione del contesto",
+      description:
+        "Cosa succede quando una chat non entra più nella finestra di contesto del modello.",
       compact: {
-        title: null,
-        description: null,
+        title: "Riassumi i messaggi meno recenti (consigliato)",
+        description:
+          "I messaggi meno recenti vengono sostituiti da un riepilogo, come fa /compact.",
       },
       prune: {
-        title: null,
-        description: null,
+        title: "Elimina i messaggi più vecchi",
+        description:
+          "I messaggi più vecchi non vengono forniti al modello. Non viene riassunto nulla.",
       },
     },
   },
