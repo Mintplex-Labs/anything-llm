@@ -412,10 +412,11 @@ function workspaceEndpoints(app) {
     async (request, response) => {
       try {
         const { slug } = request.params;
+        const includeDocuments = request.query.includeDocuments !== "false";
         const user = await userFromSession(request, response);
         const workspace = multiUserMode(response)
-          ? await Workspace.getWithUser(user, { slug })
-          : await Workspace.get({ slug });
+          ? await Workspace.getWithUser(user, { slug }, { includeDocuments })
+          : await Workspace.get({ slug }, { includeDocuments });
 
         response.status(200).json({ workspace });
       } catch (e) {
@@ -459,8 +460,12 @@ function workspaceEndpoints(app) {
         const { slug } = request.params;
         const user = await userFromSession(request, response);
         const workspace = multiUserMode(response)
-          ? await Workspace.getWithUser(user, { slug })
-          : await Workspace.get({ slug });
+          ? await Workspace.getWithUser(
+              user,
+              { slug },
+              { includeDocuments: false }
+            )
+          : await Workspace.get({ slug }, { includeDocuments: false });
 
         if (!workspace) {
           response.sendStatus(400).end();

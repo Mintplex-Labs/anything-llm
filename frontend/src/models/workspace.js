@@ -250,10 +250,18 @@ const Workspace = {
 
     return workspaces;
   },
-  bySlug: async function (slug = "") {
-    const workspace = await fetch(`${API_BASE}/workspace/${slug}`, {
-      headers: baseHeaders(),
-    })
+  /**
+   * Get a workspace by its slug.
+   * @param {string} slug
+   * @param {Object} [options]
+   * @param {boolean} [options.includeDocuments=false] - Set true to also load the workspace's documents.
+   * @returns {Promise<Object|null>}
+   */
+  bySlug: async function (slug = "", { includeDocuments = false } = {}) {
+    const workspace = await fetch(
+      `${API_BASE}/workspace/${slug}?includeDocuments=${includeDocuments}`,
+      { headers: baseHeaders() }
+    )
       .then((res) => res.json())
       .then((res) => res.workspace)
       .catch(() => null);
