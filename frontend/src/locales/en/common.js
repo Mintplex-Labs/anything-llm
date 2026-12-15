@@ -421,11 +421,20 @@ const TRANSLATIONS = {
           "will provide answers <b>only</b> if document context is found.<br />You will need to use the @agent command to use tools.",
       },
     },
-    history: {
-      title: "Chat History",
-      "desc-start":
-        "The number of previous chats that will be included in the response's short-term memory.",
-      recommend: "Recommend 20. ",
+    history_overflow: {
+      title: "Context Management",
+      description:
+        "What happens when a chat no longer fits in the model's context window.",
+      compact: {
+        title: "Summarize older messages (recommended)",
+        description:
+          "Older messages are replaced by a summary, as /compact does.",
+      },
+      prune: {
+        title: "Drop the oldest messages",
+        description:
+          "The oldest messages are left out of what the model is given. Nothing is summarized.",
+      },
     },
     prompt: {
       title: "System Prompt",

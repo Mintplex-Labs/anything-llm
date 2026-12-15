@@ -7,6 +7,7 @@ const { writeResponseChunk } = require("../helpers/chat/responses");
 const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
 const {
   chatPrompt,
+  fitChatMessages,
   sourceIdentifier,
   recentChatHistory,
   grepAllSlashCommands,
@@ -270,7 +271,6 @@ async function chatSync({
     });
 
   const VectorDb = getVectorDbClass();
-  const messageLimit = workspace?.openAiHistory ?? 20;
   const hasVectorizedSpace = await VectorDb.hasNamespace(workspace.slug);
   const embeddingsCount = await VectorDb.namespaceCount(workspace.slug);
 
@@ -318,7 +318,6 @@ async function chatSync({
     user,
     workspace,
     thread,
-    messageLimit,
     apiSessionId: sessionId,
   });
 
@@ -435,19 +434,28 @@ async function chatSync({
     };
   }
 
-  // Build the messages for the LLM. The oldest chat history is dropped when
-  // the prompt would not leave room for a response.
+  // Build the messages for the LLM. When the prompt would not leave room for
+  // a response the chat is compacted, or its oldest history is dropped.
   const systemPrompt = await chatPrompt(workspace, user, {
     prompt: message,
     rawHistory,
     summary,
   });
-  const messages = await LLMConnector.compressMessages({
-    systemPrompt,
-    userPrompt: message,
-    contextTexts,
-    chatHistory,
-    attachments,
+  const messages = await fitChatMessages({
+    LLMConnector,
+    workspace,
+    user,
+    thread,
+    promptArgs: {
+      systemPrompt,
+      userPrompt: message,
+      contextTexts,
+      chatHistory,
+      attachments,
+    },
+    rawHistory,
+    chatPromptOptions: { prompt: message },
+    compactable: !sessionId,
   });
 
   // Send the text completion.
@@ -662,7 +670,6 @@ async function streamChat({
   abortConnectorOnClientDisconnect(response, LLMConnector);
 
   const VectorDb = getVectorDbClass();
-  const messageLimit = workspace?.openAiHistory ?? 20;
   const hasVectorizedSpace = await VectorDb.hasNamespace(workspace.slug);
   const embeddingsCount = await VectorDb.namespaceCount(workspace.slug);
 
@@ -712,7 +719,6 @@ async function streamChat({
     user,
     workspace,
     thread,
-    messageLimit,
     apiSessionId: sessionId,
   });
 
@@ -836,20 +842,31 @@ async function streamChat({
     return;
   }
 
-  // Build the messages for the LLM. The oldest chat history is dropped when
-  // the prompt would not leave room for a response.
+  // Build the messages for the LLM. When the prompt would not leave room for
+  // a response the chat is compacted, or its oldest history is dropped.
   const streamSystemPrompt = await chatPrompt(workspace, user, {
     prompt: message,
     rawHistory,
     summary,
   });
-  const messages = await LLMConnector.compressMessages({
-    systemPrompt: streamSystemPrompt,
-    userPrompt: message,
-    contextTexts,
-    chatHistory,
-    attachments,
+  const messages = await fitChatMessages({
+    LLMConnector,
+    workspace,
+    user,
+    thread,
+    promptArgs: {
+      systemPrompt: streamSystemPrompt,
+      userPrompt: message,
+      contextTexts,
+      chatHistory,
+      attachments,
+    },
+    rawHistory,
+    chatPromptOptions: { prompt: message },
+    compactable: !sessionId,
   });
+  // The client stopped the request while the chat was being compacted.
+  if (!messages) return;
 
   // If streaming is not explicitly enabled for connector
   // we do regular waiting of a response and send a single chunk.

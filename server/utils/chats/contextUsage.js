@@ -4,7 +4,7 @@ const { WorkspaceChats } = require("../../models/workspaceChats");
 const { WorkspaceParsedFiles } = require("../../models/workspaceParsedFiles");
 const { safeJsonParse } = require("../http");
 const { chatPrompt } = require("./index");
-const { afterSummary } = require("./compaction");
+const { afterSummary, historyChatLimit } = require("./compaction");
 const { WorkspaceChatSummary } = require("../../models/workspaceChatSummary");
 
 /**
@@ -37,7 +37,7 @@ async function recentChats({ workspace, thread, user, summary = null }) {
       include: true,
       ...afterSummary(summary),
     },
-    workspace.openAiHistory ?? 20,
+    historyChatLimit(workspace),
     { id: "desc" }
   );
   return chats.reverse().map((chat) => ({

@@ -8,7 +8,12 @@ const { User } = require("../../models/user");
 const { Workspace } = require("../../models/workspace");
 const { WorkspaceChats } = require("../../models/workspaceChats");
 const { WorkspaceChatSummary } = require("../../models/workspaceChatSummary");
-const { afterSummary, chatSummaryBlock } = require("../chats/compaction");
+const {
+  afterSummary,
+  chatSummaryBlock,
+  historyChatLimit,
+} = require("../chats/compaction");
+const { fitAgentChatHistory } = require("./historyOverflow");
 const { safeJsonParse } = require("../http");
 const {
   USER_AGENT,
@@ -88,7 +93,7 @@ class AgentHandler {
     return false;
   }
 
-  async #chatHistory(limit = 10) {
+  async #chatHistory() {
     try {
       const summary = await WorkspaceChatSummary.latest({
         workspace: { id: this.invocation.workspace_id },
@@ -105,7 +110,7 @@ class AgentHandler {
             include: true,
             ...afterSummary(summary),
           },
-          limit,
+          historyChatLimit(this.invocation.workspace),
           { id: "desc" }
         )
       ).reverse();
@@ -164,9 +169,7 @@ class AgentHandler {
    */
   async #reloadChatHistory() {
     const pendingTurn = this.aibitat._chats.at(-1);
-    const history = await this.#chatHistory(
-      this.invocation.workspace?.openAiHistory ?? 20
-    );
+    const history = await this.#chatHistory();
     this.aibitat._chats = [...history, pendingTurn];
   }
 
@@ -960,9 +963,7 @@ class AgentHandler {
       model: this.model ?? "gpt-5.6-luna",
       temperature: this.invocation.workspace?.openAiTemp,
       reasoningEffort: await this.#reasoningEffortForRoute(),
-      chats: await this.#chatHistory(
-        this.invocation.workspace?.openAiHistory ?? 20
-      ),
+      chats: await this.#chatHistory(),
       handlerProps: {
         invocation: this.invocation,
         log: this.log,
@@ -980,6 +981,21 @@ class AgentHandler {
 
     // Register callback so the websocket plugin can reload history mid-session.
     this.aibitat.reloadChatHistory = () => this.#reloadChatHistory();
+
+    // Register callback that compacts the conversation, or drops its oldest
+    // chats, when it no longer fits the model's context window.
+    this.aibitat.fitChatHistory = ({ messages, functions }) =>
+      fitAgentChatHistory({
+        aibitat: this.aibitat,
+        messages,
+        functions,
+        conversation: {
+          workspace: this.invocation.workspace,
+          thread: { id: this.invocation.thread_id },
+          user: { id: this.invocation.user_id },
+        },
+        reloadChats: () => this.#reloadChatHistory(),
+      });
 
     // Register callback so the websocket plugin can apply the reasoning effort
     // the chat session sends with each message to the agent's next turn.

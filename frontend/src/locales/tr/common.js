@@ -204,12 +204,6 @@ const TRANSLATIONS = {
         title: "Ajan",
       },
     },
-    history: {
-      title: "Sohbet Geçmişi",
-      "desc-start":
-        "Yanıta dahil edilecek önceki sohbetlerin sayısı (kısa süreli hafıza).",
-      recommend: "20 önerilir. ",
-    },
     prompt: {
       title: "İstem",
       description:
@@ -262,6 +256,21 @@ const TRANSLATIONS = {
       "Cevap, maksimum çıktı token limitine ulaştı. Modelin maksimum çıktı token sayısını artırarak daha uzun cevaplar almayı sağlayın.",
     no_response: "Model yanıt veremedi.",
     agent_session_exited: "Ajan oturumunu sonlandırdınız.",
+    history_overflow: {
+      title: "Bağlam Yönetimi",
+      description:
+        "Bir sohbet modelin bağlam penceresine artık sığmadığında ne olacağını belirler.",
+      compact: {
+        title: "Eski mesajları özetle (önerilir)",
+        description:
+          "Eski mesajlar, /compact komutunda olduğu gibi bir özetle değiştirilir.",
+      },
+      prune: {
+        title: "En eski mesajları çıkar",
+        description:
+          "En eski mesajlar modele verilenlerin dışında bırakılır. Hiçbir şey özetlenmez.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Vektör veritabanı tanımlayıcısı",

@@ -40,7 +40,11 @@ function embedConfig(overrides = {}) {
     chat_mode: "chat",
     allow_prompt_override: true,
     allow_temperature_override: true,
-    workspace: { slug: "ws", openAiPrompt: "Configured prompt.", openAiTemp: 0.3 },
+    workspace: {
+      slug: "ws",
+      openAiPrompt: "Configured prompt.",
+      openAiTemp: 0.3,
+    },
     ...overrides,
   };
 }
@@ -202,7 +206,6 @@ describe("streamChatWithForEmbed chat history", () => {
     });
 
     const embed = embedConfig({ message_limit: 5 });
-    embed.workspace.openAiHistory = 30;
     await streamChatWithForEmbed(fakeResponse(), embed, "hello", "session", {});
 
     expect(EmbedChats.forEmbedByUser).toHaveBeenCalledTimes(1);

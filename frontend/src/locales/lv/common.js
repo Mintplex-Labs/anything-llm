@@ -240,12 +240,6 @@ const TRANSLATIONS = {
         title: "Aģents",
       },
     },
-    history: {
-      title: "Sarunu vēsture",
-      "desc-start":
-        "Iepriekšējo sarunu skaits, kas tiks iekļauts atbildes īslaicīgajā atmiņā.",
-      recommend: "Ieteicams 20. ",
-    },
     prompt: {
       title: "Sistēmas uzvedne",
       description:
@@ -298,6 +292,21 @@ const TRANSLATIONS = {
       "Atbildē tika sasniegts maksimālais izvades tokenu limits. Palieliniet modeļa maksimālo izvades tokenu skaitu, lai varētu saņemt garākas atbildes.",
     no_response: "Modelis nespēja atbildēt.",
     agent_session_exited: "Jūs beidzāt aģenta sesiju.",
+    history_overflow: {
+      title: "Konteksta pārvaldība",
+      description:
+        "Kas notiek, kad saruna vairs neietilpst modeļa konteksta logā.",
+      compact: {
+        title: "Apkopot vecākos ziņojumus (ieteicams)",
+        description:
+          "Vecākie ziņojumi tiek aizstāti ar kopsavilkumu, kā to dara /compact.",
+      },
+      prune: {
+        title: "Izlaist vecākos ziņojumus",
+        description:
+          "Vecākie ziņojumi netiek nodoti modelim. Nekas netiek apkopots.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Vektoru datubāzes identifikators",

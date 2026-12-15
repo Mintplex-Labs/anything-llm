@@ -4,6 +4,9 @@ const { resetMemory } = require("./commands/reset");
 const { generateImage } = require("./commands/img");
 const {
   compactChat,
+  compactOverflowingChat,
+  historyChatLimit,
+  CompactionCancelled,
   afterSummary,
   appendChatSummary,
 } = require("./compaction");
@@ -95,8 +98,11 @@ function expandPresetCommands(message, presets = []) {
 }
 
 /**
- * The chats that are sent to the LLM as history. When the conversation was
- * compacted these are only the chats after the summary, and the summary is
+ * The chats that are sent to the LLM as history, oldest first: all of them,
+ * or the most recent ones when the conversation is never compacted (see
+ * `historyChatLimit`). What does not fit the context window is compacted or
+ * left out when the prompt is built. When the conversation was compacted these are only the
+ * chats after the summary, and the summary is
  * returned to be added to the system prompt (see `chatPrompt`).
  * @returns {Promise<{rawHistory: object[], chatHistory: object[], summary: import("../../models/workspaceChatSummary").ChatSummary|null}>}
  */
@@ -104,7 +110,6 @@ async function recentChatHistory({
   user = null,
   workspace,
   thread = null,
-  messageLimit = 20,
   apiSessionId = null,
 }) {
   // API sessions have no UI to compact them from.
@@ -121,7 +126,7 @@ async function recentChatHistory({
         include: true,
         ...afterSummary(summary),
       },
-      messageLimit,
+      historyChatLimit(workspace, { compactable: !apiSessionId }),
       { id: "desc" }
     )
   ).reverse();
@@ -178,6 +183,67 @@ async function chatPrompt(workspace, user = null, opts = {}) {
   );
 }
 
+/**
+ * Builds the messages for the LLM and makes them fit its context window.
+ * When the prompt would not leave room for a reply, the conversation is
+ * compacted first (unless the workspace is set to prune, see
+ * `compactOverflowingChat`). History that still does not fit after that is
+ * dropped, oldest first, by the connector's `compressMessages`.
+ * @param {Object} params
+ * @param {import("../helpers").BaseLLMProvider} params.LLMConnector
+ * @param {object} params.workspace
+ * @param {object|null} [params.user]
+ * @param {object|null} [params.thread]
+ * @param {Object} params.promptArgs - the arguments for `compressMessages`
+ * @param {object[]} [params.rawHistory] - the chats `promptArgs.chatHistory` was made from
+ * @param {ChatPromptOptions} [params.chatPromptOptions] - what the system prompt was built with, to rebuild it around a new summary
+ * @param {boolean} [params.compactable] - false for chats that have no summaries (API sessions)
+ * @param {import("express").Response|null} [params.response] - gets the compaction events when given
+ * @param {string|null} [params.uuid] - uuid of the chat's response chunks
+ * @returns {Promise<object[]|null>} null when the client stopped the request while the chat was compacted
+ */
+async function fitChatMessages({
+  LLMConnector,
+  workspace,
+  user = null,
+  thread = null,
+  promptArgs = {},
+  rawHistory = [],
+  chatPromptOptions = {},
+  compactable = true,
+  response = null,
+  uuid = null,
+}) {
+  if (!compactable) return LLMConnector.compressMessages(promptArgs);
+
+  try {
+    const compacted = await compactOverflowingChat({
+      workspace,
+      thread,
+      user,
+      LLMConnector,
+      promptArgs,
+      rawHistory,
+      response,
+      uuid,
+    });
+    if (!compacted) return LLMConnector.compressMessages(promptArgs);
+
+    return LLMConnector.compressMessages({
+      ...promptArgs,
+      chatHistory: compacted.chatHistory,
+      systemPrompt: await chatPrompt(workspace, user, {
+        ...chatPromptOptions,
+        rawHistory: compacted.rawHistory,
+        summary: compacted.summary,
+      }),
+    });
+  } catch (error) {
+    if (error instanceof CompactionCancelled) return null;
+    throw error;
+  }
+}
+
 // We use this util function to deduplicate sources from similarity searching
 // if the document is already pinned.
 // Eg: You pin a csv, if we RAG + full-text that you will get the same data
@@ -196,6 +262,7 @@ module.exports = {
   sourceIdentifier,
   recentChatHistory,
   chatPrompt,
+  fitChatMessages,
   grepCommand,
   grepAllSlashCommands,
   grepUserSlashCommands,

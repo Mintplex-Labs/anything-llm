@@ -237,11 +237,6 @@ const TRANSLATIONS = {
         title: "에이전트",
       },
     },
-    history: {
-      title: "채팅 기록",
-      "desc-start": "응답의 단기 메모리에 포함될 이전 채팅의 수입니다.",
-      recommend: "추천 20개 ",
-    },
     prompt: {
       title: "시스템 프롬프트",
       description:
@@ -293,6 +288,20 @@ const TRANSLATIONS = {
       "응답이 최대 출력 토큰 제한에 도달했습니다. 모델의 최대 출력 토큰 수를 늘려 더 긴 답변을 생성할 수 있도록 합니다.",
     no_response: "모델이 응답하지 못했습니다.",
     agent_session_exited: "에이전트 세션을 종료했습니다.",
+    history_overflow: {
+      title: "컨텍스트 관리",
+      description:
+        "채팅이 모델의 컨텍스트 창에 더 이상 들어가지 않을 때 어떻게 처리할지 정합니다.",
+      compact: {
+        title: "이전 메시지 요약 (권장)",
+        description: "/compact처럼 이전 메시지를 요약으로 대체합니다.",
+      },
+      prune: {
+        title: "가장 오래된 메시지 제외",
+        description:
+          "가장 오래된 메시지는 모델에 전달되지 않습니다. 요약은 하지 않습니다.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "벡터 데이터베이스 식별자",

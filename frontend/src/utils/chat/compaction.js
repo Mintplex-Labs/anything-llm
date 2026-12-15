@@ -46,6 +46,62 @@ export function pendingCompaction(command) {
 }
 
 /**
+ * Whether a chunk of a chat stream, or an agent socket event, reports that the
+ * server is compacting the chat by itself because it no longer fits the model's
+ * context window.
+ * @param {string} type
+ * @returns {boolean}
+ */
+export function isAutoCompactionEvent(type) {
+  return [
+    "chatCompactionPending",
+    CHAT_COMPACTION,
+    "chatCompactionFailed",
+  ].includes(type);
+}
+
+/**
+ * Shows a compaction the server started by itself, while the reply to the
+ * user's message is still on its way. The marker goes where the compaction
+ * happened, which is where it is after a reload: above the message being
+ * answered.
+ * @param {Object} event - the chunk or socket event
+ * @param {Object[]} history - the chat history as shown
+ * @returns {Object[]} the chat history to show
+ */
+export function withAutoCompaction(event, history = []) {
+  const { type, summary, step, steps } = event;
+  const isPending = (message) =>
+    message.type === CHAT_COMPACTION && !!message.pending && !!message.auto;
+  const shown = history.filter((message) => !isPending(message));
+  const lastPrompt = shown.findLastIndex((message) => message.role === "user");
+  const at = lastPrompt === -1 ? shown.length : lastPrompt;
+
+  if (type === "chatCompactionPending") {
+    const pending = history.find(isPending) ?? {
+      type: CHAT_COMPACTION,
+      uuid: v4(),
+      role: "system",
+      // Messages without content are swept from the history by agent events.
+      content: "auto",
+      pending: true,
+      auto: true,
+    };
+    return [
+      ...shown.slice(0, at),
+      { ...pending, step, steps },
+      ...shown.slice(at),
+    ];
+  }
+
+  if (type === CHAT_COMPACTION && summary)
+    return [...shown.slice(0, at), summary, ...shown.slice(at)];
+
+  // It failed: the chat goes on without a summary.
+  return shown;
+}
+
+/**
  * Handles the stream of the /compact command, in place of `handleChat`.
  * Only a finished summary changes the chat. When the user stops it, when it
  * fails and when there is nothing to summarize, the chat is put back as it was.

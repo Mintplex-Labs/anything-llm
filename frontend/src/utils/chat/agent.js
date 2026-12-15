@@ -4,6 +4,10 @@ import { API_BASE } from "../constants";
 import { useEffect, useState } from "react";
 import { emitAssistantMessageCompleteEvent } from "@/components/contexts/TTSProvider";
 import { THREAD_RENAME_EVENT } from "@/components/Sidebar/ActiveWorkspaces/ThreadContainer";
+import {
+  isAutoCompactionEvent,
+  withAutoCompaction,
+} from "@/utils/chat/compaction";
 
 export const AGENT_SESSION_START = "agentSessionStart";
 export const AGENT_SESSION_END = "agentSessionEnd";
@@ -143,6 +147,16 @@ export default function handleSocketResponse(socket, event, setChatHistory) {
         },
       ];
     });
+  }
+
+  // The session ended while the agent was compacting the chat: nothing was saved.
+  if (["agentSessionExited", "wssFailure"].includes(data.type))
+    setChatHistory((prev) => withAutoCompaction({ type: data.type }, prev));
+
+  // The agent is compacting the chat by itself before it replies.
+  if (isAutoCompactionEvent(data.type)) {
+    if (!data.content) return;
+    return setChatHistory((prev) => withAutoCompaction(data.content, prev));
   }
 
   // toolApprovalRequest doesn't have content field, so check separately

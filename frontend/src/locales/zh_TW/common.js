@@ -197,11 +197,6 @@ const TRANSLATIONS = {
         title: "經紀人",
       },
     },
-    history: {
-      title: "對話紀錄",
-      "desc-start": "會納入回應短期記憶的過往對話訊息數量。",
-      recommend: "建議值為 20。",
-    },
     prompt: {
       title: "系統提示詞",
       description:
@@ -252,6 +247,18 @@ const TRANSLATIONS = {
       "回應已達到最大輸出token限制。請增加模型的最大輸出token數量，以便產生更長的回應。",
     no_response: "模型未能回應。",
     agent_session_exited: "你已結束代理程式工作階段。",
+    history_overflow: {
+      title: "上下文管理",
+      description: "當對話內容超出模型的上下文視窗時，系統如何處理。",
+      compact: {
+        title: "總結較早的訊息（建議）",
+        description: "較早的訊息會由摘要取代，與 /compact 的效果相同。",
+      },
+      prune: {
+        title: "捨棄最早的訊息",
+        description: "最早的訊息不會提供給模型，也不會產生總結。",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "向量資料庫識別碼",

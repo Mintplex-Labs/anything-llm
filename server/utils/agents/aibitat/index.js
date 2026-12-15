@@ -40,6 +40,8 @@ class AIbitat {
    * @type {boolean}
    */
   _aborted = false;
+  /** What the turn that is running was started with. See `#fitToolLoopMessages`. */
+  _turn = null;
 
   /**
    * Session-wide AbortController. Its signal is bound to every provider handed out
@@ -877,6 +879,62 @@ ${this.getHistory({ to: route.to })
   }
 
   /**
+   * The messages to answer a chat with: the system prompt and the chat history,
+   * with the attached documents added to the last user message.
+   * @param route
+   * @param {object} fromConfig - config of the node that replies
+   * @param {string} [parsedContext] - attached documents, as text
+   * @returns {{messages: object[], userPrompt: string|null}} userPrompt is what the user asked, without the documents
+   */
+  #replyMessages(route, fromConfig, parsedContext = "") {
+    const chatHistory = this.getOrFormatNodeChatHistory(route);
+    // Captured before document injection below - skill reranking and model
+    // routing must run on what the user asked, not on attached file contents.
+    const userPrompt = this.#extractUserPrompt(chatHistory);
+
+    if (parsedContext) {
+      // Find the last user message and append context to it
+      for (let i = chatHistory.length - 1; i >= 0; i--) {
+        if (chatHistory[i].role === "user") {
+          chatHistory[i] = {
+            ...chatHistory[i],
+            content: chatHistory[i].content + parsedContext,
+          };
+          break;
+        }
+      }
+    }
+
+    return {
+      messages: [{ content: fromConfig.role, role: "system" }, ...chatHistory],
+      userPrompt,
+    };
+  }
+
+  /**
+   * Lets the handler that owns the stored conversation make the chat history
+   * fit the model's context window (see `fitAgentChatHistory`).
+   * A failure here must not stop the chat, so it is only logged.
+   * @param {object[]} messages
+   * @param {object[]} functions
+   * @param {number} [turnStart] - index of the message being answered, when tool calls follow it
+   * @returns {Promise<boolean>} whether the chats changed and the messages have to be built again
+   */
+  async #fitChatHistory(messages, functions = [], turnStart = null) {
+    if (!this.fitChatHistory) return false;
+    try {
+      return await this.fitChatHistory({
+        messages,
+        functions,
+        turnStart: turnStart ?? messages.length - 1,
+      });
+    } catch (error) {
+      console.error(`[AIbitat] Could not fit chat history: ${error.message}`);
+      return false;
+    }
+  }
+
+  /**
    * Ask the for the AI provider to generate a reply to the chat.
    * This will load the functions that the node can call and the chat history.
    * Then before calling the provider, it will check if the provider supports agent streaming.
@@ -889,35 +947,15 @@ ${this.getHistory({ to: route.to })
    */
   async reply(route) {
     const fromConfig = this.getAgentConfig(route.from);
-    const chatHistory = this.getOrFormatNodeChatHistory(route);
-    // Captured before document injection below - skill reranking and model
-    // routing must run on what the user asked, not on attached file contents.
-    const userPrompt = this.#extractUserPrompt(chatHistory);
-
-    // Fetch fresh parsed file context and inject into the last user message
-    if (this.fetchParsedFileContext) {
-      const parsedContext = await this.fetchParsedFileContext();
-      if (parsedContext) {
-        // Find the last user message and append context to it
-        for (let i = chatHistory.length - 1; i >= 0; i--) {
-          if (chatHistory[i].role === "user") {
-            chatHistory[i] = {
-              ...chatHistory[i],
-              content: chatHistory[i].content + parsedContext,
-            };
-            break;
-          }
-        }
-      }
-    }
-
-    const messages = [
-      {
-        content: fromConfig.role,
-        role: "system",
-      },
-      ...chatHistory,
-    ];
+    // Fetch fresh parsed file context to inject into the last user message
+    const parsedContext = this.fetchParsedFileContext
+      ? await this.fetchParsedFileContext()
+      : "";
+    let { messages, userPrompt } = this.#replyMessages(
+      route,
+      fromConfig,
+      parsedContext
+    );
 
     // get the functions that the node can call
     let functions = fromConfig.functions
@@ -957,6 +995,15 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
     });
     this.providerInstance.attachHandlerProps(this.handlerProps);
 
+    // A conversation that no longer fits the model's context window is
+    // compacted, or has its oldest chats dropped, before it is sent.
+    if (await this.#fitChatHistory(messages, functions))
+      ({ messages } = this.#replyMessages(route, fromConfig, parsedContext));
+
+    // Tool results are added behind these messages as the turn goes on. What
+    // was sent at its start is kept so the history can be fit again then.
+    this._turn = { route, fromConfig, parsedContext, length: messages.length };
+
     let content;
     if (this.providerInstance.supportsAgentStreaming) {
       this.handlerProps.log?.(
@@ -974,8 +1021,39 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       content = await this.handleExecution(messages, functions, route.from);
     }
 
+    this._turn = null;
     this.newMessage({ ...route, content });
     return content;
+  }
+
+  /**
+   * Makes the chat history fit again in the middle of a turn, when the results
+   * of its tool calls have filled the context window. The history in front of
+   * the turn is compacted or dropped. The message being answered and the
+   * tool calls and results that follow it are sent as they are.
+   * @param {object[]} messages - what is about to be sent
+   * @param {object[]} functions
+   * @returns {Promise<object[]>} the messages to send
+   */
+  async #fitToolLoopMessages(messages, functions = []) {
+    const turn = this._turn;
+    if (!turn) return messages;
+    // The message being answered is the last one the turn started with.
+    const changed = await this.#fitChatHistory(
+      messages,
+      functions,
+      turn.length - 1
+    );
+    if (!changed) return messages;
+
+    const { messages: start } = this.#replyMessages(
+      turn.route,
+      turn.fromConfig,
+      turn.parsedContext
+    );
+    const toolMessages = messages.slice(turn.length);
+    turn.length = start.length;
+    return [...start, ...toolMessages];
   }
 
   /**
@@ -1043,6 +1121,8 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       this.providerInstance.resetCumulativeUsage();
       this.providerInstance.recordToolDefinitions?.(functions);
       await this.#reportModelLoading();
+    } else {
+      messages = await this.#fitToolLoopMessages(messages, functions);
     }
 
     /** @type {{ functionCall: { name: string, arguments: string }, textResponse: string }} */
@@ -1211,6 +1291,8 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       this.providerInstance.resetCumulativeUsage();
       this.providerInstance.recordToolDefinitions?.(functions);
       await this.#reportModelLoading();
+    } else {
+      messages = await this.#fitToolLoopMessages(messages, functions);
     }
 
     // get the chat completion

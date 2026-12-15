@@ -203,11 +203,6 @@ const TRANSLATIONS = {
         title: "代理人",
       },
     },
-    history: {
-      title: "チャット履歴",
-      "desc-start": "応答の短期記憶に含まれる過去のチャット数。",
-      recommend: "推奨値: 20",
-    },
     prompt: {
       title: "プロンプト",
       description:
@@ -260,6 +255,21 @@ const TRANSLATIONS = {
       "応答が最大出力トークン数の上限に達しました。より長い応答を生成するには、モデルの最大出力トークン数を増やしてください。",
     no_response: "モデルが応答できませんでした。",
     agent_session_exited: "エージェントセッションを終了しました。",
+    history_overflow: {
+      title: "コンテキスト管理",
+      description:
+        "チャットがモデルのコンテキストウィンドウに収まらなくなったときの動作です。",
+      compact: {
+        title: "古いメッセージを要約する(推奨)",
+        description:
+          "古いメッセージは、/compact と同様に要約に置き換えられます。",
+      },
+      prune: {
+        title: "最も古いメッセージを除外する",
+        description:
+          "最も古いメッセージはモデルに渡されません。要約は行われません。",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "ベクターデータベース識別子",

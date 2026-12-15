@@ -4,7 +4,7 @@ import showToast from "@/utils/toast";
 import { castToType } from "@/utils/types";
 import { useEffect, useState } from "react";
 import AutosaveForm from "@/components/AutosaveForm";
-import ChatHistorySettings from "./ChatHistorySettings";
+import MessageHistoryOverflow from "./MessageHistoryOverflow";
 import ChatPromptSettings from "./ChatPromptSettings";
 import ChatTemperatureSettings from "./ChatTemperatureSettings";
 import ChatModeSelection from "./ChatModeSelection";
@@ -48,8 +48,8 @@ export default function ChatSettings({ workspace }) {
       >
         <WorkspaceLLMSelection settings={settings} workspace={workspace} />
         <ChatModeSelection workspace={workspace} />
-        <ChatHistorySettings workspace={workspace} />
         <ChatPromptSettings workspace={workspace} />
+        <MessageHistoryOverflow workspace={workspace} />
         <ChatQueryRefusalResponse workspace={workspace} />
         <ChatTemperatureSettings workspace={workspace} />
       </AutosaveForm>

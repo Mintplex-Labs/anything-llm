@@ -250,12 +250,6 @@ const TRANSLATIONS = {
           "akan memberikan jawaban <b>hanya</b> jika konteks dokumen ditemukan.<br />Anda perlu menggunakan perintah @agent untuk menggunakan alat.",
       },
     },
-    history: {
-      title: "Riwayat Obrolan",
-      "desc-start":
-        "Jumlah obrolan sebelumnya yang akan dimasukkan dalam memori jangka pendek respons.",
-      recommend: "Rekomendasi 20. ",
-    },
     prompt: {
       title: "System Prompt",
       description:
@@ -308,6 +302,21 @@ const TRANSLATIONS = {
       "Respons telah mencapai batas token keluaran maksimum. Tingkatkan batas token keluaran maksimum untuk model agar dapat menghasilkan respons yang lebih panjang.",
     no_response: "Model gagal merespons.",
     agent_session_exited: "Anda telah mengakhiri sesi agen.",
+    history_overflow: {
+      title: "Manajemen Konteks",
+      description:
+        "Apa yang terjadi saat obrolan tidak lagi muat di jendela konteks model.",
+      compact: {
+        title: "Ringkas pesan lama (disarankan)",
+        description:
+          "Pesan lama diganti dengan ringkasan, seperti yang dilakukan /compact.",
+      },
+      prune: {
+        title: "Hapus pesan paling lama",
+        description:
+          "Pesan paling lama tidak disertakan dalam yang diberikan ke model. Tidak ada yang diringkas.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Pengenal basis data vektor",

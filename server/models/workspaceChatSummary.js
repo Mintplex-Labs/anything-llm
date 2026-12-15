@@ -8,6 +8,7 @@ const prisma = require("../utils/prisma");
  * @property {number|null} userId - null in single-user mode
  * @property {string} summary - what the LLM wrote to stand in for the chats
  * @property {number} lastChatId - chats of the conversation up to this id are summarized
+ * @property {number|null} markerChatId - the chat the UI shows the compaction below, when that is not lastChatId
  * @property {number} chatCount - how many chats the summary stands in for
  * @property {number} originalTokens - token estimate of those chats
  * @property {number} summaryTokens - token estimate of the summary
@@ -24,7 +25,7 @@ const prisma = require("../utils/prisma");
  */
 
 /**
- * Summaries made by the /compact command. A conversation can be compacted more
+ * Summaries made by the /compact command and by auto compaction. A conversation can be compacted more
  * than once: each summary also covers the one before it, so only the newest one
  * is sent to the LLM. The older ones are kept to show where each was made.
  */
@@ -43,7 +44,7 @@ const WorkspaceChatSummary = {
 
   /**
    * @param {Conversation} conversation
-   * @param {Pick<ChatSummary, "summary"|"lastChatId"|"chatCount"|"originalTokens"|"summaryTokens">} data
+   * @param {Pick<ChatSummary, "summary"|"lastChatId"|"markerChatId"|"chatCount"|"originalTokens"|"summaryTokens">} data
    * @returns {Promise<{summary: ChatSummary|null, message: string|null}>}
    */
   create: async function (conversation, data = {}) {
@@ -53,6 +54,7 @@ const WorkspaceChatSummary = {
           ...this._clause(conversation),
           summary: String(data.summary),
           lastChatId: Number(data.lastChatId),
+          markerChatId: data.markerChatId ? Number(data.markerChatId) : null,
           chatCount: Number(data.chatCount) || 0,
           originalTokens: Number(data.originalTokens) || 0,
           summaryTokens: Number(data.summaryTokens) || 0,

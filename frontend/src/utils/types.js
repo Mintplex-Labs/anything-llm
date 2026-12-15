@@ -3,9 +3,6 @@ export function castToType(key, value) {
     openAiTemp: {
       cast: (value) => (value === "" ? null : Number(value)),
     },
-    openAiHistory: {
-      cast: (value) => Number(value),
-    },
     similarityThreshold: {
       cast: (value) => parseFloat(value),
     },

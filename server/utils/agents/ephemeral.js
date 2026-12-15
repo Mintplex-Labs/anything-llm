@@ -7,6 +7,13 @@ const { httpSocket } = require("./aibitat/plugins/http-socket.js");
 const { User } = require("../../models/user");
 const { Workspace } = require("../../models/workspace");
 const { WorkspaceChats } = require("../../models/workspaceChats");
+const { WorkspaceChatSummary } = require("../../models/workspaceChatSummary");
+const {
+  afterSummary,
+  chatSummaryBlock,
+  historyChatLimit,
+} = require("../chats/compaction");
+const { fitAgentChatHistory } = require("./historyOverflow");
 const { WorkspaceParsedFiles } = require("../../models/workspaceParsedFiles");
 const { DocumentManager } = require("../DocumentManager");
 const { safeJsonParse } = require("../http");
@@ -99,10 +106,28 @@ class EphemeralAgentHandler extends AgentHandler {
     this.log(`End ${this.#invocationUUID}::${this.provider}:${this.model}`);
   }
 
-  async #chatHistory(limit = 10) {
+  /**
+   * The stored conversation this agent continues, or null when it is an API
+   * session: those have no summaries.
+   * @returns {import("../../models/workspaceChatSummary").Conversation|null}
+   */
+  #conversation() {
+    if (!this.#workspace || this.#sessionId) return null;
+    return {
+      workspace: this.#workspace,
+      thread: { id: this.#threadId },
+      user: { id: this.#userId },
+    };
+  }
+
+  async #chatHistory() {
     if (!this.#workspace) return [];
 
     try {
+      const conversation = this.#conversation();
+      const summary = conversation
+        ? await WorkspaceChatSummary.latest(conversation)
+        : null;
       const rawHistory = (
         await WorkspaceChats.where(
           {
@@ -111,14 +136,32 @@ class EphemeralAgentHandler extends AgentHandler {
             thread_id: this.#threadId || null,
             api_session_id: this.#sessionId,
             include: true,
+            ...afterSummary(summary),
           },
-          limit,
+          historyChatLimit(this.#workspace, { compactable: !!conversation }),
           { id: "desc" }
         )
       ).reverse();
 
       const { chatHistoryAttachments } = require("../files");
       const agentHistory = [];
+      // The agent's system prompt is built without the conversation, so a
+      // compacted conversation reaches the agent as the opening exchange.
+      if (summary)
+        agentHistory.push(
+          {
+            from: USER_AGENT.name,
+            to: WORKSPACE_AGENT.name,
+            content: chatSummaryBlock(summary),
+            state: "success",
+          },
+          {
+            from: WORKSPACE_AGENT.name,
+            to: USER_AGENT.name,
+            content: "Understood. I will continue from this summary.",
+            state: "success",
+          }
+        );
       rawHistory.forEach((chatLog) => {
         const response = safeJsonParse(chatLog.response, {});
         if (!response?.text) return;
@@ -555,7 +598,7 @@ class EphemeralAgentHandler extends AgentHandler {
       provider: this.provider ?? "openai",
       model: this.model ?? "gpt-5.6-luna",
       temperature: this.#workspace?.openAiTemp,
-      chats: await this.#chatHistory(this.#workspace?.openAiHistory ?? 20),
+      chats: await this.#chatHistory(),
       handlerProps: {
         invocation: {
           workspace: this.#workspace,
@@ -570,6 +613,20 @@ class EphemeralAgentHandler extends AgentHandler {
     // Register callback to fetch fresh parsed file context on each chat turn
     // This injects parsed files into user messages instead of system prompt
     this.aibitat.fetchParsedFileContext = () => this.#fetchParsedFileContext();
+
+    // Register callback that compacts the conversation, or drops its oldest
+    // chats, when it no longer fits the model's context window.
+    this.aibitat.fitChatHistory = ({ messages, functions }) =>
+      fitAgentChatHistory({
+        aibitat: this.aibitat,
+        messages,
+        functions,
+        conversation: this.#conversation(),
+        reloadChats: async () => {
+          const pendingTurn = this.aibitat._chats.at(-1);
+          this.aibitat._chats = [...(await this.#chatHistory()), pendingTurn];
+        },
+      });
 
     // If the workspace uses the model router, attach a resolver so routing
     // is re-evaluated on every agent turn instead of only at initialization.

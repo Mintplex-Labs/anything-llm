@@ -26,6 +26,11 @@ function log(text) {
  * Builds the messages for a chat and makes them fit the model's context
  * window by dropping the oldest chat history, the way most chat tools do.
  *
+ * A workspace compacts an overflowing chat by default (see
+ * `compactOverflowingChat`), which runs before this. History is dropped here
+ * when the workspace is set to prune instead, when the chat cannot be
+ * compacted (API sessions, embeds) and when compacting failed or was not enough.
+ *
  * - A prompt that already fits is returned as the provider built it.
  * - Otherwise history is dropped from the oldest message on, whole messages
  *   only, until the prompt is under `PRUNED_WINDOW_SHARE` of the window. The

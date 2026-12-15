@@ -360,15 +360,12 @@ class ModelRouterService {
     } = require("../../models/workspaceParsedFiles");
     const { TokenManager } = require("../helpers/tiktoken");
 
-    const messageLimit = workspace?.openAiHistory ?? 20;
-
     const { rawHistory, chatHistory, summary } = chatHistoryOverride
       ? chatHistoryOverride
       : await recentChatHistory({
           user,
           workspace,
           thread,
-          messageLimit,
           apiSessionId,
         });
 

@@ -20,7 +20,7 @@ function isNullOrNaN(value) {
  * @property {string} slug - The slug of the workspace
  * @property {string} openAiPrompt - The OpenAI prompt of the workspace
  * @property {string} openAiTemp - The OpenAI temperature of the workspace
- * @property {number} openAiHistory - The OpenAI history of the workspace
+ * @property {"compact"|"prune"|null} messageHistoryOverflow - What is done when a chat no longer fits the context window. Null is "compact".
  * @property {number} similarityThreshold - The similarity threshold of the workspace
  * @property {string} chatProvider - The chat provider of the workspace
  * @property {string} chatModel - The chat model of the workspace
@@ -34,6 +34,20 @@ function isNullOrNaN(value) {
 
 const Workspace = {
   VALID_CHAT_MODES: ["chat", "query", "automatic"],
+  /**
+   * What is done when a chat no longer fits the model's context window:
+   * - compact: the older chats are replaced by a summary, as /compact does
+   * - prune: the oldest chats are left out of the prompt
+   * The column is null until the user picks one, and null is "compact".
+   */
+  MESSAGE_HISTORY_OVERFLOW_MODES: ["compact", "prune"],
+  /**
+   * @param {{messageHistoryOverflow?: string|null}|null} workspace
+   * @returns {boolean} whether an overflowing chat of the workspace is compacted
+   */
+  compactsOnOverflow: function (workspace = null) {
+    return workspace?.messageHistoryOverflow !== "prune";
+  },
   defaultPrompt: SystemSettings.saneDefaultSystemPrompt,
 
   // Used for generic updates so we can validate keys in request body
@@ -43,7 +57,7 @@ const Workspace = {
     // "slug",
     // "vectorTag",
     "openAiTemp",
-    "openAiHistory",
+    "messageHistoryOverflow",
     "lastUpdatedAt",
     "openAiPrompt",
     "similarityThreshold",
@@ -71,12 +85,10 @@ const Workspace = {
       if (isNullOrNaN(temp) || temp < 0) return null;
       return temp;
     },
-    openAiHistory: (value) => {
-      if (value === null || value === undefined) return 20;
-      const history = parseInt(value);
-      if (isNullOrNaN(history)) return 20;
-      if (history < 0) return 0;
-      return history;
+    messageHistoryOverflow: (value) => {
+      if (!Workspace.MESSAGE_HISTORY_OVERFLOW_MODES.includes(value))
+        return null;
+      return value;
     },
     similarityThreshold: (value) => {
       if (value === null || value === undefined) return 0.25;

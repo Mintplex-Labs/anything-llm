@@ -245,7 +245,6 @@ async function modelMemory({ user = null, thread = null, apiSessionId = null }) 
     workspace,
     thread,
     apiSessionId,
-    messageLimit: 20,
   });
   return labels(rawHistory);
 }

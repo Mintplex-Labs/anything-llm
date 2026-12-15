@@ -140,7 +140,12 @@ model workspaces {
   vectorTag                    String?
   createdAt                    DateTime                       @default(now())
   openAiTemp                   Float?
-  openAiHistory                Int                            @default(20)
+  // Unused, and left out of the client so it is never read or returned.
+  // Kept because dropping a column means rebuilding the table.
+  openAiHistory                Int                            @default(20) @ignore
+  // What is done when a chat no longer fits the context window: "compact" or
+  // "prune". Null is "compact".
+  messageHistoryOverflow       String?
   lastUpdatedAt                DateTime                       @default(now())
   // THIS IS THE SYSTEM PROMPT FOR THE WORKSPACE
   openAiPrompt                 String?
@@ -217,7 +222,8 @@ model workspace_chats {
 }
 
 // A summary of the older chats of one conversation (workspace + thread + user),
-// made by the /compact command. Every chat of that conversation with an id up to
+// made by the /compact command or by itself when the chat outgrew the context
+// window. Every chat of that conversation with an id up to
 // `lastChatId` is still shown in the UI, but is sent to the LLM as this summary.
 model workspace_chat_summaries {
   id             Int      @id @default(autoincrement())
@@ -226,6 +232,9 @@ model workspace_chat_summaries {
   userId         Int?     @map("user_id") // null in single-user mode
   summary        String
   lastChatId     Int      @map("last_chat_id")
+  // The UI shows where the chat was compacted below this chat. Null is lastChatId.
+  // It is a later chat when the most recent chats were left out of the summary.
+  markerChatId   Int?     @map("marker_chat_id")
   chatCount      Int      @default(0) @map("chat_count")
   originalTokens Int      @default(0) @map("original_tokens")
   summaryTokens  Int      @default(0) @map("summary_tokens")

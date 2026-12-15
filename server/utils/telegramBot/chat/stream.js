@@ -6,6 +6,7 @@ const {
   sourceIdentifier,
   recentChatHistory,
   chatPrompt,
+  fitChatMessages,
   grepUserSlashCommands,
 } = require("../../chats");
 const { fillSourceWindow } = require("../../helpers/chat");
@@ -72,11 +73,9 @@ async function streamResponse({
   // without a user. The prompt is stored as typed, like chats from the web UI.
   const updatedMessage = await grepUserSlashCommands(message);
   const chatMode = workspace.chatMode || "chat";
-  const messageLimit = workspace?.openAiHistory ?? 20;
   const { rawHistory, chatHistory, summary } = await recentChatHistory({
     workspace,
     thread,
-    messageLimit,
   });
 
   if (
@@ -139,12 +138,18 @@ async function streamResponse({
 
   const contextTexts = [...pinnedContextTexts, ...searchContextTexts];
   const sources = [...pinnedSources, ...searchSources];
-  const messages = await LLMConnector.compressMessages({
-    systemPrompt: await chatPrompt(workspace, null, { summary }),
-    userPrompt: updatedMessage,
-    contextTexts,
-    chatHistory,
-    attachments,
+  const messages = await fitChatMessages({
+    LLMConnector,
+    workspace,
+    thread,
+    promptArgs: {
+      systemPrompt: await chatPrompt(workspace, null, { summary }),
+      userPrompt: updatedMessage,
+      contextTexts,
+      chatHistory,
+      attachments,
+    },
+    rawHistory,
   });
 
   try {

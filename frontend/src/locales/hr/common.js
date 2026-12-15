@@ -250,12 +250,6 @@ const TRANSLATIONS = {
           "pružat će odgovore <b>samo</b> ako je pronađen kontekst dokumenta.<br />Morat ćete koristiti naredbu @agent za korištenje alata.",
       },
     },
-    history: {
-      title: "Povijest razgovora",
-      "desc-start":
-        "Broj prethodnih razgovora koji će biti uključeni u kratkotrajnu memoriju odgovora.",
-      recommend: "Preporučeno 20. ",
-    },
     prompt: {
       title: "Sistemski upit",
       description:
@@ -309,6 +303,21 @@ const TRANSLATIONS = {
       "Odgovor je dostigao maksimalni limit za broj tokena. Povećajte maksimalni broj tokena koji model može generirati, kako biste omogućili duže odgovore.",
     no_response: "Model nije uspio odgovoriti.",
     agent_session_exited: "Završili ste sesiju agenta.",
+    history_overflow: {
+      title: "Upravljanje kontekstom",
+      description:
+        "Što se događa kada razgovor više ne stane u kontekstni prozor modela.",
+      compact: {
+        title: "Sažmite starije poruke (preporučeno)",
+        description:
+          "Starije poruke zamjenjuje sažetak, kao što to radi /compact.",
+      },
+      prune: {
+        title: "Izostavite najstarije poruke",
+        description:
+          "Najstarije poruke ne šalju se modelu. Ništa se ne sažima.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identifikator vektorske baze podataka",
