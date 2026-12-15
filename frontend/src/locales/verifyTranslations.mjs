@@ -63,13 +63,21 @@ function compareStructures(lang, a, b, subdir = null) {
     //recurse on the values for each key
     return keysA.every(function (key) {
       //if we made it here, they have identical keys
-      return compareStructures(lang, a[key], b[key], key);
+      const path = subdir ? `${subdir}.${key}` : key;
+      return compareStructures(lang, a[key], b[key], path);
     });
-
-    //for primitives just ignore since we don't check values.
-  } else {
-    return true;
   }
+
+  // Trans uses the <a> placeholder to render a clickable link.
+  if (typeof b === "string" && b.includes("<a>")) {
+    const linkText = a?.match(/<a>(.*?)<\/a>/s)?.[1];
+    if (!linkText?.trim()) {
+      console.log(`Missing or empty <a>...</a> link in ${lang}: ${subdir}`);
+      return false;
+    }
+  }
+
+  return true;
 }
 
 const failed = [];
