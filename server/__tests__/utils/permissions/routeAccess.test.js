@@ -59,6 +59,7 @@ const {
   allowedUpdates,
 } = require("../../../utils/permissions/settingsAccess");
 const EXPECTED = require("./fixtures/routeAccess.json");
+const { allowedAttachments } = require("../../../endpoints/chat");
 
 const SERVER_DIR = path.resolve(__dirname, "../../..");
 const BUILT_IN_ROLES = ["admin", "manager", "default"];
@@ -149,6 +150,79 @@ describe("route access", () => {
         expect([key, passed]).toEqual([key, openToAll]);
       }
     }
+  });
+
+  // The extension API key check only asks for browserExtension.manage, so
+  // uploading or embedding through the extension must also ask for
+  // documents.manage, like the web document routes do.
+  it("requires documents.manage to upload or embed through the browser extension", async () => {
+    const extensionOnly = {
+      role: "extension-only",
+      permissions: [PERMISSIONS.browserExtensionManage],
+    };
+    const extensionAndDocuments = {
+      role: "extension-and-documents",
+      permissions: [
+        PERMISSIONS.browserExtensionManage,
+        PERMISSIONS.documentsManage,
+      ],
+    };
+    for (const key of [
+      "POST /browser-extension/embed-content",
+      "POST /browser-extension/upload-content",
+    ]) {
+      expect(routes[key]).toBeDefined();
+      expect(
+        await allowed(routes[key], {
+          multiUserMode: true,
+          user: extensionOnly,
+        })
+      ).toBe(false);
+      expect(
+        await allowed(routes[key], {
+          multiUserMode: true,
+          user: extensionAndDocuments,
+        })
+      ).toBe(true);
+      expect(
+        await allowed(routes[key], { multiUserMode: false, user: null })
+      ).toBe(true);
+    }
+  });
+
+  // Extension chat applies the same filter as web chat: a custom role
+  // without documents.attach chats without its attachments, and single-user
+  // mode is not limited.
+  it("drops chat attachments for a user without documents.attach", () => {
+    const attachments = [{ name: "page.png" }];
+    const multiUser = { locals: { multiUserMode: true } };
+    const extensionOnly = {
+      role: "extension-only",
+      permissions: [PERMISSIONS.browserExtensionManage],
+    };
+    expect(allowedAttachments(multiUser, extensionOnly, attachments)).toEqual(
+      []
+    );
+    expect(
+      allowedAttachments(
+        multiUser,
+        {
+          role: "extension-and-attach",
+          permissions: [
+            PERMISSIONS.browserExtensionManage,
+            PERMISSIONS.documentsAttach,
+          ],
+        },
+        attachments
+      )
+    ).toEqual(attachments);
+    expect(
+      allowedAttachments(
+        { locals: { multiUserMode: false } },
+        null,
+        attachments
+      )
+    ).toEqual(attachments);
   });
 
   it("only uses role lists for admin only routes and routes open to all", () => {

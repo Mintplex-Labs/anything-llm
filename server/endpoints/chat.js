@@ -235,4 +235,4 @@ function chatEndpoints(app) {
   );
 }
 
-module.exports = { chatEndpoints };
+module.exports = { chatEndpoints, allowedAttachments };
