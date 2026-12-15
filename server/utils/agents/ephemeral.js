@@ -8,7 +8,11 @@ const { User } = require("../../models/user");
 const { Workspace } = require("../../models/workspace");
 const { WorkspaceChats } = require("../../models/workspaceChats");
 const { WorkspaceChatSummary } = require("../../models/workspaceChatSummary");
-const { afterSummary, chatSummaryBlock } = require("../chats/compaction");
+const {
+  afterSummary,
+  chatSummaryBlock,
+  historyChatLimit,
+} = require("../chats/compaction");
 const { fitAgentChatHistory } = require("./historyOverflow");
 const { WorkspaceParsedFiles } = require("../../models/workspaceParsedFiles");
 const { DocumentManager } = require("../DocumentManager");
@@ -124,18 +128,20 @@ class EphemeralAgentHandler extends AgentHandler {
       const summary = conversation
         ? await WorkspaceChatSummary.latest(conversation)
         : null;
-      const rawHistory = await WorkspaceChats.where(
-        {
-          workspaceId: this.#workspace.id,
-          user_id: this.#userId || null,
-          thread_id: this.#threadId || null,
-          api_session_id: this.#sessionId,
-          include: true,
-          ...afterSummary(summary),
-        },
-        null,
-        { id: "asc" }
-      );
+      const rawHistory = (
+        await WorkspaceChats.where(
+          {
+            workspaceId: this.#workspace.id,
+            user_id: this.#userId || null,
+            thread_id: this.#threadId || null,
+            api_session_id: this.#sessionId,
+            include: true,
+            ...afterSummary(summary),
+          },
+          historyChatLimit(this.#workspace, { compactable: !!conversation }),
+          { id: "desc" }
+        )
+      ).reverse();
 
       const { chatHistoryAttachments } = require("../files");
       const agentHistory = [];

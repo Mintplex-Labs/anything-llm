@@ -5,6 +5,7 @@ const { generateImage } = require("./commands/img");
 const {
   compactChat,
   compactOverflowingChat,
+  historyChatLimit,
   CompactionCancelled,
   afterSummary,
   appendChatSummary,
@@ -97,9 +98,10 @@ function expandPresetCommands(message, presets = []) {
 }
 
 /**
- * The chats that are sent to the LLM as history: all of them, oldest first.
- * What does not fit the context window is compacted or left out when the
- * prompt is built. When the conversation was compacted these are only the
+ * The chats that are sent to the LLM as history, oldest first: all of them,
+ * or the most recent ones when the conversation is never compacted (see
+ * `historyChatLimit`). What does not fit the context window is compacted or
+ * left out when the prompt is built. When the conversation was compacted these are only the
  * chats after the summary, and the summary is
  * returned to be added to the system prompt (see `chatPrompt`).
  * @returns {Promise<{rawHistory: object[], chatHistory: object[], summary: import("../../models/workspaceChatSummary").ChatSummary|null}>}
@@ -114,18 +116,20 @@ async function recentChatHistory({
   const summary = apiSessionId
     ? null
     : await WorkspaceChatSummary.latest({ workspace, thread, user });
-  const rawHistory = await WorkspaceChats.where(
-    {
-      workspaceId: workspace.id,
-      user_id: user?.id || null,
-      thread_id: thread?.id || null,
-      api_session_id: apiSessionId || null,
-      include: true,
-      ...afterSummary(summary),
-    },
-    null,
-    { id: "asc" }
-  );
+  const rawHistory = (
+    await WorkspaceChats.where(
+      {
+        workspaceId: workspace.id,
+        user_id: user?.id || null,
+        thread_id: thread?.id || null,
+        api_session_id: apiSessionId || null,
+        include: true,
+        ...afterSummary(summary),
+      },
+      historyChatLimit(workspace, { compactable: !apiSessionId }),
+      { id: "desc" }
+    )
+  ).reverse();
   return {
     rawHistory,
     chatHistory: convertToPromptHistory(rawHistory),

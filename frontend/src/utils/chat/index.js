@@ -2,6 +2,7 @@ import { THREAD_RENAME_EVENT } from "@/components/Sidebar/ActiveWorkspaces/Threa
 import { emitAssistantMessageCompleteEvent } from "@/components/contexts/TTSProvider";
 import { getAgentSessionActive } from "@/utils/chat/agent";
 import {
+  CHAT_COMPACTION,
   isAutoCompactionEvent,
   withAutoCompaction,
 } from "@/utils/chat/compaction";
@@ -211,6 +212,13 @@ export default function handleChat(
     if (!chatId || userIdx === -1) return;
     _chatHistory[userIdx] = { ..._chatHistory[userIdx], chatId };
   } else if (type === "stopGeneration") {
+    // Stopped while the server was compacting the chat: nothing was saved.
+    const pendingCompaction = _chatHistory.findIndex(
+      (message) =>
+        message.type === CHAT_COMPACTION && !!message.pending && !!message.auto
+    );
+    if (pendingCompaction !== -1) _chatHistory.splice(pendingCompaction, 1);
+
     const chatIdx = _chatHistory.length - 1;
     const existingHistory = { ..._chatHistory[chatIdx] };
     const updatedHistory = {

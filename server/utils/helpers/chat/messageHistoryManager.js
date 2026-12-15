@@ -23,22 +23,6 @@ function log(text) {
 }
 
 /**
- * Whether the prompt for these arguments leaves too little of the model's
- * context window for a reply, so that history has to be compacted or dropped.
- * @param {import("..").BaseLLMProvider} llm
- * @param {Object} promptArgs - the arguments of the provider's `constructPrompt`
- * @returns {boolean} false when the model did not report a context window
- */
-function promptOverflows(llm, promptArgs = {}) {
-  const contextWindow = llm.promptWindowLimit();
-  if (!(contextWindow > 0)) return false;
-  const promptTokens = new TokenManager(llm.model).statsFrom(
-    llm.constructPrompt(promptArgs)
-  );
-  return promptTokens >= contextWindow - RESPONSE_TOKEN_RESERVE;
-}
-
-/**
  * Builds the messages for a chat and makes them fit the model's context
  * window by dropping the oldest chat history, the way most chat tools do.
  *
@@ -146,7 +130,6 @@ function messageHistoryManager(llm, promptArgs = {}) {
 
 module.exports = {
   messageHistoryManager,
-  promptOverflows,
   RESPONSE_TOKEN_RESERVE,
   PRUNED_WINDOW_SHARE,
 };

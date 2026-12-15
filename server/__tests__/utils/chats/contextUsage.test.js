@@ -36,8 +36,9 @@ const savedChat = (
   createdAt,
   response: JSON.stringify({ text, metrics }),
 });
+/** The model returns the newest chat first. */
 const mockChats = (...oldestFirst) =>
-  WorkspaceChats.where.mockResolvedValue([...oldestFirst]);
+  WorkspaceChats.where.mockResolvedValue([...oldestFirst].reverse());
 
 const tokenManager = new TokenManager();
 const systemTokens = tokenManager.countFromString(
@@ -179,7 +180,7 @@ describe("estimateContextUsage", () => {
           include: true,
         },
         null,
-        { id: "asc" }
+        { id: "desc" }
       );
     }
   );

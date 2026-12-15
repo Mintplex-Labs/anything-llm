@@ -4,7 +4,11 @@ const {
   RESPONSE_TOKEN_RESERVE,
   PRUNED_WINDOW_SHARE,
 } = require("../helpers/chat/messageHistoryManager");
-const { autoCompact, keptHistoryTokens } = require("../chats/compaction");
+const {
+  autoCompact,
+  shouldCompact,
+  keptHistoryTokens,
+} = require("../chats/compaction");
 const { Workspace } = require("../../models/workspace");
 
 /** What `TokenManager.statsFrom` adds for each message on top of its content. */
@@ -41,7 +45,13 @@ function toolTokens(tokenManager, functions = []) {
  * prompt only changes when this runs again.
  * @returns {boolean} whether any chat was dropped
  */
-function pruneAgentChats({ aibitat, tokenManager, promptTokens, tokenTarget }) {
+function pruneAgentChats({
+  aibitat,
+  model,
+  tokenManager,
+  promptTokens,
+  tokenTarget,
+}) {
   const chats = aibitat._chats;
   const userName = chats.at(-1)?.from;
   let tokens = promptTokens;
@@ -59,7 +69,7 @@ function pruneAgentChats({ aibitat, tokenManager, promptTokens, tokenTarget }) {
 
   aibitat._chats = chats.slice(dropped);
   log(
-    `Prompt of ~${promptTokens} tokens does not fit ${aibitat.model}. Dropped the ${dropped} oldest of ${chats.length - 1} history messages -> ~${tokens} tokens.`
+    `Prompt of ~${promptTokens} tokens does not fit ${model}. Dropped the ${dropped} oldest of ${chats.length - 1} history messages -> ~${tokens} tokens.`
   );
   return true;
 }
@@ -97,28 +107,30 @@ async function fitAgentChatHistory({
 }) {
   if (turnStart < 2) return false; // no history to compact or drop
 
+  // A routed workspace changes the provider and model from turn to turn.
+  const provider = aibitat.defaultProvider?.provider ?? aibitat.provider;
+  const model = aibitat.defaultProvider?.model ?? aibitat.model;
   let LLMConnector;
   try {
-    LLMConnector = getLLMProvider({
-      provider: aibitat.provider,
-      model: aibitat.model,
-    });
+    LLMConnector = getLLMProvider({ provider, model });
   } catch {
     return false;
   }
   const contextWindow = LLMConnector?.promptWindowLimit?.();
   if (!(contextWindow > 0)) return false;
 
-  const tokenManager = new TokenManager(aibitat.model);
+  const tokenManager = new TokenManager(model);
   const tokensOfTools = toolTokens(tokenManager, functions);
   const promptTokens = tokenManager.statsFrom(messages) + tokensOfTools;
-  const tokenBudget = contextWindow - RESPONSE_TOKEN_RESERVE;
-  if (promptTokens < tokenBudget) return false;
+  const fixedTokens =
+    tokenManager.statsFrom([messages[0], ...messages.slice(turnStart)]) +
+    tokensOfTools;
 
-  if (conversation && Workspace.compactsOnOverflow(conversation.workspace)) {
-    const fixedTokens =
-      tokenManager.statsFrom([messages[0], ...messages.slice(turnStart)]) +
-      tokensOfTools;
+  if (
+    conversation &&
+    Workspace.compactsOnOverflow(conversation.workspace) &&
+    shouldCompact({ contextWindow, promptTokens, fixedTokens, LLMConnector })
+  ) {
     const summary = await autoCompact({
       conversation,
       LLMConnector,
@@ -132,8 +144,11 @@ async function fitAgentChatHistory({
     }
   }
 
+  const tokenBudget = contextWindow - RESPONSE_TOKEN_RESERVE;
+  if (promptTokens < tokenBudget) return false;
   return pruneAgentChats({
     aibitat,
+    model,
     tokenManager,
     promptTokens,
     tokenTarget: Math.min(

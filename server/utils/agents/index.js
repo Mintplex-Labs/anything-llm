@@ -8,7 +8,11 @@ const { User } = require("../../models/user");
 const { Workspace } = require("../../models/workspace");
 const { WorkspaceChats } = require("../../models/workspaceChats");
 const { WorkspaceChatSummary } = require("../../models/workspaceChatSummary");
-const { afterSummary, chatSummaryBlock } = require("../chats/compaction");
+const {
+  afterSummary,
+  chatSummaryBlock,
+  historyChatLimit,
+} = require("../chats/compaction");
 const { fitAgentChatHistory } = require("./historyOverflow");
 const { safeJsonParse } = require("../http");
 const {
@@ -96,18 +100,20 @@ class AgentHandler {
         thread: { id: this.invocation.thread_id },
         user: { id: this.invocation.user_id },
       });
-      const rawHistory = await WorkspaceChats.where(
-        {
-          workspaceId: this.invocation.workspace_id,
-          user_id: this.invocation.user_id || null,
-          thread_id: this.invocation.thread_id || null,
-          api_session_id: null,
-          include: true,
-          ...afterSummary(summary),
-        },
-        null,
-        { id: "asc" }
-      );
+      const rawHistory = (
+        await WorkspaceChats.where(
+          {
+            workspaceId: this.invocation.workspace_id,
+            user_id: this.invocation.user_id || null,
+            thread_id: this.invocation.thread_id || null,
+            api_session_id: null,
+            include: true,
+            ...afterSummary(summary),
+          },
+          historyChatLimit(this.invocation.workspace),
+          { id: "desc" }
+        )
+      ).reverse();
 
       const { chatHistoryAttachments } = require("../files");
       const agentHistory = [];

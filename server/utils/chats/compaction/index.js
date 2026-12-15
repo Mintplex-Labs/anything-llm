@@ -11,7 +11,9 @@ const {
   writeResponseChunk,
   convertToPromptHistory,
 } = require("../../helpers/chat/responses");
-const { promptOverflows } = require("../../helpers/chat/messageHistoryManager");
+const {
+  RESPONSE_TOKEN_RESERVE,
+} = require("../../helpers/chat/messageHistoryManager");
 const {
   abortConnectorOnClientDisconnect,
 } = require("../../helpers/abortSignals");
@@ -28,6 +30,28 @@ const {
  * compaction frees enough room for many more turns.
  */
 const COMPACTED_WINDOW_SHARE = 0.5;
+/**
+ * How much of the context window a prompt may fill before its chat is
+ * compacted. This is well before the window is full: token counts are
+ * estimates that run under what the model counts (5-8% for local models), and
+ * the reply needs room too. Compacting only at the edge cuts replies short on
+ * the turns right before it.
+ */
+const COMPACTION_TRIGGER_SHARE = 0.85;
+/**
+ * The most chat history one compaction reads, in context windows. A long
+ * conversation from before chats were compacted by themselves would otherwise
+ * be summarized in hundreds of requests before the user gets a reply. The
+ * chats before that are left out of the summary: they were out of the model's
+ * reach already.
+ */
+const MAX_SUMMARIZED_WINDOWS = 2;
+/**
+ * How many of the most recent chats are loaded as history for a conversation
+ * that is never compacted (API sessions, workspaces set to prune). What does
+ * not fit the context window is dropped from these when the prompt is built.
+ */
+const UNCOMPACTED_HISTORY_CHATS = 100;
 /** What `TokenManager.statsFrom` adds for each message on top of its content. */
 const TOKENS_PER_MESSAGE = 3;
 
@@ -44,6 +68,19 @@ const TOKENS_PER_MESSAGE = 3;
  */
 function afterSummary(summary = null) {
   return summary ? { id: { gt: summary.lastChatId } } : {};
+}
+
+/**
+ * How many of the most recent chats to load as the history of a conversation.
+ * A conversation that is compacted is loaded whole: the summary bounds it.
+ * @param {object|null} workspace
+ * @param {{compactable?: boolean}} [options] - false for chats that have no summaries (API sessions)
+ * @returns {number|null} null is every chat
+ */
+function historyChatLimit(workspace, { compactable = true } = {}) {
+  const { Workspace } = require("../../../models/workspace");
+  if (compactable && Workspace.compactsOnOverflow(workspace)) return null;
+  return UNCOMPACTED_HISTORY_CHATS;
 }
 
 /**
@@ -226,19 +263,34 @@ async function autoCompact({
   const chats = answeredChats(await uncompactedChats(conversation, previous));
 
   const tokenManager = new TokenManager(LLMConnector.model);
+  const chatTokens = ({ prompt, response: reply }) =>
+    tokenManager.countFromString(prompt) +
+    tokenManager.countFromString(String(reply.text)) +
+    2 * TOKENS_PER_MESSAGE;
   let kept = 0;
   let keptTokens = 0;
   while (kept < chats.length) {
-    const { prompt, response: reply } = chats[chats.length - 1 - kept];
-    keptTokens +=
-      tokenManager.countFromString(prompt) +
-      tokenManager.countFromString(String(reply.text)) +
-      2 * TOKENS_PER_MESSAGE;
+    keptTokens += chatTokens(chats[chats.length - 1 - kept]);
     if (keptTokens > keepTokens) break;
     kept++;
   }
-  const summarized = chats.slice(0, chats.length - kept);
-  if (summarized.length === 0) return null;
+  const covered = chats.slice(0, chats.length - kept);
+  if (covered.length === 0) return null;
+
+  // Read back from the newest covered chat, up to the most one compaction reads.
+  const readLimit = LLMConnector.promptWindowLimit() * MAX_SUMMARIZED_WINDOWS;
+  let read = 0;
+  let readTokens = 0;
+  while (read < covered.length) {
+    readTokens += chatTokens(covered[covered.length - 1 - read]);
+    if (read > 0 && readTokens > readLimit) break;
+    read++;
+  }
+  const summarized = covered.slice(covered.length - read);
+  if (summarized.length < covered.length)
+    console.log(
+      `\x1b[36m[AutoCompaction]\x1b[0m The conversation has ${covered.length} chats to summarize. Only the ${summarized.length} most recent are read; the older ones are left out of the summary.`
+    );
 
   const pending = { type: "chatCompactionPending", auto: true };
   try {
@@ -279,6 +331,34 @@ async function autoCompact({
 }
 
 /**
+ * Whether a prompt should have its chat compacted: it is past
+ * `COMPACTION_TRIGGER_SHARE` of the context window, and the chat history is
+ * what fills it. When the rest of the prompt (system prompt, documents, the
+ * current message, tool definitions and results) is over that by itself, no
+ * summary makes it fit, and compacting would run again on every turn.
+ * @param {Object} params
+ * @param {number} params.contextWindow
+ * @param {number} params.promptTokens - token estimate of the whole prompt
+ * @param {number} params.fixedTokens - what is in the prompt besides the chat history
+ * @param {import("../../helpers").BaseLLMProvider} params.LLMConnector
+ * @returns {boolean}
+ */
+function shouldCompact({
+  contextWindow,
+  promptTokens,
+  fixedTokens,
+  LLMConnector,
+}) {
+  if (!(contextWindow > 0)) return false;
+  const trigger = Math.min(
+    contextWindow - RESPONSE_TOKEN_RESERVE,
+    Math.floor(contextWindow * COMPACTION_TRIGGER_SHARE)
+  );
+  if (promptTokens < trigger) return false;
+  return fixedTokens + summaryTokenBudget(LLMConnector) < trigger;
+}
+
+/**
  * The token estimate of recent chat history that may stay out of a summary, so
  * that the prompt is at `COMPACTED_WINDOW_SHARE` of the context window after
  * the compaction.
@@ -297,8 +377,9 @@ function keptHistoryTokens(contextWindow, fixedTokens, LLMConnector) {
 }
 
 /**
- * Compacts the conversation when the prompt for the next chat would not leave
- * room for a reply and the workspace is not set to prune instead. Call it with
+ * Compacts the conversation when the prompt for the next chat fills most of
+ * the context window (see `shouldCompact`) and the workspace is not set to
+ * prune instead. Call it with
  * what `compressMessages` is about to get and use the returned history and
  * summary in its place. `compressMessages` still has to run after it: it drops
  * history when this did nothing or did not free enough.
@@ -326,19 +407,24 @@ async function compactOverflowingChat({
 }) {
   const { Workspace } = require("../../../models/workspace");
   if (!Workspace.compactsOnOverflow(workspace)) return null;
-  if (!promptOverflows(LLMConnector, promptArgs)) return null;
 
-  const fixedTokens = new TokenManager(LLMConnector.model).statsFrom(
+  const contextWindow = LLMConnector.promptWindowLimit();
+  const tokenManager = new TokenManager(LLMConnector.model);
+  const fixedTokens = tokenManager.statsFrom(
     LLMConnector.constructPrompt({ ...promptArgs, chatHistory: [] })
   );
+  const promptTokens = tokenManager.statsFrom(
+    LLMConnector.constructPrompt(promptArgs)
+  );
+  if (
+    !shouldCompact({ contextWindow, promptTokens, fixedTokens, LLMConnector })
+  )
+    return null;
+
   const summary = await autoCompact({
     conversation: { workspace, thread, user },
     LLMConnector,
-    keepTokens: keptHistoryTokens(
-      LLMConnector.promptWindowLimit(),
-      fixedTokens,
-      LLMConnector
-    ),
+    keepTokens: keptHistoryTokens(contextWindow, fixedTokens, LLMConnector),
     user,
     ...(response
       ? {
@@ -455,6 +541,8 @@ module.exports = {
   compactChat,
   autoCompact,
   compactOverflowingChat,
+  shouldCompact,
+  historyChatLimit,
   keptHistoryTokens,
   CompactionCancelled,
   afterSummary,

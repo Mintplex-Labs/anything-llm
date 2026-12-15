@@ -588,6 +588,60 @@ describe("compactOverflowingChat", () => {
     });
   });
 
+  it("compacts before the window is full, so the reply and the estimate have room", async () => {
+    // ~6,000 tokens of history: 86% of this window, with 1,000 tokens still free.
+    const connector = chatConnector(summaryOf("A summary."), {
+      promptWindowLimit: 7_000,
+    });
+    expect(await compact(connector)).not.toBeNull();
+  });
+
+  it("does not compact when the history is not what fills the window", async () => {
+    // A pinned document larger than the window. A summary would not make the
+    // prompt fit, and would be made again on every turn.
+    const connector = chatConnector([], { promptWindowLimit: 4_000 });
+    const result = await compact(connector, {
+      promptArgs: {
+        systemPrompt: words(5_000, "document"),
+        chatHistory: asHistory(longChats),
+        userPrompt: "And then?",
+      },
+    });
+    expect(result).toBeNull();
+    expect(connector.streamGetChatCompletion).not.toHaveBeenCalled();
+  });
+
+  it("reads only the most recent part of a very long conversation", async () => {
+    // 40 chats of ~1,000 tokens in a 4,000 token window: reading them all
+    // would take about 17 requests before the user gets a reply.
+    const manyChats = Array.from({ length: 40 }, (_, i) =>
+      chat(i + 1, `question ${i + 1}`, words(500, `reply${i + 1}x`))
+    );
+    WorkspaceChats.where.mockResolvedValue(manyChats);
+    const connector = chatConnector(Array(20).fill("A summary."), {
+      promptWindowLimit: 4_000,
+    });
+    const result = await compact(connector, {
+      promptArgs: {
+        systemPrompt: "You are helpful.",
+        chatHistory: asHistory(manyChats),
+        userPrompt: "And then?",
+      },
+      rawHistory: manyChats,
+    });
+
+    const sent = connector.streamGetChatCompletion.mock.calls
+      .map(([messages]) => messages[1].content)
+      .join("\n");
+    // Two windows back from the newest summarized chat (39) is about 8 chats.
+    expect(sent).toContain("reply39x");
+    expect(sent).not.toContain("reply20x");
+    expect(connector.streamGetChatCompletion.mock.calls.length).toBeLessThan(8);
+    // Every chat before the kept one is covered, read or not.
+    expect(result.summary.lastChatId).toBe(39);
+    expect(result.rawHistory).toEqual([manyChats[39]]);
+  });
+
   it("leaves a workspace that is set to prune alone", async () => {
     const connector = chatConnector([], { promptWindowLimit: 4_000 });
     const result = await compact(connector, {
@@ -741,5 +795,22 @@ describe("withSummaryMarkers", () => {
       originalTokens: 100,
       summaryTokens: 10,
     });
+  });
+});
+
+describe("historyChatLimit", () => {
+  const { historyChatLimit } = require("../../../utils/chats/compaction");
+
+  it("loads the whole history of a conversation that is compacted", () => {
+    expect(historyChatLimit({ messageHistoryOverflow: null })).toBeNull();
+    expect(historyChatLimit({ messageHistoryOverflow: "compact" })).toBeNull();
+  });
+
+  it("loads only recent chats when the conversation is never compacted", () => {
+    expect(historyChatLimit({ messageHistoryOverflow: "prune" })).toBe(100);
+    // An API session has no summaries, whatever the workspace is set to.
+    expect(
+      historyChatLimit({ messageHistoryOverflow: null }, { compactable: false })
+    ).toBe(100);
   });
 });

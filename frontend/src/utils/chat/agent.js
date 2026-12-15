@@ -149,6 +149,10 @@ export default function handleSocketResponse(socket, event, setChatHistory) {
     });
   }
 
+  // The session ended while the agent was compacting the chat: nothing was saved.
+  if (["agentSessionExited", "wssFailure"].includes(data.type))
+    setChatHistory((prev) => withAutoCompaction({ type: data.type }, prev));
+
   // The agent is compacting the chat by itself before it replies.
   if (isAutoCompactionEvent(data.type)) {
     if (!data.content) return;

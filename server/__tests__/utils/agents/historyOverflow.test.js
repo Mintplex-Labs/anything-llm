@@ -3,6 +3,10 @@ jest.mock("../../../utils/helpers", () => ({ getLLMProvider: jest.fn() }));
 jest.mock("../../../utils/chats/compaction", () => ({
   autoCompact: jest.fn(),
   keptHistoryTokens: jest.fn(() => 1_000),
+  // The real rule, without the summary budget: past 85% of the window, and
+  // not because of what is fixed.
+  shouldCompact: ({ contextWindow, promptTokens, fixedTokens }) =>
+    promptTokens >= contextWindow * 0.85 && fixedTokens < contextWindow * 0.85,
 }));
 jest.mock("../../../models/workspace", () => ({
   Workspace: {
