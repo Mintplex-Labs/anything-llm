@@ -350,10 +350,25 @@ const TRANSLATIONS = {
       wait: "-- laadib mudeleid --",
     },
     skill: {
-      rag: {
-        title: "RAG ja pikaajaline mälu",
+      contextSearch: {
+        title: "Konteksti otsing",
         description:
-          'Lubab agendil kasutada kohalikke dokumente vastamiseks või "meelde jätmiseks".',
+          "Lubab agendil otsida teie põimitud dokumentidest ja mälestustest, et aidata päringule vastata, ning salvestada uusi mälestusi, kui seda palute.",
+        skills: {
+          "search-documents": {
+            title: "Põimitud dokumendid",
+            description: "Otsi tööruumi põimitud dokumentidest",
+          },
+          "search-memories": {
+            title: "Mälestused",
+            description: "Otsi oma globaalsetest ja tööruumi mälestustest",
+          },
+          "save-memory": {
+            title: "Salvesta mälestusi",
+            description:
+              "Salvesta tööruumi mälestus, kui palute agendil midagi meeles pidada",
+          },
+        },
       },
       view: {
         title: "Vaata ja kokkuvõtlikusta dokumente",
@@ -1531,16 +1546,10 @@ const TRANSLATIONS = {
     sub_skills: "Alamspetsid",
     memories: {
       title: "Mälestused",
-      empty:
-        "Hetkel pole veel mälestusi. Kui sa chatbotiga rohkem interakteerud, siis mälestused hakkavad täituma.",
+      empty: "Mälestusi pole veel. Palu agendil midagi meeles pidada või",
       empty_cta: "loo uus mälestus",
       tab_workspace: "Tööruum",
       tab_global: "Globaalne",
-      toggle: {
-        label: "Aktiveeri isikupärastamine",
-        description:
-          "Lase oma assistendil meeles pidada fakte sinust või sellest tööruumist ning kasutada neid vestluses.",
-      },
       auto_extraction: {
         label: "Automaatne mälestuste salvestamine",
         description: "Las teie abistaja automaatselt loob mälestusi taustal.",

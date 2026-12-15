@@ -560,6 +560,9 @@ function adminEndpoints(app) {
             case "disabled_agent_skills":
               requestedSettings[label] = safeJsonParse(setting?.value, []);
               break;
+            case "disabled_context_search_skills":
+              requestedSettings[label] = safeJsonParse(setting?.value, []);
+              break;
             case "disabled_filesystem_skills":
               requestedSettings[label] = safeJsonParse(setting?.value, []);
               break;
@@ -593,11 +596,8 @@ function adminEndpoints(app) {
               requestedSettings[label] =
                 await SystemSettings.getValueOrFallback({ label }, null);
               break;
-            case "memory_enabled":
-              requestedSettings[label] = setting?.value || "false";
-              break;
             case "memory_auto_extraction":
-              requestedSettings[label] = setting?.value ?? "true";
+              requestedSettings[label] = setting?.value ?? "false";
               break;
             default:
               break;

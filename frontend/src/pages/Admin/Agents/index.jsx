@@ -524,6 +524,7 @@ export default function AdminAgents() {
                                   )
                                 }
                                 setHasChanges={setHasChanges}
+                                hasChanges={hasChanges}
                                 {...defaultSkills[selectedSkill]}
                               />
                             ) : configurableSkills?.[selectedSkill] ? (
@@ -756,6 +757,7 @@ export default function AdminAgents() {
                           )
                         }
                         setHasChanges={setHasChanges}
+                        hasChanges={hasChanges}
                         {...defaultSkills[selectedSkill]}
                       />
                     ) : configurableSkills?.[selectedSkill] ? (

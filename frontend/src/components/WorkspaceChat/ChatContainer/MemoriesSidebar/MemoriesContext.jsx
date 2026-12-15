@@ -29,16 +29,12 @@ export function MemoriesProvider({ workspace, children }) {
   const [activeTab, setActiveTab] = useState("workspace");
   const [modalState, setModalState] = useState({ open: false, mode: "create" });
   const [editingMemory, setEditingMemory] = useState(null);
-  const [enabled, setEnabled] = useState(false);
-  const [autoExtraction, setAutoExtraction] = useState(true);
-  const [loadingEnabled, setLoadingEnabled] = useState(true);
+  const [autoExtraction, setAutoExtraction] = useState(null);
 
   useEffect(() => {
     if (!sidebarOpen) return;
     System.keys().then((settings) => {
-      setEnabled(!!settings?.MemoryEnabled);
-      setAutoExtraction(settings?.MemoryAutoExtraction !== false);
-      setLoadingEnabled(false);
+      setAutoExtraction(!!settings?.MemoryAutoExtraction);
     });
   }, [sidebarOpen]);
 
@@ -49,8 +45,8 @@ export function MemoriesProvider({ workspace, children }) {
   }
 
   useEffect(() => {
-    if (sidebarOpen && enabled) fetchMemories();
-  }, [sidebarOpen, workspace?.slug, enabled]);
+    if (sidebarOpen) fetchMemories();
+  }, [sidebarOpen, workspace?.slug]);
 
   async function handleCreate(content) {
     const { memory } = await Memory.create(workspace.slug, {
@@ -108,11 +104,8 @@ export function MemoriesProvider({ workspace, children }) {
     activeTab,
     setActiveTab,
     activeMemories,
-    enabled,
-    setEnabled,
     autoExtraction,
     setAutoExtraction,
-    loadingEnabled,
     modalState,
     editingMemory,
     openCreateModal,

@@ -22,7 +22,10 @@ jest.mock("../../../utils/MCP", () => {
   }));
 });
 
-const { WORKSPACE_AGENT } = require("../../../utils/agents/defaults");
+const {
+  WORKSPACE_AGENT,
+  skillToolsFromSettings,
+} = require("../../../utils/agents/defaults");
 
 describe("WORKSPACE_AGENT.getDefinition", () => {
   beforeEach(() => {
@@ -138,5 +141,39 @@ describe("WORKSPACE_AGENT.getDefinition", () => {
       null,
       workspace.id
     );
+  });
+});
+
+describe("skillToolsFromSettings", () => {
+  const SEARCH = "context-search#context-search";
+  const SAVE = "context-search#save-memory";
+  const ALL = ["search-documents", "search-memories", "save-memory"];
+
+  function settings(stored) {
+    SystemSettings.getValueOrFallback = jest.fn(async ({ label }, fallback) =>
+      stored[label] ? JSON.stringify(stored[label]) : fallback
+    );
+  }
+
+  it.each([
+    ["search-memories", ["search-memories"], [SEARCH, SAVE], []],
+    ["save-memory", ["save-memory"], [SEARCH], ["save-memory"]],
+    ["save-memory", ALL, [], ["context-search", "save-memory"]],
+    ["context-search", ["save-memory"], [SEARCH], ["save-memory"]],
+  ])("toggling %s with %j off", async (skill, disabled, load, unload) => {
+    settings({ disabled_context_search_skills: disabled });
+    expect(await skillToolsFromSettings(skill)).toEqual({ load, unload });
+  });
+
+  it("unloads everything when context search itself is off", async () => {
+    settings({ disabled_agent_skills: ["context-search"] });
+    expect(await skillToolsFromSettings("context-search")).toEqual({
+      load: [],
+      unload: ["context-search", "save-memory"],
+    });
+  });
+
+  it("is null for skills that do not pick their own tools", async () => {
+    expect(await skillToolsFromSettings("web-scraping")).toBeNull();
   });
 });

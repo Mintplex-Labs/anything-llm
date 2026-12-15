@@ -18,6 +18,7 @@ const AGENT_SETTINGS = [
   "agent_sql_connections",
   "default_agent_skills",
   "disabled_agent_skills",
+  "disabled_context_search_skills",
   "disabled_filesystem_skills",
   "disabled_create_files_skills",
   "disabled_gmail_skills",

@@ -3,13 +3,14 @@ import AgentSQLConnectorSelection from "./SQLConnectorSelection";
 import GenericSkillPanel from "./GenericSkillPanel";
 import GenerateImageSkillPanel from "./GenerateImageSkillPanel";
 import DefaultSkillPanel from "./DefaultSkillPanel";
+import ContextSearchSkillPanel from "./ContextSearchSkillPanel";
 import FileSystemSkillPanel from "./FileSystemSkillPanel";
 import CreateFileSkillPanel from "./CreateFileSkillPanel";
 import GMailSkillPanel from "./GMailSkillPanel";
 import GoogleCalendarSkillPanel from "./GoogleCalendarSkillPanel";
 import OutlookSkillPanel from "./OutlookSkillPanel";
 import {
-  Brain,
+  MagnifyingGlass,
   File,
   Browser,
   ChartBar,
@@ -18,7 +19,7 @@ import {
   CalendarCheck,
   ImageSquare,
 } from "@phosphor-icons/react";
-import RAGImage from "@/media/agents/rag-memory.png";
+import ContextSearchImage from "@/media/agents/context-search.png";
 import SummarizeImage from "@/media/agents/view-summarize.png";
 import ScrapeWebsitesImage from "@/media/agents/scrape-websites.png";
 import GenerateChartsImage from "@/media/agents/generate-charts.png";
@@ -31,13 +32,13 @@ import GoogleCalendarIcon from "./GoogleCalendarSkillPanel/google-calendar.png";
 import ScheduledJobsImage from "@/media/agents/scheduled-jobs.png";
 
 export const getDefaultSkills = (t) => ({
-  "rag-memory": {
-    title: t("agent.skill.rag.title"),
-    description: t("agent.skill.rag.description"),
-    component: DefaultSkillPanel,
-    icon: Brain,
-    image: RAGImage,
-    skill: "rag-memory",
+  "context-search": {
+    title: t("agent.skill.contextSearch.title"),
+    description: t("agent.skill.contextSearch.description"),
+    component: ContextSearchSkillPanel,
+    icon: MagnifyingGlass,
+    image: ContextSearchImage,
+    skill: "context-search",
   },
   "document-summarizer": {
     title: t("agent.skill.view.title"),

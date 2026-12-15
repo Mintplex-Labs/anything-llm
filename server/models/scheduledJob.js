@@ -334,13 +334,9 @@ const ScheduledJob = {
       !outlookConfig.clientSecret ||
       !outlookConfig.accessToken;
 
-    // Default skills (always available)
+    // Default skills (always available). Context search is left out: it searches a
+    // workspace and saves to it, and a scheduled job has no workspace.
     const DEFAULT_SKILLS = [
-      {
-        id: "rag-memory",
-        name: "RAG Memory",
-        description: "Recall and cite information from embedded documents",
-      },
       {
         id: "document-summarizer",
         name: "Document Summarizer",

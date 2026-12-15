@@ -1,3 +1,4 @@
+import { getContextSearchSkills } from "@/pages/Admin/Agents/ContextSearchSkillPanel";
 import { getCreateFileSkills } from "@/pages/Admin/Agents/CreateFileSkillPanel";
 import { getFileSystemSubSkills } from "@/pages/Admin/Agents/FileSystemSkillPanel";
 import { getGmailSkills } from "@/pages/Admin/Agents/GMailSkillPanel/utils";
@@ -24,6 +25,10 @@ function flattenCategorySkills(categorizedSkills) {
  * 2. The rest is handled automatically by useSubSkillPreferences hook
  */
 export const SUB_SKILL_REGISTRY = {
+  "context-search": {
+    preferenceKey: "disabled_context_search_skills",
+    getSubSkills: (t) => getContextSearchSkills(t),
+  },
   "create-files-agent": {
     preferenceKey: "disabled_create_files_skills",
     getSubSkills: (t) => getCreateFileSkills(t),

@@ -318,10 +318,26 @@ const TRANSLATIONS = {
       wait: "-- modeller bekleniyor --",
     },
     skill: {
-      rag: {
-        title: "RAG ve uzun vadeli hafıza",
+      contextSearch: {
+        title: "Bağlam arama",
         description:
-          'Ajana, yerel belgelerinizi kullanarak soruları yanıtlatma veya bazı içerikleri "hatırlaması" için uzun vadeli hafıza kullanma izni verin.',
+          "Ajanın, bir soruyu yanıtlamaya yardımcı olmak için gömülü belgelerinizde ve anılarınızda arama yapmasına, ayrıca siz istediğinizde yeni anılar kaydetmesine izin verin.",
+        skills: {
+          "search-documents": {
+            title: "Gömülü belgeler",
+            description: "Çalışma alanına gömülü belgelerde arama yapın",
+          },
+          "search-memories": {
+            title: "Anılar",
+            description:
+              "Genel anılarınızda ve çalışma alanı anılarınızda arama yapın",
+          },
+          "save-memory": {
+            title: "Anıları kaydet",
+            description:
+              "Ajandan bir şeyi hatırlamasını istediğinizde bir çalışma alanı anısı kaydedin",
+          },
+        },
       },
       view: {
         title: "Belgeleri görüntüleme & özetleme",
@@ -1413,16 +1429,10 @@ const TRANSLATIONS = {
     sub_skills: "Alt beceriler",
     memories: {
       title: "Anılar",
-      empty:
-        "Şimdilik herhangi bir anı oluşmadı. Chatbot ile etkileşiminiz arttıkça, daha fazla anı oluşacaktır.",
-      empty_cta: "yeni bir anı yarat",
+      empty: "Henüz anı yok. Ajandan bir şeyi hatırlamasını isteyin ya da",
+      empty_cta: "yeni bir anı oluşturun",
       tab_workspace: "Çalışma alanı",
       tab_global: "Genel",
-      toggle: {
-        label: "Kişiselleştirme özelliğini etkinleştirin",
-        description:
-          "Asistanınızın, sizin veya bu çalışma ortamıyla ilgili bilgileri hatırlamasını ve bunları konuşmalarda kullanmasını sağlayın.",
-      },
       auto_extraction: {
         label: "Otomatik Anılar",
         description:

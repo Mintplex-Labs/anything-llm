@@ -182,7 +182,7 @@ class BackgroundService {
 
   /**
    * Sync the memory extraction job based on current settings.
-   * Called when memory_enabled or memory_auto_extraction changes.
+   * Called when memory_auto_extraction changes.
    * @param {boolean} enabled - The desired state (should the extraction job run?)
    */
   async syncMemoryJob(enabled) {

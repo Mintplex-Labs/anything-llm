@@ -171,7 +171,7 @@ ${JSON.stringify(def.parameters.properties, null, 4)}\n`;
       Your task is to pick a **single** function that we will use to call, if any seem useful or relevant for the user query.
 
       All JSON responses should have two keys.
-      'name': this is the name of the function name to call. eg: 'web-scraper', 'rag-memory', etc..
+      'name': this is the name of the function name to call. eg: 'web-scraper', 'context-search', etc..
       'arguments': this is an object with the function properties to invoke the function.
       DO NOT INCLUDE ANY OTHER KEYS IN JSON RESPONSES.
 

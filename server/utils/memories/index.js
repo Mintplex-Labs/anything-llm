@@ -9,10 +9,19 @@
  * the current prompt + recent history (only when there are more than
  * Memory.MAX_INJECTED_WORKSPACE_LIMIT to choose from), formats the selected memories as
  * a markdown section, and appends it to the system prompt. Returns the
- * original prompt unchanged when memories are disabled or the user has none.
+ * original prompt unchanged when the user has no memories.
+ *
+ * Also exports `searchMemories(opts)`, which the agent's context search uses to
+ * find the memories that match a query.
  */
 const { Memory } = require("../../models/memory");
-const { SystemSettings } = require("../../models/systemSettings");
+
+/**
+ * Lowest reranker score for a memory to count as a match in a search. Scores are
+ * not spread evenly: unrelated memories score under 0.0001, and a loosely worded
+ * match can be as low as 0.001.
+ */
+const MIN_SEARCH_SCORE = 0.0005;
 
 /**
  * Fetches and formats relevant memories for injection into the system prompt.
@@ -25,12 +34,10 @@ const { SystemSettings } = require("../../models/systemSettings");
  */
 async function getMemoriesForPrompt(userId, workspaceId, prompt, rawHistory) {
   try {
-    const enabled = await SystemSettings.memoriesEnabled();
-    if (!enabled) return "";
-
     const [globalMemories, workspaceMemories] = await Promise.all([
       Memory.globalForUser(userId ?? null),
-      Memory.forUserWorkspace(userId ?? null, workspaceId),
+      // Scheduled jobs have no workspace
+      workspaceId ? Memory.forUserWorkspace(userId ?? null, workspaceId) : [],
     ]);
 
     if (globalMemories.length === 0 && workspaceMemories.length === 0)
@@ -58,6 +65,51 @@ async function getMemoriesForPrompt(userId, workspaceId, prompt, rawHistory) {
 }
 
 /**
+ * Scores memories against a query and returns the best matches, best first.
+ * @param {object[]} memories
+ * @param {string} query
+ * @returns {Promise<{memory: object, score: number}[]>}
+ */
+async function rankMemories(memories, query) {
+  const {
+    NativeEmbeddingReranker,
+  } = require("../EmbeddingRerankers/native/index.js");
+  const reranked = await new NativeEmbeddingReranker().rerank(
+    query,
+    memories.map((m) => ({ text: m.content })),
+    { topK: Memory.MAX_INJECTED_WORKSPACE_LIMIT }
+  );
+  return reranked.map((r) => ({
+    memory: memories[r.rerank_corpus_id],
+    score: r.rerank_score,
+  }));
+}
+
+/**
+ * Finds the user's global and workspace memories that match a query.
+ * @param {Object} opts
+ * @param {number|null} opts.userId
+ * @param {number} opts.workspaceId
+ * @param {string} opts.query
+ * @returns {Promise<object[]>} Matching memories, best first
+ */
+async function searchMemories({ userId, workspaceId, query }) {
+  const memories = (
+    await Promise.all([
+      Memory.globalForUser(userId),
+      Memory.forUserWorkspace(userId, workspaceId),
+    ])
+  ).flat();
+  if (memories.length === 0) return [];
+
+  const matches = (await rankMemories(memories, query))
+    .filter(({ score }) => score >= MIN_SEARCH_SCORE)
+    .map(({ memory }) => memory);
+  Memory.updateLastUsed(matches.map((m) => m.id));
+  return matches;
+}
+
+/**
  * Reranks workspace memories against the current prompt + recent history.
  * Falls back to most recently created memories if reranker fails.
  * @param {object[]} memories
@@ -67,24 +119,13 @@ async function getMemoriesForPrompt(userId, workspaceId, prompt, rawHistory) {
  */
 async function rerankMemories(memories, prompt, rawHistory) {
   try {
-    const {
-      NativeEmbeddingReranker,
-    } = require("../EmbeddingRerankers/native/index.js");
-    const reranker = new NativeEmbeddingReranker();
-
     const recentMessages = (rawHistory || [])
       .slice(-3)
       .map((m) => m.prompt)
       .filter(Boolean)
       .join(" ");
     const query = `${prompt} ${recentMessages}`.trim();
-    const documents = memories.map((m) => ({ text: m.content }));
-
-    const reranked = await reranker.rerank(query, documents, {
-      topK: Memory.MAX_INJECTED_WORKSPACE_LIMIT,
-    });
-
-    return reranked.map((r) => memories[r.rerank_corpus_id]);
+    return (await rankMemories(memories, query)).map(({ memory }) => memory);
   } catch (error) {
     console.error(
       "[Memory Injection] Reranker failed, falling back to recent:",
@@ -136,4 +177,4 @@ async function promptWithMemories({
     : systemPrompt;
 }
 
-module.exports = { promptWithMemories };
+module.exports = { promptWithMemories, searchMemories };
