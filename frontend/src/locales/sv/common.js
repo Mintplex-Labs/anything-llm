@@ -248,12 +248,6 @@ const TRANSLATIONS = {
           "ger svar <b>endast</b> om dokumentkontext hittas.<br />Du behöver använda kommandot @agent för att använda verktyg.",
       },
     },
-    history: {
-      title: "Chatthistorik",
-      "desc-start":
-        "Antalet tidigare chattar som inkluderas i svarets korttidsminne.",
-      recommend: "Rekommenderat: 20. ",
-    },
     prompt: {
       title: "Systemprompt",
       description:
@@ -307,6 +301,21 @@ const TRANSLATIONS = {
       "Svaret uppnådde den maximala tillåtna token-gränsen. Öka modellens maximala antal tillåtna tokens för att möjliggöra längre svar.",
     no_response: "Modellen kunde inte svara.",
     agent_session_exited: "Du avslutade agentsessionen.",
+    history_overflow: {
+      title: "Kontexthantering",
+      description:
+        "Vad som händer när en chatt inte längre ryms i modellens kontextfönster.",
+      compact: {
+        title: "Sammanfatta äldre meddelanden (rekommenderas)",
+        description:
+          "Äldre meddelanden ersätts av en sammanfattning, som /compact gör.",
+      },
+      prune: {
+        title: "Ta bort de äldsta meddelandena",
+        description:
+          "De äldsta meddelandena utelämnas från det modellen får. Inget sammanfattas.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identifierare för vektordatabas",

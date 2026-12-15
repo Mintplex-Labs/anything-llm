@@ -240,12 +240,6 @@ const TRANSLATIONS = {
         title: "Agencja",
       },
     },
-    history: {
-      title: "Historia czatu",
-      "desc-start":
-        "Liczba poprzednich wiadomości, które zostaną uwzględnione w pamięci krótkotrwałej",
-      recommend: "Zalecane: 20.",
-    },
     prompt: {
       title: "Instrukcja systemowa",
       description:
@@ -298,6 +292,21 @@ const TRANSLATIONS = {
       "Odpowiedź osiągnęła maksymalną dopuszczalną liczbę tokenów. Zwiększ limit maksymalnej liczby tokenów, które model może wygenerować, aby uzyskać dłuższe odpowiedzi.",
     no_response: "Model nie odpowiedział.",
     agent_session_exited: "Sesja agenta została zakończona.",
+    history_overflow: {
+      title: "Zarządzanie kontekstem",
+      description:
+        "Co się dzieje, gdy rozmowa nie mieści się już w oknie kontekstowym modelu.",
+      compact: {
+        title: "Podsumuj starsze wiadomości (zalecane)",
+        description:
+          "Starsze wiadomości są zastępowane podsumowaniem, tak jak robi to /compact.",
+      },
+      prune: {
+        title: "Pomiń najstarsze wiadomości",
+        description:
+          "Najstarsze wiadomości nie są przekazywane modelowi. Nic nie jest podsumowywane.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identyfikator wektorowej bazy danych",

@@ -240,12 +240,6 @@ const TRANSLATIONS = {
         title: "Agente",
       },
     },
-    history: {
-      title: "Histórico de Chat",
-      "desc-start":
-        "Número de chats anteriores que serão incluídos na memória de curto prazo.",
-      recommend: "Recomendado: 20. ",
-    },
     prompt: {
       title: "Prompt de Sistema",
       description:
@@ -298,6 +292,21 @@ const TRANSLATIONS = {
       "A resposta atingiu o limite máximo de tokens de saída. Aumente o limite máximo de tokens de saída do modelo para permitir respostas mais longas.",
     no_response: "O modelo não conseguiu responder.",
     agent_session_exited: "Você encerrou a sessão do agente.",
+    history_overflow: {
+      title: "Gerenciamento de contexto",
+      description:
+        "O que acontece quando uma conversa deixa de caber na janela de contexto do modelo.",
+      compact: {
+        title: "Resumir as mensagens mais antigas (recomendado)",
+        description:
+          "As mensagens mais antigas são substituídas por um resumo, como o /compact faz.",
+      },
+      prune: {
+        title: "Descartar as mensagens mais antigas",
+        description:
+          "As mensagens mais antigas não são enviadas ao modelo. Nada é resumido.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identificador do banco de dados",

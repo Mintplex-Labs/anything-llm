@@ -249,12 +249,6 @@ const TRANSLATIONS = {
           "<b>csak</b> akkor válaszol, ha talál dokumentumkontextust.<br />Az eszközök használatához az @agent parancsot kell használnia.",
       },
     },
-    history: {
-      title: "Csevegési előzmények",
-      "desc-start":
-        "A válasz rövid távú memóriájába bevont korábbi üzenetváltások száma.",
-      recommend: "Ajánlott: 20. ",
-    },
     prompt: {
       title: "Rendszerprompt",
       description:
@@ -307,6 +301,21 @@ const TRANSLATIONS = {
     },
     no_response: "A modell nem tudott válaszolni.",
     agent_session_exited: "Ön befejezte az ügynökmunkamenetet.",
+    history_overflow: {
+      title: "Kontextuskezelés",
+      description:
+        "Mi történik, ha a csevegés már nem fér bele a modell kontextusablakába.",
+      compact: {
+        title: "Régebbi üzenetek összefoglalása (ajánlott)",
+        description:
+          "A régebbi üzenetek helyét összefoglaló veszi át, ahogy a /compact is teszi.",
+      },
+      prune: {
+        title: "A legrégebbi üzenetek elhagyása",
+        description:
+          "A legrégebbi üzeneteket a modell nem kapja meg. Semmi nem kerül összefoglalásra.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Vektoradatbázis-azonosító",

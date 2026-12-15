@@ -248,12 +248,6 @@ const TRANSLATIONS = {
         title: "Zástupce",
       },
     },
-    history: {
-      title: "Historie chatu",
-      "desc-start":
-        "Počet předchozích chatů, které budou zahrnuty do krátkodobé paměti odpovědi.",
-      recommend: "Doporučeno 20. ",
-    },
     prompt: {
       title: "Systémová výzva",
       description:
@@ -306,6 +300,20 @@ const TRANSLATIONS = {
       "Odpověď dosáhla maximálního limitu tokenů. Zvyšte maximální počet tokenů, které model může generovat, aby bylo možné získat delší odpovědi.",
     no_response: "Model nedokázal odpovědět.",
     agent_session_exited: "Ukončili jste relaci agenta.",
+    history_overflow: {
+      title: "Správa kontextu",
+      description:
+        "Co se stane, když se chat už nevejde do kontextového okna modelu.",
+      compact: {
+        title: "Shrnout starší zprávy (doporučeno)",
+        description:
+          "Starší zprávy se nahradí shrnutím, stejně jako při použití /compact.",
+      },
+      prune: {
+        title: "Vynechat nejstarší zprávy",
+        description: "Nejstarší zprávy se modelu nepředají. Nic se neshrnuje.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identifikátor vektorové databáze",

@@ -241,12 +241,6 @@ const TRANSLATIONS = {
         title: "Vertreter",
       },
     },
-    history: {
-      title: "Chat-Verlauf",
-      "desc-start":
-        "Die Anzahl der vorherigen Chats, die in das Kurzzeitgedächtnis der Antwort einbezogen werden.",
-      recommend: "Empfohlen 20. ",
-    },
     prompt: {
       title: "Prompt",
       description:
@@ -299,6 +293,21 @@ const TRANSLATIONS = {
       "Die Antwort hat das maximale Limit an Ausgabe-Token erreicht. Erhöhen Sie die maximale Anzahl an Ausgabe-Token des Modells, um längere Antworten zu ermöglichen.",
     no_response: "Das Modell hat nicht geantwortet.",
     agent_session_exited: "Sie haben die Agentensitzung beendet.",
+    history_overflow: {
+      title: "Kontextverwaltung",
+      description:
+        "Was passiert, wenn ein Chat nicht mehr in das Kontextfenster des Modells passt.",
+      compact: {
+        title: "Ältere Nachrichten zusammenfassen (empfohlen)",
+        description:
+          "Ältere Nachrichten werden durch eine Zusammenfassung ersetzt, wie es /compact tut.",
+      },
+      prune: {
+        title: "Älteste Nachrichten weglassen",
+        description:
+          "Die ältesten Nachrichten werden nicht an das Modell übergeben. Es wird nichts zusammengefasst.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Vektordatenbank-Identifikator",

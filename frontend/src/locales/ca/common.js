@@ -250,12 +250,6 @@ const TRANSLATIONS = {
           "proporcionarà respostes <b>només</b> si es troba context del document.<br />Hauràs d'usar l'ordre @agent per fer servir eines.",
       },
     },
-    history: {
-      title: "Historial de xat",
-      "desc-start":
-        "El nombre de xats anteriors que s'inclouran a la memòria a curt termini de la resposta.",
-      recommend: "Se'n recomanen 20. ",
-    },
     prompt: {
       title: "Missatge del sistema",
       description:
@@ -309,6 +303,21 @@ const TRANSLATIONS = {
       "La resposta ha arribat al límit de tokens de sortida. Augmenta el nombre màxim de tokens de sortida del model per permetre respostes més llargues.",
     no_response: "El model no ha pogut respondre.",
     agent_session_exited: "Has finalitzat la sessió de l'agent.",
+    history_overflow: {
+      title: "Gestió del context",
+      description:
+        "Què passa quan un xat ja no cap a la finestra de context del model.",
+      compact: {
+        title: "Resumeix els missatges antics (recomanat)",
+        description:
+          "Els missatges antics se substitueixen per un resum, com fa /compact.",
+      },
+      prune: {
+        title: "Descarta els missatges més antics",
+        description:
+          "Els missatges més antics no s'envien al model. No es resumeix res.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identificador de la base de dades vectorial",
