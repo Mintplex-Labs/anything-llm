@@ -48,8 +48,8 @@ export default function ChatSettings({ workspace }) {
       >
         <WorkspaceLLMSelection settings={settings} workspace={workspace} />
         <ChatModeSelection workspace={workspace} />
-        <MessageHistoryOverflow workspace={workspace} />
         <ChatPromptSettings workspace={workspace} />
+        <MessageHistoryOverflow workspace={workspace} />
         <ChatQueryRefusalResponse workspace={workspace} />
         <ChatTemperatureSettings workspace={workspace} />
       </AutosaveForm>

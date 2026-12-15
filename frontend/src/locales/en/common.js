@@ -422,13 +422,13 @@ const TRANSLATIONS = {
       },
     },
     history_overflow: {
-      title: "Long Chats",
+      title: "Context Management",
       description:
         "What happens when a chat no longer fits in the model's context window.",
       compact: {
         title: "Summarize older messages (recommended)",
         description:
-          "Older messages are replaced by a summary, as /compact does. A marker in the chat shows where.",
+          "Older messages are replaced by a summary, as /compact does.",
       },
       prune: {
         title: "Drop the oldest messages",
