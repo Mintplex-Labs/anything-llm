@@ -166,13 +166,14 @@ async function findFileSource(storageFilename, { user, isMultiUser }) {
 }
 
 // Search workspace chats the user has access to. In single-user mode all
-// workspaces are accessible; in multi-user mode only workspaces assigned to
-// the user are. Returns the matching chat's workspace + display filename.
+// workspaces are accessible; in multi-user mode only the user's own chats in
+// workspaces assigned to them are. Returns the matching chat's workspace +
+// display filename.
 async function findInWorkspaceChats(storageFilename, { user, isMultiUser }) {
-  const workspaces =
-    isMultiUser && user
-      ? await Workspace.whereWithUser(user)
-      : await Workspace.where();
+  if (isMultiUser && !user) return null;
+  const workspaces = isMultiUser
+    ? await Workspace.whereWithUser(user)
+    : await Workspace.where();
 
   const workspaceIds = workspaces.map((w) => w.id);
   if (workspaceIds.length === 0) return null;
@@ -181,6 +182,7 @@ async function findInWorkspaceChats(storageFilename, { user, isMultiUser }) {
   const chats = await WorkspaceChats.where({
     workspaceId: { in: workspaceIds },
     response: { contains: storageFilename },
+    ...(isMultiUser ? { user_id: user.id } : {}),
   });
 
   for (const chat of chats) {
