@@ -66,16 +66,13 @@ function CompactionDetails({ compaction }) {
     chatCount = 0,
     originalTokens = 0,
     summaryTokens = 0,
-    keptRecent = false,
   } = compaction;
   const savedTokens = Math.max(originalTokens - summaryTokens, 0);
 
   return (
     <>
       <p className="text-xs text-zinc-400 light:text-slate-500">
-        {keptRecent
-          ? t("chat_window.compaction.description_kept_recent")
-          : t("chat_window.compaction.description")}
+        {t("chat_window.compaction.description")}
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Stat

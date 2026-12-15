@@ -583,7 +583,6 @@ describe("compactOverflowingChat", () => {
       summary: expect.objectContaining({
         type: "chatCompaction",
         content: "A summary.",
-        keptRecent: true,
       }),
     });
   });
@@ -765,7 +764,6 @@ describe("withSummaryMarkers", () => {
       "user 4",
       "assistant 4",
     ]);
-    expect(marked[6].keptRecent).toBe(true);
   });
 
   it("places a marker after the last chat of each summary", async () => {

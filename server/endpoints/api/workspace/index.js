@@ -39,7 +39,7 @@ function apiWorkspaceEndpoints(app) {
             name: "My New Workspace",
             similarityThreshold: 0.7,
             openAiTemp: 0.7,
-            openAiHistory: 20,
+            messageHistoryOverflow: "compact",
             openAiPrompt: "Custom prompt for responses",
             queryRefusalResponse: "Custom refusal message",
             chatMode: "chat",
@@ -61,7 +61,7 @@ function apiWorkspaceEndpoints(app) {
                 "createdAt": "2023-08-17 00:45:03",
                 "openAiTemp": null,
                 "lastUpdatedAt": "2023-08-17 00:45:03",
-                "openAiHistory": 20,
+                "messageHistoryOverflow": null,
                 "openAiPrompt": null
               },
               message: 'Workspace created'
@@ -125,7 +125,7 @@ function apiWorkspaceEndpoints(app) {
                   "createdAt": "2023-08-17 00:45:03",
                   "openAiTemp": null,
                   "lastUpdatedAt": "2023-08-17 00:45:03",
-                  "openAiHistory": 20,
+                  "messageHistoryOverflow": null,
                   "openAiPrompt": null,
                   "threads": []
                 }
@@ -185,7 +185,7 @@ function apiWorkspaceEndpoints(app) {
                   "createdAt": "2023-08-17 00:45:03",
                   "openAiTemp": null,
                   "lastUpdatedAt": "2023-08-17 00:45:03",
-                  "openAiHistory": 20,
+                  "messageHistoryOverflow": null,
                   "openAiPrompt": null,
                   "documents": [],
                   "threads": []
@@ -293,7 +293,7 @@ function apiWorkspaceEndpoints(app) {
           example: {
             "name": 'Updated Workspace Name',
             "openAiTemp": 0.2,
-            "openAiHistory": 20,
+            "messageHistoryOverflow": "prune",
             "openAiPrompt": "Respond to all inquires and questions in binary - do not respond in any other format."
           }
         }
@@ -312,7 +312,7 @@ function apiWorkspaceEndpoints(app) {
                 "createdAt": "2023-08-17 00:45:03",
                 "openAiTemp": null,
                 "lastUpdatedAt": "2023-08-17 00:45:03",
-                "openAiHistory": 20,
+                "messageHistoryOverflow": null,
                 "openAiPrompt": null,
                 "documents": []
               },
@@ -476,7 +476,7 @@ function apiWorkspaceEndpoints(app) {
                 "createdAt": "2023-08-17 00:45:03",
                 "openAiTemp": null,
                 "lastUpdatedAt": "2023-08-17 00:45:03",
-                "openAiHistory": 20,
+                "messageHistoryOverflow": null,
                 "openAiPrompt": null,
                 "documents": []
               },
