@@ -535,10 +535,25 @@ const TRANSLATIONS = {
       wait: "-- waiting for models --",
     },
     skill: {
-      rag: {
-        title: "RAG & long-term memory",
+      contextSearch: {
+        title: "Context search",
         description:
-          'Allow the agent to leverage your local documents to answer a query or ask the agent to "remember" pieces of content for long-term memory retrieval.',
+          "Allow the agent to search your embedded documents and memories to help answer a query, and to save new memories when you ask.",
+        skills: {
+          "search-documents": {
+            title: "Embedded documents",
+            description: "Search the documents embedded in the workspace",
+          },
+          "search-memories": {
+            title: "Memories",
+            description: "Search your global and workspace memories",
+          },
+          "save-memory": {
+            title: "Save memories",
+            description:
+              "Save a workspace memory when you ask the agent to remember something",
+          },
+        },
       },
       view: {
         title: "View & summarize documents",
@@ -2034,16 +2049,10 @@ const TRANSLATIONS = {
     },
     memories: {
       title: "Memories",
-      empty:
-        "No memories so far. After you interact with the chatbot more memories will fill in or",
+      empty: "No memories so far. Ask the agent to remember something, or",
       empty_cta: "create a new memory",
       tab_workspace: "Workspace",
       tab_global: "Global",
-      toggle: {
-        label: "Enable Personalization",
-        description:
-          "Allow your assistant to recall facts about you or this workspace and use them in conversations",
-      },
       auto_extraction: {
         label: "Automatic Memories",
         description:

@@ -8,7 +8,7 @@ const MCPCompatibilityLayer = require("../MCP");
 
 // This is a list of skills that are built-in and default enabled.
 const DEFAULT_SKILLS = [
-  AgentPlugins.memory.name,
+  AgentPlugins.contextSearch.name,
   AgentPlugins.docSummarizer.name,
   AgentPlugins.webScraping.name,
   AgentPlugins.webBrowsing.name,
@@ -140,10 +140,13 @@ async function agentSkillsFromSystemSettings() {
     ),
     []
   );
-  DEFAULT_SKILLS.forEach((skill) => {
-    if (!_disabledDefaultSkills.includes(skill))
-      systemFunctions.push(AgentPlugins[skill].name);
-  });
+  for (const skill of DEFAULT_SKILLS) {
+    if (_disabledDefaultSkills.includes(skill)) continue;
+    const plugin = AgentPlugins[skill];
+    if (Array.isArray(plugin.plugin))
+      systemFunctions.push(...(await plugin.enabledTools()));
+    else systemFunctions.push(plugin.name);
+  }
 
   // Load non-imported built-in skills that are configurable.
   const _setting = safeJsonParse(
@@ -263,9 +266,37 @@ function resolveAgentSkill(skill = "", { serverName = null } = {}) {
   return { loadable: [skill], registered: [skill] };
 }
 
+/**
+ * The tools a skill should have loaded and unloaded under the saved settings, for
+ * a skill that picks its own tools (`enabledTools`). One of its toggles does not
+ * always match one tool, so the toggled name alone does not say what to change.
+ * @param {string} skill - The skill, or one of its toggles.
+ * @returns {Promise<{load: string[], unload: string[]}|null>} `parent#child` names to
+ * load and function names to unload, or null when the skill does not pick its own tools.
+ */
+async function skillToolsFromSettings(skill = "") {
+  const plugin = Object.values(AgentPlugins).find(
+    (p) => p.enabledTools && (p.name === skill || p.toggles.includes(skill))
+  );
+  if (!plugin) return null;
+
+  const active = await agentSkillsFromSystemSettings();
+  const tools = plugin.plugin.map(({ name }) => ({
+    name,
+    id: `${plugin.name}#${name}`,
+  }));
+  return {
+    load: tools.filter(({ id }) => active.includes(id)).map(({ id }) => id),
+    unload: tools
+      .filter(({ id }) => !active.includes(id))
+      .map(({ name }) => name),
+  };
+}
+
 module.exports = {
   USER_AGENT,
   WORKSPACE_AGENT,
   agentSkillsFromSystemSettings,
   resolveAgentSkill,
+  skillToolsFromSettings,
 };

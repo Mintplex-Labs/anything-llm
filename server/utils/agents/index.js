@@ -19,6 +19,7 @@ const {
   USER_AGENT,
   WORKSPACE_AGENT,
   resolveAgentSkill,
+  skillToolsFromSettings,
 } = require("./defaults");
 const ImportedPlugin = require("./imported");
 const { AgentFlows } = require("../agentFlows");
@@ -799,8 +800,20 @@ class AgentHandler {
    */
   async #toggleAgentTool({ skill, enabled = true, serverName = null }) {
     if (!skill || !this.aibitat?.agents.has(WORKSPACE_AGENT.name)) return;
-    const { loadable, registered } = resolveAgentSkill(skill, { serverName });
     const agent = () => this.aibitat.agents.get(WORKSPACE_AGENT.name);
+
+    const tools = await skillToolsFromSettings(skill);
+    if (tools) {
+      for (const name of tools.unload) this.aibitat.removeFunction(name);
+      for (const entry of tools.load) {
+        if (!agent().functions.includes(entry)) agent().functions.push(entry);
+        await this.#attachPluginByName(entry, this.#args);
+      }
+      this.log(`Updated the tools of ${skill} mid-session.`);
+      return;
+    }
+
+    const { loadable, registered } = resolveAgentSkill(skill, { serverName });
 
     if (enabled) {
       for (const entry of loadable) {
