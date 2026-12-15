@@ -595,6 +595,35 @@ describe("compactOverflowingChat", () => {
     expect(await compact(connector)).not.toBeNull();
   });
 
+  it("waits for a local provider to look up the model's context window", async () => {
+    // Until the lookup is done the connector reports a default that is too large.
+    const connector = chatConnector(summaryOf("A summary."));
+    let contextWindow = 100_000;
+    connector.promptWindowLimit = () => contextWindow;
+    connector.assertModelContextLimits = jest.fn(async () => {
+      contextWindow = 4_000;
+    });
+
+    expect(await compact(connector)).not.toBeNull();
+    expect(connector.assertModelContextLimits).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not compact when a summary would free too little", async () => {
+    // The system prompt is ~3,000 of 4,000 tokens. Summarizing the one chat
+    // of history would leave the prompt at the trigger again a turn later.
+    const connector = chatConnector([], { promptWindowLimit: 4_000 });
+    const result = await compact(connector, {
+      promptArgs: {
+        systemPrompt: words(3_000, "document"),
+        chatHistory: asHistory([longChats[0]]),
+        userPrompt: "And then?",
+      },
+      rawHistory: [longChats[0]],
+    });
+    expect(result).toBeNull();
+    expect(connector.streamGetChatCompletion).not.toHaveBeenCalled();
+  });
+
   it("does not compact when the history is not what fills the window", async () => {
     // A pinned document larger than the window. A summary would not make the
     // prompt fit, and would be made again on every turn.
