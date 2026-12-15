@@ -198,6 +198,10 @@ class PaperlessNgxLoader {
           return htmlToText(await response.text(), {
             wordwrap: false,
             preserveNewlines: true,
+            selectors: ["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
+              selector,
+              options: { uppercase: false },
+            })),
           });
         default:
           // Returned verbatim so angle-bracketed text like `<john@example.com>`
