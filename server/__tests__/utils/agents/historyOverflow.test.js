@@ -155,6 +155,30 @@ describe("fitAgentChatHistory", () => {
     expect(aibitat._chats).toHaveLength(5);
   });
 
+  it("builds the chat connector once per model and waits for its context window", async () => {
+    const assertModelContextLimits = jest.fn().mockResolvedValue();
+    getLLMProvider.mockReturnValue({
+      model: "gpt-4o",
+      promptWindowLimit: () => 4_000,
+      assertModelContextLimits,
+    });
+    const aibitat = agentWith(2);
+
+    await fit(aibitat);
+    await fit(aibitat);
+    expect(getLLMProvider).toHaveBeenCalledTimes(1);
+    expect(assertModelContextLimits).toHaveBeenCalledTimes(2);
+
+    // A routed workspace moved to another model.
+    aibitat.defaultProvider = { provider: "openai", model: "gpt-4o-mini" };
+    await fit(aibitat);
+    expect(getLLMProvider).toHaveBeenCalledTimes(2);
+    expect(getLLMProvider).toHaveBeenLastCalledWith({
+      provider: "openai",
+      model: "gpt-4o-mini",
+    });
+  });
+
   it("does nothing when the model's context window is unknown", async () => {
     getLLMProvider.mockReturnValue({ promptWindowLimit: () => null });
     const aibitat = agentWith(6);

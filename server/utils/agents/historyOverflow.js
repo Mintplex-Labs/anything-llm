@@ -75,6 +75,33 @@ function pruneAgentChats({
 }
 
 /**
+ * The chat connector of the agent's provider and model. It knows the model's
+ * context window and writes the summaries. It is kept for the session, since
+ * this runs before every completion, and replaced when a routed workspace
+ * switches model.
+ * @returns {Promise<import("../helpers").BaseLLMProvider|null>} null when the provider has no chat connector
+ */
+async function chatConnector(aibitat) {
+  // A routed workspace changes the provider and model from turn to turn.
+  const provider = aibitat.defaultProvider?.provider ?? aibitat.provider;
+  const model = aibitat.defaultProvider?.model ?? aibitat.model;
+  const key = `${provider}:${model}`;
+  try {
+    if (aibitat._historyConnector?.key !== key)
+      aibitat._historyConnector = {
+        key,
+        connector: getLLMProvider({ provider, model }),
+      };
+    const { connector } = aibitat._historyConnector;
+    // Local providers look up the context window a model is loaded with.
+    await connector.assertModelContextLimits?.();
+    return connector;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Makes the chat history an agent is about to send fit the model's context
  * window. An agent has no other handling of this: without it a long
  * conversation is rejected by the provider.
@@ -107,17 +134,10 @@ async function fitAgentChatHistory({
 }) {
   if (turnStart < 2) return false; // no history to compact or drop
 
-  // A routed workspace changes the provider and model from turn to turn.
-  const provider = aibitat.defaultProvider?.provider ?? aibitat.provider;
-  const model = aibitat.defaultProvider?.model ?? aibitat.model;
-  let LLMConnector;
-  try {
-    LLMConnector = getLLMProvider({ provider, model });
-  } catch {
-    return false;
-  }
+  const LLMConnector = await chatConnector(aibitat);
   const contextWindow = LLMConnector?.promptWindowLimit?.();
   if (!(contextWindow > 0)) return false;
+  const model = LLMConnector.model;
 
   const tokenManager = new TokenManager(model);
   const tokensOfTools = toolTokens(tokenManager, functions);

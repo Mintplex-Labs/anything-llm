@@ -39,6 +39,12 @@ const COMPACTED_WINDOW_SHARE = 0.5;
  */
 const COMPACTION_TRIGGER_SHARE = 0.85;
 /**
+ * How much of the context window a compaction has to leave free below that
+ * trigger to be worth its request. With less, the chat would be compacted
+ * again within a turn or two, each time for a few messages.
+ */
+const MIN_FREED_WINDOW_SHARE = 0.15;
+/**
  * The most chat history one compaction reads, in context windows. A very long
  * conversation that has never been compacted would otherwise be summarized in
  * hundreds of requests before the user gets a reply. The chats before that
@@ -331,8 +337,9 @@ async function autoCompact({
  * Whether a prompt should have its chat compacted: it is past
  * `COMPACTION_TRIGGER_SHARE` of the context window, and the chat history is
  * what fills it. When the rest of the prompt (system prompt, documents, the
- * current message, tool definitions and results) is over that by itself, no
- * summary makes it fit, and compacting would run again on every turn.
+ * current message, tool definitions and results) takes up most of the window
+ * by itself, a summary frees too little (see `MIN_FREED_WINDOW_SHARE`) and
+ * compacting would run again on nearly every turn.
  * @param {Object} params
  * @param {number} params.contextWindow
  * @param {number} params.promptTokens - token estimate of the whole prompt
@@ -352,7 +359,10 @@ function shouldCompact({
     Math.floor(contextWindow * COMPACTION_TRIGGER_SHARE)
   );
   if (promptTokens < trigger) return false;
-  return fixedTokens + summaryTokenBudget(LLMConnector) < trigger;
+  return (
+    fixedTokens + summaryTokenBudget(LLMConnector) <=
+    trigger - Math.floor(contextWindow * MIN_FREED_WINDOW_SHARE)
+  );
 }
 
 /**
@@ -376,10 +386,9 @@ function keptHistoryTokens(contextWindow, fixedTokens, LLMConnector) {
 /**
  * Compacts the conversation when the prompt for the next chat fills most of
  * the context window (see `shouldCompact`) and the workspace is not set to
- * prune instead. Call it with
- * what `compressMessages` is about to get and use the returned history and
- * summary in its place. `compressMessages` still has to run after it: it drops
- * history when this did nothing or did not free enough.
+ * prune instead. Call it with what `compressMessages` is about to get and use
+ * the returned history and summary in its place. `compressMessages` still has
+ * to run after it: it drops history when this did nothing or did not free enough.
  * @param {Object} params
  * @param {object} params.workspace
  * @param {object|null} [params.thread]
@@ -405,6 +414,8 @@ async function compactOverflowingChat({
   const { Workspace } = require("../../../models/workspace");
   if (!Workspace.compactsOnOverflow(workspace)) return null;
 
+  // Local providers look up the context window a model is loaded with.
+  await LLMConnector.assertModelContextLimits?.();
   const contextWindow = LLMConnector.promptWindowLimit();
   const tokenManager = new TokenManager(LLMConnector.model);
   const fixedTokens = tokenManager.statsFrom(
