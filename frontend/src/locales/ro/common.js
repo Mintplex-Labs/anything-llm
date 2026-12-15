@@ -752,16 +752,10 @@ const TRANSLATIONS = {
     sub_skills: "Abilități specifice",
     memories: {
       title: "Amintiri",
-      empty:
-        "Până acum, nu există nicio amintire. După ce interacționați mai mult cu chatbot-ul, veți începe să aveți mai multe amintiri.",
+      empty: "Încă nu există amintiri. Cere agentului să țină minte ceva sau",
       empty_cta: "crează o nouă amintire",
       tab_workspace: "Spațiu de lucru",
       tab_global: "Global",
-      toggle: {
-        label: "Activează personalizarea",
-        description:
-          "Permite-i asistentului tău să reamintească informații despre tine sau despre acest spațiu de lucru și să le folosească în conversații.",
-      },
       auto_extraction: {
         label: "Amintiri automate",
         description:
@@ -989,10 +983,26 @@ const TRANSLATIONS = {
       wait: "-- se așteaptă modele --",
     },
     skill: {
-      rag: {
-        title: "RAG & memorie pe termen lung",
+      contextSearch: {
+        title: "Căutare în context",
         description:
-          "Permite agentului să valorifice documentele dumneavoastră locale pentru a răspunde la o interogare sau cereți-i agentului să „rețină” fragmente de conținut pentru a le putea recupera ulterior din memoria pe termen lung.",
+          "Permite agentului să caute în documentele încorporate și în amintirile tale pentru a ajuta la răspunsul la o interogare și să salveze amintiri noi atunci când îi ceri.",
+        skills: {
+          "search-documents": {
+            title: "Documente încorporate",
+            description: "Caută în documentele încorporate în spațiul de lucru",
+          },
+          "search-memories": {
+            title: "Amintiri",
+            description:
+              "Caută în amintirile tale globale și în cele ale spațiului de lucru",
+          },
+          "save-memory": {
+            title: "Salvează amintiri",
+            description:
+              "Salvează o amintire a spațiului de lucru atunci când ceri agentului să țină minte ceva",
+          },
+        },
       },
       view: {
         title: "Vizualizează & rezumă documente",

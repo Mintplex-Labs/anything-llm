@@ -319,10 +319,27 @@ const TRANSLATIONS = {
       wait: "-- wachten op modellen --",
     },
     skill: {
-      rag: {
-        title: "RAG & langetermijngeheugen",
+      contextSearch: {
+        title: "Contextzoeken",
         description:
-          'Sta de agent toe om je lokale documenten te gebruiken om een vraag te beantwoorden of vraag de agent om stukken inhoud "te onthouden" voor langetermijngeheugenopslag.',
+          "Sta de agent toe om te zoeken in je ingebedde documenten en herinneringen om een vraag te helpen beantwoorden, en om nieuwe herinneringen op te slaan als je daarom vraagt.",
+        skills: {
+          "search-documents": {
+            title: "Ingebedde documenten",
+            description:
+              "Zoek in de documenten die in de werkplek zijn ingebed",
+          },
+          "search-memories": {
+            title: "Herinneringen",
+            description:
+              "Zoek in je wereldwijde herinneringen en die van de werkplek",
+          },
+          "save-memory": {
+            title: "Herinneringen opslaan",
+            description:
+              "Sla een herinnering van de werkplek op als je de agent vraagt iets te onthouden",
+          },
+        },
       },
       view: {
         title: "Documenten bekijken & samenvatten",
@@ -1410,16 +1427,10 @@ const TRANSLATIONS = {
     sub_skills: "Specifieke vaardigheden",
     memories: {
       title: "Herinneringen",
-      empty:
-        "Tot nu toe zijn er geen herinneringen. Naarmate je meer interactie hebt met de chatbot, zullen er meer herinneringen worden gevuld.",
+      empty: "Nog geen herinneringen. Vraag de agent iets te onthouden, of",
       empty_cta: "creëer een nieuwe herinnering",
       tab_workspace: "Werkplek",
       tab_global: "Wereldwijd",
-      toggle: {
-        label: "Activeer personalisatie",
-        description:
-          "Laat uw assistent informatie over u of deze werkplek onthouden en deze gebruiken in gesprekken.",
-      },
       auto_extraction: {
         label: "Automatische herinneringen",
         description:

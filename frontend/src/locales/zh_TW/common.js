@@ -302,10 +302,24 @@ const TRANSLATIONS = {
       wait: "-- 正在等待模型 --",
     },
     skill: {
-      rag: {
-        title: "RAG 與長期記憶體",
+      contextSearch: {
+        title: "上下文搜尋",
         description:
-          "讓智慧代理人可運用本機文件回答問題，也能要求智慧代理人「記住」特定內容片段，以供長期記憶擷取。",
+          "讓智慧代理人搜尋已嵌入的文件和回憶，以協助回答問題，並在您要求時儲存新的回憶。",
+        skills: {
+          "search-documents": {
+            title: "已嵌入的文件",
+            description: "搜尋工作空間中已嵌入的文件",
+          },
+          "search-memories": {
+            title: "回憶",
+            description: "搜尋您的全球回憶和工作空間回憶",
+          },
+          "save-memory": {
+            title: "儲存回憶",
+            description: "當您要求智慧代理人記住某事時，儲存一則工作空間回憶",
+          },
+        },
       },
       view: {
         title: "檢視並摘要文件",
@@ -1314,16 +1328,10 @@ const TRANSLATIONS = {
     sub_skills: "細項技能",
     memories: {
       title: "回憶",
-      empty:
-        "目前還沒有相關的回憶。當您與聊天機器人互動後，相關的回憶就會逐漸產生。",
+      empty: "目前還沒有回憶。請讓智慧代理人記住某些內容，或",
       empty_cta: "創造新的回憶",
       tab_workspace: "工作空間",
       tab_global: "全球",
-      toggle: {
-        label: "啟用個人化功能",
-        description:
-          "讓您的助手能夠回憶關於您或這個工作空間的相關資訊，並在對話中使用這些資訊。",
-      },
       auto_extraction: {
         label: "自動回憶",
         description: "請讓您的助理自動在背景中建立記憶",

@@ -354,10 +354,25 @@ const TRANSLATIONS = {
       wait: "-- gaida modeļus --",
     },
     skill: {
-      rag: {
-        title: "RAG un ilgtermiņa atmiņa",
+      contextSearch: {
+        title: "Konteksta meklēšana",
         description:
-          'Ļaujiet aģentam izmantot jūsu lokālos dokumentus, lai atbildētu uz vaicājumu, vai lūdziet aģentu "atcerēties" satura daļas ilgtermiņa atmiņas izguvei.',
+          "Ļaujiet aģentam meklēt iegultajos dokumentos un atgādinājumos, lai palīdzētu atbildēt uz vaicājumu, un saglabāt jaunus atgādinājumus, kad to lūdzat.",
+        skills: {
+          "search-documents": {
+            title: "Iegultie dokumenti",
+            description: "Meklēt darba vietā iegultajos dokumentos",
+          },
+          "search-memories": {
+            title: "Atgādinājumi",
+            description: "Meklēt vispārīgajos un darba vietas atgādinājumos",
+          },
+          "save-memory": {
+            title: "Saglabāt atgādinājumus",
+            description:
+              "Saglabāt darba vietas atgādinājumu, kad lūdzat aģentam kaut ko atcerēties",
+          },
+        },
       },
       view: {
         title: "Skatīt un apkopot dokumentus",
@@ -1576,15 +1591,10 @@ const TRANSLATIONS = {
     memories: {
       title: "Atgādinājumi",
       empty:
-        "Līdz šim nav atmiņu. Kad jūs vairāk iejiegsas ar šo chatbot, atmiņas automātiski sāks pieaugt.",
+        "Pagaidām atgādinājumu nav. Varat palūgt aģentam kaut ko atcerēties vai",
       empty_cta: "izveidot jaunu atmiņu",
       tab_workspace: "Darba vieta",
       tab_global: "Vispārīgs",
-      toggle: {
-        label: "Ievērojiet personīgu pielāgošanu",
-        description:
-          "Ļauj savam asistējam atgāstīt informāciju par Tevi vai šo darba vietu un izmantot šo informāciju sarunās.",
-      },
       auto_extraction: {
         label: "Automātiskas atmiņas",
         description: "Ļauj savam asistējam automātiski veidot atmiņas fons.",

@@ -363,10 +363,25 @@ const TRANSLATIONS = {
       wait: "-- väntar på modeller --",
     },
     skill: {
-      rag: {
-        title: "RAG och långtidsminne",
+      contextSearch: {
+        title: "Kontextsökning",
         description:
-          "Låt agenten använda dina lokala dokument för att besvara en fråga eller be agenten att ”komma ihåg” innehåll för hämtning från långtidsminnet.",
+          "Låt agenten söka bland dina inbäddade dokument och minnen för att hjälpa till att besvara en fråga, och spara nya minnen när du ber om det.",
+        skills: {
+          "search-documents": {
+            title: "Inbäddade dokument",
+            description: "Sök i de dokument som är inbäddade i arbetsytan",
+          },
+          "search-memories": {
+            title: "Minnen",
+            description: "Sök bland dina globala minnen och arbetsytans minnen",
+          },
+          "save-memory": {
+            title: "Spara minnen",
+            description:
+              "Spara ett minne i arbetsytan när du ber agenten komma ihåg något",
+          },
+        },
       },
       view: {
         title: "Visa och sammanfatta dokument",
@@ -1850,16 +1865,10 @@ const TRANSLATIONS = {
     },
     memories: {
       title: "Minnen",
-      empty:
-        "Inga minnen ännu. När du använder chattboten kan fler minnen skapas, eller så kan du",
+      empty: "Inga minnen ännu. Be agenten komma ihåg något, eller",
       empty_cta: "skapa ett nytt minne",
       tab_workspace: "Arbetsyta",
       tab_global: "Globalt",
-      toggle: {
-        label: "Aktivera personanpassning",
-        description:
-          "Låt assistenten komma ihåg fakta om dig eller denna arbetsyta och använda dem i samtal",
-      },
       auto_extraction: {
         label: "Automatiska minnen",
         description: "Låt assistenten automatiskt skapa minnen i bakgrunden",

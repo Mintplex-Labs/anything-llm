@@ -361,10 +361,25 @@ const TRANSLATIONS = {
       wait: "-- laukiama modelių --",
     },
     skill: {
-      rag: {
-        title: "RAG ir ilgalaikė atmintis",
+      contextSearch: {
+        title: "Konteksto paieška",
         description:
-          "Leidžia agentui naudoti jūsų vietinius dokumentus atsakymams arba prašyti agento „įsiminti“ informaciją ilgalaikei atminties paieškai.",
+          "Leidžia agentui ieškoti jūsų įkeltuose dokumentuose ir atmintyse, kad padėtų atsakyti į užklausą, ir išsaugoti naujas atmintis, kai paprašote.",
+        skills: {
+          "search-documents": {
+            title: "Įkelti dokumentai",
+            description: "Ieškoti darbo zonoje įkeltuose dokumentuose",
+          },
+          "search-memories": {
+            title: "Atmintys",
+            description: "Ieškoti pasaulinėse ir darbo zonos atmintyse",
+          },
+          "save-memory": {
+            title: "Išsaugoti atmintis",
+            description:
+              "Išsaugoti darbo zonos atmintį, kai paprašote agento ką nors prisiminti",
+          },
+        },
       },
       view: {
         title: "Peržiūrėti ir apibendrinti dokumentus",
@@ -1595,15 +1610,10 @@ const TRANSLATIONS = {
     memories: {
       title: "Atmintys",
       empty:
-        "Kol kas nėra jokios atminimo. Kai su chatbotu daugiau bendrausite, atminimas bus užpildytas.",
+        "Kol kas atminčių nėra. Galite paprašyti agento ką nors prisiminti arba",
       empty_cta: "sukurti naują atmintį",
       tab_workspace: "Darbo zona",
       tab_global: "Pasaulinis",
-      toggle: {
-        label: "Aaktyvinkite individualizavimą",
-        description:
-          "Leiskite savo asistentui prisiminti faktus apie jus arba šią darbo vietą ir naudoti juos pokalbiuose.",
-      },
       auto_extraction: {
         label: "Automatinės atminimo saugojimo sistemos",
         description:

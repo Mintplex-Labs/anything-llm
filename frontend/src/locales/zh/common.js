@@ -340,10 +340,24 @@ const TRANSLATIONS = {
       wait: "-- 等待模型 --",
     },
     skill: {
-      rag: {
-        title: "检索增强生成和长期记忆",
+      contextSearch: {
+        title: "上下文搜索",
         description:
-          '允许代理利用你的本地文档来回答查询，或要求代理"记住"长期记忆检索的内容片段。',
+          "允许代理搜索已嵌入的文档和回忆以帮助回答查询，并在您要求时保存新的回忆。",
+        skills: {
+          "search-documents": {
+            title: "已嵌入的文档",
+            description: "搜索工作空间中已嵌入的文档",
+          },
+          "search-memories": {
+            title: "回忆",
+            description: "搜索您的全球回忆和工作空间回忆",
+          },
+          "save-memory": {
+            title: "保存回忆",
+            description: "当您要求代理记住某事时，保存一条工作空间回忆",
+          },
+        },
       },
       view: {
         title: "查看和总结文档",
@@ -1465,16 +1479,10 @@ const TRANSLATIONS = {
     sub_skills: "基本技能",
     memories: {
       title: "回忆",
-      empty:
-        "目前还没有任何记忆。当您与聊天机器人进行更多互动时，记忆会逐渐填充。",
+      empty: "目前还没有任何回忆。请让代理记住某些内容，或者",
       empty_cta: "创建一个新的记忆",
       tab_workspace: "工作空间",
       tab_global: "全球",
-      toggle: {
-        label: "启用个性化设置",
-        description:
-          "让你的助手能够回忆起与你或这个工作场所相关的事实，并在对话中使用这些信息。",
-      },
       auto_extraction: {
         label: "自动回忆",
         description: "让您的助手在后台自动创建回忆。",
