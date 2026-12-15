@@ -1291,7 +1291,6 @@ const TRANSLATIONS = {
       stopped:
         "Le résumé a été interrompu. Votre conversation n'a pas été modifiée.",
       failed: "Impossible de résumer la conversation.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Chargement de l'historique du chat...",
     loading_chat_recalling: "Je retrouve notre conversation...",

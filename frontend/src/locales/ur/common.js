@@ -1718,7 +1718,6 @@ const TRANSLATIONS = {
       after: "بعد",
       stopped: "خلاصہ کرنا روک دیا گیا۔ آپ کی چیٹ میں کوئی تبدیلی نہیں کی گئی۔",
       failed: "چیٹ کا خلاصہ نہیں کیا جا سکا۔",
-      description_kept_recent: null,
     },
     loading_chat_history: "چیٹ ہسٹری لوڈ ہو رہی ہے...",
     loading_chat_recalling: "ہماری گفتگو یاد کی جا رہی ہے...",

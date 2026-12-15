@@ -1289,7 +1289,6 @@ const TRANSLATIONS = {
       stopped:
         "Il riepilogo è stato interrotto. La chat non è stata modificata.",
       failed: "Non è stato possibile riassumere la chat.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Caricamento della cronologia chat...",
     loading_chat_recalling: "Recupero la nostra conversazione...",

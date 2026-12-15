@@ -1729,7 +1729,6 @@ const TRANSLATIONS = {
       after: "След",
       stopped: "Обобщаването беше спряно. Чатът ви не е променен.",
       failed: "Чатът не можа да бъде обобщен.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Зареждане на историята на чата...",
     loading_chat_recalling: "Възстановяване на нашия разговор...",

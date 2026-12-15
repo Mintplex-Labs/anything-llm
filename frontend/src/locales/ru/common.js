@@ -1278,7 +1278,6 @@ const TRANSLATIONS = {
       after: "После",
       stopped: "Обобщение остановлено. Ваш чат не изменён.",
       failed: "Не удалось обобщить чат.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Загрузка истории чата...",
     loading_chat_recalling: "Восстанавливаю наш разговор...",

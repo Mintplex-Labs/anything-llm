@@ -1255,7 +1255,6 @@ const TRANSLATIONS = {
       after: "بعد",
       stopped: "تم إيقاف التلخيص. لم يتم تغيير محادثتك.",
       failed: "تعذّر تلخيص المحادثة.",
-      description_kept_recent: null,
     },
     loading_chat_history: "جارٍ تحميل سجل الدردشة...",
     loading_chat_recalling: "جارٍ استرجاع محادثتنا...",

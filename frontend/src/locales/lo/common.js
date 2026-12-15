@@ -1620,7 +1620,6 @@ const TRANSLATIONS = {
       after: "ຫຼັງສະຫຼຸບ",
       stopped: "ການສະຫຼຸບຖືກຢຸດແລ້ວ. ການສົນທະນາຂອງທ່ານບໍ່ໄດ້ຖືກປ່ຽນແປງ.",
       failed: "ບໍ່ສາມາດສະຫຼຸບການສົນທະນານີ້ໄດ້.",
-      description_kept_recent: null,
     },
     loading_chat_history: "ກຳລັງໂຫຼດປະຫວັດການສົນທະນາ...",
     loading_chat_recalling: "ກຳລັງທົບທວນການສົນທະນາຂອງພວກເຮົາ...",

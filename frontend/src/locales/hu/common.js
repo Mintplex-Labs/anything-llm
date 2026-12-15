@@ -1716,7 +1716,6 @@ const TRANSLATIONS = {
       after: "Utána",
       stopped: "Az összefoglalás leállt. A csevegés nem változott.",
       failed: "A csevegést nem sikerült összefoglalni.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Csevegési előzmények betöltése...",
     loading_chat_recalling: "Betöltöm a beszélgetésünket...",

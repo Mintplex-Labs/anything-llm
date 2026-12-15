@@ -1385,7 +1385,6 @@ const TRANSLATIONS = {
       after: "אחרי",
       stopped: "הסיכום הופסק. השיחה לא שונתה.",
       failed: "לא ניתן היה לסכם את השיחה.",
-      description_kept_recent: null,
     },
     loading_chat_history: "טוען היסטוריית צ'אט...",
     loading_chat_recalling: "משחזר את השיחה שלנו...",

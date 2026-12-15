@@ -1686,7 +1686,6 @@ const TRANSLATIONS = {
       after: "बाद में",
       stopped: "सारांश बनाना रोक दिया गया। आपकी चैट में कोई बदलाव नहीं हुआ।",
       failed: "चैट का सारांश नहीं बनाया जा सका।",
-      description_kept_recent: null,
     },
     loading_chat_history: "चैट इतिहास लोड हो रहा है...",
     loading_chat_recalling: "हमारी बातचीत वापस लाई जा रही है...",

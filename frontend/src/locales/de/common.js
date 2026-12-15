@@ -1456,7 +1456,6 @@ const TRANSLATIONS = {
       stopped:
         "Das Zusammenfassen wurde abgebrochen. Ihr Chat wurde nicht verändert.",
       failed: "Der Chat konnte nicht zusammengefasst werden.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Chatverlauf wird geladen...",
     loading_chat_recalling: "Unser Gespräch wird abgerufen...",

@@ -1456,7 +1456,6 @@ const TRANSLATIONS = {
       after: "Po",
       stopped: "Shrnování bylo zastaveno. Váš chat nebyl změněn.",
       failed: "Chat se nepodařilo shrnout.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Načítání historie chatu...",
     loading_chat_recalling: "Obnovuji náš rozhovor...",

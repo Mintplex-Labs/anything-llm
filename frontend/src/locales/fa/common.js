@@ -1259,7 +1259,6 @@ const TRANSLATIONS = {
       after: "بعد",
       stopped: "خلاصه‌سازی متوقف شد. گفتگوی شما تغییر نکرد.",
       failed: "خلاصه کردن گفتگو ممکن نشد.",
-      description_kept_recent: null,
     },
     loading_chat_history: "در حال بارگذاری تاریخچه گفتگو...",
     loading_chat_recalling: "در حال بازیابی گفتگوی ما...",

@@ -1438,7 +1438,6 @@ const TRANSLATIONS = {
       after: "Pēc",
       stopped: "Apkopošana ir apturēta. Jūsu saruna nav mainīta.",
       failed: "Sarunu nevarēja apkopot.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Ielādē tērzēšanas vēsturi...",
     loading_chat_recalling: "Atjaunoju mūsu sarunu...",

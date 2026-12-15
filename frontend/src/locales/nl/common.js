@@ -1275,7 +1275,6 @@ const TRANSLATIONS = {
       after: "Na",
       stopped: "Het samenvatten is gestopt. Je chat is niet gewijzigd.",
       failed: "De chat kon niet worden samengevat.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Chatgeschiedenis laden...",
     loading_chat_recalling: "Ons gesprek ophalen...",

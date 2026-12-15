@@ -1266,7 +1266,6 @@ const TRANSLATIONS = {
       after: "Sau",
       stopped: "Đã dừng tóm tắt. Cuộc trò chuyện của bạn không bị thay đổi.",
       failed: "Không thể tóm tắt cuộc trò chuyện.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Đang tải lịch sử trò chuyện...",
     loading_chat_recalling: "Đang khôi phục cuộc trò chuyện của chúng ta...",

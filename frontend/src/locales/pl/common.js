@@ -1447,7 +1447,6 @@ const TRANSLATIONS = {
       stopped:
         "Podsumowywanie zostało zatrzymane. Twoja rozmowa nie została zmieniona.",
       failed: "Nie udało się podsumować rozmowy.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Ładowanie historii czatu...",
     loading_chat_recalling: "Odtwarzam naszą rozmowę...",
