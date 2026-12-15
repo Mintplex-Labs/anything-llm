@@ -151,9 +151,6 @@ describe("route access", () => {
     }
   });
 
-  // The extension API key check only asks for browserExtension.manage, so
-  // uploading or embedding through the extension must also ask for
-  // documents.manage, like the web document routes do.
   it("requires documents.manage to upload or embed through the browser extension", async () => {
     const extensionOnly = {
       role: "extension-only",
