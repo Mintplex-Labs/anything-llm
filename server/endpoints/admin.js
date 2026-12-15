@@ -184,7 +184,6 @@ function adminEndpoints(app) {
       try {
         const user = await userFromSession(request, response);
         const invites = await Invite.whereWithUsers();
-        // Only show the code of an invite this user could have created.
         for (const invite of invites)
           if (!(await canIssueInvite(user, invite))) invite.code = null;
         response.status(200).json({ invites });

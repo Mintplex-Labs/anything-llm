@@ -27,8 +27,13 @@ async function validRoleSelection(currentUser = {}, newUserParams = {}) {
   return { valid: true, error: null };
 }
 
-// Whether this user could have created this invite: they can give its role and
-// reach every workspace it adds its user to.
+/**
+ * Whether a user could have created an invite: they can give its role and
+ * reach every workspace it adds its user to.
+ * @param {{id: number, role: string, permissions?: string[]}} currentUser
+ * @param {{role: string|null, workspaceIds: string|null}} invite - An invite record. `workspaceIds` is a JSON array.
+ * @returns {Promise<boolean>}
+ */
 async function canIssueInvite(currentUser, invite) {
   if (currentUser.role === ROLES.admin) return true;
   if (invite.role) {
