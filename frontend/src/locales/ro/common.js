@@ -616,6 +616,7 @@ const TRANSLATIONS = {
       after: "După",
       stopped: "Rezumarea a fost oprită. Conversația nu a fost modificată.",
       failed: "Conversația nu a putut fi rezumată.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Se încarcă istoricul conversației...",
     loading_chat_recalling: "Reîncarc conversația noastră...",

@@ -1703,6 +1703,7 @@ const TRANSLATIONS = {
       after: "Poslije",
       stopped: "Sažimanje je zaustavljeno. Vaš razgovor nije promijenjen.",
       failed: "Razgovor nije moguće sažeti.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Učitavanje povijesti razgovora...",
     loading_chat_recalling: "Dohvaćam naš razgovor...",

@@ -1279,6 +1279,7 @@ const TRANSLATIONS = {
       after: "Sonra",
       stopped: "Özetleme durduruldu. Sohbetiniz değiştirilmedi.",
       failed: "Sohbet özetlenemedi.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Sohbet geçmişi yükleniyor...",
     loading_chat_recalling: "Sohbetimizi geri getiriyorum...",

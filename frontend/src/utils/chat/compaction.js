@@ -62,18 +62,20 @@ export function isAutoCompactionEvent(type) {
 
 /**
  * Shows a compaction the server started by itself, while the reply to the
- * user's message is still on its way. The marker goes where it is after a
- * reload: below the last message the summary covers. While the summary is
- * being written it sits above the message being answered.
+ * user's message is still on its way. The marker goes where the compaction
+ * happened, which is where it is after a reload: above the message being
+ * answered.
  * @param {Object} event - the chunk or socket event
  * @param {Object[]} history - the chat history as shown
  * @returns {Object[]} the chat history to show
  */
 export function withAutoCompaction(event, history = []) {
-  const { type, summary, lastChatId, step, steps } = event;
+  const { type, summary, step, steps } = event;
   const isPending = (message) =>
     message.type === CHAT_COMPACTION && !!message.pending && !!message.auto;
   const shown = history.filter((message) => !isPending(message));
+  const lastPrompt = shown.findLastIndex((message) => message.role === "user");
+  const at = lastPrompt === -1 ? shown.length : lastPrompt;
 
   if (type === "chatCompactionPending") {
     const pending = history.find(isPending) ?? {
@@ -85,10 +87,6 @@ export function withAutoCompaction(event, history = []) {
       pending: true,
       auto: true,
     };
-    const lastPrompt = shown.findLastIndex(
-      (message) => message.role === "user"
-    );
-    const at = lastPrompt === -1 ? shown.length : lastPrompt;
     return [
       ...shown.slice(0, at),
       { ...pending, step, steps },
@@ -96,21 +94,8 @@ export function withAutoCompaction(event, history = []) {
     ];
   }
 
-  if (type === CHAT_COMPACTION && summary) {
-    const lastCovered = shown.findLastIndex(
-      (message) => !!message.chatId && message.chatId <= lastChatId
-    );
-    const lastPrompt = shown.findLastIndex(
-      (message) => message.role === "user"
-    );
-    const at =
-      lastCovered !== -1
-        ? lastCovered + 1
-        : lastPrompt === -1
-          ? shown.length
-          : lastPrompt;
+  if (type === CHAT_COMPACTION && summary)
     return [...shown.slice(0, at), summary, ...shown.slice(at)];
-  }
 
   // It failed: the chat goes on without a summary.
   return shown;

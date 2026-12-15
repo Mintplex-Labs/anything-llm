@@ -1460,6 +1460,7 @@ const TRANSLATIONS = {
       stopped:
         "Apibendrinimas buvo sustabdytas. Jūsų pokalbis nebuvo pakeistas.",
       failed: "Pokalbio apibendrinti nepavyko.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Įkeliama pokalbių istorija...",
     loading_chat_recalling: "Atkuriu mūsų pokalbį...",

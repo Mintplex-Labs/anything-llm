@@ -67,12 +67,26 @@ function appendChatSummary(systemPrompt, summary = null) {
 }
 
 /**
+ * The chat the UI shows a compaction below: the last chat there was when it
+ * happened. For /compact that is the last chat the summary covers. A
+ * compaction that ran by itself keeps the most recent chats out of the
+ * summary, and those are above the marker too.
+ * @param {ChatSummary} summary
+ * @returns {number}
+ */
+function markerChatId(summary) {
+  return summary.markerChatId ?? summary.lastChatId;
+}
+
+/**
  * What the chat UI renders where a conversation was compacted.
  * @param {ChatSummary} summary
  */
 function summaryMarker(summary) {
   return {
     type: "chatCompaction",
+    // Whether the chats right above the marker were left out of the summary.
+    keptRecent: markerChatId(summary) !== summary.lastChatId,
     uuid: `chat-compaction-${summary.id}`,
     role: "system",
     content: summary.summary,
@@ -85,8 +99,8 @@ function summaryMarker(summary) {
 
 /**
  * Puts a marker into a conversation's chat history (as made by
- * `convertToChatHistory`) after the last chat of each summary, so the UI can
- * show where the conversation was compacted.
+ * `convertToChatHistory`) where each summary was made, so the UI can show
+ * where the conversation was compacted.
  * @param {object[]} history
  * @param {Conversation} conversation
  * @returns {Promise<object[]>}
@@ -97,7 +111,7 @@ async function withSummaryMarkers(history = [], conversation) {
 
   const marked = [];
   for (const message of history) {
-    while (summaries.length > 0 && message.chatId > summaries[0].lastChatId)
+    while (summaries.length > 0 && message.chatId > markerChatId(summaries[0]))
       marked.push(summaryMarker(summaries.shift()));
     marked.push(message);
   }
@@ -148,13 +162,14 @@ function answeredChats(chats) {
  * @param {string} params.text - the summary
  * @param {{id: number, prompt: string, response: {text: string}}[]} params.chats - the answered chats it covers
  * @param {number} params.lastChatId - chats up to this id are covered
+ * @param {number|null} [params.markerChatId] - the last chat there was, when that is not lastChatId
  * @param {ChatSummary|null} params.previous
  * @param {string} params.model - for the token estimates
  * @returns {Promise<ChatSummary>}
  */
 async function saveSummary(
   conversation,
-  { text, chats, lastChatId, previous, model }
+  { text, chats, lastChatId, markerChatId = null, previous, model }
 ) {
   const tokenManager = new TokenManager(model);
   const { summary, message: error } = await WorkspaceChatSummary.create(
@@ -162,6 +177,7 @@ async function saveSummary(
     {
       summary: text,
       lastChatId,
+      markerChatId: markerChatId === lastChatId ? null : markerChatId,
       chatCount: (previous?.chatCount ?? 0) + chats.length,
       originalTokens:
         (previous?.originalTokens ?? 0) +
@@ -185,7 +201,7 @@ async function saveSummary(
  *
  * `onEvent` gets what the chat UI needs to show it: `chatCompactionPending`
  * (again for every step of a long conversation), then `chatCompaction` with the
- * marker and the id of the last chat it covers, or `chatCompactionFailed`.
+ * marker, which belongs above the message being answered, or `chatCompactionFailed`.
  * A failure is not thrown, because the chat can still be answered with its
  * oldest messages left out.
  * @param {Object} params
@@ -241,6 +257,7 @@ async function autoCompact({
       text,
       chats: summarized,
       lastChatId: summarized.at(-1).id,
+      markerChatId: chats.at(-1).id,
       previous,
       model: LLMConnector.model,
     });
@@ -251,7 +268,6 @@ async function autoCompact({
       type: "chatCompaction",
       auto: true,
       summary: summaryMarker(summary),
-      lastChatId: summary.lastChatId,
     });
     return summary;
   } catch (error) {

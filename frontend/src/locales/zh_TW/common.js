@@ -1188,6 +1188,7 @@ const TRANSLATIONS = {
       after: "之後",
       stopped: "已停止總結。您的對話未變更。",
       failed: "無法總結此對話。",
+      description_kept_recent: null,
     },
     loading_chat_history: "正在載入聊天記錄...",
     loading_chat_recalling: "正在回顧我們的對話...",

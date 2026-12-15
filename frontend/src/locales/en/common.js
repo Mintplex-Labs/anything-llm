@@ -1932,6 +1932,8 @@ const TRANSLATIONS = {
       title: "Chat summary",
       description:
         "The messages above this point are still shown, but the model is given this summary instead of them.",
+      description_kept_recent:
+        "The chat outgrew the model's context window here, so its older messages were summarized. They are still shown, but the model is given this summary instead of them. The most recent messages above this point were kept as they are.",
       chats_summarized: "Chats summarized",
       tokens_saved: "Tokens saved",
       before: "Before",

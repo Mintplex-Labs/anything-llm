@@ -1707,6 +1707,7 @@ const TRANSLATIONS = {
       after: "Efter",
       stopped: "Sammanfattningen har avbrutits. Din chatt har inte ändrats.",
       failed: "Chatten kunde inte sammanfattas.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Laddar chatthistorik...",
     loading_chat_recalling: "Hämtar vårt samtal...",

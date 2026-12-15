@@ -1248,6 +1248,7 @@ const TRANSLATIONS = {
       after: "要約後",
       stopped: "要約を中止しました。チャットは変更されていません。",
       failed: "チャットを要約できませんでした。",
+      description_kept_recent: null,
     },
     loading_chat_history: "チャット履歴を読み込み中...",
     loading_chat_recalling: "会話を呼び出しています...",

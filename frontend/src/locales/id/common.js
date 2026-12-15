@@ -1700,6 +1700,7 @@ const TRANSLATIONS = {
       after: "Setelah",
       stopped: "Peringkasan dihentikan. Obrolan Anda tidak diubah.",
       failed: "Obrolan tidak dapat diringkas.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Memuat riwayat obrolan...",
     loading_chat_recalling: "Memanggil kembali percakapan kita...",

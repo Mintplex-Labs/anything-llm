@@ -1339,6 +1339,7 @@ const TRANSLATIONS = {
       after: "之后",
       stopped: "总结已停止。您的聊天未被更改。",
       failed: "无法总结该聊天。",
+      description_kept_recent: null,
     },
     loading_chat_history: "正在加载聊天记录...",
     loading_chat_recalling: "正在回顾我们的对话...",

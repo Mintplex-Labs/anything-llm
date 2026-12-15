@@ -1465,6 +1465,7 @@ const TRANSLATIONS = {
       after: "Después",
       stopped: "Se detuvo el resumen. Tu chat no se ha modificado.",
       failed: "No se pudo resumir el chat.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Cargando historial del chat...",
     loading_chat_recalling: "Recuperando nuestra conversación...",

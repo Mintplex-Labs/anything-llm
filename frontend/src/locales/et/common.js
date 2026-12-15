@@ -1401,6 +1401,7 @@ const TRANSLATIONS = {
       after: "Pärast",
       stopped: "Kokkuvõtte tegemine peatati. Vestlust ei muudetud.",
       failed: "Vestlust ei õnnestunud kokku võtta.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Vestluse ajaloo laadimine...",
     loading_chat_recalling: "Taastan meie vestlust...",

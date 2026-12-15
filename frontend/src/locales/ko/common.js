@@ -1399,6 +1399,7 @@ const TRANSLATIONS = {
       after: "요약 후",
       stopped: "요약이 중단되었습니다. 채팅은 변경되지 않았습니다.",
       failed: "채팅을 요약하지 못했습니다.",
+      description_kept_recent: null,
     },
     loading_chat_history: "채팅 기록을 불러오는 중...",
     loading_chat_recalling: "우리의 대화를 불러오는 중...",

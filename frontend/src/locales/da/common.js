@@ -1263,6 +1263,7 @@ const TRANSLATIONS = {
       after: "Efter",
       stopped: "Opsummeringen blev stoppet. Din chat blev ikke ændret.",
       failed: "Chatten kunne ikke opsummeres.",
+      description_kept_recent: null,
     },
     loading_chat_history: "Indlæser chathistorik...",
     loading_chat_recalling: "Henter vores samtale...",

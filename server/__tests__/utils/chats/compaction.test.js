@@ -522,6 +522,8 @@ describe("compactOverflowingChat", () => {
       expect.objectContaining({
         summary: "They went through replies one to five.",
         lastChatId: 5,
+        // The marker goes below the last chat there was, not the last one summarized.
+        markerChatId: 6,
         chatCount: 5,
       })
     );
@@ -578,10 +580,10 @@ describe("compactOverflowingChat", () => {
       type: "chatCompaction",
       auto: true,
       close: false,
-      lastChatId: 5,
       summary: expect.objectContaining({
         type: "chatCompaction",
         content: "A summary.",
+        keptRecent: true,
       }),
     });
   });
@@ -688,6 +690,28 @@ describe("withSummaryMarkers", () => {
   it("returns the history untouched when the conversation was never compacted", async () => {
     WorkspaceChatSummary.forConversation.mockResolvedValue([]);
     expect(await withSummaryMarkers(history, { workspace })).toBe(history);
+  });
+
+  it("places the marker of a compaction that kept recent chats below those chats", async () => {
+    // Chats 1 and 2 were summarized while chat 4 was being asked: 3 was kept.
+    WorkspaceChatSummary.forConversation.mockResolvedValue([
+      { ...summaryRow(1, 2), markerChatId: 3 },
+    ]);
+
+    const marked = await withSummaryMarkers(history, { workspace, thread });
+
+    expect(layout(marked)).toEqual([
+      "user 1",
+      "assistant 1",
+      "user 2",
+      "assistant 2",
+      "user 3",
+      "assistant 3",
+      "summary 1",
+      "user 4",
+      "assistant 4",
+    ]);
+    expect(marked[6].keptRecent).toBe(true);
   });
 
   it("places a marker after the last chat of each summary", async () => {

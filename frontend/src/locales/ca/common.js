@@ -1546,6 +1546,7 @@ const TRANSLATIONS = {
       after: "Després",
       stopped: "S'ha aturat el resum. El xat no s'ha modificat.",
       failed: "No s'ha pogut resumir el xat.",
+      description_kept_recent: null,
     },
     loading_chat_history: "S'està carregant l'historial del xat...",
     loading_chat_recalling: "Recuperant la nostra conversa...",
