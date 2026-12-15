@@ -75,12 +75,14 @@ function pruneAgentChats({ aibitat, tokenManager, promptTokens, tokenTarget }) {
  * workspace is set to prune, the conversation has no summaries (API
  * sessions), or compacting did nothing, the oldest chats are dropped instead.
  *
- * Only the history is handled. Tool calls and results of the turn that is
- * running are not part of it.
+ * Only the history is compacted or dropped. It runs again before every step
+ * of a turn, because the results of tool calls can fill the window by
+ * themselves. Those, and the message being answered, are always sent whole.
  * @param {Object} params
  * @param {import("./aibitat")} params.aibitat
- * @param {object[]} params.messages - the system prompt, the history and last the message being answered
+ * @param {object[]} params.messages - the system prompt, the history, the message being answered and the tool calls and results of the turn so far
  * @param {object[]} [params.functions] - the tools that are sent with them
+ * @param {number} [params.turnStart] - index of the message being answered. It is the last message unless tool calls follow it.
  * @param {import("../../models/workspaceChatSummary").Conversation|null} params.conversation - null when the conversation has no summaries
  * @param {() => Promise<void>} params.reloadChats - reloads the agent's chats from storage after a compaction
  * @returns {Promise<boolean>} whether the agent's chats changed, so the messages have to be built again
@@ -89,10 +91,11 @@ async function fitAgentChatHistory({
   aibitat,
   messages = [],
   functions = [],
+  turnStart = messages.length - 1,
   conversation = null,
   reloadChats,
 }) {
-  if (messages.length < 3) return false; // no history to compact or drop
+  if (turnStart < 2) return false; // no history to compact or drop
 
   let LLMConnector;
   try {
@@ -114,7 +117,8 @@ async function fitAgentChatHistory({
 
   if (conversation && Workspace.compactsOnOverflow(conversation.workspace)) {
     const fixedTokens =
-      tokenManager.statsFrom([messages[0], messages.at(-1)]) + tokensOfTools;
+      tokenManager.statsFrom([messages[0], ...messages.slice(turnStart)]) +
+      tokensOfTools;
     const summary = await autoCompact({
       conversation,
       LLMConnector,

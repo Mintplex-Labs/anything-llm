@@ -40,6 +40,8 @@ class AIbitat {
    * @type {boolean}
    */
   _aborted = false;
+  /** What the turn that is running was started with. See `#fitToolLoopMessages`. */
+  _turn = null;
 
   /**
    * Session-wide AbortController. Its signal is bound to every provider handed out
@@ -915,12 +917,17 @@ ${this.getHistory({ to: route.to })
    * A failure here must not stop the chat, so it is only logged.
    * @param {object[]} messages
    * @param {object[]} functions
+   * @param {number} [turnStart] - index of the message being answered, when tool calls follow it
    * @returns {Promise<boolean>} whether the chats changed and the messages have to be built again
    */
-  async #fitChatHistory(messages, functions = []) {
+  async #fitChatHistory(messages, functions = [], turnStart = null) {
     if (!this.fitChatHistory) return false;
     try {
-      return await this.fitChatHistory({ messages, functions });
+      return await this.fitChatHistory({
+        messages,
+        functions,
+        turnStart: turnStart ?? messages.length - 1,
+      });
     } catch (error) {
       console.error(`[AIbitat] Could not fit chat history: ${error.message}`);
       return false;
@@ -993,6 +1000,10 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
     if (await this.#fitChatHistory(messages, functions))
       ({ messages } = this.#replyMessages(route, fromConfig, parsedContext));
 
+    // Tool results are added behind these messages as the turn goes on. What
+    // was sent at its start is kept so the history can be fit again then.
+    this._turn = { route, fromConfig, parsedContext, length: messages.length };
+
     let content;
     if (this.providerInstance.supportsAgentStreaming) {
       this.handlerProps.log?.(
@@ -1010,8 +1021,39 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       content = await this.handleExecution(messages, functions, route.from);
     }
 
+    this._turn = null;
     this.newMessage({ ...route, content });
     return content;
+  }
+
+  /**
+   * Makes the chat history fit again in the middle of a turn, when the results
+   * of its tool calls have filled the context window. The history in front of
+   * the turn is compacted or dropped. The message being answered and the
+   * tool calls and results that follow it are sent as they are.
+   * @param {object[]} messages - what is about to be sent
+   * @param {object[]} functions
+   * @returns {Promise<object[]>} the messages to send
+   */
+  async #fitToolLoopMessages(messages, functions = []) {
+    const turn = this._turn;
+    if (!turn) return messages;
+    // The message being answered is the last one the turn started with.
+    const changed = await this.#fitChatHistory(
+      messages,
+      functions,
+      turn.length - 1
+    );
+    if (!changed) return messages;
+
+    const { messages: start } = this.#replyMessages(
+      turn.route,
+      turn.fromConfig,
+      turn.parsedContext
+    );
+    const toolMessages = messages.slice(turn.length);
+    turn.length = start.length;
+    return [...start, ...toolMessages];
   }
 
   /**
@@ -1079,6 +1121,8 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       this.providerInstance.resetCumulativeUsage();
       this.providerInstance.recordToolDefinitions?.(functions);
       await this.#reportModelLoading();
+    } else {
+      messages = await this.#fitToolLoopMessages(messages, functions);
     }
 
     /** @type {{ functionCall: { name: string, arguments: string }, textResponse: string }} */
@@ -1247,6 +1291,8 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       this.providerInstance.resetCumulativeUsage();
       this.providerInstance.recordToolDefinitions?.(functions);
       await this.#reportModelLoading();
+    } else {
+      messages = await this.#fitToolLoopMessages(messages, functions);
     }
 
     // get the chat completion

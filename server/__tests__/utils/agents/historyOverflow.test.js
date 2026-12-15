@@ -158,3 +158,47 @@ describe("fitAgentChatHistory", () => {
     expect(aibitat._chats).toHaveLength(13);
   });
 });
+
+describe("fitAgentChatHistory in the middle of a turn", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    getLLMProvider.mockReturnValue({
+      model: "gpt-4o",
+      promptWindowLimit: () => 4_000,
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  const toolResult = {
+    role: "function",
+    name: "web-search",
+    content: words(1_500, "result"),
+  };
+
+  it("compacts the history when tool results fill the window", async () => {
+    const aibitat = agentWith(2);
+    const messages = [...messagesOf(aibitat), toolResult];
+    autoCompact.mockResolvedValue({ id: 1, lastChatId: 2 });
+    const { keptHistoryTokens } = require("../../../utils/chats/compaction");
+
+    expect(
+      await fit(aibitat, { messages, turnStart: messages.length - 2 })
+    ).toBe(true);
+    // The tool result counts as fixed: it stays whatever is done to the history.
+    const fixedTokens = keptHistoryTokens.mock.calls[0][1];
+    expect(fixedTokens).toBeGreaterThan(1_500);
+  });
+
+  it("does nothing when there is no history in front of the turn", async () => {
+    const aibitat = agentWith(0);
+    const messages = [
+      ...messagesOf(aibitat),
+      toolResult,
+      toolResult,
+      toolResult,
+    ];
+    expect(await fit(aibitat, { messages, turnStart: 1 })).toBe(false);
+    expect(autoCompact).not.toHaveBeenCalled();
+  });
+});

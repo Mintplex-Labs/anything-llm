@@ -443,3 +443,74 @@ describe("AIbitat reply with a chat history that does not fit", () => {
     jest.restoreAllMocks();
   });
 });
+
+describe("AIbitat tool loop with results that fill the context window", () => {
+  test("fits the history again before the next step and keeps the tool results", async () => {
+    const aibitat = new AIbitat({
+      provider: "openai",
+      model: "gpt-4o",
+      chats: [
+        ["USER", "@agent", "old question"],
+        ["@agent", "USER", "old answer"],
+        ["USER", "@agent", "search the web"],
+      ].map(([from, to, content]) => ({ from, to, content, state: "success" })),
+    });
+    aibitat.getAgentConfig = () => ({
+      role: "You are an agent.",
+      functions: ["web-search"],
+    });
+    aibitat.functions.set("web-search", {
+      name: "web-search",
+      description: "Searches the web.",
+      parameters: {},
+      handler: jest.fn().mockResolvedValue("a very long search result"),
+    });
+    const stream = jest
+      .fn()
+      .mockResolvedValueOnce({
+        functionCall: { name: "web-search", arguments: {} },
+      })
+      .mockResolvedValueOnce({ textResponse: "Here is what I found." });
+    aibitat.getProviderForConfig = () => ({
+      model: "gpt-4o",
+      supportsAgentStreaming: true,
+      attachHandlerProps: jest.fn(),
+      isModelLoaded: jest.fn().mockResolvedValue(true),
+      resetCumulativeUsage: jest.fn(),
+      getCumulativeUsage: jest.fn().mockReturnValue({}),
+      stream,
+    });
+    aibitat.introspect = jest.fn();
+    // Nothing to do at the start of the turn. Once the tool result is in, the
+    // old exchange is taken out of the agent's chats.
+    aibitat.fitChatHistory = jest
+      .fn()
+      .mockResolvedValueOnce(false)
+      .mockImplementationOnce(async () => {
+        aibitat._chats = aibitat._chats.slice(2);
+        return true;
+      });
+    const toolRerankerEnv = process.env.AGENT_SKILL_RERANKER_ENABLED;
+    process.env.AGENT_SKILL_RERANKER_ENABLED = "false";
+
+    try {
+      await aibitat.reply({ from: "@agent", to: "USER" });
+    } finally {
+      process.env.AGENT_SKILL_RERANKER_ENABLED = toolRerankerEnv;
+    }
+
+    // The second check is told where the turn starts: tool messages follow it.
+    const secondCheck = aibitat.fitChatHistory.mock.calls[1][0];
+    expect(secondCheck.turnStart).toBe(3);
+    expect(secondCheck.messages).toHaveLength(5);
+
+    const sent = stream.mock.calls[1][0];
+    expect(sent.map((message) => message.role)).toEqual([
+      "system",
+      "user",
+      "function",
+    ]);
+    expect(sent[1].content).toBe("search the web");
+    expect(sent[2].content).toContain("a very long search result");
+  });
+});
