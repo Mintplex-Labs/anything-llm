@@ -44,8 +44,8 @@ function inviteEndpoints(app) {
    *   Exploiting the race requires already holding the code or guessing it, which falls under
    *   "Reports requiring knowledge or guessing of a UUID" in SECURITY.md.
    * - The person holding the code is someone the admin chose to give access to. Spending that one
-   *   code on two accounts gives them nothing beyond what the admin already granted: default-role
-   *   access to the workspaces the admin selected for the invite.
+   *   code on two accounts gives them nothing beyond what the admin already granted: the role and
+   *   workspaces set on the invite.
    * - Admins can see, suspend, or delete every user from the Users page, so an extra account does not escape revocation.
    */
   app.post(
