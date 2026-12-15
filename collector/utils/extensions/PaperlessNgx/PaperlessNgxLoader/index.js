@@ -1,18 +1,6 @@
 const { htmlToText } = require("html-to-text");
 const pdf = require("pdf-parse");
 
-const HTML_TO_TEXT_OPTIONS = {
-  wordwrap: false,
-  preserveNewlines: true,
-  // html-to-text uppercases headings by default, which changes the stored,
-  // embedded and cited text. Keep them as written, as the Confluence and mbox
-  // converters do.
-  selectors: ["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
-    selector,
-    options: { uppercase: false },
-  })),
-};
-
 function documentTitle(doc) {
   return (
     doc.original_file_name || doc.title || `Paperless-ngx document ${doc.id}`
@@ -207,7 +195,14 @@ class PaperlessNgxLoader {
           const buffer = await response.arrayBuffer();
           return await this.parsePdfContent(buffer);
         case "text/html":
-          return htmlToText(await response.text(), HTML_TO_TEXT_OPTIONS);
+          return htmlToText(await response.text(), {
+            wordwrap: false,
+            preserveNewlines: true,
+            selectors: ["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
+              selector,
+              options: { uppercase: false },
+            })),
+          });
         default:
           // Returned verbatim so angle-bracketed text like `<john@example.com>`
           // and the column spacing in OCR text are preserved
