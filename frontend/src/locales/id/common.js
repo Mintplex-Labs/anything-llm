@@ -250,6 +250,12 @@ const TRANSLATIONS = {
           "akan memberikan jawaban <b>hanya</b> jika konteks dokumen ditemukan.<br />Anda perlu menggunakan perintah @agent untuk menggunakan alat.",
       },
     },
+    history: {
+      title: "Riwayat Obrolan",
+      "desc-start":
+        "Jumlah obrolan sebelumnya yang akan dimasukkan dalam memori jangka pendek respons.",
+      recommend: "Rekomendasi 20. ",
+    },
     prompt: {
       title: "System Prompt",
       description:
@@ -302,18 +308,6 @@ const TRANSLATIONS = {
       "Respons telah mencapai batas token keluaran maksimum. Tingkatkan batas token keluaran maksimum untuk model agar dapat menghasilkan respons yang lebih panjang.",
     no_response: "Model gagal merespons.",
     agent_session_exited: "Anda telah mengakhiri sesi agen.",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "Pengenal basis data vektor",
@@ -1700,7 +1694,6 @@ const TRANSLATIONS = {
       after: "Setelah",
       stopped: "Peringkasan dihentikan. Obrolan Anda tidak diubah.",
       failed: "Obrolan tidak dapat diringkas.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Memuat riwayat obrolan...",
     loading_chat_recalling: "Memanggil kembali percakapan kita...",

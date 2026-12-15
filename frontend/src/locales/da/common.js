@@ -205,6 +205,12 @@ const TRANSLATIONS = {
         title: "Mæglersk",
       },
     },
+    history: {
+      title: "Chat-historik",
+      "desc-start":
+        "Antallet af tidligere chats, der vil blive inkluderet i svarens korttidshukommelse.",
+      recommend: "Anbefal 20. ",
+    },
     prompt: {
       title: "Prompt",
       description:
@@ -259,18 +265,6 @@ const TRANSLATIONS = {
       "Svaret nåede det maksimale tilladte antal tokens. Øg modellens maksimale antal tokens, så svaret kan være længere.",
     no_response: "Modellen kunne ikke svare.",
     agent_session_exited: "Du afsluttede agent-sessionen.",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "Identifikator for vektordatabase",
@@ -1263,7 +1257,6 @@ const TRANSLATIONS = {
       after: "Efter",
       stopped: "Opsummeringen blev stoppet. Din chat blev ikke ændret.",
       failed: "Chatten kunne ikke opsummeres.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Indlæser chathistorik...",
     loading_chat_recalling: "Henter vores samtale...",

@@ -248,6 +248,12 @@ const TRANSLATIONS = {
           "ger svar <b>endast</b> om dokumentkontext hittas.<br />Du behöver använda kommandot @agent för att använda verktyg.",
       },
     },
+    history: {
+      title: "Chatthistorik",
+      "desc-start":
+        "Antalet tidigare chattar som inkluderas i svarets korttidsminne.",
+      recommend: "Rekommenderat: 20. ",
+    },
     prompt: {
       title: "Systemprompt",
       description:
@@ -301,18 +307,6 @@ const TRANSLATIONS = {
       "Svaret uppnådde den maximala tillåtna token-gränsen. Öka modellens maximala antal tillåtna tokens för att möjliggöra längre svar.",
     no_response: "Modellen kunde inte svara.",
     agent_session_exited: "Du avslutade agentsessionen.",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "Identifierare för vektordatabas",
@@ -1707,7 +1701,6 @@ const TRANSLATIONS = {
       after: "Efter",
       stopped: "Sammanfattningen har avbrutits. Din chatt har inte ändrats.",
       failed: "Chatten kunde inte sammanfattas.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Laddar chatthistorik...",
     loading_chat_recalling: "Hämtar vårt samtal...",

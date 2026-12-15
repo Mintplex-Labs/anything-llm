@@ -203,6 +203,12 @@ const TRANSLATIONS = {
         title: "وكيل",
       },
     },
+    history: {
+      title: "سجل المحادثة",
+      "desc-start":
+        "عدد المحادثات السابقة التي سيتم تضمينها في رد الذاكرة قصيرة المدى.",
+      recommend: "الموصى به 20.",
+    },
     prompt: {
       title: "النداء",
       description:
@@ -256,18 +262,6 @@ const TRANSLATIONS = {
       "وصلت الاستجابة إلى الحد الأقصى لعدد الرموز، لذا يجب زيادة الحد الأقصى لعدد الرموز التي يمكن للنموذج إنتاجها للسماح بإنتاج استجابات أطول.",
     no_response: "فشل النموذج في الرد.",
     agent_session_exited: "لقد أنهيت جلسة الوكيل.",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "معرف قاعدة بيانات المتجهة",
@@ -1255,7 +1249,6 @@ const TRANSLATIONS = {
       after: "بعد",
       stopped: "تم إيقاف التلخيص. لم يتم تغيير محادثتك.",
       failed: "تعذّر تلخيص المحادثة.",
-      description_kept_recent: null,
     },
     loading_chat_history: "جارٍ تحميل سجل الدردشة...",
     loading_chat_recalling: "جارٍ استرجاع محادثتنا...",

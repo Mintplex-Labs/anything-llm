@@ -247,6 +247,12 @@ const TRANSLATIONS = {
           'उत्तर <b>केवल</b> तब देगा जब दस्तावेज़ संदर्भ मिले. <br />टूल्स का उपयोग करने के लिए आपको "@agent" कमांड का उपयोग करना होगा.',
       },
     },
+    history: {
+      title: "चैट इतिहास",
+      "desc-start":
+        "प्रतिक्रिया की अल्पकालिक मेमोरी में शामिल किए जाने वाले पिछले चैट की संख्या।",
+      recommend: "अनुशंसित: 20",
+    },
     prompt: {
       title: "प्रॉम्प्ट",
       description:
@@ -300,18 +306,6 @@ const TRANSLATIONS = {
       "प्रतिक्रिया अधिकतम आउटपुट टोकन सीमा तक पहुँच गई है। मॉडल के अधिकतम आउटपुट टोकन की संख्या बढ़ाने से, लंबी प्रतिक्रियाएं प्राप्त करने में मदद मिलेगी।",
     no_response: "मॉडल प्रतिक्रिया देने में विफल रहा।",
     agent_session_exited: "आपने एजेंट सत्र समाप्त कर दिया।",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "वेक्टर डेटाबेस पहचानकर्ता",
@@ -1686,7 +1680,6 @@ const TRANSLATIONS = {
       after: "बाद में",
       stopped: "सारांश बनाना रोक दिया गया। आपकी चैट में कोई बदलाव नहीं हुआ।",
       failed: "चैट का सारांश नहीं बनाया जा सका।",
-      description_kept_recent: null,
     },
     loading_chat_history: "चैट इतिहास लोड हो रहा है...",
     loading_chat_recalling: "हमारी बातचीत वापस लाई जा रही है...",

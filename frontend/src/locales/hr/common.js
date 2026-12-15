@@ -250,6 +250,12 @@ const TRANSLATIONS = {
           "pružat će odgovore <b>samo</b> ako je pronađen kontekst dokumenta.<br />Morat ćete koristiti naredbu @agent za korištenje alata.",
       },
     },
+    history: {
+      title: "Povijest razgovora",
+      "desc-start":
+        "Broj prethodnih razgovora koji će biti uključeni u kratkotrajnu memoriju odgovora.",
+      recommend: "Preporučeno 20. ",
+    },
     prompt: {
       title: "Sistemski upit",
       description:
@@ -303,18 +309,6 @@ const TRANSLATIONS = {
       "Odgovor je dostigao maksimalni limit za broj tokena. Povećajte maksimalni broj tokena koji model može generirati, kako biste omogućili duže odgovore.",
     no_response: "Model nije uspio odgovoriti.",
     agent_session_exited: "Završili ste sesiju agenta.",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "Identifikator vektorske baze podataka",
@@ -1703,7 +1697,6 @@ const TRANSLATIONS = {
       after: "Poslije",
       stopped: "Sažimanje je zaustavljeno. Vaš razgovor nije promijenjen.",
       failed: "Razgovor nije moguće sažeti.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Učitavanje povijesti razgovora...",
     loading_chat_recalling: "Dohvaćam naš razgovor...",

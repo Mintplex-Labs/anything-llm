@@ -250,6 +250,12 @@ const TRANSLATIONS = {
           "дава отговори <b>само</b> ако е намерен контекст в документите.<br />За инструменти трябва да използвате командата @agent.",
       },
     },
+    history: {
+      title: "История на чата",
+      "desc-start":
+        "Броят предишни съобщения, които се включват в краткосрочната памет на отговора.",
+      recommend: "Препоръчително: 20. ",
+    },
     prompt: {
       title: "Системен промпт",
       description:
@@ -303,18 +309,6 @@ const TRANSLATIONS = {
       "Отговорът достигна максималния лимит за генерирани токени. Увеличете максималния брой токени, които моделът може да генерира, за да позволите по-дълги отговори.",
     no_response: "Моделът не успя да отговори.",
     agent_session_exited: "Прекратихте сесията с агента.",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "Идентификатор на векторната база данни",
@@ -1729,7 +1723,6 @@ const TRANSLATIONS = {
       after: "След",
       stopped: "Обобщаването беше спряно. Чатът ви не е променен.",
       failed: "Чатът не можа да бъде обобщен.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Зареждане на историята на чата...",
     loading_chat_recalling: "Възстановяване на нашия разговор...",

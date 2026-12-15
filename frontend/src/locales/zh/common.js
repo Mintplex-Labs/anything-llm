@@ -234,6 +234,11 @@ const TRANSLATIONS = {
         title: "代理",
       },
     },
+    history: {
+      title: "聊天历史记录",
+      "desc-start": "将包含在响应的短期记忆中的先前聊天的数量。",
+      recommend: "推荐 20。",
+    },
     prompt: {
       title: "系统提示词",
       description:
@@ -284,18 +289,6 @@ const TRANSLATIONS = {
       "回复已达到最大输出 token 限制。增加模型的最大输出 token 数量，以便生成更长的回复。",
     no_response: "模型未能响应。",
     agent_session_exited: "你已结束智能体会话。",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "向量数据库标识符",
@@ -1339,7 +1332,6 @@ const TRANSLATIONS = {
       after: "之后",
       stopped: "总结已停止。您的聊天未被更改。",
       failed: "无法总结该聊天。",
-      description_kept_recent: null,
     },
     loading_chat_history: "正在加载聊天记录...",
     loading_chat_recalling: "正在回顾我们的对话...",

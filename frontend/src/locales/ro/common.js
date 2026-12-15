@@ -242,6 +242,12 @@ const TRANSLATIONS = {
         title: "Agent",
       },
     },
+    history: {
+      title: "Istoric chat",
+      "desc-start":
+        "Numărul conversațiilor anterioare care vor fi incluse în memoria pe termen scurt a răspunsului.",
+      recommend: "Recomandat: 20.",
+    },
     prompt: {
       title: "System Prompt",
       description:
@@ -293,18 +299,6 @@ const TRANSLATIONS = {
       "Răspunsul a atins limita maximă de token-uri pentru ieșire. Crește numărul maxim de token-uri pe care modelul le poate genera, pentru a permite răspunsuri mai lungi.",
     no_response: "Modelul nu a putut răspunde.",
     agent_session_exited: "Ați încheiat sesiunea agentului.",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   vector: {
     title: "Baza de date vectorială",
@@ -616,7 +610,6 @@ const TRANSLATIONS = {
       after: "După",
       stopped: "Rezumarea a fost oprită. Conversația nu a fost modificată.",
       failed: "Conversația nu a putut fi rezumată.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Se încarcă istoricul conversației...",
     loading_chat_recalling: "Reîncarc conversația noastră...",

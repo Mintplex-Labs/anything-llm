@@ -204,6 +204,12 @@ const TRANSLATIONS = {
         title: "Đại lý",
       },
     },
+    history: {
+      title: "Lịch sử Trò chuyện",
+      "desc-start":
+        "Số lượng cuộc trò chuyện trước đó sẽ được bao gồm trong bộ nhớ ngắn hạn của phản hồi.",
+      recommend: "Khuyến nghị 20. ",
+    },
     prompt: {
       title: "Prompt",
       description:
@@ -256,18 +262,6 @@ const TRANSLATIONS = {
       "Câu trả lời đã đạt đến giới hạn số lượng token tối đa. Tăng giới hạn số lượng token tối đa cho mô hình để cho phép câu trả lời dài hơn.",
     no_response: "Mô hình không thể phản hồi.",
     agent_session_exited: "Bạn đã kết thúc phiên tác tử.",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "Định danh cơ sở dữ liệu vector",
@@ -1266,7 +1260,6 @@ const TRANSLATIONS = {
       after: "Sau",
       stopped: "Đã dừng tóm tắt. Cuộc trò chuyện của bạn không bị thay đổi.",
       failed: "Không thể tóm tắt cuộc trò chuyện.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Đang tải lịch sử trò chuyện...",
     loading_chat_recalling: "Đang khôi phục cuộc trò chuyện của chúng ta...",

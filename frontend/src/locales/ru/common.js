@@ -204,6 +204,12 @@ const TRANSLATIONS = {
         title: "Агент",
       },
     },
+    history: {
+      title: "История чата",
+      "desc-start":
+        "Количество предыдущих чатов, которые будут включены в краткосрочную память ответа.",
+      recommend: "Рекомендуем 20.",
+    },
     prompt: {
       title: "Подсказка",
       description:
@@ -256,18 +262,6 @@ const TRANSLATIONS = {
       "Ответ достиг максимального количества токенов, которое может сгенерировать модель. Увеличьте максимальное количество токенов, которое модель может сгенерировать, чтобы получать более длинные ответы.",
     no_response: "Модель не смогла ответить.",
     agent_session_exited: "Вы завершили сеанс агента.",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "Идентификатор векторной базы данных",
@@ -1278,7 +1272,6 @@ const TRANSLATIONS = {
       after: "После",
       stopped: "Обобщение остановлено. Ваш чат не изменён.",
       failed: "Не удалось обобщить чат.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Загрузка истории чата...",
     loading_chat_recalling: "Восстанавливаю наш разговор...",

@@ -204,6 +204,12 @@ const TRANSLATIONS = {
         title: "Agent",
       },
     },
+    history: {
+      title: "Chatgeschiedenis",
+      "desc-start":
+        "Het aantal vorige chats dat in het kortetermijngeheugen van de reactie wordt opgenomen.",
+      recommend: "Aanbevolen 20. ",
+    },
     prompt: {
       title: "Prompt",
       description:
@@ -257,18 +263,6 @@ const TRANSLATIONS = {
       "Het antwoord heeft het maximale aantal uitvoertokens bereikt. Verhoog het maximale aantal uitvoertokens van het model om langere antwoorden mogelijk te maken.",
     no_response: "Model kon niet reageren.",
     agent_session_exited: "Je hebt de agentsessie beëindigd.",
-    history_overflow: {
-      title: null,
-      description: null,
-      compact: {
-        title: null,
-        description: null,
-      },
-      prune: {
-        title: null,
-        description: null,
-      },
-    },
   },
   "vector-workspace": {
     identifier: "Vector database-identificator",
@@ -1275,7 +1269,6 @@ const TRANSLATIONS = {
       after: "Na",
       stopped: "Het samenvatten is gestopt. Je chat is niet gewijzigd.",
       failed: "De chat kon niet worden samengevat.",
-      description_kept_recent: null,
     },
     loading_chat_history: "Chatgeschiedenis laden...",
     loading_chat_recalling: "Ons gesprek ophalen...",
