@@ -8,6 +8,17 @@ const {
   PERMISSIONS,
 } = require("../../utils/middleware/multiUserProtected");
 
+/**
+ * A device record without its token. The token is only ever handed to the
+ * device itself, once, at registration.
+ * @param {import("@prisma/client").desktop_mobile_devices|null} device
+ */
+function withoutToken(device) {
+  if (!device) return device;
+  const { token: _token, ...rest } = device;
+  return rest;
+}
+
 function mobileEndpoints(app) {
   if (!app) return;
 
@@ -24,7 +35,9 @@ function mobileEndpoints(app) {
         const devices = await MobileDevice.where({}, null, null, {
           user: { select: { id: true, username: true } },
         });
-        return response.status(200).json({ devices });
+        return response
+          .status(200)
+          .json({ devices: devices.map(withoutToken) });
       } catch (e) {
         console.error(e);
         response.sendStatus(500).end();
@@ -49,7 +62,9 @@ function mobileEndpoints(app) {
         );
         if (updates.error)
           return response.status(400).json({ error: updates.error });
-        return response.status(200).json({ updates });
+        return response.status(200).json({
+          updates: { ...updates, device: withoutToken(updates.device) },
+        });
       } catch (e) {
         console.error(e);
         response.sendStatus(500).end();
