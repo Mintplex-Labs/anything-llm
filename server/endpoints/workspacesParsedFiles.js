@@ -166,8 +166,8 @@ function workspaceParsedFilesEndpoints(app) {
     [
       validatedRequest,
       flexPermissionValid(PERMISSIONS.documentsAttach),
-      handleFileUpload,
       validWorkspaceSlug,
+      handleFileUpload,
     ],
     async function (request, response) {
       try {
