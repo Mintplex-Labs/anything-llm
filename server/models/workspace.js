@@ -5,6 +5,7 @@ const { WorkspaceUser } = require("./workspaceUsers");
 const { PERMISSIONS, userCan } = require("../utils/permissions");
 const { v4: uuidv4 } = require("uuid");
 const { User } = require("./user");
+const { Role } = require("./role");
 const { PromptHistory } = require("./promptHistory");
 const { SystemSettings } = require("./systemSettings");
 
@@ -522,12 +523,17 @@ const Workspace = {
         id: { in: users.map((user) => user.user_id) },
       });
 
+      const roleLabels = await Role.labelsByName(
+        usersById.map((user) => user.role)
+      );
+
       const userInfo = usersById.map((user) => {
         const workspaceUser = users.find((u) => u.user_id === user.id);
         return {
           userId: user.id,
           username: user.username,
           role: user.role,
+          roleLabel: roleLabels[user.role] ?? null,
           lastUpdatedAt: workspaceUser.lastUpdatedAt,
         };
       });

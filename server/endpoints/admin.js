@@ -299,6 +299,7 @@ function adminEndpoints(app) {
             "role_created",
             {
               role: role.name,
+              label: role.label,
               permissions: role.permissions,
               createdBy: currUser.username,
             },
@@ -328,6 +329,7 @@ function adminEndpoints(app) {
             "role_updated",
             {
               role: role.name,
+              label: role.label,
               permissions: role.permissions,
               updatedBy: currUser.username,
             },
@@ -357,6 +359,7 @@ function adminEndpoints(app) {
             "role_deleted",
             {
               role: role?.name,
+              label: role?.label,
               usersMovedToDefault: movedUsers,
               deletedBy: currUser.username,
             },

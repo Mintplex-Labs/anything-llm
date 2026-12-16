@@ -1,3 +1,4 @@
+const { createHash } = require("crypto");
 const prisma = require("../utils/prisma");
 const { safeJsonParse } = require("../utils/http");
 const {
@@ -72,12 +73,22 @@ const Role = {
 
   /**
    * Makes a role name from a label: lowercase letters, numbers and dashes.
+   * A label with letters or numbers outside a-z and 0-9 gets a hash of itself
+   * instead. Either way, labels that differ only in case or punctuation make
+   * the same name.
    * @param {string} label
    * @returns {string}
    */
   nameFromLabel: function (label) {
-    return String(label)
-      .toLowerCase()
+    const text = String(label).normalize("NFKC").toLowerCase();
+    if (/(?![a-z0-9])[\p{L}\p{N}]/u.test(text)) {
+      const words = text
+        .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+        .replace(/^-+|-+$/g, "");
+      const hash = createHash("sha256").update(words).digest("hex");
+      return `role-${hash.slice(0, 12)}`;
+    }
+    return text
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
       .slice(0, 64)
@@ -259,6 +270,28 @@ const Role = {
           record.name,
           this.serialize(record).permissions,
         ])
+      );
+    } catch (error) {
+      console.error(error.message);
+      return {};
+    }
+  },
+
+  /**
+   * The labels of several custom roles at once, for lists of users.
+   * A name with no custom role is left out.
+   * @param {string[]} names
+   * @returns {Promise<Object<string, string>>}
+   */
+  labelsByName: async function (names = []) {
+    const custom = [...new Set(names)].filter((name) => this.isValidName(name));
+    if (custom.length === 0) return {};
+    try {
+      const records = await prisma.roles.findMany({
+        where: { name: { in: custom } },
+      });
+      return Object.fromEntries(
+        records.map((record) => [record.name, record.label])
       );
     } catch (error) {
       console.error(error.message);
