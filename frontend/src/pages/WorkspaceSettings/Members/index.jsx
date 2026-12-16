@@ -78,7 +78,7 @@ export default function Members({ workspace }) {
           users={users}
           workspace={{
             ...workspace,
-            userIds: workspaceUsers.map((user) => user.id),
+            userIds: workspaceUsers.map(({ userId }) => userId),
           }}
         />
       </Modal>

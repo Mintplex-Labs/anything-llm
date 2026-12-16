@@ -186,9 +186,6 @@ describe("route access", () => {
     }
   });
 
-  // The Members tab of a workspace loads the user list to choose from, so a
-  // role that may only manage workspace members can read it. Managing users
-  // and listing every workspace stay with their own permissions.
   it("lets a members-only role read the user list but not manage users", async () => {
     const membersOnly = {
       role: "members-only",

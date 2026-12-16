@@ -48,8 +48,6 @@ function adminEndpoints(app) {
     "/admin/users",
     [
       validatedRequest,
-      // Choosing a workspace's members needs the user list too, so the
-      // members permission may read it without managing users.
       strictPermissionValid([
         PERMISSIONS.usersManage,
         PERMISSIONS.workspacesMembers,
