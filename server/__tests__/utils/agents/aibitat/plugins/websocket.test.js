@@ -11,6 +11,9 @@ jest.mock("../../../../../models/workspaceChats", () => ({
 jest.mock("../../../../../models/agentSkillWhitelist", () => ({
   AgentSkillWhitelist: { isWhitelisted: jest.fn().mockResolvedValue(false) },
 }));
+jest.mock("../../../../../utils/chats/commands/img", () => ({
+  generateImage: jest.fn(),
+}));
 
 const { EventEmitter } = require("events");
 // The approval timeout is read from the env at module load; pin it to the default.
@@ -39,7 +42,11 @@ const MALFORMED_TEXT_FRAMES = [
 const flushPromises = () =>
   new Promise(jest.requireActual("timers").setImmediate);
 
-function setupPlugin({ userId = null, plugin = websocket } = {}) {
+function setupPlugin({
+  userId = null,
+  plugin = websocket,
+  invocation = null,
+} = {}) {
   const socket = { send: jest.fn(), close: jest.fn() };
   const aibitat = {
     emitter: new EventEmitter(),
@@ -49,6 +56,7 @@ function setupPlugin({ userId = null, plugin = websocket } = {}) {
     onInterrupt: jest.fn(),
     terminate: jest.fn(),
     toggleAgentTool: jest.fn(),
+    handlerProps: { invocation },
   };
   plugin.plugin
     .call(plugin, { socket, introspection: true, userId })
@@ -334,16 +342,21 @@ describe("websocket plugin session reasoning effort", () => {
   });
 });
 
-describe("websocket plugin follow-up chat quota", () => {
+describe("websocket plugin follow-up access and quota", () => {
   const { SystemSettings } = require("../../../../../models/systemSettings");
   const { WorkspaceChats } = require("../../../../../models/workspaceChats");
   const { User } = require("../../../../../models/user");
+  const { Workspace } = require("../../../../../models/workspace");
+  const { generateImage } = require("../../../../../utils/chats/commands/img");
 
   const overLimitUser = { id: 7, role: "default", dailyMessageLimit: 3 };
 
   /** Runs one interrupt round trip for an invocation owned by user 7. */
   async function replyWithQuota(feedback = "next") {
-    const { socket, aibitat } = setupPlugin({ userId: 7 });
+    const { socket, aibitat } = setupPlugin({
+      userId: 7,
+      invocation: { user_id: 7, workspace_id: 5, workspace: { id: 5 } },
+    });
     aibitat.continue = jest.fn(async () => {});
 
     const onInterrupt = aibitat.onInterrupt.mock.calls[0][0];
@@ -352,17 +365,23 @@ describe("websocket plugin follow-up chat quota", () => {
     await socket.handleFeedback(
       JSON.stringify({ type: "awaitingFeedback", feedback })
     );
-    await done;
+    // An accepted /img leaves the session waiting, so the interrupt never settles.
+    if (socket.handleFeedback) await flushPromises();
+    else await done;
     return { socket, aibitat };
   }
 
   beforeEach(() => {
+    jest.useFakeTimers();
+    generateImage.mockReset().mockResolvedValue({ textResponse: "done" });
+    jest.spyOn(Workspace, "getWithUser").mockResolvedValue({ id: 5 });
     SystemSettings.isMultiUserMode.mockResolvedValue(true);
     WorkspaceChats.count.mockResolvedValue(5);
     jest.spyOn(User, "get").mockResolvedValue(overLimitUser);
   });
 
   afterEach(() => {
+    jest.useRealTimers();
     jest.restoreAllMocks();
     SystemSettings.isMultiUserMode.mockResolvedValue(false);
   });
@@ -392,6 +411,68 @@ describe("websocket plugin follow-up chat quota", () => {
 
     expect(User.get).not.toHaveBeenCalled();
     expect(aibitat.continue).toHaveBeenCalledWith("next", []);
+  });
+
+  it("generates an inline /img under quota and keeps waiting", async () => {
+    WorkspaceChats.count.mockResolvedValue(2);
+    const { socket, aibitat } = await replyWithQuota("/img a cat");
+
+    expect(generateImage).toHaveBeenCalledTimes(1);
+    expect(aibitat.continue).not.toHaveBeenCalled();
+    expect(socket.close).not.toHaveBeenCalled();
+    expect(typeof socket.handleFeedback).toBe("function");
+  });
+
+  describe.each(["next", "/img a cat"])("rejects %j", (feedback) => {
+    it.each([
+      [
+        "at the quota",
+        { count: 3 },
+        "You have met your maximum 24 hour chat quota of 3 chats. Try again later.",
+      ],
+      ["from a deleted user", { user: null }, "User no longer exists."],
+      [
+        "from a suspended user",
+        { user: { ...overLimitUser, suspended: 1 } },
+        "User is suspended from system",
+      ],
+      [
+        "from a user removed from the workspace",
+        { workspace: null },
+        "Workspace does not exist.",
+      ],
+    ])(
+      "%s",
+      async (
+        _,
+        { count = 0, user = overLimitUser, workspace = { id: 5 } },
+        reason
+      ) => {
+        WorkspaceChats.count.mockResolvedValue(count);
+        User.get.mockResolvedValue(user);
+        Workspace.getWithUser.mockResolvedValue(workspace);
+        const { socket, aibitat } = await replyWithQuota(feedback);
+
+        expect(JSON.parse(socket.send.mock.calls.at(-1)[0])).toEqual({
+          type: "wssFailure",
+          content: reason,
+        });
+        expect(socket.close).toHaveBeenCalledTimes(1);
+        expect(aibitat.continue).not.toHaveBeenCalled();
+        expect(generateImage).not.toHaveBeenCalled();
+      }
+    );
+  });
+
+  it("checks access against the invocation's own workspace", async () => {
+    WorkspaceChats.count.mockResolvedValue(0);
+    await replyWithQuota();
+
+    expect(Workspace.getWithUser).toHaveBeenCalledWith(
+      overLimitUser,
+      { id: 5 },
+      { includeDocuments: false }
+    );
   });
 });
 
