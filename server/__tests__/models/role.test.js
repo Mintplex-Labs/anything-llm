@@ -116,6 +116,34 @@ describe("creating a role", () => {
     ).toMatch(/Unknown permissions: system.admin/);
   });
 
+  it.each(["Редакторы", "编辑组", "Éditeurs", "संपादक"])(
+    "accepts the label %s and can look the role up by its name",
+    async (label) => {
+      const { role, error } = await Role.create({
+        label,
+        permissions: [PERMISSIONS.documentsManage],
+      });
+      expect(error).toBeNull();
+      expect(role.label).toBe(label);
+      expect(role.name).toMatch(/^role-[0-9a-f]{12}$/);
+      expect(await Role.permissionsOf(role.name)).toEqual([
+        PERMISSIONS.documentsManage,
+      ]);
+    }
+  );
+
+  it("tells apart labels that differ only in their non-Latin part", async () => {
+    expect((await Role.create({ label: "编辑组 10" })).error).toBeNull();
+    expect((await Role.create({ label: "翻译组 10" })).error).toBeNull();
+  });
+
+  it("refuses a non-Latin label that differs only in case or punctuation", async () => {
+    await Role.create({ label: "Редакторы" });
+    expect((await Role.create({ label: "редакторы!" })).error).toMatch(
+      /already exists/
+    );
+  });
+
   it("keeps the name when the label changes", async () => {
     const { role } = await Role.create({ label: "Uploader", permissions: [] });
     const { role: updated } = await Role.update(role.id, {
@@ -152,6 +180,16 @@ describe("deleting a role", () => {
     ]);
     expect(mockInvites[0].role).toBeNull();
     expect(await Role.exists("uploader")).toBe(false);
+  });
+});
+
+describe("the labels of roles", () => {
+  it("gives the current label of each custom role and leaves out other names", async () => {
+    const { role } = await Role.create({ label: "Редакторы" });
+    await Role.create({ label: "Docs Curator" });
+    expect(
+      await Role.labelsByName([role.name, "docs-curator", "admin", "gone"])
+    ).toEqual({ [role.name]: "Редакторы", "docs-curator": "Docs Curator" });
   });
 });
 
