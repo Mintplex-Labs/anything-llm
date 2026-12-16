@@ -46,7 +46,13 @@ function adminEndpoints(app) {
 
   app.get(
     "/admin/users",
-    [validatedRequest, strictPermissionValid(PERMISSIONS.usersManage)],
+    [
+      validatedRequest,
+      strictPermissionValid([
+        PERMISSIONS.usersManage,
+        PERMISSIONS.workspacesMembers,
+      ]),
+    ],
     async (_request, response) => {
       try {
         const users = await User.where();

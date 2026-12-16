@@ -186,6 +186,29 @@ describe("route access", () => {
     }
   });
 
+  it("lets a members-only role read the user list but not manage users", async () => {
+    const membersOnly = {
+      role: "members-only",
+      permissions: [PERMISSIONS.workspacesMembers],
+    };
+    expect(routes["GET /admin/users"]).toBeDefined();
+    expect(
+      await allowed(routes["GET /admin/users"], {
+        multiUserMode: true,
+        user: membersOnly,
+      })
+    ).toBe(true);
+    for (const key of ["POST /admin/users/new", "GET /admin/workspaces"]) {
+      expect(routes[key]).toBeDefined();
+      expect(
+        await allowed(routes[key], {
+          multiUserMode: true,
+          user: membersOnly,
+        })
+      ).toBe(false);
+    }
+  });
+
   it("only uses role lists for admin only routes and routes open to all", () => {
     const allowedLists = [[ROLES.admin], [ROLES.all]];
     for (const [key, guards] of Object.entries(routes))
