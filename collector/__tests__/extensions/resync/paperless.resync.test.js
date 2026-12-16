@@ -110,8 +110,7 @@ describe("resyncPaperlessNgx", () => {
     await handler({ chunkSource }, response);
 
     const { content } = json.mock.calls[0][0];
-    expect(content).toContain("Item    Price\nRent    900\nPower   120");
-    expect(content).not.toContain("ItemPrice");
+    expect(content).toContain("Item | Price\nRent | 900\nPower | 120");
   });
 
   test("preserves a context path and collapses the trailing slash", async () => {

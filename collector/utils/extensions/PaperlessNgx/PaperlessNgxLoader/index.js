@@ -1,5 +1,6 @@
 const { htmlToText } = require("html-to-text");
 const pdf = require("pdf-parse");
+const { TABLE_FORMATTERS, TABLE_SELECTORS } = require("../../../htmlTables");
 
 function documentTitle(doc) {
   return (
@@ -198,13 +199,9 @@ class PaperlessNgxLoader {
           return htmlToText(await response.text(), {
             wordwrap: false,
             preserveNewlines: true,
+            formatters: TABLE_FORMATTERS,
             selectors: [
-              // The default table format runs the cells of a table together.
-              {
-                selector: "table",
-                format: "dataTable",
-                options: { uppercaseHeaderCells: false, maxColumnWidth: 1000 },
-              },
+              ...TABLE_SELECTORS,
               ...["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
                 selector,
                 options: { uppercase: false },

@@ -2,6 +2,7 @@ const { v4 } = require("uuid");
 const { EPub } = require("epub2");
 const { compile } = require("html-to-text");
 const { tokenizeString } = require("../../utils/tokenizer");
+const { TABLE_FORMATTERS, TABLE_SELECTORS } = require("../../utils/htmlTables");
 const {
   createdDate,
   trashFile,
@@ -10,13 +11,9 @@ const {
 const { default: slugify } = require("slugify");
 
 const chapterToText = compile({
+  formatters: TABLE_FORMATTERS,
   selectors: [
-    // The default table format runs the cells of a table together.
-    {
-      selector: "table",
-      format: "dataTable",
-      options: { uppercaseHeaderCells: false, maxColumnWidth: 1000 },
-    },
+    ...TABLE_SELECTORS,
     ...["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
       selector,
       options: { uppercase: false },
