@@ -890,21 +890,12 @@ function workspaceEndpoints(app) {
     [
       validatedRequest,
       flexPermissionValid(PERMISSIONS.documentsManage),
+      validWorkspaceSlug,
       handleFileUpload,
     ],
     async function (request, response) {
       try {
-        const { slug = null } = request.params;
-        const user = await userFromSession(request, response);
-        const currWorkspace = multiUserMode(response)
-          ? await Workspace.getWithUser(user, { slug })
-          : await Workspace.get({ slug });
-
-        if (!currWorkspace) {
-          response.sendStatus(400).end();
-          return;
-        }
-
+        const currWorkspace = response.locals.workspace;
         const Collector = new CollectorApi();
         const { originalname, filename: hotdirFilename } = request.file;
         const processingOnline = await Collector.online();
