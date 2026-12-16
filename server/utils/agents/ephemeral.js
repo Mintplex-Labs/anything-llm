@@ -616,11 +616,12 @@ class EphemeralAgentHandler extends AgentHandler {
 
     // Register callback that compacts the conversation, or drops its oldest
     // chats, when it no longer fits the model's context window.
-    this.aibitat.fitChatHistory = ({ messages, functions }) =>
+    this.aibitat.fitChatHistory = ({ messages, functions, turnStart }) =>
       fitAgentChatHistory({
         aibitat: this.aibitat,
         messages,
         functions,
+        turnStart,
         conversation: this.#conversation(),
         reloadChats: async () => {
           const pendingTurn = this.aibitat._chats.at(-1);

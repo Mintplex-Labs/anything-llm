@@ -997,11 +997,12 @@ class AgentHandler {
 
     // Register callback that compacts the conversation, or drops its oldest
     // chats, when it no longer fits the model's context window.
-    this.aibitat.fitChatHistory = ({ messages, functions }) =>
+    this.aibitat.fitChatHistory = ({ messages, functions, turnStart }) =>
       fitAgentChatHistory({
         aibitat: this.aibitat,
         messages,
         functions,
+        turnStart,
         conversation: {
           workspace: this.invocation.workspace,
           thread: { id: this.invocation.thread_id },
