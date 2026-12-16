@@ -8,6 +8,7 @@ const {
   writeToServerDocuments,
 } = require("../../utils/files");
 const { tokenizeString } = require("../../utils/tokenizer");
+const { TABLE_FORMATTERS, TABLE_SELECTORS } = require("../../utils/htmlTables");
 const { default: slugify } = require("slugify");
 
 async function asMbox({
@@ -91,6 +92,7 @@ const HTML_TO_TEXT_OPTIONS = {
   // Deeply nested markup overflows the call stack without a depth cap.
   limits: { maxDepth: 512 },
   formatters: {
+    ...TABLE_FORMATTERS,
     imageAlt(elem, _walk, builder) {
       if (elem.attribs?.alt?.trim()) builder.addInline(elem.attribs.alt);
     },
@@ -100,6 +102,7 @@ const HTML_TO_TEXT_OPTIONS = {
       selector,
       options: { uppercase: false },
     })),
+    ...TABLE_SELECTORS,
     // Image sources are tracking pixels or inline base64 data, so only the
     // alt text is kept.
     { selector: "img", format: "imageAlt" },

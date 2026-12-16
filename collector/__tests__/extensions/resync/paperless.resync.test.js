@@ -94,6 +94,25 @@ describe("resyncPaperlessNgx", () => {
     });
   });
 
+  test("keeps the cells of a table in an HTML document apart", async () => {
+    fetchMock.mockResolvedValue(
+      fakeFetchResponse({
+        contentType: "text/html; charset=utf-8",
+        body: "<p>Invoice</p><table><tr><th>Item</th><th>Price</th></tr><tr><td>Rent</td><td>900</td></tr><tr><td>Power</td><td>120</td></tr></table>",
+      })
+    );
+    const chunkSource = buildChunkSource({
+      id: "123",
+      baseUrl: "https://paperless.example.com",
+    });
+    const { response, json } = buildResponse();
+
+    await handler({ chunkSource }, response);
+
+    const { content } = json.mock.calls[0][0];
+    expect(content).toContain("Item | Price\nRent | 900\nPower | 120");
+  });
+
   test("preserves a context path and collapses the trailing slash", async () => {
     fetchMock.mockResolvedValue(fakeFetchResponse({ body: "context content" }));
     const chunkSource = buildChunkSource({
