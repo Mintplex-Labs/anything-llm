@@ -584,7 +584,7 @@ const websocket = {
          *
          * @param socket The content to summarize. // AIbitatWebSocket & { receive: any, echo: any }
          * @param node The chat node // { from: string; to: string }
-         * @returns {{ feedback: string, attachments: Array }} The feedback and any attachments.
+         * @returns {Promise<{ feedback: string, attachments: Array, reasoningEffort?: string|null, timedOut?: boolean, rejection?: string }>} The feedback and any attachments. `rejection` is the reason an inline /img command was refused.
          */
         socket.askForFeedback = (socket, node) => {
           socket.awaitResponse = (question = "waiting...") => {
