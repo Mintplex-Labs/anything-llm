@@ -290,26 +290,31 @@ const webBrowsing = {
                 });
                 break;
               case "google_maps":
-                response.local_results?.slice(0, 10).forEach((searchResult) => {
-                  const {
-                    title,
-                    rating,
-                    reviews,
-                    description,
-                    address,
-                    website,
-                    extensions,
-                  } = searchResult;
-                  data.push({
-                    title,
-                    rating,
-                    reviews,
-                    description,
-                    address,
-                    website,
-                    extensions,
+                (response.place_results
+                  ? [response.place_results]
+                  : response.local_results
+                )
+                  ?.slice(0, 10)
+                  .forEach((searchResult) => {
+                    const {
+                      title,
+                      rating,
+                      reviews,
+                      description,
+                      address,
+                      website,
+                      extensions,
+                    } = searchResult;
+                    data.push({
+                      title,
+                      rating,
+                      reviews,
+                      description,
+                      address,
+                      website,
+                      extensions,
+                    });
                   });
-                });
                 break;
               case "google_images_light":
                 response.images_results

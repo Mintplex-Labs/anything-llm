@@ -44,4 +44,34 @@ describe("web-browsing SerpApi search", () => {
       { title: "Bluestone Lane", website: "https://bluestonelane.com/" },
     ]);
   });
+
+  it("reads the google_maps engine's single place from place_results", async () => {
+    process.env.AGENT_SERPAPI_API_KEY = "test-key";
+    process.env.AGENT_SERPAPI_ENGINE = "google_maps";
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        place_results: {
+          title: "Stumptown Coffee Roasters",
+          address: "18 W 29th St, New York, NY 10001",
+          website: "https://www.stumptowncoffee.com/",
+        },
+      }),
+    });
+    let fn;
+    webBrowsing.plugin.call(webBrowsing).setup({
+      introspect: jest.fn(),
+      function: (config) => (fn = config),
+    });
+
+    const results = JSON.parse(await fn._serpApi("Stumptown Coffee Roasters"));
+
+    expect(results).toEqual([
+      {
+        title: "Stumptown Coffee Roasters",
+        address: "18 W 29th St, New York, NY 10001",
+        website: "https://www.stumptowncoffee.com/",
+      },
+    ]);
+  });
 });
