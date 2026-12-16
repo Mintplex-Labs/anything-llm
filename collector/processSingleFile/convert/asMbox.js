@@ -100,6 +100,12 @@ const HTML_TO_TEXT_OPTIONS = {
       selector,
       options: { uppercase: false },
     })),
+    // The default table format runs the cells of a table together.
+    {
+      selector: "table",
+      format: "dataTable",
+      options: { uppercaseHeaderCells: false, maxColumnWidth: 1000 },
+    },
     // Image sources are tracking pixels or inline base64 data, so only the
     // alt text is kept.
     { selector: "img", format: "imageAlt" },

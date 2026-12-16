@@ -10,10 +10,18 @@ const {
 const { default: slugify } = require("slugify");
 
 const chapterToText = compile({
-  selectors: ["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
-    selector,
-    options: { uppercase: false },
-  })),
+  selectors: [
+    // The default table format runs the cells of a table together.
+    {
+      selector: "table",
+      format: "dataTable",
+      options: { uppercaseHeaderCells: false, maxColumnWidth: 1000 },
+    },
+    ...["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
+      selector,
+      options: { uppercase: false },
+    })),
+  ],
 });
 
 async function readEPubText(fullFilePath) {
