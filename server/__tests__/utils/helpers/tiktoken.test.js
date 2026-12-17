@@ -45,3 +45,61 @@ describe("TokenManager.statsFrom", () => {
     expect(tm.statsFrom([{ role: "user", content: "hello world" }])).toBe(10);
   });
 });
+
+describe("TokenManager.countFromString", () => {
+  const long = "the quick brown fox jumps over the lazy dog ".repeat(100);
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it("tokenizes a long string once and reuses its exact count", () => {
+    const manager = new TokenManager("gpt-3.5-turbo");
+    const text = `reuse ${long}`;
+    const spy = jest.spyOn(manager, "tokensFromString");
+
+    const counts = [1, 2, 3].map(() => manager.countFromString(text));
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(counts).toEqual(
+      Array(3).fill(manager.tokensFromString(text).length)
+    );
+  });
+
+  it("shares counts between managers of the same encoding only", () => {
+    const text = `shared ${long}`;
+    const first = new TokenManager("gpt-3.5-turbo");
+    const sameEncoding = new TokenManager("gpt-4");
+    const otherEncoding = new TokenManager("text-davinci-003");
+    first.countFromString(text);
+
+    const same = jest.spyOn(sameEncoding, "tokensFromString");
+    const other = jest.spyOn(otherEncoding, "tokensFromString");
+    sameEncoding.countFromString(text);
+    const otherCount = otherEncoding.countFromString(text);
+
+    expect(same).not.toHaveBeenCalled();
+    expect(other).toHaveBeenCalledTimes(1);
+    expect(otherCount).toBe(
+      otherEncoding.encoder.encode(text, undefined, []).length
+    );
+  });
+
+  it("always tokenizes short strings", () => {
+    const manager = new TokenManager("gpt-3.5-turbo");
+    const spy = jest.spyOn(manager, "tokensFromString");
+    manager.countFromString("hello world");
+    manager.countFromString("hello world");
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("drops the oldest counts once 4M characters are stored", () => {
+    const manager = new TokenManager("gpt-3.5-turbo");
+    const chunk = "alpha bravo charlie delta ".repeat(40_000); // ~1M chars
+    const oldest = `0${chunk}`;
+    const expected = manager.countFromString(oldest);
+    for (let i = 1; i <= 4; i++) manager.countFromString(`${i}${chunk}`);
+
+    const spy = jest.spyOn(manager, "tokensFromString");
+    expect(manager.countFromString(oldest)).toBe(expected);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
