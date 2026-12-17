@@ -18,7 +18,7 @@ const PROVIDER = "embedded_lemonade";
  * Bump both together and keep them in step with desktop's BUILT_IN_LLM.md pins.
  */
 const LEMOND_VERSION = "2026.40.0";
-const LLAMACPP_VERSION = "b11425";
+const LLAMACPP_VERSION = "b12485";
 const CDN_BASE = `https://cdn.anythingllm.com/support/lemonade/${LEMOND_VERSION}`;
 
 /** The model registries lemond can pull from. `auto` tries Hugging Face first and falls back to ModelScope. */
