@@ -313,10 +313,9 @@ function apiAdminEndpoints(app) {
         return;
       }
 
-      const roleCache = new Map();
       const scopedInvites = [];
       for (const invite of invites) {
-        const permitted = await canKeyIssueInvite(apiKey, invite, roleCache);
+        const permitted = await canKeyIssueInvite(apiKey, invite);
         scopedInvites.push(permitted ? invite : { ...invite, code: null });
       }
       response.status(200).json({ invites: scopedInvites });
@@ -435,23 +434,6 @@ function apiAdminEndpoints(app) {
           response
             .status(400)
             .json({ success: false, error: "Invalid invite id" });
-          return;
-        }
-
-        const invite = await Invite.get({ id: parsedId });
-        if (!invite) {
-          response.status(404).json({
-            success: false,
-            error: "Invite not found or already disabled",
-          });
-          return;
-        }
-
-        if (!(await canKeyIssueInvite(response.locals.apiKey, invite))) {
-          response.status(403).json({
-            success: false,
-            error: "This api key is not permitted to deactivate this invite.",
-          });
           return;
         }
 

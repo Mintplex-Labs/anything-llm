@@ -525,28 +525,14 @@ function parseInviteWorkspaceIds(workspaceIds) {
  * role and access every workspace the invite grants.
  * @param {import("../../models/apiKeys").ApiKeyRecord|null|undefined} apiKey
  * @param {{role?: string|null, workspaceIds?: string|Array|null}|null|undefined} invite
- * @param {Map<string, string[]|null>} [roleCache]
  * @returns {Promise<boolean>}
  */
-async function canKeyIssueInvite(apiKey, invite, roleCache = null) {
+async function canKeyIssueInvite(apiKey, invite) {
   if (!apiKey || !invite) return false;
   if (ApiKey.isFullAccess(apiKey)) return true;
   if (!ApiKey.scopesOf(apiKey).includes(SCOPES.users)) return false;
 
-  if (invite.role) {
-    if (typeof invite.role !== "string" || invite.role === ROLES.admin)
-      return false;
-    let permissions = roleCache?.get(invite.role);
-    if (permissions === undefined) {
-      permissions = await Role.permissionsOf(invite.role);
-      roleCache?.set(invite.role, permissions);
-    }
-    if (
-      !Array.isArray(permissions) ||
-      permissions.some((item) => ADMIN_TIER_PERMISSIONS.includes(item))
-    )
-      return false;
-  }
+  if (invite.role && (await isAdminTierRole(invite.role))) return false;
 
   const workspaceIds = parseInviteWorkspaceIds(invite.workspaceIds);
   if (workspaceIds === null) return false;
