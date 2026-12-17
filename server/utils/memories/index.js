@@ -17,11 +17,12 @@
 const { Memory } = require("../../models/memory");
 
 /**
- * Lowest reranker score for a memory to count as a match in a search. Scores are
- * not spread evenly: unrelated memories score under 0.0001, and a loosely worded
- * match can be as low as 0.001.
+ * Lowest reranker score for a memory to count as a match in a search. Scores sit
+ * in a narrow band: unrelated memories score up to 0.3, and a loosely worded
+ * match can be as low as 0.2, so the cutoff leaves out a weak match rather than
+ * return an unrelated memory.
  */
-const MIN_SEARCH_SCORE = 0.0005;
+const MIN_SEARCH_SCORE = 0.3;
 
 /**
  * Fetches and formats relevant memories for injection into the system prompt.
