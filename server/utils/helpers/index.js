@@ -802,29 +802,25 @@ async function resolveProviderConnector({
  * @returns {string} - The text with thought tags and their content removed.
  */
 const THOUGHT_KEYWORDS = ["thought", "thinking", "think", "thought_chain"];
-const THOUGHT_TAG_REGEX = new RegExp(
-  `<(/?)(${THOUGHT_KEYWORDS.join("|")})\\s*(?:[^>]*?)?\\s*>`,
+const THOUGHT_REGEX_COMPLETE = new RegExp(
+  THOUGHT_KEYWORDS.map(
+    (keyword) =>
+      `<${keyword}\\s*(?:[^>]*?)?\\s*>[\\s\\S]*?<\\/${keyword}\\s*(?:[^>]*?)?>`
+  ).join("|"),
   "gi"
+);
+// A reply stopped while the model was still thinking has no closing tag. Only
+// matched at the start, so an answer that mentions a <think> tag is kept whole.
+const THOUGHT_REGEX_UNCLOSED = new RegExp(
+  `^\\s*<(?:${THOUGHT_KEYWORDS.join("|")})(?:\\s[^>]*)?>[\\s\\S]*$`,
+  "i"
 );
 
 function stripThinkingFromText(text = "") {
-  let result = "";
-  let depth = 0;
-  let lastIndex = 0;
-  let match;
-  THOUGHT_TAG_REGEX.lastIndex = 0;
-  while ((match = THOUGHT_TAG_REGEX.exec(text)) !== null) {
-    const isClosing = match[1] === "/";
-    if (depth === 0) result += text.slice(lastIndex, match.index);
-    if (isClosing) {
-      if (depth > 0) depth--;
-    } else {
-      depth++;
-    }
-    lastIndex = match.index + match[0].length;
-  }
-  if (depth === 0) result += text.slice(lastIndex);
-  return result.trim();
+  return text
+    .replace(THOUGHT_REGEX_COMPLETE, "")
+    .replace(THOUGHT_REGEX_UNCLOSED, "")
+    .trim();
 }
 
 module.exports = {

@@ -1,5 +1,5 @@
 const { safeJsonParse } = require("../../utils/http");
-const { stripThinkingFromText } = require("./index.js");
+const { stripThinkingFromText } = require("../../utils/helpers");
 
 /**
  * Maximum time in milliseconds a scheduled job can run before being terminated.
