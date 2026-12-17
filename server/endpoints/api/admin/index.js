@@ -1,4 +1,3 @@
-const { ApiKey } = require("../../../models/apiKeys");
 const { EventLogs } = require("../../../models/eventLogs");
 const { Invite } = require("../../../models/invite");
 const { SystemSettings } = require("../../../models/systemSettings");
@@ -307,18 +306,10 @@ function apiAdminEndpoints(app) {
       }
 
       const invites = await Invite.whereWithUsers();
-      const apiKey = response.locals.apiKey;
-      if (apiKey && ApiKey.isFullAccess(apiKey)) {
-        response.status(200).json({ invites });
-        return;
-      }
-
-      const scopedInvites = [];
-      for (const invite of invites) {
-        const permitted = await canKeyIssueInvite(apiKey, invite);
-        scopedInvites.push(permitted ? invite : { ...invite, code: null });
-      }
-      response.status(200).json({ invites: scopedInvites });
+      const { apiKey } = response.locals;
+      for (const invite of invites)
+        if (!(await canKeyIssueInvite(apiKey, invite))) invite.code = null;
+      response.status(200).json({ invites });
     } catch (e) {
       console.error(e);
       response.sendStatus(500).end();
