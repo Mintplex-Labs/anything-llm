@@ -114,9 +114,10 @@ const CommunityHub = {
         return { success: false, error: "Workspace slug is required" };
 
       const { Workspace } = require("./workspace");
-      const workspace = await Workspace.get({
-        slug: String(options.workspaceSlug),
-      });
+      const clause = { slug: String(options.workspaceSlug) };
+      const workspace = options.currentUser
+        ? await Workspace.getWithUser(options.currentUser, clause)
+        : await Workspace.get(clause);
       if (!workspace) return { success: false, error: "Workspace not found" };
       await Workspace.update(workspace.id, { openAiPrompt: item.prompt });
       return { success: true, error: null };

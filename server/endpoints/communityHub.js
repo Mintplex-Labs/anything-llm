@@ -1,6 +1,6 @@
 const { SystemSettings } = require("../models/systemSettings");
 const { validatedRequest } = require("../utils/middleware/validatedRequest");
-const { reqBody } = require("../utils/http");
+const { reqBody, multiUserMode } = require("../utils/http");
 const { CommunityHub } = require("../models/communityHub");
 const {
   communityHubDownloadsEnabled,
@@ -12,6 +12,7 @@ const {
   flexPermissionValid,
   PERMISSIONS,
 } = require("../utils/middleware/multiUserProtected");
+const { userCan } = require("../utils/permissions");
 
 const {
   canAccessSystemSetting,
@@ -113,6 +114,13 @@ function communityHubEndpoints(app) {
       try {
         const { options = {} } = reqBody(request);
         const item = response.locals.bundleItem;
+        if (
+          item?.itemType === "system-prompt" &&
+          multiUserMode(response) &&
+          !userCan(response.locals.user, PERMISSIONS.workspacesManage)
+        )
+          return response.sendStatus(401).end();
+
         const { error: applyError } = await CommunityHub.applyItem(item, {
           ...options,
           currentUser: response.locals?.user,
