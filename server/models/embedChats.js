@@ -17,13 +17,6 @@ const EmbedChats = {
   validations: {
     // Embed visitors can only mark a reply as good or clear it.
     feedbackScore: (value = null) => (value === true ? true : null),
-    // Prisma expects a String for embed_chats.prompt; serialize unexpected
-    // non-string values so persistence and quota counts do not silently fail.
-    prompt: (value = "") => {
-      if (typeof value === "string") return value;
-      if (value === null) return "";
-      return JSON.stringify(value) ?? "";
-    },
   },
 
   /**
@@ -48,7 +41,7 @@ const EmbedChats = {
     try {
       const chat = await prisma.embed_chats.create({
         data: {
-          prompt: EmbedChats.validations.prompt(prompt),
+          prompt,
           embed_id: Number(embedId),
           response: JSON.stringify(response),
           connection_information: JSON.stringify(connection_information),

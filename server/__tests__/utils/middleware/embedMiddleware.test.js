@@ -1,6 +1,5 @@
 const mockPrisma = {
   embed_chats: {
-    create: jest.fn(),
     count: jest.fn(),
   },
   embed_configs: {
@@ -15,7 +14,6 @@ jest.mock("../../../utils/chats/stream", () => ({
 }));
 
 const { canRespond } = require("../../../utils/middleware/embedMiddleware");
-const { EmbedChats } = require("../../../models/embedChats");
 
 const SESSION_ID = "11111111-1111-4111-8111-111111111111";
 
@@ -139,54 +137,4 @@ describe("canRespond message validation", () => {
     expect(response.status).not.toHaveBeenCalled();
     expect(mockPrisma.embed_chats.count).toHaveBeenCalledTimes(2);
   });
-});
-
-describe("EmbedChats.new prompt normalization", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockPrisma.embed_chats.create.mockImplementation(async ({ data }) => ({
-      id: 1,
-      ...data,
-    }));
-  });
-
-  it("keeps a string prompt unchanged", async () => {
-    const result = await EmbedChats.new({
-      embedId: 42,
-      prompt: "hello",
-      response: { text: "world" },
-      sessionId: SESSION_ID,
-    });
-
-    expect(result.message).toBeNull();
-    expect(mockPrisma.embed_chats.create.mock.calls[0][0].data.prompt).toBe(
-      "hello"
-    );
-  });
-
-  it.each([
-    [
-      "content-block array",
-      [{ type: "input_text", text: "hello" }],
-      '[{"type":"input_text","text":"hello"}]',
-    ],
-    ["object", { length: 1 }, '{"length":1}'],
-    ["null", null, ""],
-    ["undefined", undefined, ""],
-  ])(
-    "normalizes %s prompt to a string for Prisma",
-    async (_l, prompt, expected) => {
-      const result = await EmbedChats.new({
-        embedId: 42,
-        prompt,
-        response: { text: "ok" },
-        sessionId: SESSION_ID,
-      });
-
-      expect(result.message).toBeNull();
-      expect(mockPrisma.embed_chats.create.mock.calls[0][0].data.prompt).toBe(
-        expected
-      );
-    }
-  );
 });
