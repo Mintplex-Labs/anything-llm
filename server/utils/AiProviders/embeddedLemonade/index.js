@@ -37,6 +37,18 @@ const SUPPORTED_RECIPES = {
   llamacpp: { deviceType: "GPU", runtime: "Llama.cpp" },
 };
 
+/** The configured MoE expert cache size in MiB, or null when unset, 0 or invalid. */
+function moeCacheMib() {
+  const value = Number(process.env.EMBEDDED_LEMONADE_MOE_CACHE_MIB);
+  return Number.isInteger(value) && value > 0 ? value : null;
+}
+
+/** The llama.cpp args to load the model with, or null when none are configured. */
+function desiredLlamaCppArgs() {
+  const mib = moeCacheMib();
+  return mib ? `--moe-cache-mib ${mib}` : null;
+}
+
 /**
  * The embedded Lemonade engine (`embedded_lemonade`) - a lemond server this instance installs and runs itself
  * (see engine.js). Same API as the external Lemonade provider, plus engine lifecycle and model management.
@@ -341,8 +353,8 @@ class EmbeddedLemonadeLLM {
   }
 
   /**
-   * The models lemond currently has loaded, with the context size each was loaded with.
-   * @returns {Promise<{model_name: string, ctx_size: number}[]>}
+   * The models lemond currently has loaded, with the context size and llama.cpp args each was loaded with.
+   * @returns {Promise<{model_name: string, ctx_size: number, llamacpp_args: string|null}[]>}
    */
   static async getCurrentlyLoadedModels() {
     return await fetch(`${EmbeddedLemonadeLLM.openaiBasePath()}/health`)
@@ -354,6 +366,7 @@ class EmbeddedLemonadeLLM {
         all_models_loaded.map((model) => ({
           model_name: model.model_name,
           ctx_size: model?.recipe_options?.ctx_size ?? null,
+          llamacpp_args: model?.recipe_options?.llamacpp_args ?? null,
         }))
       );
   }
@@ -367,14 +380,17 @@ class EmbeddedLemonadeLLM {
   static async loadModel(model) {
     await EmbeddedLemonadeLLM.cacheContextWindow(model);
     const desiredCtxSize = Number(EmbeddedLemonadeLLM.promptWindowLimit(model));
+    const desiredArgs = desiredLlamaCppArgs();
     const loaded = await EmbeddedLemonadeLLM.getCurrentlyLoadedModels().catch(
       () => []
     );
-    if (loaded.find((m) => m.model_name === model)?.ctx_size === desiredCtxSize)
+    const loadedModel = loaded.find((m) => m.model_name === model);
+    const loadedArgs = String(loadedModel?.llamacpp_args ?? "").trim() || null;
+    if (loadedModel?.ctx_size === desiredCtxSize && loadedArgs === desiredArgs)
       return;
 
     EmbeddedLemonadeLLM.slog(
-      `Loading model ${model} with context size ${desiredCtxSize}`
+      `Loading model ${model} with context size ${desiredCtxSize}${desiredArgs ? ` and ${desiredArgs}` : ""}`
     );
     // The first load of a backend downloads llama.cpp, so this can take a while.
     const response = await fetch(
@@ -385,6 +401,7 @@ class EmbeddedLemonadeLLM {
         body: JSON.stringify({
           model_name: String(model),
           ctx_size: desiredCtxSize,
+          ...(desiredArgs ? { llamacpp_args: desiredArgs } : {}),
         }),
       }
     ).catch(async (e) => {

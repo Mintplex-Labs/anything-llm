@@ -74,6 +74,7 @@ beforeEach(() => {
   storage = fs.mkdtempSync(path.join(os.tmpdir(), "embedded-lemonade-"));
   process.env = { ...ORIGINAL_ENV, STORAGE_DIR: storage };
   delete process.env.EMBEDDED_LEMONADE_MODEL_TOKEN_LIMIT;
+  delete process.env.EMBEDDED_LEMONADE_MOE_CACHE_MIB;
   delete process.env.EMBEDDED_LEMONADE_REGISTRY;
   EmbeddedLemonadeLLM.modelContextWindows = {};
   EmbeddedLemonadeLLM.registryFallbackActive = false;
@@ -162,6 +163,110 @@ describe("loadModel", () => {
     });
     await EmbeddedLemonadeLLM.loadModel("m");
     expect(callsTo("POST /load")).toHaveLength(1);
+  });
+
+  it.each([undefined, "", "0"])(
+    "omits llamacpp_args when EMBEDDED_LEMONADE_MOE_CACHE_MIB=%p",
+    async (setting) => {
+      if (setting !== undefined)
+        process.env.EMBEDDED_LEMONADE_MOE_CACHE_MIB = setting;
+      mockLemond({
+        "GET /models/m": () => json({ max_context_window: 8192 }),
+        "GET /health": () => json({ all_models_loaded: [] }),
+        "POST /load": () => json({ status: "success" }),
+      });
+      await EmbeddedLemonadeLLM.loadModel("m");
+      expect(JSON.parse(callsTo("POST /load")[0][1].body)).toEqual({
+        model_name: "m",
+        ctx_size: 8192,
+      });
+    }
+  );
+
+  it("passes --moe-cache-mib to llama.cpp when a MoE cache is configured", async () => {
+    process.env.EMBEDDED_LEMONADE_MOE_CACHE_MIB = "4096";
+    mockLemond({
+      "GET /models/m": () => json({ max_context_window: 8192 }),
+      "GET /health": () => json({ all_models_loaded: [] }),
+      "POST /load": () => json({ status: "success" }),
+    });
+    await EmbeddedLemonadeLLM.loadModel("m");
+    expect(JSON.parse(callsTo("POST /load")[0][1].body)).toEqual({
+      model_name: "m",
+      ctx_size: 8192,
+      llamacpp_args: "--moe-cache-mib 4096",
+    });
+  });
+
+  it("reloads when the loaded llamacpp_args differ from the configured MoE cache", async () => {
+    process.env.EMBEDDED_LEMONADE_MOE_CACHE_MIB = "4096";
+    mockLemond({
+      "GET /models/m": () => json({ max_context_window: 8192 }),
+      "GET /health": () =>
+        json({
+          all_models_loaded: [
+            {
+              model_name: "m",
+              recipe_options: {
+                ctx_size: 8192,
+                llamacpp_args: "--moe-cache-mib 2048",
+              },
+            },
+          ],
+        }),
+      "POST /load": () => json({ status: "success" }),
+    });
+    await EmbeddedLemonadeLLM.loadModel("m");
+    expect(callsTo("POST /load")).toHaveLength(1);
+    expect(JSON.parse(callsTo("POST /load")[0][1].body).llamacpp_args).toBe(
+      "--moe-cache-mib 4096"
+    );
+  });
+
+  it("skips the load when the loaded llamacpp_args match the configured MoE cache", async () => {
+    process.env.EMBEDDED_LEMONADE_MOE_CACHE_MIB = "4096";
+    mockLemond({
+      "GET /models/m": () => json({ max_context_window: 8192 }),
+      "GET /health": () =>
+        json({
+          all_models_loaded: [
+            {
+              model_name: "m",
+              recipe_options: {
+                ctx_size: 8192,
+                llamacpp_args: "  --moe-cache-mib 4096  ",
+              },
+            },
+          ],
+        }),
+      "POST /load": () => json({ status: "success" }),
+    });
+    await EmbeddedLemonadeLLM.loadModel("m");
+    expect(callsTo("POST /load")).toHaveLength(0);
+  });
+
+  it("reloads to clear llamacpp_args when the MoE cache is turned off", async () => {
+    mockLemond({
+      "GET /models/m": () => json({ max_context_window: 8192 }),
+      "GET /health": () =>
+        json({
+          all_models_loaded: [
+            {
+              model_name: "m",
+              recipe_options: {
+                ctx_size: 8192,
+                llamacpp_args: "--moe-cache-mib 4096",
+              },
+            },
+          ],
+        }),
+      "POST /load": () => json({ status: "success" }),
+    });
+    await EmbeddedLemonadeLLM.loadModel("m");
+    expect(JSON.parse(callsTo("POST /load")[0][1].body)).toEqual({
+      model_name: "m",
+      ctx_size: 8192,
+    });
   });
 
   it.each([

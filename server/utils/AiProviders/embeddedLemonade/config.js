@@ -135,6 +135,20 @@ function validTokenLimit(input = "") {
     : "Context window must be a whole number greater than zero.";
 }
 
+/**
+ * updateENV check for the MoE expert cache. Empty, 0 or omitted turns it off, otherwise it must be a whole number
+ * of MiB. A negative, fractional or non-numeric value is rejected.
+ * @param {string} input
+ * @returns {string|null}
+ */
+function validMoeCacheMib(input = "") {
+  if (String(input ?? "").trim() === "") return null;
+  const value = Number(input);
+  return Number.isInteger(value) && value >= 0
+    ? null
+    : "MoE expert cache must be a whole number of MiB (0 or empty turns it off).";
+}
+
 /** ENV keys this provider adds to updateENV's KEY_MAPPING. */
 const ENV_KEYS = {
   EmbeddedLemonadeModelPref: {
@@ -144,6 +158,10 @@ const ENV_KEYS = {
   EmbeddedLemonadeTokenLimit: {
     envKey: "EMBEDDED_LEMONADE_MODEL_TOKEN_LIMIT",
     checks: [validTokenLimit],
+  },
+  EmbeddedLemonadeMoeCacheMib: {
+    envKey: "EMBEDDED_LEMONADE_MOE_CACHE_MIB",
+    checks: [validMoeCacheMib],
   },
 };
 
@@ -172,6 +190,8 @@ function settings() {
     EmbeddedLemonadeModelPref: process.env.EMBEDDED_LEMONADE_MODEL_PREF,
     EmbeddedLemonadeTokenLimit:
       process.env.EMBEDDED_LEMONADE_MODEL_TOKEN_LIMIT || null,
+    EmbeddedLemonadeMoeCacheMib:
+      process.env.EMBEDDED_LEMONADE_MOE_CACHE_MIB || null,
   };
 }
 
@@ -190,6 +210,7 @@ module.exports = {
   ENV_KEYS,
   modelSelected,
   validTokenLimit,
+  validMoeCacheMib,
   settings,
   manageEngineOnProviderChange,
 };

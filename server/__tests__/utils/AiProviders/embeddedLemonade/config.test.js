@@ -162,6 +162,46 @@ describe("validTokenLimit", () => {
   });
 });
 
+describe("validMoeCacheMib", () => {
+  const { validMoeCacheMib } = require(CONFIG);
+  const ERROR =
+    "MoE expert cache must be a whole number of MiB (0 or empty turns it off).";
+
+  it.each(["", "  ", null, undefined, "0", " 0 "])(
+    "accepts %p as off",
+    (input) => {
+      expect(validMoeCacheMib(input)).toBeNull();
+    }
+  );
+
+  it.each(["1", "4096", " 4096 ", "65536"])("accepts %p", (input) => {
+    expect(validMoeCacheMib(input)).toBeNull();
+  });
+
+  it.each(["-1", "-4096", "4096.5", "0.5", "abc", "Infinity", "NaN"])(
+    "rejects %p",
+    (input) => {
+      expect(validMoeCacheMib(input)).toBe(ERROR);
+    }
+  );
+
+  it("is the check updateENV runs for the MoE expert cache", () => {
+    const { ENV_KEYS } = require(CONFIG);
+    expect(ENV_KEYS.EmbeddedLemonadeMoeCacheMib).toEqual({
+      envKey: "EMBEDDED_LEMONADE_MOE_CACHE_MIB",
+      checks: [validMoeCacheMib],
+    });
+  });
+
+  it("exposes the configured MoE cache in settings", () => {
+    const { settings } = require(CONFIG);
+    delete process.env.EMBEDDED_LEMONADE_MOE_CACHE_MIB;
+    expect(settings().EmbeddedLemonadeMoeCacheMib).toBeNull();
+    process.env.EMBEDDED_LEMONADE_MOE_CACHE_MIB = "4096";
+    expect(settings().EmbeddedLemonadeMoeCacheMib).toBe("4096");
+  });
+});
+
 describe("manageEngineOnProviderChange", () => {
   function loadWithEngine(environ = DOCKER_ENABLED) {
     const engine = {
