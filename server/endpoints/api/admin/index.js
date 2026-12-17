@@ -1,3 +1,4 @@
+const { ApiKey } = require("../../../models/apiKeys");
 const { EventLogs } = require("../../../models/eventLogs");
 const { Invite } = require("../../../models/invite");
 const { SystemSettings } = require("../../../models/systemSettings");
@@ -7,6 +8,7 @@ const { WorkspaceChats } = require("../../../models/workspaceChats");
 const { WorkspaceUser } = require("../../../models/workspaceUsers");
 const { canModifyAdmin } = require("../../../utils/helpers/admin");
 const { multiUserMode, reqBody, toBoundedInt } = require("../../../utils/http");
+const { canKeyIssueInvite } = require("../../../utils/middleware/apiKeyScopes");
 const { validApiKey } = require("../../../utils/middleware/validApiKey");
 
 function apiAdminEndpoints(app) {
@@ -305,7 +307,19 @@ function apiAdminEndpoints(app) {
       }
 
       const invites = await Invite.whereWithUsers();
-      response.status(200).json({ invites });
+      const apiKey = response.locals.apiKey;
+      if (apiKey && ApiKey.isFullAccess(apiKey)) {
+        response.status(200).json({ invites });
+        return;
+      }
+
+      const roleCache = new Map();
+      const scopedInvites = [];
+      for (const invite of invites) {
+        const permitted = await canKeyIssueInvite(apiKey, invite, roleCache);
+        scopedInvites.push(permitted ? invite : { ...invite, code: null });
+      }
+      response.status(200).json({ invites: scopedInvites });
     } catch (e) {
       console.error(e);
       response.sendStatus(500).end();
@@ -413,10 +427,31 @@ function apiAdminEndpoints(app) {
 
         const { id } = request.params;
         const parsedId = Number(id);
-        if (isNaN(parsedId)) {
+        if (
+          !/^\d+$/.test(id) ||
+          !Number.isSafeInteger(parsedId) ||
+          parsedId <= 0
+        ) {
           response
             .status(400)
             .json({ success: false, error: "Invalid invite id" });
+          return;
+        }
+
+        const invite = await Invite.get({ id: parsedId });
+        if (!invite) {
+          response.status(404).json({
+            success: false,
+            error: "Invite not found or already disabled",
+          });
+          return;
+        }
+
+        if (!(await canKeyIssueInvite(response.locals.apiKey, invite))) {
+          response.status(403).json({
+            success: false,
+            error: "This api key is not permitted to deactivate this invite.",
+          });
           return;
         }
 

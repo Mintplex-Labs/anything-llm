@@ -482,8 +482,80 @@ async function validUploadWorkspaces(request, response, next) {
   next();
 }
 
+/**
+ * Parse an invite's stored `workspaceIds` (JSON array string, array, or empty/null)
+ * into positive integer workspace IDs, or null if malformed.
+ * @param {string|Array|null|undefined} workspaceIds
+ * @returns {number[]|null}
+ */
+function parseInviteWorkspaceIds(workspaceIds) {
+  if (
+    workspaceIds === null ||
+    workspaceIds === undefined ||
+    workspaceIds === ""
+  )
+    return [];
+
+  let parsed = workspaceIds;
+  if (typeof workspaceIds === "string") {
+    try {
+      parsed = JSON.parse(workspaceIds);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(parsed)) return null;
+
+  const ids = [];
+  for (const item of parsed) {
+    const num =
+      typeof item === "number"
+        ? item
+        : typeof item === "string" && /^\d+$/.test(item)
+          ? Number(item)
+          : NaN;
+    if (!Number.isSafeInteger(num) || num <= 0) return null;
+    ids.push(num);
+  }
+  return ids;
+}
+
+/**
+ * Whether an API key could have issued an invite: it can assign the invite's
+ * role and access every workspace the invite grants.
+ * @param {import("../../models/apiKeys").ApiKeyRecord|null|undefined} apiKey
+ * @param {{role?: string|null, workspaceIds?: string|Array|null}|null|undefined} invite
+ * @param {Map<string, string[]|null>} [roleCache]
+ * @returns {Promise<boolean>}
+ */
+async function canKeyIssueInvite(apiKey, invite, roleCache = null) {
+  if (!apiKey || !invite) return false;
+  if (ApiKey.isFullAccess(apiKey)) return true;
+  if (!ApiKey.scopesOf(apiKey).includes(SCOPES.users)) return false;
+
+  if (invite.role) {
+    if (typeof invite.role !== "string" || invite.role === ROLES.admin)
+      return false;
+    let permissions = roleCache?.get(invite.role);
+    if (permissions === undefined) {
+      permissions = await Role.permissionsOf(invite.role);
+      roleCache?.set(invite.role, permissions);
+    }
+    if (
+      !Array.isArray(permissions) ||
+      permissions.some((item) => ADMIN_TIER_PERMISSIONS.includes(item))
+    )
+      return false;
+  }
+
+  const workspaceIds = parseInviteWorkspaceIds(invite.workspaceIds);
+  if (workspaceIds === null) return false;
+  return workspaceIds.every((id) => ApiKey.canAccessWorkspace(apiKey, id));
+}
+
 module.exports = {
   ROUTE_SCOPES,
   authorize,
+  canKeyIssueInvite,
   validUploadWorkspaces,
 };
