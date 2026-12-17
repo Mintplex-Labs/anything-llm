@@ -8,6 +8,17 @@ const { getEncodingNameForModel, getEncoding } = require("js-tiktoken");
 const encoders = new Map();
 
 /**
+ * Token counts of long strings, by encoding. A chat counts its whole prompt
+ * several times for each message and its history again on the next one.
+ * The oldest counts are dropped once their strings reach `MAX_CACHED_CHARS`.
+ * @type {Map<string, number>}
+ */
+const tokenCounts = new Map();
+const MIN_CACHED_CHARS = 1_000;
+const MAX_CACHED_CHARS = 4_000_000;
+let cachedChars = 0;
+
+/**
  * @class TokenManager
  *
  * @notice
@@ -78,8 +89,24 @@ class TokenManager {
    * @returns {number}
    */
   countFromString(input = "") {
-    const tokens = this.tokensFromString(input);
-    return tokens.length;
+    const text = String(input);
+    if (text.length < MIN_CACHED_CHARS || text.length > MAX_CACHED_CHARS)
+      return this.tokensFromString(text).length;
+
+    const key = `${this.encoderName}:${text}`;
+    let count = tokenCounts.get(key);
+    if (count === undefined) {
+      count = this.tokensFromString(text).length;
+      cachedChars += key.length;
+    } else tokenCounts.delete(key);
+    tokenCounts.set(key, count);
+
+    for (const [oldest] of tokenCounts) {
+      if (cachedChars <= MAX_CACHED_CHARS) break;
+      tokenCounts.delete(oldest);
+      cachedChars -= oldest.length;
+    }
+    return count;
   }
 
   /**
