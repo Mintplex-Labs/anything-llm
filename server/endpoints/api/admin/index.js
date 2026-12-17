@@ -7,6 +7,7 @@ const { WorkspaceChats } = require("../../../models/workspaceChats");
 const { WorkspaceUser } = require("../../../models/workspaceUsers");
 const { canModifyAdmin } = require("../../../utils/helpers/admin");
 const { multiUserMode, reqBody, toBoundedInt } = require("../../../utils/http");
+const { canKeyIssueInvite } = require("../../../utils/middleware/apiKeyScopes");
 const { validApiKey } = require("../../../utils/middleware/validApiKey");
 
 function apiAdminEndpoints(app) {
@@ -305,6 +306,9 @@ function apiAdminEndpoints(app) {
       }
 
       const invites = await Invite.whereWithUsers();
+      const { apiKey } = response.locals;
+      for (const invite of invites)
+        if (!(await canKeyIssueInvite(apiKey, invite))) invite.code = null;
       response.status(200).json({ invites });
     } catch (e) {
       console.error(e);
@@ -413,7 +417,11 @@ function apiAdminEndpoints(app) {
 
         const { id } = request.params;
         const parsedId = Number(id);
-        if (isNaN(parsedId)) {
+        if (
+          !/^\d+$/.test(id) ||
+          !Number.isSafeInteger(parsedId) ||
+          parsedId <= 0
+        ) {
           response
             .status(400)
             .json({ success: false, error: "Invalid invite id" });

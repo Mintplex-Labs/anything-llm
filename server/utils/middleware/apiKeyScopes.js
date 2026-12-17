@@ -482,8 +482,26 @@ async function validUploadWorkspaces(request, response, next) {
   next();
 }
 
+/**
+ * Whether an API key could have issued an invite: it can assign the invite's
+ * role and access every workspace the invite grants.
+ * @param {import("../../models/apiKeys").ApiKeyRecord} apiKey
+ * @param {{role: string|null, workspaceIds: string|null}} invite - An invite record. `workspaceIds` is a JSON array.
+ * @returns {Promise<boolean>}
+ */
+async function canKeyIssueInvite(apiKey, invite) {
+  if (ApiKey.isFullAccess(apiKey)) return true;
+  if (!ApiKey.scopesOf(apiKey).includes(SCOPES.users)) return false;
+
+  if (invite.role && (await isAdminTierRole(invite.role))) return false;
+
+  const workspaceIds = [safeJsonParse(invite.workspaceIds, [])].flat();
+  return workspaceIds.every((id) => ApiKey.canAccessWorkspace(apiKey, id));
+}
+
 module.exports = {
   ROUTE_SCOPES,
   authorize,
+  canKeyIssueInvite,
   validUploadWorkspaces,
 };
