@@ -5,6 +5,7 @@ const {
   detectDelimiter,
   inferCellType,
   resolveDateFormat,
+  resolveSheetName,
   applyBranding,
   autoFitColumns,
   applyHeaderStyle,
@@ -244,10 +245,10 @@ module.exports.CreateExcelFile = {
               workbook.modified = new Date();
 
               const allWarnings = [];
+              const usedNames = new Set();
 
               for (const sheetDef of sheetDefinitions) {
-                let sheetName = (sheetDef.name || "Sheet").substring(0, 31);
-                sheetName = sheetName.replace(/[*?:\\/[\]]/g, "_");
+                const sheetName = resolveSheetName(sheetDef.name, usedNames);
 
                 const sheetOptions = {
                   ...options,

@@ -316,6 +316,33 @@ function calendarDate(year, month, day, utc = false) {
 }
 
 /**
+ * Turns a requested sheet name into one ExcelJS accepts and the workbook does not have yet.
+ * Excel limits names to 31 characters, forbids * ? : \ / [ ] and an apostrophe at either end,
+ * reserves "History", and compares names case-insensitively.
+ * @param {*} name - The requested sheet name
+ * @param {Set<string>} [usedNames] - Lowercased names already in the workbook; the result is added to it
+ * @returns {string} The sheet name to use
+ */
+function resolveSheetName(name, usedNames = new Set()) {
+  const base =
+    String(name ?? "")
+      .replace(/[*?:\\/[\]]/g, "_")
+      .substring(0, 31)
+      .replace(/^'+|'+$/g, "") || "Sheet";
+  const isTaken = (candidate) =>
+    candidate.toLowerCase() === "history" ||
+    usedNames.has(candidate.toLowerCase());
+
+  let sheetName = base;
+  for (let n = 2; isTaken(sheetName); n++) {
+    const suffix = ` (${n})`;
+    sheetName = `${base.substring(0, 31 - suffix.length)}${suffix}`;
+  }
+  usedNames.add(sheetName.toLowerCase());
+  return sheetName;
+}
+
+/**
  * Applies AnythingLLM branding to an Excel workbook.
  * Adds a subtle "Created with AnythingLLM" text row below the data on each sheet.
  * @param {import('exceljs').Workbook} workbook - The ExcelJS workbook instance
@@ -456,6 +483,7 @@ module.exports = {
   detectDelimiter,
   inferCellType,
   resolveDateFormat,
+  resolveSheetName,
   applyBranding,
   autoFitColumns,
   applyHeaderStyle,

@@ -6,6 +6,7 @@ const {
   detectDelimiter,
   inferCellType,
   resolveDateFormat,
+  resolveSheetName,
   applyBranding,
   autoFitColumns,
   applyHeaderStyle,
@@ -554,6 +555,63 @@ describe("resolveDateFormat", () => {
       expect(resolveDateFormat(sheet, workbook)).toBeNull();
     }
   );
+});
+
+describe("resolveSheetName", () => {
+  function addSheets(names) {
+    const workbook = new ExcelJS.Workbook();
+    const usedNames = new Set();
+    names.forEach((name) =>
+      workbook.addWorksheet(resolveSheetName(name, usedNames))
+    );
+    return workbook.worksheets.map((worksheet) => worksheet.name);
+  }
+
+  test("keeps a valid name and replaces forbidden characters", () => {
+    expect(addSheets(["Q1 Sales", "A/B: [test]?"])).toEqual([
+      "Q1 Sales",
+      "A_B_ _test__",
+    ]);
+  });
+
+  test("numbers names that repeat, ignoring case", () => {
+    expect(addSheets(["Summary", "summary", "SUMMARY"])).toEqual([
+      "Summary",
+      "summary (2)",
+      "SUMMARY (3)",
+    ]);
+  });
+
+  test("numbers names that only match after the 31 character cut", () => {
+    expect(
+      addSheets([
+        "Quarterly Revenue Report 2024 - North",
+        "Quarterly Revenue Report 2024 - South",
+      ])
+    ).toEqual([
+      "Quarterly Revenue Report 2024 -",
+      "Quarterly Revenue Report 20 (2)",
+    ]);
+  });
+
+  test("renames the reserved History sheet", () => {
+    expect(addSheets(["History"])).toEqual(["History (2)"]);
+  });
+
+  test("drops an apostrophe at either end", () => {
+    expect(addSheets(["'24 Sales", "Employees'"])).toEqual([
+      "24 Sales",
+      "Employees",
+    ]);
+  });
+
+  test("accepts a missing or non-string name", () => {
+    expect(addSheets([2024, undefined, ""])).toEqual([
+      "2024",
+      "Sheet",
+      "Sheet (2)",
+    ]);
+  });
 });
 
 describe("applyBranding", () => {
