@@ -809,9 +809,18 @@ const THOUGHT_REGEX_COMPLETE = new RegExp(
   ).join("|"),
   "gi"
 );
+// A reply stopped while the model was still thinking has no closing tag. Only
+// matched at the start, so an answer that mentions a <think> tag is kept whole.
+const THOUGHT_REGEX_UNCLOSED = new RegExp(
+  `^\\s*<(?:${THOUGHT_KEYWORDS.join("|")})(?:\\s[^>]*)?>[\\s\\S]*$`,
+  "i"
+);
 
 function stripThinkingFromText(text = "") {
-  return text.replace(THOUGHT_REGEX_COMPLETE, "").trim();
+  return text
+    .replace(THOUGHT_REGEX_COMPLETE, "")
+    .replace(THOUGHT_REGEX_UNCLOSED, "")
+    .trim();
 }
 
 module.exports = {
