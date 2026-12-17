@@ -63,16 +63,29 @@ function updateSourceDocument(docPath = null, jsonContent = {}) {
  * @returns {string} - The text with thought tags and their content removed.
  */
 const THOUGHT_KEYWORDS = ["thought", "thinking", "think", "thought_chain"];
-const THOUGHT_REGEX_COMPLETE = new RegExp(
-  THOUGHT_KEYWORDS.map(
-    (keyword) =>
-      `<${keyword}\\s*(?:[^>]*?)?\\s*>[\\s\\S]*?<\\/${keyword}\\s*(?:[^>]*?)?>`
-  ).join("|"),
+const THOUGHT_TAG_REGEX = new RegExp(
+  `<(/?)(${THOUGHT_KEYWORDS.join("|")})\\s*(?:[^>]*?)?\\s*>`,
   "gi"
 );
 
 function stripThinkingFromText(text = "") {
-  return text.replace(THOUGHT_REGEX_COMPLETE, "").trim();
+  let result = "";
+  let depth = 0;
+  let lastIndex = 0;
+  let match;
+  THOUGHT_TAG_REGEX.lastIndex = 0;
+  while ((match = THOUGHT_TAG_REGEX.exec(text)) !== null) {
+    const isClosing = match[1] === "/";
+    if (depth === 0) result += text.slice(lastIndex, match.index);
+    if (isClosing) {
+      if (depth > 0) depth--;
+    } else {
+      depth++;
+    }
+    lastIndex = match.index + match[0].length;
+  }
+  if (depth === 0) result += text.slice(lastIndex);
+  return result.trim();
 }
 
 module.exports = {
