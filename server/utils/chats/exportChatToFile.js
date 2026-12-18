@@ -9,7 +9,9 @@ const THOUGHT_TAGS = "thinking|think|thought|thought_chain";
 // whitespace and attributes, the same rule the chat window uses. Anything else
 // in angle brackets, like Promise<Response> or a JSX <Thought>, is reply text.
 const TAG_ATTRS = "(?:\\s[^>]*)?";
-const THOUGHT_BLOCK = `<(${THOUGHT_TAGS})${TAG_ATTRS}>([\\s\\S]*?)</(${THOUGHT_TAGS})\\s*>`;
+// A reply cut off while reasoning has no closing tag; the block then runs to
+// the end of the message, matching how stripThinkingFromText treats it.
+const THOUGHT_BLOCK = `<(${THOUGHT_TAGS})${TAG_ATTRS}>([\\s\\S]*?)(?:</(${THOUGHT_TAGS})\\s*>|$)`;
 const THUMB_EDGE = 96;
 const THUMB_GAP = 8;
 const THUMB_COLUMNS = 4;
@@ -174,12 +176,13 @@ function chatHistoryToJSON(history = [], { workspaceName, threadName }) {
       msg.role === "assistant"
         ? stripThoughtChain(msg.content)
         : (msg.content || "").trim();
-    if (!content) continue;
+    const reasoning =
+      msg.role === "assistant" ? extractThoughtChain(msg.content || "") : null;
+    // A reply cut off while reasoning has no response text, but its
+    // reasoning still belongs in the export.
+    if (!content && !reasoning) continue;
     const entry = { role: msg.role, content };
-    if (msg.role === "assistant") {
-      const reasoning = extractThoughtChain(msg.content || "");
-      if (reasoning) entry.reasoning = reasoning;
-    }
+    if (reasoning) entry.reasoning = reasoning;
     messages.push(entry);
   }
 
@@ -329,4 +332,10 @@ async function sendChatHistoryFile(response, chats, meta, type = "pdf") {
   }
 }
 
-module.exports = { sendChatHistoryFile, validExportTypes };
+module.exports = {
+  sendChatHistoryFile,
+  validExportTypes,
+  extractThoughtChain,
+  stripThoughtChain,
+  chatHistoryToJSON,
+};
