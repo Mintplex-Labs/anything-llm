@@ -50,12 +50,33 @@ function handleDefaultStreamResponseV2(response, stream, responseProps) {
   return new Promise(async (resolve) => {
     let fullText = "";
     let reasoningText = "";
+    let finished = false;
+
+    // Reasoning text is buffered until the first answer token closes the
+    // <think> block. If the stream ends (or is aborted) while reasoning is
+    // still buffered - e.g. the model hit the token limit mid-thought - the
+    // buffered reasoning must still land in fullText, since it was already
+    // streamed to the client and is the only content the reply has.
+    const flushReasoningText = () => {
+      if (!reasoningText) return;
+      writeResponseChunk(response, {
+        uuid,
+        sources: [],
+        type: "textResponseChunk",
+        textResponse: `</think>`,
+        close: false,
+        error: false,
+      });
+      fullText += `${reasoningText}</think>`;
+      reasoningText = "";
+    };
 
     // Establish listener to early-abort a streaming response
     // in case things go sideways or the user does not like the response.
     // We preserve the generated text but continue as if chat was completed
     // to preserve previously generated content.
     const handleAbort = () => {
+      flushReasoningText();
       stream?.endMeasurement(usage);
       clientAbortedHandler(resolve, fullText);
     };
@@ -157,6 +178,7 @@ function handleDefaultStreamResponseV2(response, stream, responseProps) {
           message.finish_reason !== "" &&
           message.finish_reason !== null
         ) {
+          flushReasoningText();
           writeResponseChunk(response, {
             uuid,
             sources,
@@ -167,19 +189,39 @@ function handleDefaultStreamResponseV2(response, stream, responseProps) {
           });
           response.removeListener("close", handleAbort);
           stream?.endMeasurement(usage);
+          finished = true;
           resolve(fullText);
           break; // Break streaming when a valid finish_reason is first encountered
         }
       }
+
+      // The stream ended without ever sending a finish_reason chunk (some
+      // OpenAI-compatible servers just close the stream). Resolve with what
+      // was accumulated instead of leaving the caller hanging forever.
+      if (finished) return;
+      flushReasoningText();
+      writeResponseChunk(response, {
+        uuid,
+        sources,
+        type: "textResponseChunk",
+        textResponse: "",
+        close: true,
+        error: false,
+      });
+      response.removeListener("close", handleAbort);
+      stream?.endMeasurement(usage);
+      resolve(fullText);
     } catch (e) {
       // Cancelling the upstream request rejects the iterator - that is the client
       // leaving, not a failure, so it is not reported as a streaming error.
       if (isAbortError(e)) {
+        flushReasoningText();
         stream?.endMeasurement(usage);
         return clientAbortedHandler(resolve, fullText);
       }
 
       console.log(`\x1b[43m\x1b[34m[STREAMING ERROR]\x1b[0m ${e.message}`);
+      flushReasoningText();
       writeResponseChunk(response, {
         uuid,
         type: "abort",

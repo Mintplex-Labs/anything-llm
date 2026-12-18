@@ -401,16 +401,37 @@ class FoundryLLM {
     return new Promise(async (resolve) => {
       let fullText = "";
       let reasoningText = "";
+      let finished = false;
       let lastChunkTime = null; // null when first token is still not received.
       // Foundry echoes tool calls into the content stream as raw markup on top
       // of emitting them natively — keep that out of the chat window.
       const toolCallFilter = new ToolCallTextFilter();
+
+      // Reasoning text is buffered until the first answer token closes the
+      // <think> block. If the stream ends (or is aborted) while reasoning is
+      // still buffered - e.g. the model hit the token limit mid-thought - the
+      // buffered reasoning must still land in fullText, since it was already
+      // streamed to the client and is the only content the reply has.
+      const flushReasoningText = () => {
+        if (!reasoningText) return;
+        writeResponseChunk(response, {
+          uuid,
+          sources: [],
+          type: "textResponseChunk",
+          textResponse: `</think>`,
+          close: false,
+          error: false,
+        });
+        fullText += `${reasoningText}</think>`;
+        reasoningText = "";
+      };
 
       // Establish listener to early-abort a streaming response
       // in case things go sideways or the user does not like the response.
       // We preserve the generated text but continue as if chat was completed
       // to preserve previously generated content.
       const handleAbort = () => {
+        flushReasoningText();
         stream?.endMeasurement({
           completion_tokens: LLMPerformanceMonitor.countTokens(fullText),
         });
@@ -431,6 +452,8 @@ class FoundryLLM {
           console.log(
             `Foundry stream did not self-close and has been stale for >${timeoutThresholdMs}ms. Closing response stream.`
           );
+          finished = true;
+          flushReasoningText();
           writeResponseChunk(response, {
             uuid,
             sources,
@@ -520,6 +543,7 @@ class FoundryLLM {
           // finish_reason can be "stop", "length", etc. when complete
           // Must check for truthy value since undefined !== null is true
           if (message?.finish_reason) {
+            flushReasoningText();
             writeResponseChunk(response, {
               uuid,
               sources,
@@ -533,11 +557,33 @@ class FoundryLLM {
             stream?.endMeasurement({
               completion_tokens: LLMPerformanceMonitor.countTokens(fullText),
             });
+            finished = true;
             resolve(fullText);
             return; // Exit the loop after resolving
           }
         }
+
+        // The stream ended without a finish_reason chunk and without the
+        // timeout firing first. Resolve with what was accumulated instead
+        // of leaving the caller hanging forever.
+        if (finished) return;
+        flushReasoningText();
+        writeResponseChunk(response, {
+          uuid,
+          sources,
+          type: "textResponseChunk",
+          textResponse: "",
+          close: true,
+          error: false,
+        });
+        response.removeListener("close", handleAbort);
+        clearInterval(timeoutCheck);
+        stream?.endMeasurement({
+          completion_tokens: LLMPerformanceMonitor.countTokens(fullText),
+        });
+        resolve(fullText);
       } catch (e) {
+        flushReasoningText();
         writeResponseChunk(response, {
           uuid,
           sources,

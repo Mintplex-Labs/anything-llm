@@ -369,9 +369,30 @@ class OllamaAILLM {
     return new Promise(async (resolve) => {
       let fullText = "";
       let reasoningText = "";
+      let finished = false;
       let usage = {
         prompt_tokens: 0,
         completion_tokens: 0,
+      };
+
+      // Reasoning text is buffered until the first answer token closes the
+      // <think> block. If the stream ends (or is aborted) while reasoning is
+      // still buffered - e.g. the model hit the token limit mid-thought - the
+      // buffered reasoning must still land in fullText, since it was already
+      // streamed to the client and is the only content the reply has.
+      const flushReasoningText = () => {
+        if (!reasoningText) return;
+        const endTag = "</think>";
+        writeResponseChunk(response, {
+          uuid,
+          sources,
+          type: "textResponseChunk",
+          textResponse: endTag,
+          close: false,
+          error: false,
+        });
+        fullText += reasoningText + endTag;
+        reasoningText = "";
       };
 
       // Establish listener to early-abort a streaming response
@@ -379,6 +400,7 @@ class OllamaAILLM {
       // We preserve the generated text but continue as if chat was completed
       // to preserve previously generated content.
       const handleAbort = () => {
+        flushReasoningText();
         stream?.endMeasurement(usage);
         clientAbortedHandler(resolve, fullText);
       };
@@ -395,6 +417,7 @@ class OllamaAILLM {
             usage.prompt_tokens = chunk.prompt_eval_count;
             usage.completion_tokens = chunk.eval_count;
             usage.duration = chunk.eval_duration / 1e9;
+            flushReasoningText();
             writeResponseChunk(response, {
               uuid,
               sources,
@@ -405,6 +428,7 @@ class OllamaAILLM {
             });
             response.removeListener("close", handleAbort);
             stream?.endMeasurement(usage);
+            finished = true;
             resolve(fullText);
             break;
           }
@@ -465,7 +489,24 @@ class OllamaAILLM {
             }
           }
         }
+
+        // The stream ended without ever sending a done chunk. Resolve with
+        // what was accumulated instead of leaving the caller hanging forever.
+        if (finished) return;
+        flushReasoningText();
+        writeResponseChunk(response, {
+          uuid,
+          sources,
+          type: "textResponseChunk",
+          textResponse: "",
+          close: true,
+          error: false,
+        });
+        response.removeListener("close", handleAbort);
+        stream?.endMeasurement(usage);
+        resolve(fullText);
       } catch (error) {
+        flushReasoningText();
         writeResponseChunk(response, {
           uuid,
           sources: [],
