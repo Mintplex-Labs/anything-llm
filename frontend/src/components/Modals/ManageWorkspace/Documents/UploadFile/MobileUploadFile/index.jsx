@@ -14,7 +14,6 @@ export default function MobileUploadFile({
   ready,
   uploads,
   setFiles,
-  slug,
   openFilePicker,
   inputProps,
   fetchingUrl,
@@ -79,10 +78,11 @@ export default function MobileUploadFile({
               file={file.file}
               uuid={file.uid}
               setFiles={setFiles}
-              slug={slug}
+              status={file.status}
+              error={file.error}
+              startedAt={file.startedAt}
               rejected={file?.rejected}
               reason={file?.reason}
-              folderName={file?.folderName}
               relativePath={file?.relativePath}
               onSettled={onSettled}
             />

@@ -1851,6 +1851,9 @@ const TRANSLATIONS = {
       "fetch-website": "Fetch website",
       "privacy-notice":
         "These files will be uploaded to the document processor running on this AnythingLLM instance. These files are not sent or shared with a third party.",
+      queued: "Waiting",
+      "confirm-stop":
+        "Some files are still uploading. Leaving now stops them, though files already being sent may still be added. Leave anyway?",
     },
     pinning: {
       what_pinning: "What is document pinning?",

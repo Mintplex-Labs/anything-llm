@@ -300,11 +300,17 @@ const Workspace = {
       .then((res) => res.ok)
       .catch(() => false);
   },
-  uploadFile: async function (slug, formData) {
+  /**
+   * @param {string} slug
+   * @param {FormData} formData
+   * @param {AbortSignal} [signal] aborts the request; the returned promise rejects
+   */
+  uploadFile: async function (slug, formData, signal) {
     const response = await fetch(`${API_BASE}/workspace/${slug}/upload`, {
       method: "POST",
       body: formData,
       headers: baseHeaders(),
+      signal,
     });
 
     const data = await response.json();

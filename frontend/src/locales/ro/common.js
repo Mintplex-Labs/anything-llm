@@ -550,6 +550,9 @@ const TRANSLATIONS = {
       "fetch-website": "Preluare site web",
       "privacy-notice":
         "Aceste fișiere vor fi încărcate în procesorul de documente care rulează pe această instanță AnythingLLM. Aceste fișiere nu sunt trimise sau partajate cu o terță parte.",
+      queued: "În așteptare",
+      "confirm-stop":
+        "Unele fișiere se încarcă încă. Dacă ieșiți acum, vor fi oprite, dar fișierele deja trimise pot fi totuși adăugate. Ieșiți oricum?",
     },
     pinning: {
       what_pinning: "Ce este fixarea documentelor?",

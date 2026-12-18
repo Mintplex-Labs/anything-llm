@@ -1417,6 +1417,9 @@ const TRANSLATIONS = {
       "fetch-website": "Obtener sitio web",
       "privacy-notice":
         "Estos archivos se subirán al procesador de documentos que se ejecuta en esta instancia de AnythingLLM. Estos archivos no se envían ni se comparten con terceros.",
+      queued: "En espera",
+      "confirm-stop":
+        "Algunos archivos aún se están subiendo. Si sale ahora se detendrán, aunque los archivos ya enviados aún pueden añadirse. ¿Salir de todos modos?",
     },
     pinning: {
       what_pinning: "¿Qué es fijar documentos?",

@@ -1397,6 +1397,9 @@ const TRANSLATIONS = {
       "fetch-website": "Pobierz zawartość strony",
       "privacy-notice":
         "Pliki zostaną przetworzone w obrębie danej instancji AnythingLLM. Pliki te nie będą udostępniane innym podmiotom.",
+      queued: "Oczekuje",
+      "confirm-stop":
+        "Niektóre pliki są nadal przesyłane. Wyjście teraz je zatrzyma, ale pliki już wysłane mogą nadal zostać dodane. Wyjść mimo to?",
     },
     pinning: {
       what_pinning: "Czym jest przypinanie dokumentów?",

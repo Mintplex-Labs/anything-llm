@@ -324,7 +324,7 @@ export default function Directory({
    * so the user does not have to upload and then move. Progress is reported
    * in the shared uploader below the picker.
    */
-  const uploadQueue = useUploadQueue();
+  const uploadQueue = useUploadQueue(workspace.slug);
   const { enqueueIntoFolder } = uploadQueue;
   const handleFolderDrop = useCallback(
     async (folderName, event) => {

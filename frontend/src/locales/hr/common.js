@@ -1654,6 +1654,9 @@ const TRANSLATIONS = {
       "fetch-website": "Dohvati web stranicu",
       "privacy-notice":
         "Ove datoteke bit će prenesene u procesor dokumenata koji radi na ovoj AnythingLLM instanci. Ove datoteke se ne šalju niti dijele s trećim stranama.",
+      queued: "Čeka",
+      "confirm-stop":
+        "Neke se datoteke još prenose. Ako sada odete, bit će zaustavljene, ali već poslane datoteke možda će ipak biti dodane. Ipak otići?",
     },
     pinning: {
       what_pinning: "Što je prikvačivanje dokumenata?",

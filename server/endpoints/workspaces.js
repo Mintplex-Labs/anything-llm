@@ -135,7 +135,7 @@ function workspaceEndpoints(app) {
 
         // Multipart field order matters: multer only exposes text fields on
         // request.body that were appended BEFORE the file part, so the client
-        // must append folderName/metadata first. See FileUploadProgress.
+        // must append folderName/metadata first. See useUploadQueue.
         const { folderName = null, metadata: _metadata = "{}" } =
           reqBody(request);
 

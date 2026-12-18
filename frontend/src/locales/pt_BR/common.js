@@ -1381,6 +1381,9 @@ const TRANSLATIONS = {
       "fetch-website": "Buscar site",
       "privacy-notice":
         "Esses arquivos são enviados ao processador local do AnythingLLM. Não são compartilhados com terceiros.",
+      queued: "Aguardando",
+      "confirm-stop":
+        "Alguns arquivos ainda estão sendo enviados. Sair agora vai interrompê-los, mas arquivos já enviados ainda podem ser adicionados. Sair mesmo assim?",
     },
     pinning: {
       what_pinning: "O que é fixar documento?",

@@ -1279,6 +1279,9 @@ const TRANSLATIONS = {
       "fetch-website": "获取网站",
       "privacy-notice":
         "这些文件将被上传到此 AnythingLLM 实例上的文档处理器。这些文件不会发送或共享给第三方。",
+      queued: "等待中",
+      "confirm-stop":
+        "仍有文件正在上传。现在离开会停止上传，但已发送的文件仍可能被添加。仍要离开吗？",
     },
     pinning: {
       what_pinning: "什么是文档固定？",

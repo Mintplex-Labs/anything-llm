@@ -1352,6 +1352,9 @@ const TRANSLATIONS = {
       "fetch-website": "Tõmba veebisait",
       "privacy-notice":
         "Failid laetakse üles selle instantsi dokumenditöötlejasse ega jagata kolmandatele osapooltele.",
+      queued: "Ootel",
+      "confirm-stop":
+        "Mõned failid laaditakse veel üles. Kui lahkute nüüd, need peatatakse, kuid juba saadetud failid võidakse siiski lisada. Kas lahkuda ikkagi?",
     },
     pinning: {
       what_pinning: "Mis on dokumendi kinnitamine?",

@@ -1497,6 +1497,9 @@ const TRANSLATIONS = {
       "fetch-website": "Obtén el lloc web",
       "privacy-notice":
         "Aquests fitxers es pujaran al processador de documents que s'executa en aquesta instància d'AnythingLLM. Aquests fitxers no s'envien ni es comparteixen amb tercers.",
+      queued: "En espera",
+      "confirm-stop":
+        "Encara s'estan pujant alguns fitxers. Si surts ara s'aturaran, tot i que els fitxers ja enviats encara es poden afegir. Vols sortir igualment?",
     },
     pinning: {
       what_pinning: "Què és l'ancoratge de documents?",

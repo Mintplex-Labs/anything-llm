@@ -1387,6 +1387,9 @@ const TRANSLATIONS = {
       "fetch-website": "Iegūt vietni",
       "privacy-notice":
         "Šie faili tiks augšupielādēti dokumentu apstrādātājā, kas darbojas šajā AnythingLLM instancē. Šie faili netiek nosūtīti vai kopīgoti ar trešo pusi.",
+      queued: "Gaida",
+      "confirm-stop":
+        "Daži faili vēl tiek augšupielādēti. Ja iziesiet tagad, tie tiks apturēti, taču jau nosūtītie faili joprojām var tikt pievienoti. Tomēr iziet?",
     },
     pinning: {
       what_pinning: "Kas ir dokumentu piespraušana?",

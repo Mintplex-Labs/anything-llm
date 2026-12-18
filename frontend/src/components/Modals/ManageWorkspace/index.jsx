@@ -12,6 +12,18 @@ import DocumentSettings from "./Documents";
 import DataConnectors from "./DataConnectors";
 import { EmbeddingProgressProvider } from "@/EmbeddingProgressContext";
 import { useModalEscape } from "@/hooks/useModalEscape";
+import { hasPendingUploads } from "./Documents/hooks/useUploadQueue";
+
+/**
+ * Leaving the documents tab unmounts the upload queue, which stops every
+ * upload still waiting or being sent. Ask first if there are any.
+ * @param {import("i18next").TFunction} t
+ * @returns {boolean} whether it is OK to leave
+ */
+function confirmLeavingUploads(t) {
+  if (!hasPendingUploads()) return true;
+  return window.confirm(t("connectors.upload.confirm-stop"));
+}
 
 const noop = () => {};
 const ManageWorkspace = ({ hideModal = noop, providedSlug = null }) => {
@@ -118,7 +130,11 @@ const ModalTabSwitcher = ({ selectedTab, setSelectedTab }) => {
           {t("connectors.manage.documents")}
         </button>
         <button
-          onClick={() => setSelectedTab("dataConnectors")}
+          onClick={() => {
+            if (selectedTab === "dataConnectors") return;
+            if (!confirmLeavingUploads(t)) return;
+            setSelectedTab("dataConnectors");
+          }}
           className={`border-none px-4 py-2 rounded-[8px] font-semibold hover:bg-zinc-800 light:hover:bg-sky-100 ${
             selectedTab === "dataConnectors"
               ? "bg-zinc-800 font-bold text-white light:bg-sky-100 light:text-sky-700"
@@ -133,6 +149,7 @@ const ModalTabSwitcher = ({ selectedTab, setSelectedTab }) => {
 };
 
 export function useManageWorkspaceModal() {
+  const { t } = useTranslation();
   const { user } = useUser();
   const [showing, setShowing] = useState(false);
 
@@ -143,6 +160,7 @@ export function useManageWorkspaceModal() {
   }
 
   function hideModal() {
+    if (!confirmLeavingUploads(t)) return;
     setShowing(false);
   }
 
