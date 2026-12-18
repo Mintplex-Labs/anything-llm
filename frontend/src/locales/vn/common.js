@@ -90,7 +90,7 @@ const TRANSLATIONS = {
     "event-logs": "Nhật ký sự kiện",
     privacy: "Quyền riêng tư & Dữ liệu",
     "ai-providers": "Nhà cung cấp AI",
-    "agent-skills": "Kỹ năng của Agent",
+    "agent-skills": "Kỹ năng của trợ lý AI",
     admin: "Quản trị viên",
     tools: "Công cụ",
     "experimental-features": "Tính năng thử nghiệm",
@@ -112,7 +112,7 @@ const TRANSLATIONS = {
       telegram: "Telegram",
     },
     "scheduled-jobs": "Công việc theo lịch trình",
-    "model-router": "Router mẫu",
+    "model-router": "Bộ định tuyến mô hình",
     "image-generation": "Tạo ảnh",
     roles: "Vai trò",
   },
@@ -201,7 +201,7 @@ const TRANSLATIONS = {
       automatic: {
         description:
           "sẽ tự động sử dụng các công cụ nếu mô hình và nhà cung cấp hỗ trợ gọi công cụ gốc. Nếu không hỗ trợ gọi công cụ gốc, bạn sẽ cần sử dụng lệnh `@agent` để sử dụng các công cụ.",
-        title: "Đại lý",
+        title: "Trợ lý AI",
       },
     },
     prompt: {
@@ -358,17 +358,17 @@ const TRANSLATIONS = {
       web: {
         title: "Tìm kiếm web trực tiếp và duyệt web",
         description:
-          "Cho phép đại lý của bạn tìm kiếm trên web để trả lời các câu hỏi của bạn bằng cách kết nối với nhà cung cấp dịch vụ tìm kiếm trên web (SERP).",
+          "Cho phép trợ lý AI tìm kiếm trên web qua nhà cung cấp dịch vụ tìm kiếm (SERP) để trả lời câu hỏi của bạn.",
       },
       sql: {
         title: "Kết nối SQL",
         description:
-          "Cho phép đại lý của bạn sử dụng SQL để trả lời các câu hỏi của bạn bằng cách kết nối với nhiều nhà cung cấp cơ sở dữ liệu SQL khác nhau.",
+          "Cho phép trợ lý AI kết nối với nhiều hệ quản trị cơ sở dữ liệu và dùng SQL để trả lời câu hỏi của bạn.",
       },
       filesystem: {
         title: "Quyền truy cập hệ thống tệp",
         description:
-          "Cho phép đại lý của bạn đọc, ghi, tìm kiếm và quản lý các tệp tin trong một thư mục được chỉ định. Hỗ trợ chỉnh sửa tệp, điều hướng thư mục và tìm kiếm nội dung.",
+          "Cho phép trợ lý AI đọc, ghi, tìm kiếm và quản lý tệp trong thư mục chỉ định. Hỗ trợ chỉnh sửa tệp, duyệt thư mục và tìm kiếm nội dung.",
         learnMore: "Tìm hiểu thêm về cách sử dụng kỹ năng này.",
         configuration: "Cấu hình",
         readActions: "Đọc hành động",
@@ -424,7 +424,7 @@ const TRANSLATIONS = {
       createFiles: {
         title: "Tạo tài liệu",
         description:
-          "Cho phép đại lý của bạn tạo các định dạng tài liệu nhị phân như bài thuyết trình PowerPoint, bảng tính Excel, tài liệu Word và PDF. Các tệp có thể tải xuống trực tiếp từ cửa sổ trò chuyện.",
+          "Cho phép trợ lý AI tạo tệp nhị phân như bản trình bày PowerPoint, bảng tính Excel, tài liệu Word và tệp PDF. Bạn có thể tải tệp xuống ngay trong cửa sổ trò chuyện.",
         configuration: "Các loại tài liệu có sẵn",
         skills: {
           "create-text-file": {
@@ -457,7 +457,7 @@ const TRANSLATIONS = {
       gmail: {
         title: "Kết nối GMail",
         description:
-          "Cho phép đại lý của bạn tương tác với Gmail – tìm kiếm email, đọc các cuộc trò chuyện, soạn thảo bản nháp, gửi email và quản lý hộp thư. <a>Đọc tài liệu hướng dẫn</a>.",
+          "Cho phép trợ lý AI tìm kiếm email, đọc chuỗi thư, soạn thư nháp, gửi email và quản lý hộp thư Gmail. <a>Xem tài liệu hướng dẫn</a>.",
         multiUserWarning:
           "Tính năng tích hợp với Gmail không khả dụng trong chế độ nhiều người dùng vì lý do bảo mật. Vui lòng tắt chế độ nhiều người dùng để sử dụng tính năng này.",
         configuration: "Cấu hình Gmail",
@@ -576,7 +576,7 @@ const TRANSLATIONS = {
       outlook: {
         title: "Kết nối Outlook",
         description:
-          "Cho phép đại lý của bạn tương tác với Microsoft Outlook – tìm kiếm email, đọc các cuộc thảo luận, soạn thảo bản nháp, gửi email và quản lý hộp thư đến thông qua Microsoft Graph API. <a>Đọc tài liệu hướng dẫn</a>.",
+          "Cho phép trợ lý AI dùng Microsoft Graph API để tìm kiếm email, đọc chuỗi thư, soạn thư nháp, gửi email và quản lý hộp thư đến trong Microsoft Outlook. <a>Xem tài liệu hướng dẫn</a>.",
         multiUserWarning:
           "Tính năng tích hợp với Outlook không khả dụng trong chế độ nhiều người dùng vì lý do bảo mật. Vui lòng tắt chế độ nhiều người dùng để sử dụng tính năng này.",
         configuration: "Cấu hình Outlook",
@@ -674,7 +674,7 @@ const TRANSLATIONS = {
       googleCalendar: {
         title: "Kết nối Google Calendar",
         description:
-          "Cho phép đại lý của bạn tương tác với Google Calendar - xem lịch, lấy thông tin sự kiện, tạo và cập nhật sự kiện, và quản lý xác nhận tham dự. <a>Đọc tài liệu</a>.",
+          "Cho phép trợ lý AI xem lịch, tra cứu thông tin sự kiện, tạo và cập nhật sự kiện cũng như quản lý phản hồi tham dự trên Google Calendar. <a>Xem tài liệu hướng dẫn</a>.",
         multiUserWarning:
           "Tính năng tích hợp với Google Calendar không khả dụng ở chế độ nhiều người dùng vì lý do bảo mật. Vui lòng tắt chế độ nhiều người dùng để sử dụng tính năng này.",
         configuration: "Cấu hình Google Calendar",
@@ -761,12 +761,12 @@ const TRANSLATIONS = {
       scheduledJob: {
         title: "Tạo các công việc theo lịch trình",
         description:
-          'Cho phép đại lý tạo các công việc lặp lại theo lịch trình từ cuộc trò chuyện (ví dụ: "mỗi ngày làm việc lúc 9 giờ sáng, tóm tắt hộp thư và gửi email cho tôi"). Chỉ khả dụng trong chế độ sử dụng riêng.',
+          'Cho phép trợ lý AI lên lịch tác vụ định kỳ ngay trong cuộc trò chuyện (ví dụ: "Lúc 9 giờ sáng mỗi ngày làm việc, hãy tóm tắt hộp thư và gửi email cho tôi"). Chỉ dùng được ở chế độ một người dùng.',
       },
       generateImage: {
         title: "Tạo hình ảnh",
         description:
-          "Cho phép đại lý tạo ảnh từ cuộc trò chuyện hoặc chỉnh sửa ảnh đính kèm trong cuộc trò chuyện bằng cách sử dụng nhà cung cấp dịch vụ tạo ảnh đã được cấu hình.",
+          "Cho phép trợ lý AI tạo ảnh hoặc chỉnh sửa ảnh đính kèm ngay trong cuộc trò chuyện thông qua dịch vụ tạo ảnh đã cấu hình.",
         noProvider:
           "Chưa thiết lập nhà cung cấp tạo hình ảnh, vì vậy kỹ năng này sẽ lỗi khi tác tử sử dụng. Hãy <a>thiết lập nhà cung cấp</a> trước.",
       },
@@ -792,7 +792,7 @@ const TRANSLATIONS = {
       "tools-enabled": "các công cụ đã được kích hoạt",
     },
     settings: {
-      title: "Cài đặt kỹ năng của đại lý",
+      title: "Cài đặt kỹ năng của trợ lý AI",
       "max-tool-calls": {
         title: "Số lượng lệnh gọi công cụ tối đa cho mỗi phản hồi",
         description:
@@ -809,7 +809,7 @@ const TRANSLATIONS = {
         },
       },
       "clarifying-questions": {
-        title: "Cho phép đại lý đặt câu hỏi để làm rõ",
+        title: "Cho phép trợ lý AI đặt câu hỏi để làm rõ",
         "beta-badge": "Giai đoạn thử nghiệm",
         description:
           "Khi được kích hoạt, các trợ lý có thể tạm dừng để đặt câu hỏi ngắn gọn để làm rõ nếu yêu cầu của bạn không rõ ràng.",
@@ -1350,11 +1350,11 @@ const TRANSLATIONS = {
     publish: "Đăng tải",
     stop_generating: "Dừng tạo ra phản hồi",
     slash_commands: "Lệnh tắt/bật",
-    agent_skills: "Kỹ năng của đại lý",
-    manage_agent_skills: "Quản lý kỹ năng của đại lý",
+    agent_skills: "Kỹ năng của trợ lý AI",
+    manage_agent_skills: "Quản lý kỹ năng của trợ lý AI",
     agent_skills_disabled_in_session:
       "Không thể thay đổi kỹ năng trong khi đang tham gia phiên làm việc. Trước tiên, hãy sử dụng lệnh /exit để kết thúc phiên làm việc.",
-    start_agent_session: "Bắt đầu phiên làm việc với đại lý",
+    start_agent_session: "Bắt đầu phiên với trợ lý AI",
     use_agent_session_to_use_tools:
       "Bạn có thể sử dụng các công cụ trong cuộc trò chuyện bằng cách bắt đầu một phiên với trợ lý bằng cách sử dụng '@agent' ở đầu yêu cầu của bạn.",
     agent_invocation: {
@@ -1364,9 +1364,9 @@ const TRANSLATIONS = {
       always_allow: "Luôn luôn đảm bảo {{skillName}}",
       tool_call_was_approved: "Đã được phê duyệt yêu cầu dụng cụ.",
       tool_call_was_rejected: "Yêu cầu gọi công cụ đã bị từ chối.",
-      clarifying_skip: "Để đại lý quyết định",
+      clarifying_skip: "Để trợ lý AI quyết định",
       clarifying_submit: "Gửi",
-      clarifying_skipped: "Bạn để đại lý quyết định.",
+      clarifying_skipped: "Bạn đã để trợ lý AI quyết định.",
       clarifying_timeout: "Không có phản hồi được gửi đúng thời hạn.",
       clarifying_pagination: "{{current}} thuộc về {{total}}",
       clarifying_prev_aria: "Câu hỏi trước",
@@ -1409,7 +1409,7 @@ const TRANSLATIONS = {
       },
     },
     custom_skills: "Kỹ năng tùy chỉnh",
-    agent_flows: "Dòng chảy của đại lý",
+    agent_flows: "Quy trình của trợ lý AI",
     no_tools_found: "Không tìm thấy công cụ tương ứng.",
     loading_mcp_servers: "Đang tải các máy chủ MCP...",
     app_integrations: "Tích hợp ứng dụng",
@@ -1631,7 +1631,7 @@ const TRANSLATIONS = {
   },
   "main-page": {
     quickActions: {
-      createAgent: "Tạo một đại lý",
+      createAgent: "Tạo trợ lý AI",
       editWorkspace: "Chỉnh sửa không gian làm việc",
       uploadDocument: "Tải lên một tài liệu",
     },
@@ -2025,45 +2025,45 @@ const TRANSLATIONS = {
     },
   },
   "model-router": {
-    title: "Máy định tuyến mẫu",
+    title: "Bộ định tuyến mô hình",
     description:
-      "Các router mẫu cho phép bạn định nghĩa các quy tắc để tự động định tuyến tin nhắn trò chuyện đến các nhà cung cấp và mô hình LLM khác nhau dựa trên các điều kiện cụ thể.",
+      "Bộ định tuyến mô hình cho phép bạn đặt quy tắc để tự động chuyển tin nhắn đến các nhà cung cấp LLM và mô hình khác nhau tùy theo điều kiện.",
     table: {
       name: "Tên",
       fallback: "Phương án dự phòng",
       rules: "Quy tắc",
       workspaces: "Không gian làm việc",
     },
-    "no-routers": "Hiện tại chưa có mẫu router nào.",
+    "no-routers": "Chưa có bộ định tuyến mô hình nào",
     "empty-description":
-      "Hiện tại chưa có bất kỳ bộ định tuyến nào được cấu hình. Hãy tạo một để bắt đầu.",
-    "new-router-button": "Router mới",
+      "Chưa cấu hình bộ định tuyến mô hình nào. Hãy tạo một bộ định tuyến để bắt đầu.",
+    "new-router-button": "Bộ định tuyến mới",
     "delete-confirm":
-      'Bạn có chắc chắn muốn xóa thiết bị định tuyến "{{name}}"?\nHành động này sẽ xóa tất cả các cài đặt và ngắt kết nối mọi không gian làm việc đang sử dụng nó.\n\nHành động này là không thể hoàn tác.',
-    "toast-deleted": "Thiết bị định tuyến đã bị xóa",
-    "toast-delete-failed": "Không thể xóa thiết bị định tuyến: {{error}}",
+      'Bạn có chắc muốn xóa bộ định tuyến "{{name}}" không?\nThao tác này sẽ xóa tất cả quy tắc của bộ định tuyến và gỡ liên kết với các không gian làm việc đang sử dụng nó.\n\nBạn không thể hoàn tác thao tác này.',
+    "toast-deleted": "Đã xóa bộ định tuyến",
+    "toast-delete-failed": "Không thể xóa bộ định tuyến: {{error}}",
     "new-router": {
-      title: "Tạo một router mới",
+      title: "Tạo bộ định tuyến mô hình mới",
       name: "Tên",
       "name-placeholder": "Ví dụ: Công cụ tối ưu hóa chi phí",
       description: "Mô tả",
       "description-placeholder": "Mô tả tùy chọn",
-      "fallback-label": "Nhà cung cấp chính và mô hình",
+      "fallback-label": "Nhà cung cấp và mô hình chính",
       "fallback-description":
         "Sử dụng khi không có quy tắc định tuyến nào phù hợp. Cũng được sử dụng để đánh giá các quy tắc phân loại của LLM.",
       "cooldown-label": "Thời gian làm nguội bộ nhớ đệm (giây)",
       "cooldown-help":
         "Thời gian quyết định định tuyến được lưu trong bộ nhớ trước khi đánh giá lại các quy tắc. Đặt giá trị thành 0 để tắt tính năng lưu trữ.",
       "name-required": "Tên là bắt buộc.",
-      "fallback-required": "Nhà cung cấp và mẫu hình chính là bắt buộc.",
+      "fallback-required": "Bạn phải chọn nhà cung cấp và mô hình chính.",
       cancel: "Hủy",
-      create: "Tạo Router",
+      create: "Tạo bộ định tuyến",
     },
     "edit-router": {
-      "back-to-routers": "Quay lại: Máy chủ định tuyến",
-      title: "Chỉnh sửa Router: {{name}}",
+      "back-to-routers": "Quay lại danh sách bộ định tuyến mô hình",
+      title: "Chỉnh sửa bộ định tuyến: {{name}}",
       save: "Lưu",
-      "toast-update-failed": "Không thể cập nhật thiết bị định tuyến.",
+      "toast-update-failed": "Không thể cập nhật bộ định tuyến.",
     },
     rules: {
       title: "Quy tắc định tuyến",
@@ -2179,22 +2179,20 @@ const TRANSLATIONS = {
       "toast-save-failed": "Không thể lưu cài đặt: {{error}}",
     },
     "router-selection": {
-      "loading-routers": "Tải router tùy chỉnh...",
-      "no-routers-prefix-settings":
-        "Hiện tại chưa có bất kỳ bộ định tuyến nào được cấu hình.",
-      "no-routers-prefix-workspace":
-        "Không có bất kỳ bộ định tuyến nào được cấu hình.",
-      "no-routers-link": "Tạo một trong cài đặt của Router mẫu",
-      "model-router-label": "Máy định tuyến mẫu",
+      "loading-routers": "Đang tải các bộ định tuyến tùy chỉnh...",
+      "no-routers-prefix-settings": "Chưa cấu hình bộ định tuyến mô hình nào.",
+      "no-routers-prefix-workspace": "Chưa cấu hình bộ định tuyến mô hình nào.",
+      "no-routers-link":
+        "Tạo bộ định tuyến trong phần cài đặt Bộ định tuyến mô hình",
+      "model-router-label": "Bộ định tuyến mô hình",
       "select-router": "Chọn một bộ định tuyến",
-      "select-description":
-        "Chọn router nào để sử dụng cho không gian làm việc này.",
+      "select-description": "Chọn bộ định tuyến cho không gian làm việc này.",
       "no-routers-chat":
-        "Không có bộ định tuyến nào được cấu hình. Tạo một bộ định tuyến trong mục Cài đặt > Nhà cung cấp AI > Bộ định tuyến Mô hình.",
+        "Chưa cấu hình bộ định tuyến nào. Hãy tạo một bộ định tuyến trong mục Cài đặt > Nhà cung cấp AI > Bộ định tuyến mô hình.",
       "rule-count": "({{count}} quy tắc)",
     },
     metrics: {
-      "model-router-default": "Mẫu Router",
+      "model-router-default": "Bộ định tuyến mô hình",
     },
     chat: {
       "select-router-error": "Chọn một bộ định tuyến",
@@ -2362,7 +2360,7 @@ const TRANSLATIONS = {
         description: "Tạo, chỉnh sửa và xóa biến lời nhắc hệ thống.",
       },
       agentSkillsManage: {
-        title: "Quản lý kỹ năng của Agent",
+        title: "Quản lý kỹ năng của trợ lý AI",
         description:
           "Bật, tắt và cấu hình kỹ năng của Agent cho toàn hệ thống, đồng thời quản lý luồng Agent, máy chủ MCP và kỹ năng đã nhập.",
         warning:
