@@ -83,12 +83,23 @@ function validateURL(url) {
     let destination = url.trim();
     // If the URL has a protocol, just pass through
     // If the URL doesn't have a protocol, assume https://
-    if (destination.includes("://"))
-      destination = new URL(destination).toString();
-    else destination = new URL(`https://${destination}`).toString();
+    const parsed = new URL(
+      destination.includes("://") ? destination : `https://${destination}`
+    );
+    destination = parsed.toString();
 
-    // If the URL ends with a slash, remove it
-    return destination.endsWith("/") ? destination.slice(0, -1) : destination;
+    // Remove a trailing slash from the path, but only when the slash is
+    // really the end of the path. A slash at the end of the query string
+    // or fragment is part of that value (eg: ?redirect=/home/) and
+    // removing it would change the URL the user asked us to fetch.
+    if (
+      destination.endsWith("/") &&
+      !parsed.search &&
+      !parsed.hash &&
+      parsed.pathname.endsWith("/")
+    )
+      return destination.slice(0, -1);
+    return destination;
   } catch {
     if (typeof url !== "string") return "";
     return url.trim();
