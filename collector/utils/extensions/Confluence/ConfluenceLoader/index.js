@@ -54,6 +54,25 @@ class ConfluencePagesLoader {
     return pages.map((page) => this.createDocumentFromPage(page));
   }
 
+  async fetchPage(pageId) {
+    const url = `${this.baseUrl}${
+      this.cloud ? "/wiki" : ""
+    }/rest/api/content/${encodeURIComponent(pageId)}?expand=${
+      this.expand
+    },space`;
+    const page = await this.fetchConfluenceData(url);
+    if (
+      !page ||
+      page.type !== "page" ||
+      page.status !== "current" ||
+      (this.spaceKey && page.space?.key !== this.spaceKey) ||
+      !page.body?.storage?.value
+    ) {
+      return null;
+    }
+    return this.createDocumentFromPage(page);
+  }
+
   async fetchConfluenceData(url) {
     try {
       const initialHeaders = {
