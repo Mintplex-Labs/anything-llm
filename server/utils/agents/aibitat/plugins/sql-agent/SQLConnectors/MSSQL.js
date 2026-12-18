@@ -54,7 +54,9 @@ class MSSQLConnector {
   }
 
   async connect() {
-    this._client = await mssql.connect(this.connectionConfig);
+    const pool = new mssql.ConnectionPool(this.connectionConfig);
+    pool.on("error", (err) => console.log(this.className, err));
+    this._client = await pool.connect();
     this.#connected = true;
     return this._client;
   }
@@ -83,8 +85,10 @@ class MSSQLConnector {
     } finally {
       // Check client is connected before closing since we use this for validation
       if (this._client) {
-        await this._client.close();
+        const client = this._client;
+        this._client = null;
         this.#connected = false;
+        await client.close();
       }
     }
     return result;
