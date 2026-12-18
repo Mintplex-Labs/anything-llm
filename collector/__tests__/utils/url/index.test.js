@@ -109,6 +109,23 @@ describe("validateURL", () => {
     expect(validateURL("https://example.com/ABCDEF/")).toBe("https://example.com/ABCDEF");
   });
 
+  it("should not strip a trailing slash from the query string or fragment", () => {
+    // The slash is part of the query/fragment value here, not the path,
+    // so removing it would fetch a different URL than the user entered.
+    expect(validateURL("https://example.com/page?redirect=/home/")).toBe(
+      "https://example.com/page?redirect=/home/"
+    );
+    expect(validateURL("https://example.com/?q=/")).toBe(
+      "https://example.com/?q=/"
+    );
+    expect(validateURL("example.com/page?redirect=/home/")).toBe(
+      "https://example.com/page?redirect=/home/"
+    );
+    expect(validateURL("https://example.com/page#section/")).toBe(
+      "https://example.com/page#section/"
+    );
+  });
+
   it("should handle edge cases and bad data inputs", () => {
     expect(validateURL({})).toBe("");
     expect(validateURL(null)).toBe("");
