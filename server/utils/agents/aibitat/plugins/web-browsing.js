@@ -719,18 +719,21 @@ const webBrowsing = {
                 query.length > 100 ? `${query.slice(0, 100)}...` : query
               }"`
             );
-            const { response, error } = await fetch(
-              "https://google.serper.dev/search",
-              {
-                method: "POST",
-                headers: {
-                  "X-API-KEY": process.env.AGENT_SERPER_DEV_KEY,
-                  "Content-Type": "application/json",
-                },
-                body: JSON.stringify({ q: query }),
-                redirect: "follow",
-              }
-            )
+            // Any endpoint that speaks Serper's request/response format can
+            // stand in for the hosted one, such as a regional gateway or proxy.
+            const baseUrl = (
+              process.env.AGENT_SERPER_DEV_BASE_URL?.trim() ||
+              "https://google.serper.dev"
+            ).replace(/\/+$/, "");
+            const { response, error } = await fetch(`${baseUrl}/search`, {
+              method: "POST",
+              headers: {
+                "X-API-KEY": process.env.AGENT_SERPER_DEV_KEY,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ q: query }),
+              redirect: "follow",
+            })
               .then((res) => {
                 if (res.ok) return res.json();
                 throw new Error(

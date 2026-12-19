@@ -75,3 +75,65 @@ describe("web-browsing SerpApi search", () => {
     ]);
   });
 });
+
+describe("web-browsing Serper search", () => {
+  const originalFetch = global.fetch;
+  const originalEnv = { ...process.env };
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    process.env = { ...originalEnv };
+  });
+
+  const setupFunction = () => {
+    let fn;
+    webBrowsing.plugin.call(webBrowsing).setup({
+      introspect: jest.fn(),
+      function: (config) => (fn = config),
+    });
+    return fn;
+  };
+
+  const mockSearchResponse = () =>
+    jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        organic: [
+          {
+            title: "Coffee",
+            link: "https://example.com",
+            snippet: "A shop",
+          },
+        ],
+      }),
+    });
+
+  it("posts to the hosted Serper endpoint by default", async () => {
+    process.env.AGENT_SERPER_DEV_KEY = "test-key";
+    delete process.env.AGENT_SERPER_DEV_BASE_URL;
+    global.fetch = mockSearchResponse();
+
+    await setupFunction()._serperDotDev("Coffee");
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      "https://google.serper.dev/search",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ "X-API-KEY": "test-key" }),
+      })
+    );
+  });
+
+  it("uses AGENT_SERPER_DEV_BASE_URL and drops its trailing slashes", async () => {
+    process.env.AGENT_SERPER_DEV_KEY = "test-key";
+    process.env.AGENT_SERPER_DEV_BASE_URL = " https://search.example.com/v1/// ";
+    global.fetch = mockSearchResponse();
+
+    await setupFunction()._serperDotDev("Coffee");
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      "https://search.example.com/v1/search",
+      expect.any(Object)
+    );
+  });
+});
