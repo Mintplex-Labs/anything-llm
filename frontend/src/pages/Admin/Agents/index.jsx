@@ -50,6 +50,9 @@ export default function AdminAgents() {
   const [hasChanges, setHasChanges] = useState(false);
   const [settings, setSettings] = useState({});
   const [selectedSkill, setSelectedSkill] = useState("");
+  // Skill panels edited in this unsaved session. They stay mounted, hidden,
+  // so their fields are still in the form after the user opens another skill.
+  const [retainedSkillKeys, setRetainedSkillKeys] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showSkillModal, setShowSkillModal] = useState(false);
 
@@ -110,6 +113,32 @@ export default function AdminAgents() {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, [hasChanges]);
+
+  const selectedSkillKey =
+    typeof selectedSkill === "string" ? selectedSkill : "";
+
+  function markSkillFormDirty() {
+    if (selectedSkillKey) {
+      setRetainedSkillKeys((prev) =>
+        prev.includes(selectedSkillKey) ? prev : [...prev, selectedSkillKey]
+      );
+    }
+    setHasChanges(true);
+  }
+
+  useEffect(() => {
+    if (hasChanges) return;
+    setRetainedSkillKeys((prev) => {
+      const next = selectedSkillKey ? [selectedSkillKey] : [];
+      if (
+        prev.length === next.length &&
+        prev.every((key, index) => key === next[index])
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  }, [hasChanges, selectedSkillKey]);
 
   useEffect(() => {
     async function fetchSettings() {
@@ -239,21 +268,6 @@ export default function AdminAgents() {
     setHasChanges(false);
   };
 
-  let SelectedSkillComponent = null;
-  if (selectedFlow) {
-    SelectedSkillComponent = FlowPanel;
-  } else if (selectedMcpServer) {
-    SelectedSkillComponent = ServerPanel;
-  } else if (selectedSkill?.imported) {
-    SelectedSkillComponent = ImportedSkillConfig;
-  } else if (configurableSkills[selectedSkill]) {
-    SelectedSkillComponent = configurableSkills[selectedSkill]?.component;
-  } else if (appIntegrationSkills[selectedSkill]) {
-    SelectedSkillComponent = appIntegrationSkills[selectedSkill]?.component;
-  } else {
-    SelectedSkillComponent = defaultSkills[selectedSkill]?.component;
-  }
-
   // Update the click handlers to clear the other selection
   const handleDefaultSkillClick = (skill) => {
     setSelectedFlow(null);
@@ -350,6 +364,89 @@ export default function AdminAgents() {
     );
   }
 
+  function skillConfigFor(skillKey) {
+    return (
+      defaultSkills[skillKey] ||
+      configurableSkills[skillKey] ||
+      appIntegrationSkills[skillKey] ||
+      null
+    );
+  }
+
+  function renderConfiguredSkillPanel(skillKey) {
+    const config = skillConfigFor(skillKey);
+    if (!config) return null;
+    const Panel = config.component;
+    const isDefaultSkill = Boolean(defaultSkills[skillKey]);
+    return (
+      <Panel
+        {...config}
+        settings={settings}
+        toggleSkill={isDefaultSkill ? toggleDefaultSkill : toggleAgentSkill}
+        enabled={
+          isDefaultSkill
+            ? !disabledAgentSkills.includes(config.skill)
+            : agentSkills.includes(config.skill)
+        }
+        setHasChanges={markSkillFormDirty}
+        hasChanges={hasChanges}
+      />
+    );
+  }
+
+  function renderSkillPanels() {
+    const mountedSkillKeys = retainedSkillKeys.filter((key) =>
+      Boolean(skillConfigFor(key))
+    );
+    if (
+      selectedSkillKey &&
+      skillConfigFor(selectedSkillKey) &&
+      !mountedSkillKeys.includes(selectedSkillKey)
+    ) {
+      mountedSkillKeys.push(selectedSkillKey);
+    }
+
+    const foreground = selectedMcpServer ? (
+      <ServerPanel
+        server={selectedMcpServer}
+        toggleServer={toggleMCP}
+        onDelete={handleMCPServerDelete}
+        onToggleTool={handleMCPToolToggle}
+      />
+    ) : selectedFlow ? (
+      <FlowPanel
+        flow={selectedFlow}
+        toggleFlow={toggleFlow}
+        enabled={activeFlowIds.includes(selectedFlow.uuid)}
+        onDelete={handleFlowDelete}
+      />
+    ) : selectedSkill?.imported ? (
+      <ImportedSkillConfig
+        key={selectedSkill.hubId}
+        selectedSkill={selectedSkill}
+        setImportedSkills={setImportedSkills}
+      />
+    ) : !selectedSkillKey ? (
+      <div className="flex flex-col items-center justify-center h-full text-theme-text-secondary">
+        <Robot size={40} />
+        <p className="font-medium">
+          Select an Agent Skill, Agent Flow, or MCP Server
+        </p>
+      </div>
+    ) : null;
+
+    return (
+      <>
+        {mountedSkillKeys.map((skillKey) => (
+          <div key={skillKey} hidden={skillKey !== selectedSkillKey}>
+            {renderConfiguredSkillPanel(skillKey)}
+          </div>
+        ))}
+        {foreground}
+      </>
+    );
+  }
+
   if (isMobile) {
     return (
       <SkillLayout
@@ -359,7 +456,9 @@ export default function AdminAgents() {
       >
         <form
           onSubmit={handleSubmit}
-          onChange={() => !selectedFlow && setHasChanges(true)}
+          onChange={() => {
+            if (!selectedFlow) markSkillFormDirty();
+          }}
           ref={formEl}
           className="flex flex-col w-full p-4 mt-10"
         >
@@ -467,111 +566,34 @@ export default function AdminAgents() {
             )}
           </div>
 
-          {/* Selected agent skill modal */}
-          {showSkillModal && (
-            <div className="fixed top-0 left-0 w-full h-full bg-sidebar z-30">
-              <div className="flex flex-col h-full">
-                <div className="flex items-center p-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowSkillModal(false);
-                      setSelectedSkill("");
-                    }}
-                    className="text-white/60 hover:text-white transition-colors duration-200"
-                  >
-                    <div className="flex items-center text-sky-400">
-                      <CaretLeft size={24} />
-                      <div>Back</div>
-                    </div>
-                  </button>
-                </div>
-                <div className="flex-1 overflow-y-auto p-4">
-                  <div className=" bg-theme-bg-secondary text-white rounded-xl p-4 overflow-y-scroll overflow-x-visible no-scroll">
-                    {SelectedSkillComponent ? (
-                      <>
-                        {selectedMcpServer ? (
-                          <ServerPanel
-                            server={selectedMcpServer}
-                            toggleServer={toggleMCP}
-                            onDelete={handleMCPServerDelete}
-                            onToggleTool={handleMCPToolToggle}
-                          />
-                        ) : selectedFlow ? (
-                          <FlowPanel
-                            flow={selectedFlow}
-                            toggleFlow={toggleFlow}
-                            enabled={activeFlowIds.includes(selectedFlow.uuid)}
-                            onDelete={handleFlowDelete}
-                          />
-                        ) : selectedSkill.imported ? (
-                          <ImportedSkillConfig
-                            key={selectedSkill.hubId}
-                            selectedSkill={selectedSkill}
-                            setImportedSkills={setImportedSkills}
-                          />
-                        ) : (
-                          <>
-                            {defaultSkills?.[selectedSkill] ? (
-                              // The selected skill is a default skill - show the default skill panel
-                              <SelectedSkillComponent
-                                skill={defaultSkills[selectedSkill]?.skill}
-                                settings={settings}
-                                toggleSkill={toggleDefaultSkill}
-                                enabled={
-                                  !disabledAgentSkills.includes(
-                                    defaultSkills[selectedSkill]?.skill
-                                  )
-                                }
-                                setHasChanges={setHasChanges}
-                                hasChanges={hasChanges}
-                                {...defaultSkills[selectedSkill]}
-                              />
-                            ) : configurableSkills?.[selectedSkill] ? (
-                              // The selected skill is a configurable skill - show the configurable skill panel
-                              <SelectedSkillComponent
-                                skill={configurableSkills[selectedSkill]?.skill}
-                                settings={settings}
-                                toggleSkill={toggleAgentSkill}
-                                enabled={agentSkills.includes(
-                                  configurableSkills[selectedSkill]?.skill
-                                )}
-                                setHasChanges={setHasChanges}
-                                hasChanges={hasChanges}
-                                {...configurableSkills[selectedSkill]}
-                              />
-                            ) : (
-                              // The selected skill is an app integration skill
-                              <SelectedSkillComponent
-                                skill={
-                                  appIntegrationSkills[selectedSkill]?.skill
-                                }
-                                settings={settings}
-                                toggleSkill={toggleAgentSkill}
-                                enabled={agentSkills.includes(
-                                  appIntegrationSkills[selectedSkill]?.skill
-                                )}
-                                setHasChanges={setHasChanges}
-                                hasChanges={hasChanges}
-                                {...appIntegrationSkills[selectedSkill]}
-                              />
-                            )}
-                          </>
-                        )}
-                      </>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center h-full text-theme-text-secondary">
-                        <Robot size={40} />
-                        <p className="font-medium">
-                          Select an Agent Skill, Agent Flow, or MCP Server
-                        </p>
-                      </div>
-                    )}
+          {/* Selected agent skill modal. Keep it mounted so a hidden dirty panel stays in the form. */}
+          <div
+            hidden={!showSkillModal}
+            className="fixed top-0 left-0 w-full h-full bg-sidebar z-30"
+          >
+            <div className="flex flex-col h-full">
+              <div className="flex items-center p-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSkillModal(false);
+                    setSelectedSkill("");
+                  }}
+                  className="text-white/60 hover:text-white transition-colors duration-200"
+                >
+                  <div className="flex items-center text-sky-400">
+                    <CaretLeft size={24} />
+                    <div>Back</div>
                   </div>
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className=" bg-theme-bg-secondary text-white rounded-xl p-4 overflow-y-scroll overflow-x-visible no-scroll">
+                  {renderSkillPanels()}
                 </div>
               </div>
             </div>
-          )}
+          </div>
         </form>
       </SkillLayout>
     );
@@ -587,7 +609,7 @@ export default function AdminAgents() {
         onSubmit={handleSubmit}
         onChange={(e) => {
           if (IGNORE_CHANGE_SETTINGS.includes(e.target.name)) return;
-          if (!selectedSkill?.imported && !selectedFlow) setHasChanges(true);
+          if (!selectedSkill?.imported && !selectedFlow) markSkillFormDirty();
         }}
         ref={formEl}
         className="flex-1 flex gap-x-6 p-4 mt-10"
@@ -721,83 +743,7 @@ export default function AdminAgents() {
         {/* Selected agent skill setting panel */}
         <div className="flex-[2] flex flex-col gap-y-[18px] mt-10">
           <div className="bg-theme-bg-secondary text-white rounded-xl flex-1 p-4 overflow-y-scroll overflow-x-visible no-scroll">
-            {SelectedSkillComponent ? (
-              <>
-                {selectedMcpServer ? (
-                  <ServerPanel
-                    server={selectedMcpServer}
-                    toggleServer={toggleMCP}
-                    onDelete={handleMCPServerDelete}
-                    onToggleTool={handleMCPToolToggle}
-                  />
-                ) : selectedFlow ? (
-                  <FlowPanel
-                    flow={selectedFlow}
-                    toggleFlow={toggleFlow}
-                    enabled={activeFlowIds.includes(selectedFlow.uuid)}
-                    onDelete={handleFlowDelete}
-                  />
-                ) : selectedSkill.imported ? (
-                  <ImportedSkillConfig
-                    key={selectedSkill.hubId}
-                    selectedSkill={selectedSkill}
-                    setImportedSkills={setImportedSkills}
-                  />
-                ) : (
-                  <>
-                    {defaultSkills?.[selectedSkill] ? (
-                      // The selected skill is a default skill - show the default skill panel
-                      <SelectedSkillComponent
-                        skill={defaultSkills[selectedSkill]?.skill}
-                        settings={settings}
-                        toggleSkill={toggleDefaultSkill}
-                        enabled={
-                          !disabledAgentSkills.includes(
-                            defaultSkills[selectedSkill]?.skill
-                          )
-                        }
-                        setHasChanges={setHasChanges}
-                        hasChanges={hasChanges}
-                        {...defaultSkills[selectedSkill]}
-                      />
-                    ) : configurableSkills?.[selectedSkill] ? (
-                      // The selected skill is a configurable skill - show the configurable skill panel
-                      <SelectedSkillComponent
-                        skill={configurableSkills[selectedSkill]?.skill}
-                        settings={settings}
-                        toggleSkill={toggleAgentSkill}
-                        enabled={agentSkills.includes(
-                          configurableSkills[selectedSkill]?.skill
-                        )}
-                        setHasChanges={setHasChanges}
-                        hasChanges={hasChanges}
-                        {...configurableSkills[selectedSkill]}
-                      />
-                    ) : (
-                      // The selected skill is an app integration skill
-                      <SelectedSkillComponent
-                        skill={appIntegrationSkills[selectedSkill]?.skill}
-                        settings={settings}
-                        toggleSkill={toggleAgentSkill}
-                        enabled={agentSkills.includes(
-                          appIntegrationSkills[selectedSkill]?.skill
-                        )}
-                        setHasChanges={setHasChanges}
-                        hasChanges={hasChanges}
-                        {...appIntegrationSkills[selectedSkill]}
-                      />
-                    )}
-                  </>
-                )}
-              </>
-            ) : (
-              <div className="flex flex-col items-center justify-center h-full text-theme-text-secondary">
-                <Robot size={40} />
-                <p className="font-medium">
-                  Select an Agent Skill, Agent Flow, or MCP Server
-                </p>
-              </div>
-            )}
+            {renderSkillPanels()}
           </div>
         </div>
       </form>
