@@ -201,6 +201,43 @@ async function fetchConfluencePage({
     bypassSSL,
   });
 
+  const pageId = extractConfluencePageId(pageUrl, {
+    baseUrl: normalizedBaseUrl,
+    spaceKey,
+    cloud,
+  });
+  if (pageId) {
+    const { doc, error } = await loader
+      .fetchPage(pageId)
+      .then((doc) => ({ doc, error: null }))
+      .catch((e) => ({
+        doc: null,
+        error: e.message?.split("Error:")?.[1] || e.message,
+      }));
+
+    if (error) {
+      return {
+        success: false,
+        reason: error,
+        content: null,
+      };
+    }
+
+    if (!doc?.pageContent?.trim()) {
+      return {
+        success: false,
+        reason: "Target page could not be found in Confluence space.",
+        content: null,
+      };
+    }
+
+    return {
+      success: true,
+      reason: null,
+      content: doc.pageContent,
+    };
+  }
+
   const { docs, error } = await loader
     .load()
     .then((docs) => {
@@ -237,6 +274,30 @@ async function fetchConfluencePage({
     reason: null,
     content: targetDocument.pageContent,
   };
+}
+
+function extractConfluencePageId(pageUrl, { baseUrl, spaceKey, cloud }) {
+  try {
+    const rawPath = String(pageUrl).split(/[?#]/)[0];
+    if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(rawPath)) return null;
+
+    const parsedPage = new URL(pageUrl);
+    const expectedPrefix = new URL(
+      `${baseUrl}${cloud ? "/wiki" : ""}/spaces/${spaceKey}/pages/`
+    );
+    if (
+      parsedPage.origin !== expectedPrefix.origin ||
+      !parsedPage.pathname.startsWith(expectedPrefix.pathname)
+    ) {
+      return null;
+    }
+
+    const remainder = parsedPage.pathname.slice(expectedPrefix.pathname.length);
+    const match = /^(\d+)(?:\/[^/]+)?\/?$/.exec(remainder);
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
