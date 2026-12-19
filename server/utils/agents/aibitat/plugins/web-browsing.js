@@ -578,7 +578,13 @@ const webBrowsing = {
                 });
                 break;
               case "google_maps":
-                addLocalResults(response.local_results);
+                // A query that resolves to one business returns place_results
+                // instead of the local_results array.
+                addLocalResults(
+                  response.place_results
+                    ? [response.place_results]
+                    : response.local_results
+                );
                 break;
               case "google_shopping":
                 takeTen(response.shopping_results).forEach((product) => {
