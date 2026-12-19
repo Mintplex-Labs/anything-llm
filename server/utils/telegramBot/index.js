@@ -12,6 +12,7 @@ const {
 } = require("../../models/workspaceAgentInvocation");
 const {
   isVerified,
+  canRespond,
   sendPairingRequest,
   approveUser,
   denyUser,
@@ -138,6 +139,8 @@ class TelegramBotService {
       const ctx = this.#createContext();
       for (const [chatId, msg] of lastMessages) {
         if (!isVerified(this.#config.approved_users, chatId)) continue;
+        if (!canRespond(this.#config, { chatId, fromId: msg.from?.id }))
+          continue;
         this.#processPendingMessage(ctx, msg);
       }
     }
@@ -446,6 +449,16 @@ class TelegramBotService {
         sendPairingRequest(this.#bot, msg, this.#pendingPairings);
         return;
       }
+
+      // A chat approved in "Only me" mode ignores everyone but its approver,
+      // without offering them a pairing prompt for a chat that is paired.
+      if (
+        !canRespond(this.#config, {
+          chatId: msg.chat.id,
+          fromId: msg.from?.id,
+        })
+      )
+        return;
 
       const isSingleUserMode = await this.#assertSingleUserMode();
       if (!isSingleUserMode) return;

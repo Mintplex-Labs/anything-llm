@@ -1,4 +1,4 @@
-const { isVerified } = require("../verification");
+const { canRespond } = require("../verification");
 const { resolveCallbackHandler } = require("./callbacks");
 
 /**
@@ -12,7 +12,7 @@ async function handleKeyboardQueryCallback(ctx, query, options = {}) {
   const messageId = query.message.message_id;
   const data = query.data;
 
-  if (!isVerified(ctx.config.approved_users, chatId)) {
+  if (!canRespond(ctx.config, { chatId, fromId: query.from?.id })) {
     await ctx.bot.answerCallbackQuery(query.id, {
       text: "You are not approved.",
     });
