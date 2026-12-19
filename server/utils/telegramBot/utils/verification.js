@@ -38,16 +38,59 @@ function enforcePendingCap(pendingPairings) {
 }
 
 /**
- * Check if a chat ID is in the approved users list.
+ * The approval record of a chat, if any.
  * Handles both legacy string format and new object format.
+ * @param {Array} approvedUsers
+ * @param {number|string} chatId
+ * @returns {string|object|null}
+ */
+function approvedUser(approvedUsers, chatId) {
+  return (
+    (approvedUsers || []).find(
+      (u) => (typeof u === "string" ? u : u.chatId) === String(chatId)
+    ) || null
+  );
+}
+
+/**
+ * Check if a chat ID is in the approved users list.
  * @param {Array} approvedUsers
  * @param {number|string} chatId
  * @returns {boolean}
  */
 function isVerified(approvedUsers, chatId) {
-  return (approvedUsers || []).some(
-    (u) => (typeof u === "string" ? u : u.chatId) === String(chatId)
-  );
+  return approvedUser(approvedUsers, chatId) !== null;
+}
+
+/**
+ * The Telegram user id that approved a chat. Approvals made before the user id
+ * was stored fall back to the chat id, which is the same in a private chat.
+ * @param {string|object|null} approved
+ * @param {number|string} chatId
+ * @returns {string}
+ */
+function approverIdOf(approved, chatId) {
+  if (!approved || typeof approved === "string") return String(chatId);
+  return String(approved.userId ?? approved.chatId ?? chatId);
+}
+
+/**
+ * Whether the sender of a message or callback may use the bot.
+ *
+ * By default everyone in an approved chat may. When the connector is set to
+ * `respond_to: "approver"`, only the Telegram user who approved the chat can,
+ * which keeps a bot added to a group personal. Without an approval nothing is
+ * allowed - callers start the pairing flow instead.
+ * @param {object} config - Connector config
+ * @param {{chatId: number|string, fromId?: number|string}} sender
+ * @returns {boolean}
+ */
+function canRespond(config, { chatId, fromId } = {}) {
+  const approved = approvedUser(config?.approved_users, chatId);
+  if (!approved) return false;
+  if ((config?.respond_to || "chat") !== "approver") return true;
+  if (fromId === undefined || fromId === null) return false;
+  return String(fromId) === approverIdOf(approved, chatId);
 }
 
 /**
@@ -70,8 +113,13 @@ async function sendPairingRequest(bot, msg, pendingPairings) {
 
   pendingPairings.set(chatId, {
     code,
+    // The pairing code is per chat, so the record follows the last member who
+    // asked and is shown to the admin: that member becomes the approver.
+    userId: String(msg.from?.id ?? chatId),
     telegramUsername: username,
     firstName,
+    chatType: msg.chat.type || null,
+    chatTitle: msg.chat.title || null,
     requestedAt: existing?.requestedAt || new Date().toISOString(),
   });
 
@@ -106,8 +154,11 @@ async function approveUser(bot, chatId, config, pendingPairings) {
     const pending = pendingPairings.get(Number(chatId));
     approved.push({
       chatId: String(chatId),
+      userId: pending?.userId || String(chatId),
       username: pending?.telegramUsername || null,
       firstName: pending?.firstName || null,
+      chatType: pending?.chatType || null,
+      chatTitle: pending?.chatTitle || null,
     });
     config.approved_users = approved;
     await ExternalCommunicationConnector.updateConfig("telegram", {
@@ -163,6 +214,9 @@ async function revokeUser(chatId, config) {
 
 module.exports = {
   MAX_PENDING_PAIRINGS,
+  approvedUser,
+  approverIdOf,
+  canRespond,
   isVerified,
   sendPairingRequest,
   approveUser,

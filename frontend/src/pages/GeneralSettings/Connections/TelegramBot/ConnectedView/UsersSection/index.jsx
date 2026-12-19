@@ -88,10 +88,13 @@ function UserRow({ user, isPending = false, onApprove, onDeny, onRevoke }) {
   const chatId = typeof user === "string" ? user : user.chatId;
   const username = user.telegramUsername || user.username || null;
   const firstName = user.firstName || null;
-  const displayName = username
-    ? `@${username}`
-    : firstName || t("telegram.users.unknown");
-  const initial = (username || firstName || "?")[0].toUpperCase();
+  // Group chats are named by their title, which tells an admin where the bot
+  // will be used. Private chats fall back to the user.
+  const chatTitle = user.chatTitle || null;
+  const displayName =
+    chatTitle ||
+    (username ? `@${username}` : firstName || t("telegram.users.unknown"));
+  const initial = displayName[0].toUpperCase();
   const code = user.code;
 
   return (

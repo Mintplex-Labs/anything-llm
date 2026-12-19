@@ -33,9 +33,49 @@ export default function DetailsSection({ config, onDisconnected }) {
               </Link>
             }
           />
+          <RespondToSelector config={config} />
         </div>
       </div>
       <DisconnectButton onDisconnected={onDisconnected} />
+    </div>
+  );
+}
+
+function RespondToSelector({ config }) {
+  const { t } = useTranslation();
+  const [respondTo, setRespondTo] = useState(config.respond_to || "chat");
+
+  async function handleChange(event) {
+    const value = event.target.value;
+    const previous = respondTo;
+    setRespondTo(value);
+    const res = await Telegram.updateConfig({ respond_to: value });
+    if (!res.success) {
+      showToast(
+        res.error || t("telegram.connected.toast-respond-to-failed"),
+        "error"
+      );
+      setRespondTo(previous);
+    }
+  }
+
+  return (
+    <div className="flex items-center justify-between">
+      <span className="font-medium text-white light:text-slate-900">
+        {t("telegram.connected.respond-to")}
+      </span>
+      <select
+        value={respondTo}
+        onChange={handleChange}
+        className="text-sm text-right bg-transparent text-zinc-300 light:text-slate-700 rounded-md px-2 py-1 outline-none max-w-[360px]"
+      >
+        <option value="chat" className="text-zinc-950">
+          {t("telegram.connected.respond-to-chat")}
+        </option>
+        <option value="approver" className="text-zinc-950">
+          {t("telegram.connected.respond-to-approver")}
+        </option>
+      </select>
     </div>
   );
 }

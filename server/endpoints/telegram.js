@@ -63,6 +63,7 @@ function telegramEndpoints(app) {
             chat_model: workspace?.chatModel || "System default",
             voice_response_mode:
               connector.config.voice_response_mode || "text_only",
+            respond_to: connector.config.respond_to || "chat",
           },
         });
       } catch (e) {
@@ -129,6 +130,7 @@ function telegramEndpoints(app) {
           approved_users: existing?.config?.approved_users || [],
           voice_response_mode:
             existing?.config?.voice_response_mode || "text_only",
+          respond_to: existing?.config?.respond_to || "chat",
         };
 
         // Save config with encrypted token
@@ -298,7 +300,7 @@ function telegramEndpoints(app) {
     [validatedRequest, isSingleUserMode],
     async (request, response) => {
       try {
-        const { voice_response_mode } = reqBody(request);
+        const { voice_response_mode, respond_to } = reqBody(request);
         const updates = {};
 
         if (
@@ -306,6 +308,10 @@ function telegramEndpoints(app) {
           ["text_only", "mirror", "always_voice"].includes(voice_response_mode)
         ) {
           updates.voice_response_mode = voice_response_mode;
+        }
+
+        if (respond_to && ["chat", "approver"].includes(respond_to)) {
+          updates.respond_to = respond_to;
         }
 
         if (Object.keys(updates).length === 0) {
