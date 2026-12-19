@@ -1,4 +1,5 @@
 const fs = require("fs").promises;
+const { filledFields, pageTextWithFields } = require("./formFields");
 
 class PDFLoader {
   constructor(filePath, { splitPages = true } = {}) {
@@ -28,20 +29,30 @@ class PDFLoader {
         continue;
       }
 
-      let lastY;
-      const textItems = [];
-      for (const item of content.items) {
-        if ("str" in item) {
-          if (lastY === item.transform[5] || !lastY) {
-            textItems.push(item.str);
-          } else {
-            textItems.push(`\n${item.str}`);
+      // "display" leaves out hidden fields, which a viewer doesn't show either.
+      const fields = filledFields(
+        await page.getAnnotations({ intent: "display" }).catch(() => [])
+      );
+
+      let text;
+      if (fields.length) {
+        text = pageTextWithFields(content.items, fields);
+      } else {
+        let lastY;
+        const textItems = [];
+        for (const item of content.items) {
+          if ("str" in item) {
+            if (lastY === item.transform[5] || !lastY) {
+              textItems.push(item.str);
+            } else {
+              textItems.push(`\n${item.str}`);
+            }
+            lastY = item.transform[5];
           }
-          lastY = item.transform[5];
         }
+        text = textItems.join("");
       }
 
-      const text = textItems.join("");
       documents.push({
         pageContent: text.trim(),
         metadata: {
