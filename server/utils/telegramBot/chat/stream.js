@@ -16,7 +16,7 @@ const {
   MAX_MSG_LEN,
   CURSOR_CHAR,
 } = require("../constants");
-const { editMessage, sendFormattedMessage } = require("../utils");
+const { editMessage, sendLongFormattedMessage } = require("../utils");
 const { sendVoiceResponse } = require("../utils/media");
 const { safeJsonParse } = require("../../http");
 const { handleAgentResponse } = require("./agent");
@@ -300,7 +300,7 @@ async function generateResponse({
     completeText = textResponse;
     metrics = performanceMetrics || {};
     if (completeText?.length > 0)
-      await sendFormattedMessage(ctx.bot, chatId, completeText);
+      await sendLongFormattedMessage(ctx.bot, chatId, completeText);
   }
 
   metrics = addChatCostToMetrics(metrics, {
@@ -480,4 +480,4 @@ function createStreamHandler({ ctx, chatId }) {
   return { responseHandler, flushEdit };
 }
 
-module.exports = { streamResponse };
+module.exports = { streamResponse, generateResponse };
