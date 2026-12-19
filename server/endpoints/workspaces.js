@@ -816,6 +816,11 @@ function workspaceEndpoints(app) {
           { id: "asc" }
         );
 
+        if (chatsToFork.length === 0)
+          return response
+            .status(400)
+            .json({ message: "No chats found to fork." });
+
         const { thread: newThread, message: threadError } =
           await WorkspaceThread.new(workspace, user?.id);
         if (threadError)

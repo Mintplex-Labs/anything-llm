@@ -123,6 +123,7 @@ export default forwardRef(function (
         threadSlug,
         chatId
       );
+      if (!newThreadSlug) return;
       // Surface the fork in the sidebar first - if the navigation below gets
       // blocked (ActiveGenerationGuard) and cancelled, the new thread still
       // exists and stays reachable. Router navigation so the guard can
