@@ -10,6 +10,7 @@ function parseCSV(csvString, delimiter = ",") {
   let currentRow = [];
   let currentField = "";
   let inQuotes = false;
+  let fieldWasQuoted = false;
 
   for (let i = 0; i < csvString.length; i++) {
     const char = csvString[i];
@@ -24,31 +25,35 @@ function parseCSV(csvString, delimiter = ",") {
       } else {
         currentField += char;
       }
+    } else if (char === '"' && currentField === "" && !fieldWasQuoted) {
+      // Only a quote at the very start of a field opens a quoted
+      // section; anywhere else it is literal text.
+      inQuotes = true;
+      fieldWasQuoted = true;
+    } else if (char === delimiter) {
+      currentRow.push(fieldWasQuoted ? currentField : currentField.trim());
+      currentField = "";
+      fieldWasQuoted = false;
+    } else if (char === "\r" && nextChar === "\n") {
+      currentRow.push(fieldWasQuoted ? currentField : currentField.trim());
+      rows.push(currentRow);
+      currentRow = [];
+      currentField = "";
+      fieldWasQuoted = false;
+      i++;
+    } else if (char === "\n" || char === "\r") {
+      currentRow.push(fieldWasQuoted ? currentField : currentField.trim());
+      rows.push(currentRow);
+      currentRow = [];
+      currentField = "";
+      fieldWasQuoted = false;
     } else {
-      if (char === '"') {
-        inQuotes = true;
-      } else if (char === delimiter) {
-        currentRow.push(currentField.trim());
-        currentField = "";
-      } else if (char === "\r" && nextChar === "\n") {
-        currentRow.push(currentField.trim());
-        rows.push(currentRow);
-        currentRow = [];
-        currentField = "";
-        i++;
-      } else if (char === "\n" || char === "\r") {
-        currentRow.push(currentField.trim());
-        rows.push(currentRow);
-        currentRow = [];
-        currentField = "";
-      } else {
-        currentField += char;
-      }
+      currentField += char;
     }
   }
 
   if (currentField || currentRow.length > 0) {
-    currentRow.push(currentField.trim());
+    currentRow.push(fieldWasQuoted ? currentField : currentField.trim());
     rows.push(currentRow);
   }
 
