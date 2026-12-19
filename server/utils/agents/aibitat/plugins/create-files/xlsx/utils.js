@@ -10,6 +10,15 @@ function parseCSV(csvString, delimiter = ",") {
   let currentRow = [];
   let currentField = "";
   let inQuotes = false;
+  // Unquoted fields are trimmed, but what a quoted field holds is kept as is:
+  // its spaces are data, not formatting around the value.
+  let quotedField = false;
+
+  const pushField = () => {
+    currentRow.push(quotedField ? currentField : currentField.trim());
+    currentField = "";
+    quotedField = false;
+  };
 
   for (let i = 0; i < csvString.length; i++) {
     const char = csvString[i];
@@ -25,22 +34,22 @@ function parseCSV(csvString, delimiter = ",") {
         currentField += char;
       }
     } else {
-      if (char === '"') {
+      // A quote only opens a quoted field at its start. Anywhere else it is
+      // text, as in `5" screen`, so it cannot swallow the delimiter after it.
+      if (char === '"' && currentField === "") {
         inQuotes = true;
+        quotedField = true;
       } else if (char === delimiter) {
-        currentRow.push(currentField.trim());
-        currentField = "";
+        pushField();
       } else if (char === "\r" && nextChar === "\n") {
-        currentRow.push(currentField.trim());
+        pushField();
         rows.push(currentRow);
         currentRow = [];
-        currentField = "";
         i++;
       } else if (char === "\n" || char === "\r") {
-        currentRow.push(currentField.trim());
+        pushField();
         rows.push(currentRow);
         currentRow = [];
-        currentField = "";
       } else {
         currentField += char;
       }
@@ -48,7 +57,7 @@ function parseCSV(csvString, delimiter = ",") {
   }
 
   if (currentField || currentRow.length > 0) {
-    currentRow.push(currentField.trim());
+    pushField();
     rows.push(currentRow);
   }
 

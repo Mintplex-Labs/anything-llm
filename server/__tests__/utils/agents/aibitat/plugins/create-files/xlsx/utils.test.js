@@ -49,6 +49,21 @@ describe("parseCSV", () => {
     expect(parseCSV('"say ""hi""",x')).toEqual([['say "hi"', "x"]]);
   });
 
+  test("keeps the whitespace inside quoted fields", () => {
+    expect(parseCSV('name,notes\nAda," padded value "\nBob,plain')).toEqual([
+      ["name", "notes"],
+      ["Ada", " padded value "],
+      ["Bob", "plain"],
+    ]);
+  });
+
+  test("reads a quote inside an unquoted field as text", () => {
+    expect(parseCSV('size,color\n5" screen,black')).toEqual([
+      ["size", "color"],
+      ['5" screen', "black"],
+    ]);
+  });
+
   test("drops blank and all-empty rows", () => {
     expect(parseCSV("a,b\n\n,,\n1,2\n")).toEqual([
       ["a", "b"],
