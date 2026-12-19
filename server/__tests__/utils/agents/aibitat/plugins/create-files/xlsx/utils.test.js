@@ -86,6 +86,20 @@ describe("parseCSV", () => {
   test("reads an unterminated quote to the end of the input", () => {
     expect(parseCSV('a,"b\nc')).toEqual([["a", "b\nc"]]);
   });
+
+  test("keeps whitespace inside quoted fields exact", () => {
+    expect(parseCSV('name,notes\nAda," padded value "')).toEqual([
+      ["name", "notes"],
+      ["Ada", " padded value "],
+    ]);
+  });
+
+  test("treats a quote inside a value as text, not a quoted section", () => {
+    expect(parseCSV('size,color\n5" screen,black')).toEqual([
+      ["size", "color"],
+      ['5" screen', "black"],
+    ]);
+  });
 });
 
 describe("validateCSVData", () => {
