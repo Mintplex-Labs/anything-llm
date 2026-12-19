@@ -23,9 +23,7 @@ jest.mock("../../../utils/telegramBot/chat/agent", () => ({
   handleAgentResponse: jest.fn(),
 }));
 
-const {
-  generateResponse,
-} = require("../../../utils/telegramBot/chat/stream");
+const { generateResponse } = require("../../../utils/telegramBot/chat/stream");
 
 function fakeBot() {
   const sent = [];
@@ -75,9 +73,10 @@ describe("Telegram generateResponse without streaming", () => {
   });
 
   it("does not cut a surrogate pair at a chunk boundary", async () => {
-    const reply = "A".repeat(3999) + "😀" + "tail";
+    const reply = "A".repeat(3999) + "😀" + "B".repeat(200);
     const { sent } = await run(reply);
 
+    expect(sent[0]).toBe("A".repeat(3999));
     expect(sent.join("")).toBe(reply);
   });
 
