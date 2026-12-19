@@ -226,3 +226,136 @@ describe("GenericOpenAiLLM max_tokens payload", () => {
     expect(create.mock.calls[0][0].max_completion_tokens).toBe(256);
   });
 });
+
+describe("GenericOpenAiLLM handleStream reasoning flush", () => {
+  function fakeResponse(written) {
+    const handlers = {};
+    return {
+      writableEnded: false,
+      destroyed: false,
+      write: (data) => written.push(data),
+      on: (event, fn) => {
+        handlers[event] = fn;
+      },
+      removeListener: jest.fn(),
+      emitClose: () => handlers.close?.(),
+    };
+  }
+
+  function fakeStream(chunks) {
+    return {
+      endMeasurement: jest.fn(),
+      async *[Symbol.asyncIterator]() {
+        yield* chunks;
+      },
+    };
+  }
+
+  function hangingStream(chunks) {
+    return {
+      endMeasurement: jest.fn(),
+      async *[Symbol.asyncIterator]() {
+        yield* chunks;
+        await new Promise(() => {}); // stream stays open, no more chunks
+      },
+    };
+  }
+
+  function throwingStream(chunks, error) {
+    return {
+      endMeasurement: jest.fn(),
+      async *[Symbol.asyncIterator]() {
+        yield* chunks;
+        throw error;
+      },
+    };
+  }
+
+  async function waitFor(condition) {
+    for (let i = 0; i < 100 && !condition(); i++)
+      await new Promise((resolve) => setImmediate(resolve));
+    if (!condition()) throw new Error("waitFor: condition never became true");
+  }
+
+  const chunk = (delta, finish_reason = null) => ({
+    choices: [{ delta, finish_reason }],
+  });
+
+  async function runStream(stream) {
+    const written = [];
+    const provider = new GenericOpenAiLLM();
+    const fullText = await provider.handleStream(
+      fakeResponse(written),
+      stream,
+      { uuid: "test-uuid", sources: [] }
+    );
+    const frames = written.map((frame) =>
+      JSON.parse(String(frame).replace(/^data: /, ""))
+    );
+    return { fullText, frames };
+  }
+
+  it("wraps reasoning in a think block before the answer", async () => {
+    const { fullText } = await runStream(
+      fakeStream([
+        chunk({ reasoning_content: "Plan" }),
+        chunk({ content: "Answer" }),
+        chunk({}, "stop"),
+      ])
+    );
+    expect(fullText).toBe("<think>Plan</think>Answer");
+  });
+
+  it("keeps reasoning in the reply when the stream ends mid-thought", async () => {
+    const { fullText, frames } = await runStream(
+      fakeStream([
+        chunk({ reasoning_content: "Thinking hard" }),
+        chunk({ reasoning_content: " about it" }),
+        chunk({}, "length"),
+      ])
+    );
+    expect(fullText).toBe("<think>Thinking hard about it</think>");
+    expect(frames.at(-1).close).toBe(true);
+  });
+
+  it("resolves when the stream ends without a finish_reason chunk", async () => {
+    const { fullText, frames } = await runStream(
+      fakeStream([chunk({ content: "Hello" }), chunk({ content: " world" })])
+    );
+    expect(fullText).toBe("Hello world");
+    expect(frames.at(-1).close).toBe(true);
+  });
+
+  it("resolves with reasoning when a finish_reason-less stream ends mid-thought", async () => {
+    const { fullText } = await runStream(
+      fakeStream([chunk({ reasoning_content: "Still thinking" })])
+    );
+    expect(fullText).toBe("<think>Still thinking</think>");
+  });
+
+  it("keeps reasoning in the reply when the stream errors mid-thought", async () => {
+    const { fullText, frames } = await runStream(
+      throwingStream(
+        [chunk({ reasoning_content: "Interrupted thought" })],
+        new Error("upstream exploded")
+      )
+    );
+    expect(fullText).toBe("<think>Interrupted thought</think>");
+    expect(frames.at(-2).textResponse).toBe("</think>");
+    expect(frames.at(-1).type).toBe("abort");
+  });
+
+  it("keeps reasoning in the reply when the client aborts mid-thought", async () => {
+    const written = [];
+    const response = fakeResponse(written);
+    const provider = new GenericOpenAiLLM();
+    const promise = provider.handleStream(
+      response,
+      hangingStream([chunk({ reasoning_content: "Half a thought" })]),
+      { uuid: "test-uuid", sources: [] }
+    );
+    await waitFor(() => written.length > 0);
+    response.emitClose();
+    await expect(promise).resolves.toBe("<think>Half a thought</think>");
+  });
+});

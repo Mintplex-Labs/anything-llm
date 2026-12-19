@@ -370,7 +370,27 @@ class OpenRouterLLM {
       let pplxCitations = []; // Array of inline citations for Perplexity models (if applicable)
       let isPerplexity = this.isPerplexityModel;
 
+      // Reasoning text is buffered until the first answer token closes the
+      // <think> block. If the stream ends (or is aborted) while reasoning is
+      // still buffered - e.g. the model hit the token limit mid-thought - the
+      // buffered reasoning must still land in fullText, since it was already
+      // streamed to the client and is the only content the reply has.
+      const flushReasoningText = () => {
+        if (!reasoningText) return;
+        writeResponseChunk(response, {
+          uuid,
+          sources: [],
+          type: "textResponseChunk",
+          textResponse: `</think>`,
+          close: false,
+          error: false,
+        });
+        fullText += `${reasoningText}</think>`;
+        reasoningText = "";
+      };
+
       const handleAbort = () => {
+        flushReasoningText();
         stream?.endMeasurement(usage);
         clientAbortedHandler(resolve, fullText);
       };
@@ -393,6 +413,7 @@ class OpenRouterLLM {
           console.log(
             `OpenRouter stream did not self-close and has been stale for >${timeoutThresholdMs}ms. Closing response stream.`
           );
+          flushReasoningText();
           writeResponseChunk(response, {
             uuid,
             sources,
@@ -500,6 +521,7 @@ class OpenRouterLLM {
           }
 
           if (message?.finish_reason) {
+            flushReasoningText();
             writeResponseChunk(response, {
               uuid,
               sources,
@@ -512,11 +534,13 @@ class OpenRouterLLM {
         }
 
         // Stream completed naturally - resolve with final metrics
+        flushReasoningText();
         response.removeListener("close", handleAbort);
         clearInterval(timeoutCheck);
         stream?.endMeasurement(usage);
         resolve(fullText);
       } catch (e) {
+        flushReasoningText();
         writeResponseChunk(response, {
           uuid,
           sources,
