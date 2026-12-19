@@ -91,7 +91,6 @@ export default function UploadFile({
         ready={ready}
         uploads={files}
         setFiles={setFiles}
-        slug={workspace.slug}
         openFilePicker={() => inputRef.current?.click()}
         inputProps={getInputProps()}
         fetchingUrl={fetchingUrl}
@@ -139,10 +138,11 @@ export default function UploadFile({
                 file={file.file}
                 uuid={file.uid}
                 setFiles={setFiles}
-                slug={workspace.slug}
+                status={file.status}
+                error={file.error}
+                startedAt={file.startedAt}
                 rejected={file?.rejected}
                 reason={file?.reason}
-                folderName={file?.folderName}
                 relativePath={file?.relativePath}
                 onSettled={syncPicker}
               />

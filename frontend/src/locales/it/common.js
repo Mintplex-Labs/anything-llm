@@ -1227,6 +1227,9 @@ const TRANSLATIONS = {
       "fetch-website": "Recupera il sito web",
       "privacy-notice":
         "Questi file verranno caricati nel processore di documenti in esecuzione su questa istanza di AnythingLLM. Questi file non vengono inviati o condivisi con terzi.",
+      queued: "In attesa",
+      "confirm-stop":
+        "Alcuni file sono ancora in caricamento. Uscendo ora verranno interrotti, ma i file già inviati potrebbero comunque essere aggiunti. Uscire comunque?",
     },
     pinning: {
       what_pinning: 'Cos\'è il "pinning" di un documento?',

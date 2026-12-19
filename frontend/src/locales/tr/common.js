@@ -1219,6 +1219,9 @@ const TRANSLATIONS = {
       "fetch-website": "Web sitesini al",
       "privacy-notice":
         "Bu dosyalar, bu AnythingLLM örneğinde çalışan belge işleyiciye yüklenecektir. Bu dosyalar üçüncü taraflarla paylaşılmaz.",
+      queued: "Bekliyor",
+      "confirm-stop":
+        "Bazı dosyalar hâlâ yükleniyor. Şimdi çıkarsanız durdurulurlar, ancak zaten gönderilen dosyalar yine de eklenebilir. Yine de çıkılsın mı?",
     },
     pinning: {
       what_pinning: "Belge sabitleme nedir?",

@@ -1650,6 +1650,9 @@ const TRANSLATIONS = {
       "fetch-website": "Ambil situs web",
       "privacy-notice":
         "Berkas ini akan diunggah ke pemroses dokumen yang berjalan di instance AnythingLLM ini. Berkas ini tidak dikirim atau dibagikan dengan pihak ketiga.",
+      queued: "Menunggu",
+      "confirm-stop":
+        "Beberapa file masih diunggah. Keluar sekarang akan menghentikannya, tetapi file yang sudah dikirim mungkin tetap ditambahkan. Tetap keluar?",
     },
     pinning: {
       what_pinning: "Apa itu pinning dokumen?",

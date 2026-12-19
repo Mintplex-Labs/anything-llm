@@ -1203,6 +1203,9 @@ const TRANSLATIONS = {
       "fetch-website": "Hent hjemmeside",
       "privacy-notice":
         "Disse filer vil blive uploadet til dokumentbehandleren, der kører på denne AnythingLLM-instans. Filene sendes ikke eller deles med en tredjepart.",
+      queued: "Venter",
+      "confirm-stop":
+        "Nogle filer uploades stadig. Hvis du forlader nu, stoppes de, men filer, der allerede blev sendt, kan stadig blive tilføjet. Forlad alligevel?",
     },
     pinning: {
       what_pinning: "Hvad er dokumentfastlåsning?",

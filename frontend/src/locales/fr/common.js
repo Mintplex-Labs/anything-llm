@@ -1228,6 +1228,9 @@ const TRANSLATIONS = {
       "fetch-website": "Récupérer le site web",
       "privacy-notice":
         "Ces fichiers seront téléchargés sur cette instance AnythingLLM uniquement.",
+      queued: "En attente",
+      "confirm-stop":
+        "Des fichiers sont encore en cours d'envoi. Quitter maintenant les arrête, mais les fichiers déjà envoyés peuvent encore être ajoutés. Quitter quand même ?",
     },
     pinning: {
       what_pinning: "Qu'est-ce que l'épinglage de documents ?",

@@ -1214,6 +1214,9 @@ const TRANSLATIONS = {
       "fetch-website": "Website ophalen",
       "privacy-notice":
         "Deze bestanden worden geüpload naar de documentverwerker die op deze AnythingLLM-instantie draait. Deze bestanden worden niet verzonden naar of gedeeld met derden.",
+      queued: "Wachten",
+      "confirm-stop":
+        "Er worden nog bestanden geüpload. Als u nu vertrekt, worden ze gestopt, maar bestanden die al werden verzonden kunnen nog worden toegevoegd. Toch vertrekken?",
     },
     pinning: {
       what_pinning: "Wat is het vastzetten van documenten?",

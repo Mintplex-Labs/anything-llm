@@ -1129,6 +1129,9 @@ const TRANSLATIONS = {
       "fetch-website": "擷取網站",
       "privacy-notice":
         "這些檔案會上傳到此 AnythingLLM 系統上的文件處理器，不會傳送給或分享給第三方。",
+      queued: "等待中",
+      "confirm-stop":
+        "仍有檔案正在上傳。現在離開會停止上傳，但已傳送的檔案仍可能被加入。仍要離開嗎？",
     },
     pinning: {
       what_pinning: "什麼是文件釘選？",

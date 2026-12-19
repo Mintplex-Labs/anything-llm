@@ -1693,6 +1693,9 @@ const TRANSLATIONS = {
       "fetch-website": "Weboldal lekérése",
       "privacy-notice":
         "A fájlok az ezen az AnythingLLM-példányon futó dokumentumfeldolgozóba kerülnek feltöltésre. A fájlokat nem küldjük el és nem osztjuk meg harmadik féllel.",
+      queued: "Várakozik",
+      "confirm-stop":
+        "Néhány fájl feltöltése még folyamatban van. Ha most kilép, leállnak, de a már elküldött fájlok még hozzáadódhatnak. Mégis kilép?",
     },
     pinning: {
       what_pinning: "Mit jelent a dokumentum rögzítése?",

@@ -1409,6 +1409,9 @@ const TRANSLATIONS = {
       "fetch-website": "Gauti svetainę",
       "privacy-notice":
         "Šie failai bus įkelti į dokumentų procesorių, veikiantį šioje AnythingLLM instancijoje. Šie failai nėra siunčiami ar bendrinami su trečiosiomis šalimis.",
+      queued: "Laukiama",
+      "confirm-stop":
+        "Kai kurie failai dar įkeliami. Išėjus dabar jie bus sustabdyti, tačiau jau išsiųsti failai vis tiek gali būti pridėti. Vis tiek išeiti?",
     },
     pinning: {
       what_pinning: "Kas yra dokumento prisegimas?",

@@ -1683,6 +1683,9 @@ const TRANSLATIONS = {
       "fetch-website": "Hämta webbplats",
       "privacy-notice":
         "Dessa filer laddas upp till dokumentprocessorn som körs på denna AnythingLLM-instans. Filerna skickas inte till eller delas med tredje part.",
+      queued: "Väntar",
+      "confirm-stop":
+        "Vissa filer laddas fortfarande upp. Om du lämnar nu stoppas de, men filer som redan skickades kan ändå läggas till. Lämna ändå?",
     },
     pinning: {
       what_pinning: "Vad är fästning av dokument?",

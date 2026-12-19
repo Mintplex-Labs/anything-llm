@@ -1205,6 +1205,9 @@ const TRANSLATIONS = {
       "fetch-website": "Lấy website",
       "privacy-notice":
         "Các tệp này sẽ được tải lên trình xử lý tài liệu đang chạy trên phiên bản AnythingLLM này. Các tệp này không được gửi hoặc chia sẻ với bên thứ ba.",
+      queued: "Đang chờ",
+      "confirm-stop":
+        "Một số tệp vẫn đang được tải lên. Rời đi bây giờ sẽ dừng chúng, nhưng các tệp đã gửi vẫn có thể được thêm. Vẫn rời đi?",
     },
     pinning: {
       what_pinning: "Ghim tài liệu là gì?",

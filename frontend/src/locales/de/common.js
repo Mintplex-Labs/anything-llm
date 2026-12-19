@@ -1407,6 +1407,9 @@ const TRANSLATIONS = {
       "fetch-website": "Website abrufen",
       "privacy-notice":
         "Diese Dateien werden zum Dokumentenprozessor hochgeladen, der auf dieser AnythingLLM-Instanz läuft. Diese Dateien werden nicht an Dritte gesendet oder geteilt.",
+      queued: "Wartet",
+      "confirm-stop":
+        "Einige Dateien werden noch hochgeladen. Wenn Sie jetzt schließen, werden sie gestoppt; bereits gesendete Dateien können trotzdem noch hinzugefügt werden. Trotzdem schließen?",
     },
     pinning: {
       what_pinning: "Was bedeutet es Dokumente anzuheften?",

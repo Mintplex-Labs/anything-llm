@@ -1406,6 +1406,9 @@ const TRANSLATIONS = {
       "fetch-website": "Stáhnout webovou stránku",
       "privacy-notice":
         "Tyto soubory budou nahrány na procesor dokumentů běžící na této instanci AnythingLLM. Tyto soubory nejsou odesílány nebo sdíleny s třetí stranou.",
+      queued: "Čeká",
+      "confirm-stop":
+        "Některé soubory se stále nahrávají. Odchodem je zastavíte, ale již odeslané soubory mohou být přesto přidány. Přesto odejít?",
     },
     pinning: {
       what_pinning: "Co je připínání dokumentů?",
