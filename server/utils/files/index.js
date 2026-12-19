@@ -871,10 +871,16 @@ async function fileToPickerData({
           fileContent += chunk;
         })
         .on("end", () => {
-          metadata = JSON.parse(fileContent);
-          // Remove the pageContent field from the metadata - it is large and not needed for the picker
-          delete metadata.pageContent;
-          resolve(metadata);
+          try {
+            metadata = JSON.parse(fileContent);
+            // Remove the pageContent field from the metadata - it is large and not needed for the picker
+            delete metadata.pageContent;
+            resolve(metadata);
+          } catch (err) {
+            // A throw from an event listener escapes the promise and the
+            // surrounding try/catch, so reject here instead of crashing.
+            reject(err);
+          }
         })
         .on("error", (err) => {
           console.error("Error parsing file", err);
@@ -1017,6 +1023,7 @@ module.exports = {
   purgeVectorCache,
   storeVectorResult,
   fileData,
+  fileToPickerData,
   normalizePath,
   isWithin,
   documentsPath,
