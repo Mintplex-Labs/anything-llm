@@ -1,5 +1,5 @@
 const pluralize = require("pluralize");
-const { getLLMProvider } = require("../../../helpers");
+const { getLLMProvider, stripThinkingFromText } = require("../../../helpers");
 const { TokenManager } = require("../../../helpers/tiktoken");
 const {
   combineAbortSignals,
@@ -169,11 +169,11 @@ async function summarizeContent({
       tokenManager,
       priorPointsTokenLimit
     );
-    let textResponse;
+    let completion;
     try {
-      ({ textResponse } = await llm.getChatCompletion([
+      completion = await llm.getChatCompletion([
         { role: "user", content: summaryPrompt(chunks[i], priorPoints) },
-      ]));
+      ]);
     } catch (error) {
       // An aborted request rejects - return the points gathered so far rather than
       // failing the whole tool call, and never start another section.
@@ -181,7 +181,10 @@ async function summarizeContent({
       throw error;
     }
 
-    const sectionPoints = (textResponse || "").trim();
+    // Local providers return a reasoning model's thinking inline with its
+    // answer. It is not part of the key points and would otherwise be carried
+    // into every later prompt and the final result.
+    const sectionPoints = stripThinkingFromText(completion?.textResponse || "");
     keyPoints = keyPoints ? `${keyPoints}\n${sectionPoints}` : sectionPoints;
     introspect(`Captured ${countKeyPoints(keyPoints)} key points so far.`);
   }
