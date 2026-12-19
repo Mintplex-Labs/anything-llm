@@ -21,6 +21,7 @@ const {
   modelsDevReasoningCapabilities,
   reasoningParams,
 } = require("../../helpers/reasoningEffort");
+const { isAbortError } = require("../../helpers/abortSignals");
 const cacheFolder = path.resolve(
   process.env.STORAGE_DIR
     ? path.resolve(process.env.STORAGE_DIR, "models", "openrouter")
@@ -360,7 +361,6 @@ class OpenRouterLLM {
   handleStream(response, stream, responseProps) {
     const timeoutThresholdMs = this.timeout;
     const { uuid = uuidv4(), sources = [] } = responseProps;
-    let hasUsageMetrics = false;
     let usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
 
     return new Promise(async (resolve) => {
@@ -370,7 +370,18 @@ class OpenRouterLLM {
       let pplxCitations = []; // Array of inline citations for Perplexity models (if applicable)
       let isPerplexity = this.isPerplexityModel;
 
+      let settled = false;
+      let closed = false;
+      let timeoutCheck = null;
+      const cleanup = () => {
+        clearInterval(timeoutCheck);
+        response.removeListener("close", handleAbort);
+      };
+
       const handleAbort = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
         stream?.endMeasurement(usage);
         clientAbortedHandler(resolve, fullText);
       };
@@ -383,26 +394,30 @@ class OpenRouterLLM {
       // no new chunks then we kill the stream and assume it to be complete. OpenRouter is quite fast
       // so this threshold should permit most responses, but we can adjust `timeoutThresholdMs` if
       // we find it is too aggressive.
-      const timeoutCheck = setInterval(() => {
+      timeoutCheck = setInterval(() => {
         if (lastChunkTime === null) return;
 
         const now = Number(new Date());
         const diffMs = now - lastChunkTime;
 
         if (diffMs >= timeoutThresholdMs) {
+          if (settled) return;
+          settled = true;
+          cleanup();
           console.log(
             `OpenRouter stream did not self-close and has been stale for >${timeoutThresholdMs}ms. Closing response stream.`
           );
-          writeResponseChunk(response, {
-            uuid,
-            sources,
-            type: "textResponseChunk",
-            textResponse: "",
-            close: true,
-            error: false,
-          });
-          clearInterval(timeoutCheck);
-          response.removeListener("close", handleAbort);
+          if (!closed) {
+            closed = true;
+            writeResponseChunk(response, {
+              uuid,
+              sources,
+              type: "textResponseChunk",
+              textResponse: "",
+              close: true,
+              error: false,
+            });
+          }
           stream?.endMeasurement(usage);
           resolve(fullText);
         }
@@ -410,18 +425,23 @@ class OpenRouterLLM {
 
       try {
         for await (const chunk of stream) {
+          if (settled) break;
           const message = chunk?.choices?.[0];
           const token = message?.delta?.content;
           const reasoningToken = message?.delta?.reasoning;
           lastChunkTime = Number(new Date());
 
-          if (chunk.hasOwnProperty("usage") && !hasUsageMetrics) {
-            hasUsageMetrics = true;
-            usage = {
-              prompt_tokens: chunk.usage.prompt_tokens,
-              completion_tokens: chunk.usage.completion_tokens,
-              total_tokens: chunk.usage.total_tokens,
-            };
+          if (
+            chunk.hasOwnProperty("usage") &&
+            !!chunk.usage &&
+            Object.values(chunk.usage).length > 0
+          ) {
+            if (chunk.usage.hasOwnProperty("prompt_tokens"))
+              usage.prompt_tokens = Number(chunk.usage.prompt_tokens);
+            if (chunk.usage.hasOwnProperty("completion_tokens"))
+              usage.completion_tokens = Number(chunk.usage.completion_tokens);
+            if (chunk.usage.hasOwnProperty("total_tokens"))
+              usage.total_tokens = Number(chunk.usage.total_tokens);
           }
 
           // Some models will return citations (e.g. Perplexity) - we should preserve them for inline citations if applicable.
@@ -499,7 +519,8 @@ class OpenRouterLLM {
             });
           }
 
-          if (message?.finish_reason) {
+          if (message?.finish_reason && !closed) {
+            closed = true;
             writeResponseChunk(response, {
               uuid,
               sources,
@@ -512,11 +533,19 @@ class OpenRouterLLM {
         }
 
         // Stream completed naturally - resolve with final metrics
-        response.removeListener("close", handleAbort);
-        clearInterval(timeoutCheck);
+        if (settled) return;
+        settled = true;
+        cleanup();
         stream?.endMeasurement(usage);
         resolve(fullText);
       } catch (e) {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (isAbortError(e)) {
+          stream?.endMeasurement(usage);
+          return clientAbortedHandler(resolve, fullText);
+        }
         writeResponseChunk(response, {
           uuid,
           sources,
@@ -525,8 +554,6 @@ class OpenRouterLLM {
           close: true,
           error: e.message,
         });
-        response.removeListener("close", handleAbort);
-        clearInterval(timeoutCheck);
         stream?.endMeasurement(usage);
         resolve(fullText);
       }
