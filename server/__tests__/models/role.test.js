@@ -156,6 +156,30 @@ describe("creating a role", () => {
       permissions: [PERMISSIONS.documentsManage],
     });
   });
+
+  it("frees the old label of a renamed role for a new role", async () => {
+    const { role } = await Role.create({ label: "Reviewers" });
+    await Role.update(role.id, { label: "Auditors" });
+    const { role: created, error } = await Role.create({ label: "Reviewers" });
+    expect(error).toBeNull();
+    expect(created.label).toBe("Reviewers");
+    expect(Role.isValidName(created.name)).toBe(true);
+    expect(created.name).toMatch(/^[0-9a-f-]{36}$/);
+    expect((await Role.create({ label: "Reviewers" })).error).toBe(
+      'A role named "Reviewers" already exists'
+    );
+  });
+
+  it("refuses to rename a role to the label of another role but lets it keep its own", async () => {
+    await Role.create({ label: "Docs Curator" });
+    const { role } = await Role.create({ label: "Field Team" });
+    expect((await Role.update(role.id, { label: "docs curator!" })).error).toBe(
+      'A role named "Docs Curator" already exists'
+    );
+    expect(
+      (await Role.update(role.id, { label: "field team" })).error
+    ).toBeNull();
+  });
 });
 
 describe("deleting a role", () => {

@@ -1,4 +1,5 @@
 const { createHash } = require("crypto");
+const { v4 } = require("uuid");
 const prisma = require("../utils/prisma");
 const { safeJsonParse } = require("../utils/http");
 const {
@@ -21,7 +22,7 @@ const {
  *
  * @typedef {Object} CustomRole
  * @property {number} id
- * @property {string} name - What `users.role` holds. Made from the label when the role is created.
+ * @property {string} name - What `users.role` holds. Made from the label when the role is created, or a UUID when a renamed role still holds that name.
  * @property {string} label - The name shown to people. Can be changed.
  * @property {string[]} permissions
  */
@@ -96,6 +97,27 @@ const Role = {
   },
 
   /**
+   * Throws when another role has a label that makes the same name, so two
+   * roles never show the same label. Labels that differ only in case or
+   * punctuation count as the same.
+   * @param {string} label
+   * @param {number|null} [exceptId] - The role being renamed, which may keep its own label.
+   * @returns {Promise<void>}
+   */
+  checkLabelFree: async function (label, exceptId = null) {
+    const name = this.nameFromLabel(label);
+    const records = await prisma.roles.findMany({
+      select: { id: true, label: true },
+    });
+    const holder = records.find(
+      (record) =>
+        record.id !== exceptId && this.nameFromLabel(record.label) === name
+    );
+    if (holder)
+      throw new Error(`A role named "${holder.label}" already exists`);
+  },
+
+  /**
    * @param {Object} record - A row of the roles table.
    * @returns {CustomRole}
    */
@@ -124,12 +146,14 @@ const Role = {
         throw new Error(
           "Role name must contain letters or numbers and cannot be the name of a built-in role"
         );
-      if (await prisma.roles.findUnique({ where: { name } }))
-        throw new Error("A role with that name already exists");
+      await this.checkLabelFree(validLabel);
+
+      const taken = await prisma.roles.findUnique({ where: { name } });
+      const uniqueName = taken ? v4() : name;
 
       const record = await prisma.roles.create({
         data: {
-          name,
+          name: uniqueName,
           label: validLabel,
           permissions: JSON.stringify(
             this.validations.permissions(permissions)
@@ -152,8 +176,10 @@ const Role = {
   update: async function (id, updates = {}) {
     try {
       const data = {};
-      if (Object.hasOwn(updates, "label"))
+      if (Object.hasOwn(updates, "label")) {
         data.label = this.validations.label(updates.label);
+        await this.checkLabelFree(data.label, Number(id));
+      }
       if (Object.hasOwn(updates, "permissions"))
         data.permissions = JSON.stringify(
           this.validations.permissions(updates.permissions)
