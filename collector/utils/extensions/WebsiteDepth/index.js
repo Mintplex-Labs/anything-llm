@@ -103,7 +103,7 @@ async function loadPage(url) {
       console.log(
         "Darwin Development Mode: Disabling headless mode to prevent Chromium from crashing."
       );
-      launchConfig.headless = "false";
+      launchConfig.headless = false;
     }
 
     let landedUrl = url;
@@ -188,7 +188,7 @@ async function bulkScrapePages(links, outFolderPath) {
     console.log(
       "Darwin Development Mode: Disabling headless mode to prevent Chromium from crashing."
     );
-    launchConfig.headless = "false";
+    launchConfig.headless = false;
   }
 
   const scrapedData = [];

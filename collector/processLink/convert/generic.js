@@ -166,7 +166,7 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
       console.log(
         "Darwin Development Mode: Disabling headless mode to prevent Chromium from crashing."
       );
-      launchConfig.headless = "false";
+      launchConfig.headless = false;
     }
 
     const loader = new PuppeteerLoader(link, {
