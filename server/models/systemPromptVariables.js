@@ -201,7 +201,7 @@ const SystemPromptVariables = {
       where: { id: Number(id) },
     });
     if (!existingRecord) throw new Error("System prompt variable not found");
-    await this._checkVariableKey(key, false);
+    await this._checkVariableKey(key, String(key) !== existingRecord.key);
 
     return await prisma.system_prompt_variables.update({
       where: { id: existingRecord.id },
@@ -370,6 +370,8 @@ const SystemPromptVariables = {
       throw new Error("Key cannot start with 'user.'");
     if (key.startsWith("system."))
       throw new Error("Key cannot start with 'system.'");
+    if (this.DEFAULT_VARIABLES.some((v) => v.key === key))
+      throw new Error("Key cannot overwrite a reserved system variable");
     if (checkExisting && (await this.get(key)) !== null)
       throw new Error("System prompt variable with this key already exists");
 
