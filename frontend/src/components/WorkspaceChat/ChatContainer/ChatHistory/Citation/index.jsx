@@ -16,7 +16,6 @@ import GmailLogo from "@/pages/Admin/Agents/GMailSkillPanel/gmail.png";
 import GoogleCalendarLogo from "@/pages/Admin/Agents/GoogleCalendarSkillPanel/google-calendar.png";
 import OutlookLogo from "@/pages/Admin/Agents/OutlookSkillPanel/outlook.png";
 import { toPercentString } from "@/utils/numbers";
-import { combineLikeSources } from "@/utils/chat/citationGroups";
 import { useTranslation } from "react-i18next";
 import { useSourcesSidebar } from "../../ChatSidebar";
 
@@ -109,7 +108,33 @@ export function SourceTypeCircle({
   );
 }
 
-export { combineLikeSources };
+export function combineLikeSources(sources) {
+  const combined = {};
+  sources.forEach((source) => {
+    const {
+      id,
+      title,
+      text,
+      chunkSource = "",
+      score = null,
+      url = "",
+    } = source;
+    // Different documents can share a title, so group by title and origin.
+    const key = `${title}::${chunkSource || url}`;
+    if (combined.hasOwnProperty(key)) {
+      combined[key].chunks.push({ id, text, chunkSource, score });
+      combined[key].references += 1;
+    } else {
+      combined[key] = {
+        key,
+        title,
+        chunks: [{ id, text, chunkSource, score }],
+        references: 1,
+      };
+    }
+  });
+  return Object.values(combined);
+}
 
 export default function Citations({ sources = [] }) {
   const {
