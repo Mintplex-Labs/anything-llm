@@ -30,8 +30,14 @@ export default function messageToSpeech(message = "") {
    * part of the final answer — drop them (and any unterminated trailing
    * <think> block) entirely so they are not spoken.
    */
-  text = text.replace(/<think>[\s\S]*?<\/think>/gi, " ");
-  text = text.replace(/<think>[\s\S]*$/gi, " ");
+  text = text.replace(
+    /<(thought_chain|thinking|thought|think)(?:\s[^>]*)?>[\s\S]*?<\/\1\s*>/gi,
+    " "
+  );
+  text = text.replace(
+    /<(?:thought_chain|thinking|thought|think)(?:\s[^>]*)?>[\s\S]*$/gi,
+    " "
+  );
 
   /*
    * Remove fenced code blocks entirely — reading code aloud is rarely
