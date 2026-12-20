@@ -81,6 +81,7 @@ async function asMbox({
 
   if (!options.absolutePath) trashFile(fullFilePath);
   if (!documents.length) {
+    console.error(`No messages with readable text found in ${filename}.`);
     return {
       success: false,
       reason: `No messages with readable text found in ${filename}.`,
