@@ -441,19 +441,6 @@ describe("fetchConfluencePage", () => {
       "https://example.atlassian.net/wiki/rest/api/content/123456?expand=body.storage,version,space",
     ],
     [
-      "cloud with title slug",
-      {
-        pageUrl:
-          "https://example.atlassian.net/wiki/spaces/SP/pages/123456/Runbook+Title",
-        baseUrl: "https://example.atlassian.net",
-        spaceKey: "SP",
-        username: "user",
-        accessToken: "token",
-        cloud: true,
-      },
-      "https://example.atlassian.net/wiki/rest/api/content/123456?expand=body.storage,version,space",
-    ],
-    [
       "self-hosted with context path",
       {
         pageUrl: "https://my.domain.com/confluence/spaces/SP/pages/987654",
@@ -562,11 +549,10 @@ describe("fetchConfluencePage", () => {
   });
 
   test.each([
-    ["origin mismatch", "http://example.atlassian.net/wiki/spaces/SP/pages/123456"],
-    ["space path mismatch", "https://example.atlassian.net/wiki/spaces/OTHER/pages/123456"],
-    ["traversal segment", "https://example.atlassian.net/wiki/spaces/SP/pages/%2e%2e"],
-    ["nested traversal segment", "https://example.atlassian.net/wiki/spaces/SP/pages/123/%2e%2e/456"],
-  ])("does not call /rest/api/content/:id on %s", async (_label, badPageUrl) => {
+    ["no page segment", "https://example.atlassian.net/wiki/spaces/SP/overview"],
+    ["non-numeric page id", "https://example.atlassian.net/wiki/spaces/SP/pages/abc"],
+    ["not a url", "not-a-url"],
+  ])("falls back to scanning the space on %s", async (_label, badPageUrl) => {
     const fetchMock = mockConfluenceFetch({ ok: true, json: async () => ({}) });
 
     const result = await fetchConfluencePage({

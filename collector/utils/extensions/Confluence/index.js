@@ -201,11 +201,7 @@ async function fetchConfluencePage({
     bypassSSL,
   });
 
-  const pageId = extractConfluencePageId(pageUrl, {
-    baseUrl: normalizedBaseUrl,
-    spaceKey,
-    cloud,
-  });
+  const pageId = extractConfluencePageId(pageUrl);
   if (pageId) {
     const { doc, error } = await loader
       .fetchPage(pageId)
@@ -276,25 +272,15 @@ async function fetchConfluencePage({
   };
 }
 
-function extractConfluencePageId(pageUrl, { baseUrl, spaceKey, cloud }) {
+/**
+ * Pulls the numeric page ID from a page URL in the loader's format
+ * (`<base>[/wiki]/spaces/<KEY>/pages/<ID>`).
+ * @param {string} pageUrl
+ * @returns {string|null}
+ */
+function extractConfluencePageId(pageUrl) {
   try {
-    const rawPath = String(pageUrl).split(/[?#]/)[0];
-    if (/(?:^|\/)(?:\.|%2e){1,2}(?:\/|$)/i.test(rawPath)) return null;
-
-    const parsedPage = new URL(pageUrl);
-    const expectedPrefix = new URL(
-      `${baseUrl}${cloud ? "/wiki" : ""}/spaces/${spaceKey}/pages/`
-    );
-    if (
-      parsedPage.origin !== expectedPrefix.origin ||
-      !parsedPage.pathname.startsWith(expectedPrefix.pathname)
-    ) {
-      return null;
-    }
-
-    const remainder = parsedPage.pathname.slice(expectedPrefix.pathname.length);
-    const match = /^(\d+)(?:\/[^/]+)?\/?$/.exec(remainder);
-    return match ? match[1] : null;
+    return /\/pages\/(\d+)\/?$/.exec(new URL(pageUrl).pathname)?.[1] ?? null;
   } catch {
     return null;
   }
