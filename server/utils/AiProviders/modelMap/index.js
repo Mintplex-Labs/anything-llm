@@ -93,9 +93,16 @@ You can fix this by restarting AnythingLLM so the model map is re-pulled.
       this.seenStaleCacheWarning = true;
     }
 
-    return JSON.parse(
-      fs.readFileSync(this.cacheFilePath, { encoding: "utf8" })
-    );
+    try {
+      return JSON.parse(
+        fs.readFileSync(this.cacheFilePath, { encoding: "utf8" })
+      );
+    } catch (error) {
+      this.log(
+        `Model map cache is unreadable and will be ignored: ${error.message}`
+      );
+      return null;
+    }
   }
 
   /**
