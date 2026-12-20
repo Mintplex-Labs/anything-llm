@@ -24,7 +24,7 @@ function scheduledJobEndpoints(app) {
         return response.status(200).json({ tools });
       } catch (e) {
         console.error(e.message, e);
-        response.sendStatus(500).json({ tools: [] });
+        response.status(500).json({ tools: [] });
       }
     }
   );
