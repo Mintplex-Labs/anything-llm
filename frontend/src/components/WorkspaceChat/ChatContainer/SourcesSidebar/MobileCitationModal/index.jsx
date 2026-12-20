@@ -40,9 +40,9 @@ export default function MobileCitationModal({
               </button>
             </div>
             <div className="flex flex-col gap-3 overflow-y-auto no-scroll">
-              {sources.map((source, idx) => (
+              {sources.map((source) => (
                 <SourceItem
-                  key={source.title || idx}
+                  key={source.key}
                   source={source}
                   onClick={() => setSelectedSource(source)}
                 />
