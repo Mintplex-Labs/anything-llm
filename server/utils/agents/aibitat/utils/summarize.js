@@ -23,34 +23,12 @@ const CHUNK_CONTEXT_RATIO = 0.45;
 const RUNNING_SUMMARY_RATIO = 0.05;
 
 /**
- * Fraction of the model's context window the accumulated key points may
- * fill when they are handed back to the agent. They return as one tool
- * result inside the agent's own conversation, so an uncapped accumulation
- * can overflow the window on the very next agent turn and fail the whole
- * summary - even though every section request itself fit comfortably.
+ * Fraction of the model's context window the returned key points may use.
+ * The result goes back to the agent as a single tool result, so it has to
+ * leave room for the system prompt, chat history and the agent's reply.
  * @type {number}
  */
-const KEY_POINTS_WINDOW_RATIO = 0.2;
-
-/**
- * Floor for the key-point budget so summarization stays usable on very
- * small context windows.
- * @type {number}
- */
-const MIN_KEY_POINTS_TOKENS = 256;
-
-/**
- * Share of the key-point budget a condensing pass aims for, leaving room
- * for more sections to be appended before the budget fills again.
- * @type {number}
- */
-const CONDENSE_TARGET_RATIO = 0.5;
-
-/**
- * Words to ask the model for per token of budget, leaving a margin.
- * @type {number}
- */
-const WORDS_PER_TOKEN = 0.6;
+const KEY_POINTS_RATIO = 0.2;
 
 /**
  * Number of sections to summarize before pausing to check in with the
@@ -104,22 +82,6 @@ function truncateToTokenLimit(text, tokenManager, maxTokens) {
 }
 
 /**
- * Keep only the first `maxTokens` tokens of text, truncating from the end.
- * Used to cap the returned key points when condensing is not possible:
- * keeping the start preserves coverage of every section read rather than
- * only the ones read last.
- * @param {string} text
- * @param {TokenManager} tokenManager
- * @param {number} maxTokens
- * @returns {string}
- */
-function keepFirstTokens(text, tokenManager, maxTokens) {
-  const tokens = tokenManager.tokensFromString(text);
-  if (tokens.length <= maxTokens) return text;
-  return tokenManager.bytesFromTokens(tokens.slice(0, maxTokens));
-}
-
-/**
  * Count the key points/concepts captured so far (non-empty lines).
  * @param {string} text - The text to count the key points of
  * @returns {number} The number of key points/concepts captured
@@ -144,72 +106,12 @@ function summaryPrompt(section, priorPoints) {
 }
 
 /**
- * Generate the prompt for condensing accumulated key points once they
- * outgrow their budget. The points span every section read so far, so the
- * condensed output has to keep all sections represented instead of only
- * the most recent ones.
- * @param {string} points - The accumulated key points
- * @param {number} maxWords - The word budget for the condensed points
- * @returns {string}
- */
-function condensePrompt(points, maxWords) {
-  return `The key points below were gathered from the sections of a long document that is still being read. Condense them: merge duplicates and near-duplicates, and keep the most important facts, concepts and recommendations from every section - do not drop a section entirely. Output ONLY the condensed bullet points, no commentary.\nThe condensed points must be under ${maxWords} words.\n\nKey points:\n${points}\n`;
-}
-
-/**
- * Bring accumulated key points back within `tokenLimit` tokens. Condensing
- * with the model is preferred: one call that keeps every section
- * represented. When it fails or the session was aborted mid-call, fall
- * back to keeping the oldest points so the whole document stays covered
- * rather than only the last section read.
- * @param {object} config
- * @param {import("../../../AiProviders").default} config.llm - The abort-bound LLM connector used for the section prompts.
- * @param {TokenManager} config.tokenManager
- * @param {string} config.keyPoints - The accumulated key points
- * @param {number} config.tokenLimit - The budget the key points must fit
- * @param {number} config.maxInputTokens - The largest input the condensing request itself may carry
- * @param {AbortSignal} [config.abortSignal]
- * @returns {Promise<string>} Key points within the token limit.
- */
-async function condenseKeyPoints({
-  llm,
-  tokenManager,
-  keyPoints,
-  tokenLimit,
-  maxInputTokens,
-  abortSignal,
-}) {
-  const targetTokens = Math.max(
-    1,
-    Math.floor(tokenLimit * CONDENSE_TARGET_RATIO)
-  );
-  const maxWords = Math.floor(targetTokens * WORDS_PER_TOKEN);
-  // The condensing request must fit in one call: bound its input by the same
-  // per-request limit the section prompts use.
-  const points = truncateToTokenLimit(keyPoints, tokenManager, maxInputTokens);
-  try {
-    const { textResponse } = await llm.getChatCompletion([
-      { role: "user", content: condensePrompt(points, maxWords) },
-    ]);
-    if (!abortSignal?.aborted) {
-      const condensed = stripThinkingFromText(String(textResponse || ""));
-      if (condensed)
-        return keepFirstTokens(condensed, tokenManager, tokenLimit);
-    }
-  } catch {
-    // Condensing failed or was aborted mid-call - keep the gathered points
-    // within the budget instead of failing the whole summary.
-  }
-  return keepFirstTokens(keyPoints, tokenManager, tokenLimit);
-}
-
-/**
  * Summarize content by walking the text one chunk at a time and accumulating
  * the key points. This replaces the LangChain map_reduce chain which would lock
  * up on small context windows. After the first few sections the user is asked
  * whether to continue so a very long document never silently hangs the chat.
  * @param {LCSummarizationConfig} config
- * @returns {Promise<string>} The accumulated key points, capped to a fraction of the context window.
+ * @returns {Promise<string>} The accumulated key points.
  */
 async function summarizeContent({
   provider = "openai",
@@ -237,10 +139,7 @@ async function summarizeContent({
   const priorPointsTokenLimit = Math.floor(
     contextWindow * RUNNING_SUMMARY_RATIO
   );
-  const keyPointsTokenLimit = Math.max(
-    MIN_KEY_POINTS_TOKENS,
-    Math.floor(contextWindow * KEY_POINTS_WINDOW_RATIO)
-  );
+  const keyPointsTokenLimit = Math.floor(contextWindow * KEY_POINTS_RATIO);
 
   const chunks = chunkByTokens(content, tokenManager, chunkTokenLimit);
   introspect(`Content split into ${chunks.length} section(s) to summarize.`);
@@ -291,43 +190,21 @@ async function summarizeContent({
       throw error;
     }
 
-    // Reasoning models can return their chain-of-thought with the answer,
-    // either as a <think> block the connector passes through or inline in
-    // the content. Reasoning must not reach the accumulation: it can be
-    // several times longer than the points themselves, which inflates the
-    // result toward the context limit and buries the early sections'
-    // points under noise.
+    // Reasoning models (e.g. via Lemonade) can return a <think> block with the
+    // answer; only the points themselves belong in the accumulation.
     const sectionPoints = stripThinkingFromText(String(textResponse || ""));
-    if (!sectionPoints) {
-      introspect(
-        `Section ${i + 1} returned reasoning only - no key points to record.`
-      );
-      continue;
-    }
+    if (!sectionPoints) continue;
     keyPoints = keyPoints ? `${keyPoints}\n${sectionPoints}` : sectionPoints;
-
-    // Keep the accumulation within its budget so the result fits back into
-    // the agent's conversation once the tool call ends.
-    if (tokenManager.countFromString(keyPoints) > keyPointsTokenLimit) {
-      introspect(
-        `Accumulated key points passed the ${keyPointsTokenLimit} token budget - condensing before reading on.`
-      );
-      keyPoints = await condenseKeyPoints({
-        llm,
-        tokenManager,
-        keyPoints,
-        tokenLimit: keyPointsTokenLimit,
-        maxInputTokens: chunkTokenLimit,
-        abortSignal,
-      });
-      // The condensing call can have been the one the abort landed on -
-      // don't start another section in that case.
-      if (abortSignal?.aborted) break;
-    }
     introspect(`Captured ${countKeyPoints(keyPoints)} key points so far.`);
   }
 
-  return keyPoints;
+  const keyPointTokens = tokenManager.tokensFromString(keyPoints);
+  if (keyPointTokens.length <= keyPointsTokenLimit) return keyPoints;
+
+  introspect(
+    `Key points exceed ${keyPointsTokenLimit} tokens - truncating to fit the context window.`
+  );
+  return `${tokenManager.bytesFromTokens(keyPointTokens.slice(0, keyPointsTokenLimit))}\n\n[Key points were truncated to fit the context window. Later sections of the document are not fully represented.]`;
 }
 
 module.exports = { summarizeContent };
