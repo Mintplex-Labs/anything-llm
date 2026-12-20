@@ -480,4 +480,4 @@ function createStreamHandler({ ctx, chatId }) {
   return { responseHandler, flushEdit };
 }
 
-module.exports = { streamResponse, generateResponse };
+module.exports = { streamResponse };

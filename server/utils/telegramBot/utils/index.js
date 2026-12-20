@@ -92,21 +92,33 @@ async function sendFormattedMessage(bot, chatId, text, opts = {}) {
 }
 
 /**
- * Send text that may exceed Telegram's 4096 char limit as several formatted
- * messages. Splits on MAX_MSG_LEN without cutting a surrogate pair in half and
- * falls back to plain text for a chunk whose HTML would be too long.
- * @param {TelegramBot} bot
- * @param {number} chatId
+ * Split text into chunks of at most MAX_MSG_LEN characters, never cutting a
+ * surrogate pair in half so emoji at a boundary stay intact.
  * @param {string} text
+ * @returns {string[]}
  */
-async function sendLongFormattedMessage(bot, chatId, text) {
+function splitMessageText(text) {
+  const chunks = [];
   let offset = 0;
   while (offset < text.length) {
     let end = Math.min(offset + MAX_MSG_LEN, text.length);
     const lastChar = text.charCodeAt(end - 1);
     if (end < text.length && lastChar >= 0xd800 && lastChar <= 0xdbff) end--;
-    const chunk = text.slice(offset, end);
+    chunks.push(text.slice(offset, end));
     offset = end;
+  }
+  return chunks;
+}
+
+/**
+ * Send text that may exceed Telegram's 4096 char limit as several formatted
+ * messages. A chunk whose HTML would be too long is sent as plain text.
+ * @param {TelegramBot} bot
+ * @param {number} chatId
+ * @param {string} text
+ */
+async function sendLongFormattedMessage(bot, chatId, text) {
+  for (const chunk of splitMessageText(text)) {
     const format = markdownToTelegram(chunk).length <= 4096;
     await sendFormattedMessage(bot, chatId, chunk, { format });
   }
@@ -219,6 +231,7 @@ module.exports = {
   sendBatchedMessages,
   sendFormattedMessage,
   sendLongFormattedMessage,
+  splitMessageText,
   encryptToken,
   decryptToken,
   resolveWorkspaceProvider,
