@@ -11,6 +11,7 @@ const {
 const { default: slugify } = require("slugify");
 
 const chapterToText = compile({
+  wordwrap: false,
   formatters: TABLE_FORMATTERS,
   selectors: [
     ...TABLE_SELECTORS,
