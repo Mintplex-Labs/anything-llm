@@ -126,8 +126,6 @@ export default function PromptInput({
       cursorPositionEnd: textareaRef.current.selectionEnd + adjustment,
     });
   }
-  // Snapshot once at the start of each typing burst so one undo reverts the
-  // whole burst. Built once and routed through a ref so it reads current state.
   const saveCurrentStateRef = useRef(saveCurrentState);
   saveCurrentStateRef.current = saveCurrentState;
   const debouncedSaveState = useMemo(
