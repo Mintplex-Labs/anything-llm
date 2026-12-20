@@ -181,10 +181,9 @@ async function summarizeContent({
       throw error;
     }
 
-    // Local providers return a reasoning model's thinking inline with its
-    // answer. It is not part of the key points and would otherwise be carried
-    // into every later prompt and the final result.
     const sectionPoints = stripThinkingFromText(completion?.textResponse || "");
+    if (!sectionPoints) continue;
+
     keyPoints = keyPoints ? `${keyPoints}\n${sectionPoints}` : sectionPoints;
     introspect(`Captured ${countKeyPoints(keyPoints)} key points so far.`);
   }
