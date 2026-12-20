@@ -1,13 +1,11 @@
-process.env.STORAGE_DIR = __dirname;
+/* eslint-env jest, node */
+process.env.STORAGE_DIR ??= __dirname;
 
 const fs = require("fs");
 const os = require("os");
+const { Readable } = require("stream");
 const path = require("path");
 const { fileToPickerData } = require("../../../utils/files");
-
-// Must match FILE_READ_SIZE_THRESHOLD in utils/files/index.js: files above
-// this size are stream-parsed instead of read into memory.
-const FILE_READ_SIZE_THRESHOLD = 150 * 1024 * 1024;
 
 describe("fileToPickerData", () => {
   let basePath;
@@ -23,11 +21,10 @@ describe("fileToPickerData", () => {
     fs.rmSync(basePath, { recursive: true, force: true });
   });
 
-  /** Makes one file look bigger than the in-memory read threshold. */
   function asLargeFile(filePath) {
     const realStatSync = fs.statSync;
     jest.spyOn(fs, "statSync").mockImplementation((target, ...args) => {
-      if (target === filePath) return { size: FILE_READ_SIZE_THRESHOLD + 1 };
+      if (target === filePath) return { size: Number.MAX_SAFE_INTEGER };
       return realStatSync(target, ...args);
     });
   }
@@ -39,7 +36,7 @@ describe("fileToPickerData", () => {
       JSON.stringify({
         title: "large",
         id: "abc",
-        pageContent: "x".repeat(10),
+        pageContent: "body",
       })
     );
     asLargeFile(docPath);
@@ -60,6 +57,22 @@ describe("fileToPickerData", () => {
     asLargeFile(docPath);
 
     await expect(fileToPickerData({ pathToFile: docPath })).resolves.toBeNull();
-    expect(console.error).toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a stream error once and returns null", async () => {
+    const docPath = path.join(basePath, "unreadable.json");
+    asLargeFile(docPath);
+    const error = new Error("Read failed");
+    const stream = new Readable({
+      read() {
+        this.destroy(error);
+      },
+    });
+    jest.spyOn(fs, "createReadStream").mockReturnValueOnce(stream);
+
+    await expect(fileToPickerData({ pathToFile: docPath })).resolves.toBeNull();
+    expect(console.error).toHaveBeenCalledTimes(1);
+    expect(console.error).toHaveBeenCalledWith("Error parsing file", error);
   });
 });

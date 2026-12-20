@@ -862,41 +862,18 @@ async function fileToPickerData({
   console.log(
     `Stream-parsing ${path.basename(pathToFile)} because it exceeds the ${FILE_READ_SIZE_THRESHOLD} byte limit.`
   );
-  const stream = fs.createReadStream(pathToFile, { encoding: "utf8" });
   try {
+    const stream = fs.createReadStream(pathToFile, { encoding: "utf8" });
     let fileContent = "";
-    metadata = await new Promise((resolve, reject) => {
-      stream
-        .on("data", (chunk) => {
-          fileContent += chunk;
-        })
-        .on("end", () => {
-          try {
-            metadata = JSON.parse(fileContent);
-            // Remove the pageContent field from the metadata - it is large and not needed for the picker
-            delete metadata.pageContent;
-            resolve(metadata);
-          } catch (err) {
-            // A throw from an event listener escapes the promise and the
-            // surrounding try/catch, so reject here instead of crashing.
-            reject(err);
-          }
-        })
-        .on("error", (err) => {
-          console.error("Error parsing file", err);
-          reject(null);
-        });
-    }).catch((err) => {
-      console.error("Error parsing file", err);
-    });
+    for await (const chunk of stream) fileContent += chunk;
+
+    metadata = JSON.parse(fileContent);
+    delete metadata.pageContent;
   } catch (err) {
     console.error("Error parsing file", err);
-    metadata = null;
-  } finally {
-    stream.destroy();
+    return null;
   }
 
-  // If the metadata is empty or something went wrong, return null
   if (!metadata || !Object.keys(metadata)?.length) {
     console.log(`Stream-parsing failed for ${path.basename(pathToFile)}`);
     return null;
