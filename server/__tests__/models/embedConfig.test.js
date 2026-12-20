@@ -42,6 +42,38 @@ describe("EmbedConfig", () => {
       );
     });
 
+    it("trims whitespace after commas in a string without schemes", async () => {
+      expect(await create("example.com, other.com")).toBe(
+        JSON.stringify(["https://example.com", "https://other.com"])
+      );
+    });
+
+    it("trims whitespace after commas in a string with explicit schemes", async () => {
+      expect(await create("https://a.com, http://b.com/path")).toBe(
+        JSON.stringify(["https://a.com", "http://b.com/path"])
+      );
+    });
+
+    it("trims whitespace around array entries", async () => {
+      expect(await create([" example.com ", "  https://b.com  "])).toBe(
+        JSON.stringify(["https://example.com", "https://b.com"])
+      );
+    });
+
+    it("drops whitespace-only and trailing-comma entries while keeping valid ones", async () => {
+      expect(await create(["example.com", "   ", "\t"])).toBe(
+        JSON.stringify(["https://example.com"])
+      );
+      expect(await create("example.com,")).toBe(
+        JSON.stringify(["https://example.com"])
+      );
+    });
+
+    it("stores an empty list for whitespace-only input", async () => {
+      expect(await create("   ")).toBe(JSON.stringify([]));
+      expect(await create(["   "])).toBe(JSON.stringify([]));
+    });
+
     it("accepts the documented array shape from the API", async () => {
       expect(await create(["example.com"])).toBe(
         JSON.stringify(["https://example.com"])
@@ -93,6 +125,16 @@ describe("EmbedConfig", () => {
       expect(result).toEqual({ success: true, error: null });
       expect(stored(mockPrisma.embed_configs.update).allowlist_domains).toBe(
         JSON.stringify(["https://example.com"])
+      );
+    });
+
+    it("trims whitespace the same way on update", async () => {
+      const result = await EmbedConfig.update(1, {
+        allowlist_domains: "example.com, other.com",
+      });
+      expect(result).toEqual({ success: true, error: null });
+      expect(stored(mockPrisma.embed_configs.update).allowlist_domains).toBe(
+        JSON.stringify(["https://example.com", "https://other.com"])
       );
     });
   });

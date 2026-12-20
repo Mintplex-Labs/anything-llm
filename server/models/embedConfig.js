@@ -250,7 +250,8 @@ function validatedCreationData(value, field) {
         inputs
           .filter((input) => typeof input === "string")
           .map((input) => {
-            let url = input;
+            let url = input.trim();
+            if (!url) return null;
             if (!/https?:\/\//i.test(url)) url = `https://${url}`;
             try {
               new URL(url);
