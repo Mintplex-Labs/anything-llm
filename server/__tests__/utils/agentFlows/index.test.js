@@ -228,6 +228,61 @@ describe("FlowExecutor.executeFlow - variable initialization", () => {
     expect(JSON.stringify(result)).not.toContain("secret");
   });
 
+  it("keeps explicit falsy values instead of falling back to start defaults", async () => {
+    const flow = {
+      config: {
+        steps: [
+          {
+            type: "start",
+            config: {
+              variables: [
+                { name: "city", value: "San Francisco", type: "optional" },
+                { name: "count", value: 5, type: "optional" },
+                { name: "onlyActive", value: true, type: "optional" },
+              ],
+            },
+          },
+        ],
+      },
+    };
+
+    const executor = new FlowExecutor();
+    const result = await executor.executeFlow(flow, {
+      city: "",
+      count: 0,
+      onlyActive: false,
+    });
+    expect(result.success).toBe(true);
+    expect(result.variables.city).toBe("");
+    expect(result.variables.count).toBe(0);
+    expect(result.variables.onlyActive).toBe(false);
+  });
+
+  it("still applies start defaults, including falsy defaults, when a variable is not provided", async () => {
+    const flow = {
+      config: {
+        steps: [
+          {
+            type: "start",
+            config: {
+              variables: [
+                { name: "city", value: "San Francisco", type: "optional" },
+                { name: "count", value: 0, type: "optional" },
+                { name: "note", type: "optional" },
+              ],
+            },
+          },
+        ],
+      },
+    };
+
+    const executor = new FlowExecutor();
+    const result = await executor.executeFlow(flow, {});
+    expect(result.variables.city).toBe("San Francisco");
+    expect(result.variables.count).toBe(0);
+    expect(result.variables.note).toBe("");
+  });
+
   it("masks static variable values in status messages", async () => {
     const introspect = jest.fn();
     const executor = new FlowExecutor();

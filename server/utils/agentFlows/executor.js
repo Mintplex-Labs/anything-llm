@@ -222,7 +222,9 @@ class FlowExecutor {
         // For start blocks, we just initialize variables if they're not already set
         if (config.variables) {
           config.variables.forEach((v) => {
-            if (v.name && !this.variables[v.name]) {
+            // Only an unset (undefined) variable falls back to the start
+            // default. Explicit falsy values ("", 0, false) must be kept.
+            if (v.name && this.variables[v.name] === undefined) {
               this.variables[v.name] = v.value || "";
             }
           });
