@@ -110,29 +110,15 @@ export function SourceTypeCircle({
 
 export function combineLikeSources(sources) {
   const combined = {};
-  sources.forEach((source) => {
-    const {
-      id,
-      title,
-      text,
-      chunkSource = "",
-      score = null,
-      url = "",
-    } = source;
-    // Different documents can share a title, so group by title and origin.
-    const key = `${title}::${chunkSource || url}`;
-    if (combined.hasOwnProperty(key)) {
+  sources.forEach(
+    ({ id, title, text, chunkSource = "", score = null, url = "" }) => {
+      // Different documents can share a title, so group by title and origin.
+      const key = `${title}::${chunkSource || url}`;
+      combined[key] ??= { key, title, chunks: [], references: 0 };
       combined[key].chunks.push({ id, text, chunkSource, score });
       combined[key].references += 1;
-    } else {
-      combined[key] = {
-        key,
-        title,
-        chunks: [{ id, text, chunkSource, score }],
-        references: 1,
-      };
     }
-  });
+  );
   return Object.values(combined);
 }
 
