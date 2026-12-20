@@ -7,57 +7,43 @@
  */
 function parseCSV(csvString, delimiter = ",") {
   const rows = [];
-  let currentRow = [];
-  let currentField = "";
+  let row = [];
+  let field = "";
   let inQuotes = false;
-  let fieldWasQuoted = false;
+
+  const endField = () => {
+    row.push(field.trim());
+    field = "";
+  };
+  const endRow = () => {
+    endField();
+    rows.push(row);
+    row = [];
+  };
 
   for (let i = 0; i < csvString.length; i++) {
     const char = csvString[i];
     const nextChar = csvString[i + 1];
 
     if (inQuotes) {
-      if (char === '"' && nextChar === '"') {
-        currentField += '"';
-        i++;
-      } else if (char === '"') {
-        inQuotes = false;
-      } else {
-        currentField += char;
-      }
-    } else if (char === '"' && currentField === "" && !fieldWasQuoted) {
-      // Only a quote at the very start of a field opens a quoted
-      // section; anywhere else it is literal text.
+      if (char !== '"') field += char;
+      else if (nextChar === '"') field += csvString[++i];
+      else inQuotes = false;
+    } else if (char === '"' && !field.trim()) {
+      field = "";
       inQuotes = true;
-      fieldWasQuoted = true;
     } else if (char === delimiter) {
-      currentRow.push(fieldWasQuoted ? currentField : currentField.trim());
-      currentField = "";
-      fieldWasQuoted = false;
-    } else if (char === "\r" && nextChar === "\n") {
-      currentRow.push(fieldWasQuoted ? currentField : currentField.trim());
-      rows.push(currentRow);
-      currentRow = [];
-      currentField = "";
-      fieldWasQuoted = false;
-      i++;
+      endField();
     } else if (char === "\n" || char === "\r") {
-      currentRow.push(fieldWasQuoted ? currentField : currentField.trim());
-      rows.push(currentRow);
-      currentRow = [];
-      currentField = "";
-      fieldWasQuoted = false;
+      if (char === "\r" && nextChar === "\n") i++;
+      endRow();
     } else {
-      currentField += char;
+      field += char;
     }
   }
 
-  if (currentField || currentRow.length > 0) {
-    currentRow.push(fieldWasQuoted ? currentField : currentField.trim());
-    rows.push(currentRow);
-  }
-
-  return rows.filter((row) => row.some((cell) => cell !== ""));
+  if (field || row.length > 0) endRow();
+  return rows.filter((r) => r.some((cell) => cell !== ""));
 }
 
 /**

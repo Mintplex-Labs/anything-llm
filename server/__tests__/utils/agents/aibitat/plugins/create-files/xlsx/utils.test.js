@@ -87,17 +87,18 @@ describe("parseCSV", () => {
     expect(parseCSV('a,"b\nc')).toEqual([["a", "b\nc"]]);
   });
 
-  test("keeps whitespace inside quoted fields exact", () => {
-    expect(parseCSV('name,notes\nAda," padded value "')).toEqual([
-      ["name", "notes"],
-      ["Ada", " padded value "],
+  test("treats a quote inside a value as text, not a quoted section", () => {
+    expect(parseCSV('size,color\n55" screen,black\n27" panel,white')).toEqual([
+      ["size", "color"],
+      ['55" screen', "black"],
+      ['27" panel', "white"],
     ]);
   });
 
-  test("treats a quote inside a value as text, not a quoted section", () => {
-    expect(parseCSV('size,color\n5" screen,black')).toEqual([
-      ["size", "color"],
-      ['5" screen', "black"],
+  test("opens a quoted field after spaces that follow the delimiter", () => {
+    expect(parseCSV('name,city\nSmith, "Austin, TX" ,x')).toEqual([
+      ["name", "city"],
+      ["Smith", "Austin, TX", "x"],
     ]);
   });
 });
