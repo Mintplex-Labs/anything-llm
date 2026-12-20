@@ -419,8 +419,13 @@ ${body}`
       },
     };
 
-    const wikiPages = await this.fetchNextPage(wikiRequestData);
-    if (!Array.isArray(wikiPages)) return [];
+    const wikiPages = [];
+    let wikiPage = null;
+    while ((wikiPage = await this.fetchNextPage(wikiRequestData))) {
+      if (!Array.isArray(wikiPage) || !wikiPage?.length) break;
+      wikiPages.push(...wikiPage);
+    }
+
     console.log(`Total wiki pages fetched: ${wikiPages.length}`);
     return wikiPages;
   }
