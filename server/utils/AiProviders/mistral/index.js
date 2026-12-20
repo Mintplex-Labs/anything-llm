@@ -1,4 +1,5 @@
 const { NativeEmbedder } = require("../../EmbeddingEngines/native");
+const { MODEL_MAP } = require("../modelMap");
 const {
   LLMPerformanceMonitor,
 } = require("../../helpers/chat/LLMPerformanceMonitor");
@@ -55,12 +56,12 @@ class MistralLLM {
     return "streamGetChatCompletion" in this;
   }
 
-  static promptWindowLimit() {
-    return 32000;
+  static promptWindowLimit(modelName) {
+    return MODEL_MAP.get("mistral", modelName) ?? 32000;
   }
 
   promptWindowLimit() {
-    return 32000;
+    return MistralLLM.promptWindowLimit(this.model);
   }
 
   async isValidChatCompletionModel(_modelName = "") {
