@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import debounce from "lodash.debounce";
 import { ArrowUp, At } from "@phosphor-icons/react";
 import StopGenerationButton from "./StopGenerationButton";
@@ -117,8 +117,6 @@ export default function PromptInput({
    * @param {number} adjustment
    */
   function saveCurrentState(adjustment = 0) {
-    // The debounced call can land after this instance unmounted (eg: the
-    // empty->chat transition remounts PromptInput mid-debounce).
     if (!textareaRef.current) return;
     if (undoStack.current.length >= MAX_EDIT_STACK_SIZE)
       undoStack.current.shift();
@@ -128,7 +126,18 @@ export default function PromptInput({
       cursorPositionEnd: textareaRef.current.selectionEnd + adjustment,
     });
   }
-  const debouncedSaveState = debounce(saveCurrentState, 250);
+  // Snapshot once at the start of each typing burst so one undo reverts the
+  // whole burst. Built once and routed through a ref so it reads current state.
+  const saveCurrentStateRef = useRef(saveCurrentState);
+  saveCurrentStateRef.current = saveCurrentState;
+  const debouncedSaveState = useMemo(
+    () =>
+      debounce((adjustment) => saveCurrentStateRef.current(adjustment), 250, {
+        leading: true,
+        trailing: false,
+      }),
+    []
+  );
 
   function handleSubmit(e) {
     // Ignore submits from portaled modals (slash command preset forms)
@@ -152,6 +161,8 @@ export default function PromptInput({
     if (!textareaRef.current || sourceStack.current.length === 0) return;
     const targetState = sourceStack.current.pop();
     if (!targetState) return;
+    // Typing after an undo/redo starts a new burst.
+    debouncedSaveState.cancel();
 
     targetStack.current.push({
       value: promptInput,
