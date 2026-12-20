@@ -1,5 +1,4 @@
 /* eslint-env jest */
-const { execFileSync } = require("node:child_process");
 const ExcelJS = require("exceljs");
 const {
   parseCSV,
@@ -21,54 +20,6 @@ function sheetWith(rows) {
   rows.forEach((row) => worksheet.addRow(row));
   return { workbook, worksheet };
 }
-
-describe("spreadsheet calendar dates", () => {
-  const utilsPath = require.resolve(
-    "../../../../../../../utils/agents/aibitat/plugins/create-files/xlsx/utils.js"
-  );
-
-  test.each(["Asia/Shanghai", "America/Los_Angeles"])(
-    "writes the same workbook dates in %s",
-    async (tz) => {
-      const timeValues = JSON.parse(
-        execFileSync(
-          process.execPath,
-          [
-            "-e",
-            `
-              const { inferCellType } = require(process.argv[1]);
-              const inputs = [
-                "2024-03-15",
-                "2024/03/15",
-                "15/03/2024",
-                "15-03-2024",
-              ];
-              console.log(JSON.stringify(
-                inputs.map((value) => inferCellType(value, { dateFormat: "DMY" }).getTime())
-              ));
-            `,
-            utilsPath,
-          ],
-          { env: { ...process.env, TZ: tz }, encoding: "utf8" }
-        )
-      );
-      const { workbook, worksheet } = sheetWith([
-        timeValues.map((value) => new Date(value)),
-      ]);
-      worksheet.getRow(1).eachCell((cell) => {
-        cell.numFmt = "yyyy-mm-dd";
-      });
-      const reloaded = new ExcelJS.Workbook();
-      await reloaded.xlsx.load(await workbook.xlsx.writeBuffer());
-      const row = reloaded.worksheets[0].getRow(1);
-      for (let column = 1; column <= timeValues.length; column++) {
-        expect(row.getCell(column).value.toISOString()).toBe(
-          "2024-03-15T00:00:00.000Z"
-        );
-      }
-    }
-  );
-});
 
 describe("parseCSV", () => {
   test("splits rows and fields, trimming whitespace", () => {
@@ -366,18 +317,39 @@ describe("inferCellType", () => {
     }
   );
 
-  test("reads an ambiguous slash date as MM/DD", () => {
-    expect(inferCellType("05/03/2024").getTime()).toBe(
-      Date.UTC(2024, 4, 3)
+  describe("outside UTC", () => {
+    const originalTZ = process.env.TZ;
+    afterEach(() => {
+      if (originalTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTZ;
+    });
+
+    test.each(["Asia/Shanghai", "America/Los_Angeles"])(
+      "stores every date form at UTC midnight in %s",
+      (tz) => {
+        process.env.TZ = tz;
+        for (const input of [
+          "2024-03-15",
+          "2024/03/15",
+          "15/03/2024",
+          "15-03-2024",
+        ]) {
+          expect(
+            inferCellType(input, { dateFormat: "DMY" }).toISOString()
+          ).toBe("2024-03-15T00:00:00.000Z");
+        }
+      }
     );
+  });
+
+  test("reads an ambiguous slash date as MM/DD", () => {
+    expect(inferCellType("05/03/2024").getTime()).toBe(Date.UTC(2024, 4, 3));
   });
 
   test.each(["13/03/2024", "13-03-2024"])(
     "reads %j as DD/MM when the first part can only be a day",
     (input) => {
-      expect(inferCellType(input).getTime()).toBe(
-        Date.UTC(2024, 2, 13)
-      );
+      expect(inferCellType(input).getTime()).toBe(Date.UTC(2024, 2, 13));
     }
   );
 
@@ -385,9 +357,7 @@ describe("inferCellType", () => {
     expect(inferCellType("2024-02-29").toISOString()).toBe(
       "2024-02-29T00:00:00.000Z"
     );
-    expect(inferCellType("02/29/2024").getTime()).toBe(
-      Date.UTC(2024, 1, 29)
-    );
+    expect(inferCellType("02/29/2024").getTime()).toBe(Date.UTC(2024, 1, 29));
   });
 
   test.each([

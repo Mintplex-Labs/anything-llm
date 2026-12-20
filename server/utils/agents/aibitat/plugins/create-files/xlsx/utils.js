@@ -303,7 +303,8 @@ function parseDate(text, order = null) {
  * @returns {Date|null} The date, or null if that day does not exist.
  */
 function calendarDate(year, month, day) {
-  // Excel stores dates as day numbers, not local timestamps.
+  // ExcelJS turns a Date into a day number from its UTC timestamp, so UTC
+  // midnight keeps the calendar day whatever timezone the server runs in.
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year &&
     date.getUTCMonth() === month - 1 &&
