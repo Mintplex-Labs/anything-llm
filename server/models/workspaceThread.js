@@ -53,6 +53,31 @@ const WorkspaceThread = {
     }
   },
 
+  fork: async function ({ workspaceId, userId, name, chats }) {
+    if (!chats.length) throw new Error("No chats found to fork.");
+
+    return prisma.$transaction(async (tx) => {
+      const thread = await tx.workspace_threads.create({
+        data: {
+          name,
+          slug: uuidv4(),
+          workspace_id: workspaceId,
+          user_id: userId,
+        },
+      });
+      const { count } = await tx.workspace_chats.createMany({
+        data: chats.map((chat) => ({
+          ...chat,
+          workspaceId,
+          user_id: userId,
+          thread_id: thread.id,
+        })),
+      });
+      if (count !== chats.length) throw new Error("Incomplete thread fork.");
+      return thread;
+    });
+  },
+
   update: async function (prevThread = null, data = {}) {
     if (!prevThread) throw new Error("No thread id provided for update");
 

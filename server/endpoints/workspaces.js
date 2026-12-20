@@ -793,59 +793,58 @@ function workspaceEndpoints(app) {
         if (!chatId)
           return response.status(400).json({ message: "chatId is required" });
 
-        // Get threadId we are branching from if that request body is sent
-        // and is a valid thread slug.
-        const threadId = !!threadSlug
-          ? (
-              await WorkspaceThread.get({
-                slug: String(threadSlug),
-                workspace_id: workspace.id,
-              })
-            )?.id ?? null
+        const targetId = Number(chatId);
+        if (!Number.isSafeInteger(targetId) || targetId <= 0)
+          return response.status(400).json({ message: "Invalid chatId." });
+
+        const userId = user?.id ?? null;
+        const thread = threadSlug
+          ? await WorkspaceThread.get({
+              slug: String(threadSlug),
+              workspace_id: workspace.id,
+              user_id: userId,
+            })
           : null;
+        if (threadSlug && !thread)
+          return response.status(404).json({ message: "Thread not found." });
+
         const chatsToFork = await WorkspaceChats.where(
           {
             workspaceId: workspace.id,
-            user_id: user?.id,
-            include: true, // only duplicate visible chats
-            thread_id: threadId,
-            api_session_id: null, // Do not include API session chats.
-            id: { lte: Number(chatId) },
+            user_id: userId,
+            include: true,
+            thread_id: thread?.id ?? null,
+            api_session_id: null,
+            id: { lte: targetId },
           },
           null,
           { id: "asc" }
         );
 
-        if (chatsToFork.length === 0)
+        if (chatsToFork.at(-1)?.id !== targetId)
           return response
             .status(400)
             .json({ message: "No chats found to fork." });
 
-        const { thread: newThread, message: threadError } =
-          await WorkspaceThread.new(workspace, user?.id);
-        if (threadError)
-          return response.status(500).json({ error: threadError });
-
         let lastMessageText = "";
-        const chatsData = chatsToFork.map((chat) => {
+        const chats = chatsToFork.map((chat) => {
           const chatResponse = safeJsonParse(chat.response, {});
           if (chatResponse?.text)
             lastMessageText = stripThinkingFromText(chatResponse.text);
 
           return {
-            workspaceId: workspace.id,
             prompt: chat.prompt,
             response: JSON.stringify(chatResponse),
-            user_id: user?.id,
-            thread_id: newThread.id,
             createdAt: chat.createdAt,
           };
         });
-        await WorkspaceChats.bulkCreate(chatsData);
-        await WorkspaceThread.update(newThread, {
-          name: !!lastMessageText
+        const newThread = await WorkspaceThread.fork({
+          workspaceId: workspace.id,
+          userId,
+          name: lastMessageText
             ? truncate(lastMessageText, 22)
             : "Forked Thread",
+          chats,
         });
 
         await EventLogs.logEvent(
