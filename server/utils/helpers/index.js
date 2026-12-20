@@ -803,10 +803,7 @@ async function resolveProviderConnector({
  */
 const THOUGHT_KEYWORDS = ["thought", "thinking", "think", "thought_chain"];
 const THOUGHT_REGEX_COMPLETE = new RegExp(
-  THOUGHT_KEYWORDS.map(
-    (keyword) =>
-      `<${keyword}\\s*(?:[^>]*?)?\\s*>[\\s\\S]*?<\\/${keyword}\\s*(?:[^>]*?)?>`
-  ).join("|"),
+  `<(${THOUGHT_KEYWORDS.join("|")})(?:\\s[^>]*)?>[\\s\\S]*?<\\/\\1\\s*>`,
   "gi"
 );
 // A reply stopped while the model was still thinking has no closing tag. Only

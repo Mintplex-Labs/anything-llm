@@ -25,17 +25,12 @@ export default function messageToSpeech(message = "") {
 
   let text = message;
 
-  /*
-   * Reasoning blocks (<think>...</think>) are internal model output and never
-   * part of the final answer — drop them (and any unterminated trailing
-   * <think> block) entirely so they are not spoken.
-   */
   text = text.replace(
     /<(thought_chain|thinking|thought|think)(?:\s[^>]*)?>[\s\S]*?<\/\1\s*>/gi,
     " "
   );
   text = text.replace(
-    /<(?:thought_chain|thinking|thought|think)(?:\s[^>]*)?>[\s\S]*$/gi,
+    /<(?:thought_chain|thinking|thought|think)(?:\s[^>]*)?>[\s\S]*$/i,
     " "
   );
 

@@ -105,6 +105,8 @@ describe("stripThinkingFromText", () => {
       "I think, therefore I am",
       "<thinkpad>is a laptop",
       "<thoughtful>reply",
+      "<thoughtful>reply</thoughtful>",
+      "<thinkpad>laptop</thinkpad>",
       "<div>markup</div>",
       "a < think and b > c",
       "<think",
