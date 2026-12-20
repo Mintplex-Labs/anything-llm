@@ -1,4 +1,4 @@
-const { toChunks, reportEmbeddingProgress } = require("../../helpers");
+const { reportEmbeddingProgress } = require("../../helpers");
 
 class OpenAiEmbedder {
   constructor() {
@@ -13,12 +13,46 @@ class OpenAiEmbedder {
     // Limit of how many strings we can process in a single pass to stay with resource or network limits
     this.maxConcurrentChunks = 500;
 
+    // OpenAI rejects an embeddings request whose inputs add up to more than
+    // 300,000 tokens, which 500 default-sized chunks of CJK text already exceed.
+    this.maxTokensPerRequest = 300_000;
+
     // https://platform.openai.com/docs/guides/embeddings/embedding-models
     this.embeddingMaxChunkLength = 8_191;
   }
 
   log(text, ...args) {
     console.log(`\x1b[36m[${this.className}]\x1b[0m ${text}`, ...args);
+  }
+
+  /**
+   * Splits the chunks into request batches of at most `maxConcurrentChunks`
+   * inputs and `maxTokensPerRequest` tokens, keeping their order. A token is
+   * at least one byte of UTF-8, so a chunk's byte length bounds its tokens
+   * without running the tokenizer over every chunk.
+   * @param {string[]} textChunks
+   * @returns {string[][]}
+   */
+  #toRequestBatches(textChunks = []) {
+    const batches = [];
+    let batch = [];
+    let batchTokens = 0;
+    for (const text of textChunks) {
+      const tokens = Buffer.byteLength(text, "utf8");
+      if (
+        batch.length > 0 &&
+        (batch.length >= this.maxConcurrentChunks ||
+          batchTokens + tokens > this.maxTokensPerRequest)
+      ) {
+        batches.push(batch);
+        batch = [];
+        batchTokens = 0;
+      }
+      batch.push(text);
+      batchTokens += tokens;
+    }
+    if (batch.length > 0) batches.push(batch);
+    return batches;
   }
 
   async embedTextInput(textInput) {
@@ -36,7 +70,7 @@ class OpenAiEmbedder {
     // Refer to constructor maxConcurrentChunks for more info.
     const embeddingRequests = [];
     let chunksProcessed = 0;
-    for (const chunk of toChunks(textChunks, this.maxConcurrentChunks)) {
+    for (const chunk of this.#toRequestBatches(textChunks)) {
       embeddingRequests.push(
         new Promise((resolve) => {
           this.openai.embeddings
