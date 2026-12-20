@@ -145,6 +145,7 @@ async function summarizeContent({
   introspect(`Content split into ${chunks.length} section(s) to summarize.`);
 
   let keyPoints = "";
+  let reasoningOnlySections = 0;
   for (let i = 0; i < chunks.length; i++) {
     if (abortSignal?.aborted) break;
 
@@ -193,10 +194,21 @@ async function summarizeContent({
     // Reasoning models (e.g. via Lemonade) can return a <think> block with the
     // answer; only the points themselves belong in the accumulation.
     const sectionPoints = stripThinkingFromText(String(textResponse || ""));
-    if (!sectionPoints) continue;
+    if (!sectionPoints) {
+      reasoningOnlySections++;
+      continue;
+    }
     keyPoints = keyPoints ? `${keyPoints}\n${sectionPoints}` : sectionPoints;
     introspect(`Captured ${countKeyPoints(keyPoints)} key points so far.`);
   }
+
+  // The model spent every reply on reasoning (common when the context window
+  // is too small for it to finish thinking) - fail loudly instead of handing
+  // the agent an empty result.
+  if (!keyPoints && reasoningOnlySections > 0)
+    throw new Error(
+      `The model returned only reasoning and no key points for ${pluralize("section", reasoningOnlySections, true)}. Its context window (${contextWindow} tokens) may be too small to summarize this content.`
+    );
 
   const keyPointTokens = tokenManager.tokensFromString(keyPoints);
   if (keyPointTokens.length <= keyPointsTokenLimit) return keyPoints;
