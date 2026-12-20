@@ -269,8 +269,8 @@ function parseNumber(text) {
 }
 
 /**
- * Parses YYYY-MM-DD (UTC midnight), YYYY/MM/DD, and NN/NN/YYYY or NN-NN-YYYY
- * (local midnight). NN/NN/YYYY is read as DD/MM for "DMY" and MM/DD for
+ * Parses YYYY-MM-DD, YYYY/MM/DD, and NN/NN/YYYY or NN-NN-YYYY at UTC
+ * midnight. NN/NN/YYYY is read as DD/MM for "DMY" and MM/DD for
  * "MDY". With no order given it is read as MM/DD unless the first part can
  * only be a day (13/03/2024). Days that do not exist on the calendar
  * (2024-02-31, or 05/13/2024 read as DMY) return null instead of rolling over
@@ -281,7 +281,7 @@ function parseNumber(text) {
  */
 function parseDate(text, order = null) {
   let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
-  if (match) return calendarDate(+match[1], +match[2], +match[3], true);
+  if (match) return calendarDate(+match[1], +match[2], +match[3]);
 
   match = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(text);
   if (match) return calendarDate(+match[1], +match[2], +match[3]);
@@ -300,17 +300,14 @@ function parseDate(text, order = null) {
  * @param {number} year
  * @param {number} month - 1-12
  * @param {number} day
- * @param {boolean} [utc=false] - Build at UTC midnight instead of local midnight.
  * @returns {Date|null} The date, or null if that day does not exist.
  */
-function calendarDate(year, month, day, utc = false) {
-  const date = utc
-    ? new Date(Date.UTC(year, month - 1, day))
-    : new Date(year, month - 1, day);
-  const parts = utc
-    ? [date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()]
-    : [date.getFullYear(), date.getMonth(), date.getDate()];
-  return parts[0] === year && parts[1] === month - 1 && parts[2] === day
+function calendarDate(year, month, day) {
+  // Excel stores dates as day numbers, not local timestamps.
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
     ? date
     : null;
 }
