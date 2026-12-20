@@ -1275,7 +1275,7 @@ const webBrowsing = {
                 type: "auto",
                 numResults: 10,
                 contents: {
-                  text: true,
+                  text: { maxCharacters: 500 },
                 },
               }),
             })
