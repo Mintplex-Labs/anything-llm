@@ -2,7 +2,10 @@
 const {
   PuppeteerWebBaseLoader,
 } = require("../../../utils/puppeteer/PuppeteerWebBaseLoader");
-const { PuppeteerLoader } = require("../../../utils/puppeteer");
+const {
+  PuppeteerLoader,
+  getHeadlessMode,
+} = require("../../../utils/puppeteer");
 
 const URL = "https://example.com";
 
@@ -40,6 +43,25 @@ const scrape = (options, url = URL) =>
   new PuppeteerLoader(url, options).scrape();
 
 afterEach(() => jest.restoreAllMocks());
+
+describe("getHeadlessMode", () => {
+  it.each([
+    ["darwin", "development", false],
+    ["darwin", "production", "new"],
+    ["darwin", "test", "new"],
+    ["linux", "development", "new"],
+    ["win32", "development", "new"],
+  ])("launches on %s in %s mode", async (platform, environment, expected) => {
+    const launch = mockLaunch(mockBrowser());
+    await scrape({
+      launchOptions: { headless: getHeadlessMode(platform, environment) },
+    });
+
+    expect(launch).toHaveBeenCalledWith(
+      expect.objectContaining({ headless: expected })
+    );
+  });
+});
 
 describe("PuppeteerLoader", () => {
   describe("success path", () => {

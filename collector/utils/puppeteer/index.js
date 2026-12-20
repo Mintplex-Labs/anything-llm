@@ -37,4 +37,16 @@ class PuppeteerLoader extends PuppeteerWebBaseLoader {
   }
 }
 
-module.exports = { PuppeteerLoader };
+function getHeadlessMode(
+  platform = process.platform,
+  environment = process.env.NODE_ENV
+) {
+  if (platform !== "darwin" || environment !== "development") return "new";
+
+  console.log(
+    "Darwin Development Mode: Disabling headless mode to prevent Chromium from crashing."
+  );
+  return false;
+}
+
+module.exports = { PuppeteerLoader, getHeadlessMode };
