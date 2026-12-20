@@ -245,8 +245,6 @@ class OCRLoader {
       await Promise.race([timeoutPromise, processPages()]);
     } catch (e) {
       this.log(`Error: ${e.message}`, e.stack);
-      // Surface timeouts/batch failures to the caller; returning the pages
-      // completed so far would silently drop the remaining pages.
       throw e;
     } finally {
       global.Image = undefined;
