@@ -112,11 +112,13 @@ export function combineLikeSources(sources) {
   const combined = {};
   sources.forEach((source) => {
     const { id, title, text, chunkSource = "", score = null } = source;
-    if (combined.hasOwnProperty(title)) {
-      combined[title].chunks.push({ id, text, chunkSource, score });
-      combined[title].references += 1;
+    const key = JSON.stringify([title, chunkSource || ""]);
+    if (combined.hasOwnProperty(key)) {
+      combined[key].chunks.push({ id, text, chunkSource, score });
+      combined[key].references += 1;
     } else {
-      combined[title] = {
+      combined[key] = {
+        key,
         title,
         chunks: [{ id, text, chunkSource, score }],
         references: 1,
@@ -166,7 +168,7 @@ export default function Citations({ sources = [] }) {
           const customImage = CIRCLE_IMAGES[info.icon];
           return (
             <div
-              key={source.title || idx}
+              key={source.key}
               className={`absolute top-0 size-[22px] rounded-full ${customImage ? "border-none" : "border-2 border-zinc-800 light:border-white"}`}
               style={{ left: `${idx * 17}px`, zIndex: 3 - idx }}
             >
