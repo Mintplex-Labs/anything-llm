@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import debounce from "lodash.debounce";
 import { ArrowUp, At } from "@phosphor-icons/react";
 import StopGenerationButton from "./StopGenerationButton";
@@ -117,8 +117,6 @@ export default function PromptInput({
    * @param {number} adjustment
    */
   function saveCurrentState(adjustment = 0) {
-    // The debounced call can land after this instance unmounted (eg: the
-    // empty->chat transition remounts PromptInput mid-debounce).
     if (!textareaRef.current) return;
     if (undoStack.current.length >= MAX_EDIT_STACK_SIZE)
       undoStack.current.shift();
@@ -128,7 +126,16 @@ export default function PromptInput({
       cursorPositionEnd: textareaRef.current.selectionEnd + adjustment,
     });
   }
-  const debouncedSaveState = debounce(saveCurrentState, 250);
+  const saveCurrentStateRef = useRef(saveCurrentState);
+  saveCurrentStateRef.current = saveCurrentState;
+  const debouncedSaveState = useMemo(
+    () =>
+      debounce((adjustment) => saveCurrentStateRef.current(adjustment), 250, {
+        leading: true,
+        trailing: false,
+      }),
+    []
+  );
 
   function handleSubmit(e) {
     // Ignore submits from portaled modals (slash command preset forms)
@@ -141,6 +148,32 @@ export default function PromptInput({
   function resetTextAreaHeight() {
     if (!textareaRef.current) return;
     textareaRef.current.style.height = "auto";
+  }
+
+  /**
+   * Apply one undo/redo step between history stacks and restore cursor position.
+   * @param {React.MutableRefObject<Array>} sourceStack
+   * @param {React.MutableRefObject<Array>} targetStack
+   */
+  function applyHistoryStep(sourceStack, targetStack) {
+    if (!textareaRef.current || sourceStack.current.length === 0) return;
+    const targetState = sourceStack.current.pop();
+    if (!targetState) return;
+    // Typing after an undo/redo starts a new burst.
+    debouncedSaveState.cancel();
+
+    targetStack.current.push({
+      value: promptInput,
+      cursorPositionStart: textareaRef.current.selectionStart,
+      cursorPositionEnd: textareaRef.current.selectionEnd,
+    });
+    setPromptInput(targetState.value);
+    setTimeout(() => {
+      textareaRef.current?.setSelectionRange(
+        targetState.cursorPositionStart,
+        targetState.cursorPositionEnd
+      );
+    }, 0);
   }
 
   /**
@@ -203,54 +236,30 @@ export default function PromptInput({
       return submit(event);
     }
 
-    // Is undo with Ctrl+Z or Cmd+Z + Shift key = Redo
+    const isModifierPressed = event.ctrlKey || event.metaKey;
+    const normalizedKey = event.key?.toLowerCase();
+
+    // Redo with Ctrl+Shift+Z, Cmd+Shift+Z, Ctrl+Y, or Cmd+Y
     if (
-      (event.ctrlKey || event.metaKey) &&
-      event.key === "z" &&
-      event.shiftKey
+      isModifierPressed &&
+      !event.altKey &&
+      ((normalizedKey === "z" && event.shiftKey) ||
+        (normalizedKey === "y" && !event.shiftKey))
     ) {
       event.preventDefault();
-      if (redoStack.current.length === 0) return;
-
-      const nextState = redoStack.current.pop();
-      if (!nextState) return;
-
-      undoStack.current.push({
-        value: promptInput,
-        cursorPositionStart: textareaRef.current.selectionStart,
-        cursorPositionEnd: textareaRef.current.selectionEnd,
-      });
-      setPromptInput(nextState.value);
-      setTimeout(() => {
-        textareaRef.current.setSelectionRange(
-          nextState.cursorPositionStart,
-          nextState.cursorPositionEnd
-        );
-      }, 0);
+      applyHistoryStep(redoStack, undoStack);
+      return;
     }
 
     // Undo with Ctrl+Z or Cmd+Z
     if (
-      (event.ctrlKey || event.metaKey) &&
-      event.key === "z" &&
+      isModifierPressed &&
+      !event.altKey &&
+      normalizedKey === "z" &&
       !event.shiftKey
     ) {
-      if (undoStack.current.length === 0) return;
-      const lastState = undoStack.current.pop();
-      if (!lastState) return;
-
-      redoStack.current.push({
-        value: promptInput,
-        cursorPositionStart: textareaRef.current.selectionStart,
-        cursorPositionEnd: textareaRef.current.selectionEnd,
-      });
-      setPromptInput(lastState.value);
-      setTimeout(() => {
-        textareaRef.current.setSelectionRange(
-          lastState.cursorPositionStart,
-          lastState.cursorPositionEnd
-        );
-      }, 0);
+      event.preventDefault();
+      applyHistoryStep(undoStack, redoStack);
     }
   }
 
