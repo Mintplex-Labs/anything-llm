@@ -5,6 +5,7 @@ const { safeJsonParse } = require("../../http");
 const {
   editMessage,
   sendFormattedMessage,
+  splitMessageText,
   upsertMessage,
 } = require("../utils");
 const { escapeHTML, markdownToTelegram } = require("../utils/format");
@@ -304,21 +305,9 @@ async function handleAgentResponse(
 
       // Always deliver text response first
       // Reconcile every preview with the final text, including missed stream updates.
-      let offset = 0;
       let usedPreviewCount = 0;
       let canEditPreviews = true;
-      while (offset < responseText.length) {
-        let end = Math.min(offset + MAX_MSG_LEN, responseText.length);
-        const lastChar = responseText.charCodeAt(end - 1);
-        if (
-          end < responseText.length &&
-          lastChar >= 0xd800 &&
-          lastChar <= 0xdbff
-        )
-          end--;
-        const chunk = responseText.slice(offset, end);
-        offset = end;
-
+      for (const chunk of splitMessageText(responseText)) {
         const formatted = markdownToTelegram(chunk);
         const format = formatted.length <= 4096;
         const messageId = canEditPreviews
