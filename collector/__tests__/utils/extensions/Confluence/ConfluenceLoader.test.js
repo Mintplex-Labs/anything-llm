@@ -1,7 +1,10 @@
 /* eslint-env jest, node */
 process.env.STORAGE_DIR = "test-storage";
 
-const { resolveConfluenceBaseUrl } = require("../../../../utils/extensions/Confluence");
+const {
+  fetchConfluencePage,
+  resolveConfluenceBaseUrl,
+} = require("../../../../utils/extensions/Confluence");
 const {
   ConfluencePagesLoader,
 } = require("../../../../utils/extensions/Confluence/ConfluenceLoader");
@@ -404,5 +407,164 @@ describe("ConfluencePagesLoader", () => {
         "https://my.domain.com/confluence/spaces/SP/pages/123"
       );
     });
+  });
+});
+
+describe("fetchConfluencePage", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  function mockConfluenceFetch(pageResponse) {
+    return jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      if (url.includes("?spaceKey=")) {
+        return {
+          ok: true,
+          json: jest.fn().mockResolvedValue({ size: 0, results: [] }),
+        };
+      }
+      return typeof pageResponse === "function" ? pageResponse(url) : pageResponse;
+    });
+  }
+
+  test.each([
+    [
+      "cloud",
+      {
+        pageUrl: "https://example.atlassian.net/wiki/spaces/SP/pages/123456",
+        baseUrl: "https://example.atlassian.net",
+        spaceKey: "SP",
+        username: "user",
+        accessToken: "token",
+        cloud: true,
+      },
+      "https://example.atlassian.net/wiki/rest/api/content/123456?expand=body.storage,version,space",
+    ],
+    [
+      "self-hosted with context path",
+      {
+        pageUrl: "https://my.domain.com/confluence/spaces/SP/pages/987654",
+        baseUrl: "https://my.domain.com/confluence/",
+        spaceKey: "SP",
+        personalAccessToken: "pat-secret",
+        cloud: false,
+      },
+      "https://my.domain.com/confluence/rest/api/content/987654?expand=body.storage,version,space",
+    ],
+  ])("%s: fetches only the target page by ID", async (_label, args, expectedUrl) => {
+    const fetchMock = mockConfluenceFetch({
+      ok: true,
+      json: jest.fn().mockResolvedValue({
+        id: "123456",
+        status: "current",
+        title: "Runbook",
+        type: "page",
+        space: { key: "SP" },
+        body: { storage: { value: "<p>Updated content</p>" } },
+        version: { number: 3 },
+      }),
+    });
+
+    const result = await fetchConfluencePage(args);
+
+    expect(result).toEqual({
+      success: true,
+      reason: null,
+      content: "Updated content",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(expectedUrl, expect.any(Object));
+  });
+
+  test.each([
+    ["HTTP 404", { ok: false, status: 404 }],
+    [
+      "trashed status",
+      {
+        ok: true,
+        json: async () => ({
+          id: "123456",
+          type: "page",
+          status: "trashed",
+          space: { key: "SP" },
+          body: { storage: { value: "<p>Deleted</p>" } },
+        }),
+      },
+    ],
+    [
+      "moved to another space",
+      {
+        ok: true,
+        json: async () => ({
+          id: "123456",
+          type: "page",
+          status: "current",
+          space: { key: "PRIVATE" },
+          body: { storage: { value: "<p>Secret</p>" } },
+        }),
+      },
+    ],
+    [
+      "non-page content type",
+      {
+        ok: true,
+        json: async () => ({
+          id: "123456",
+          type: "blogpost",
+          status: "current",
+          space: { key: "SP" },
+          body: { storage: { value: "<p>Blog</p>" } },
+        }),
+      },
+    ],
+    [
+      "blank body markup",
+      {
+        ok: true,
+        json: async () => ({
+          id: "123456",
+          type: "page",
+          status: "current",
+          space: { key: "SP" },
+          body: { storage: { value: "<p><br /></p>" } },
+        }),
+      },
+    ],
+  ])("rejects %s without scanning the whole space", async (_label, response) => {
+    const fetchMock = mockConfluenceFetch(response);
+
+    const result = await fetchConfluencePage({
+      pageUrl: "https://example.atlassian.net/wiki/spaces/SP/pages/123456",
+      baseUrl: "https://example.atlassian.net",
+      spaceKey: "SP",
+      username: "user",
+      accessToken: "token",
+      cloud: true,
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.content).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).not.toContain("?spaceKey=");
+  });
+
+  test.each([
+    ["no page segment", "https://example.atlassian.net/wiki/spaces/SP/overview"],
+    ["non-numeric page id", "https://example.atlassian.net/wiki/spaces/SP/pages/abc"],
+    ["not a url", "not-a-url"],
+  ])("falls back to scanning the space on %s", async (_label, badPageUrl) => {
+    const fetchMock = mockConfluenceFetch({ ok: true, json: async () => ({}) });
+
+    const result = await fetchConfluencePage({
+      pageUrl: badPageUrl,
+      baseUrl: "https://example.atlassian.net",
+      spaceKey: "SP",
+      username: "user",
+      accessToken: "token",
+      cloud: true,
+    });
+
+    expect(result.success).toBe(false);
+    expect(fetchMock.mock.calls.every(([u]) => u.includes("?spaceKey="))).toBe(true);
   });
 });
