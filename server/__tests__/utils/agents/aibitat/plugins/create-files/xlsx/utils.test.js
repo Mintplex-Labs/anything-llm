@@ -86,6 +86,21 @@ describe("parseCSV", () => {
   test("reads an unterminated quote to the end of the input", () => {
     expect(parseCSV('a,"b\nc')).toEqual([["a", "b\nc"]]);
   });
+
+  test("treats a quote inside a value as text, not a quoted section", () => {
+    expect(parseCSV('size,color\n55" screen,black\n27" panel,white')).toEqual([
+      ["size", "color"],
+      ['55" screen', "black"],
+      ['27" panel', "white"],
+    ]);
+  });
+
+  test("opens a quoted field after spaces that follow the delimiter", () => {
+    expect(parseCSV('name,city\nSmith, "Austin, TX" ,x')).toEqual([
+      ["name", "city"],
+      ["Smith", "Austin, TX", "x"],
+    ]);
+  });
 });
 
 describe("validateCSVData", () => {

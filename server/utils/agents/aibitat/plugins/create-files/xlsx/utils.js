@@ -7,52 +7,43 @@
  */
 function parseCSV(csvString, delimiter = ",") {
   const rows = [];
-  let currentRow = [];
-  let currentField = "";
+  let row = [];
+  let field = "";
   let inQuotes = false;
+
+  const endField = () => {
+    row.push(field.trim());
+    field = "";
+  };
+  const endRow = () => {
+    endField();
+    rows.push(row);
+    row = [];
+  };
 
   for (let i = 0; i < csvString.length; i++) {
     const char = csvString[i];
     const nextChar = csvString[i + 1];
 
     if (inQuotes) {
-      if (char === '"' && nextChar === '"') {
-        currentField += '"';
-        i++;
-      } else if (char === '"') {
-        inQuotes = false;
-      } else {
-        currentField += char;
-      }
+      if (char !== '"') field += char;
+      else if (nextChar === '"') field += csvString[++i];
+      else inQuotes = false;
+    } else if (char === '"' && !field.trim()) {
+      field = "";
+      inQuotes = true;
+    } else if (char === delimiter) {
+      endField();
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && nextChar === "\n") i++;
+      endRow();
     } else {
-      if (char === '"') {
-        inQuotes = true;
-      } else if (char === delimiter) {
-        currentRow.push(currentField.trim());
-        currentField = "";
-      } else if (char === "\r" && nextChar === "\n") {
-        currentRow.push(currentField.trim());
-        rows.push(currentRow);
-        currentRow = [];
-        currentField = "";
-        i++;
-      } else if (char === "\n" || char === "\r") {
-        currentRow.push(currentField.trim());
-        rows.push(currentRow);
-        currentRow = [];
-        currentField = "";
-      } else {
-        currentField += char;
-      }
+      field += char;
     }
   }
 
-  if (currentField || currentRow.length > 0) {
-    currentRow.push(currentField.trim());
-    rows.push(currentRow);
-  }
-
-  return rows.filter((row) => row.some((cell) => cell !== ""));
+  if (field || row.length > 0) endRow();
+  return rows.filter((r) => r.some((cell) => cell !== ""));
 }
 
 /**
