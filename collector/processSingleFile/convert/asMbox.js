@@ -80,6 +80,13 @@ async function asMbox({
   }
 
   if (!options.absolutePath) trashFile(fullFilePath);
+  if (!documents.length) {
+    return {
+      success: false,
+      reason: `No messages with readable text found in ${filename}.`,
+      documents: [],
+    };
+  }
   console.log(
     `[SUCCESS]: ${filename} messages converted & ready for embedding.\n`
   );
