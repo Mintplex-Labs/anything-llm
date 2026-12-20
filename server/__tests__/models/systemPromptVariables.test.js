@@ -211,3 +211,115 @@ describe("SystemPromptVariables.expandSystemPromptVariables", () => {
     );
   });
 });
+
+describe("SystemPromptVariables key validation", () => {
+  const RESERVED_ERROR = "Key cannot overwrite a reserved system variable";
+  const DUPLICATE_ERROR = "System prompt variable with this key already exists";
+  const reservedKeys = SystemPromptVariables.DEFAULT_VARIABLES.filter((v) =>
+    /^[a-zA-Z0-9_]+$/.test(v.key)
+  ).map((v) => v.key);
+
+  const records = {
+    my_var: { id: 1, key: "my_var", value: "original", description: null },
+    other_var: { id: 2, key: "other_var", value: "other", description: null },
+    date: { id: 3, key: "date", value: "legacy", description: null },
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    // Lookup by id (used by update) returns the record being edited.
+    jest
+      .spyOn(prisma.system_prompt_variables, "findFirst")
+      .mockImplementation(
+        async ({ where }) =>
+          Object.values(records).find((r) => r.id === where.id) ?? null
+      );
+    // Lookup by key (used by this.get) returns whichever record holds that key.
+    jest
+      .spyOn(prisma.system_prompt_variables, "findUnique")
+      .mockImplementation(async ({ where }) => records[where.key] ?? null);
+    jest
+      .spyOn(prisma.system_prompt_variables, "create")
+      .mockImplementation(async ({ data }) => ({ id: 99, ...data }));
+    jest
+      .spyOn(prisma.system_prompt_variables, "update")
+      .mockImplementation(async ({ where, data }) => ({
+        id: where.id,
+        ...data,
+      }));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("derives the expected reserved keys from DEFAULT_VARIABLES", () => {
+    expect(reservedKeys).toEqual(
+      expect.arrayContaining([
+        "time",
+        "time_24",
+        "date",
+        "datetime",
+        "datetime_24",
+      ])
+    );
+  });
+
+  describe.each(reservedKeys)("reserved built-in key %s", (key) => {
+    it("is rejected by create()", async () => {
+      await expect(
+        SystemPromptVariables.create({ key, value: "custom" })
+      ).rejects.toThrow(RESERVED_ERROR);
+      expect(prisma.system_prompt_variables.create).not.toHaveBeenCalled();
+    });
+
+    it("is rejected by update()", async () => {
+      await expect(
+        SystemPromptVariables.update(1, { key, value: "custom" })
+      ).rejects.toThrow(RESERVED_ERROR);
+      expect(prisma.system_prompt_variables.update).not.toHaveBeenCalled();
+    });
+  });
+
+  it("update() rejects editing a legacy row that still holds a reserved key", async () => {
+    await expect(
+      SystemPromptVariables.update(3, { key: "date", value: "updated" })
+    ).rejects.toThrow(RESERVED_ERROR);
+    expect(prisma.system_prompt_variables.update).not.toHaveBeenCalled();
+  });
+
+  it("create() allows case variants of reserved keys because expansion is case-sensitive", async () => {
+    await expect(
+      SystemPromptVariables.create({ key: "TIME", value: "custom" })
+    ).resolves.toMatchObject({ key: "TIME", value: "custom" });
+    expect(prisma.system_prompt_variables.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("create() rejects a key that already exists", async () => {
+    await expect(
+      SystemPromptVariables.create({ key: "my_var", value: "duplicate" })
+    ).rejects.toThrow(DUPLICATE_ERROR);
+    expect(prisma.system_prompt_variables.create).not.toHaveBeenCalled();
+  });
+
+  it("update() keeping the same key does not collide with itself", async () => {
+    await expect(
+      SystemPromptVariables.update(1, { key: "my_var", value: "updated" })
+    ).resolves.toMatchObject({ key: "my_var", value: "updated" });
+    expect(prisma.system_prompt_variables.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("update() renaming to a key that already exists is rejected", async () => {
+    await expect(
+      SystemPromptVariables.update(1, { key: "other_var", value: "updated" })
+    ).rejects.toThrow(DUPLICATE_ERROR);
+    expect(prisma.system_prompt_variables.update).not.toHaveBeenCalled();
+  });
+
+  it("update() renaming to an unused valid key succeeds", async () => {
+    await expect(
+      SystemPromptVariables.update(1, { key: "brand_new", value: "updated" })
+    ).resolves.toMatchObject({ key: "brand_new", value: "updated" });
+    expect(prisma.system_prompt_variables.update).toHaveBeenCalledTimes(1);
+  });
+});
