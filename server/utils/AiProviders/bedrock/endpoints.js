@@ -66,9 +66,25 @@ function isOpenAIModelId(modelId = "") {
   );
 }
 
-// Catalog model families that Mantle serves on `/openai/v1` instead of `/v1`,
-// per their Bedrock model cards. The wrong route returns a 400.
+// Catalog model ID prefixes that Mantle serves on `/openai/v1` instead of `/v1`.
+// The wrong route returns a 400. Extend without a code change via the
+// comma-separated AWS_BEDROCK_LLM_MANTLE_OPENAI_ROUTE_PREFIXES env.
 const MANTLE_OPENAI_ROUTE_PREFIXES = ["google.gemma-4", "xai.grok-"];
+
+/**
+ * Model ID prefixes routed to Mantle `/openai/v1`: the defaults plus any
+ * from AWS_BEDROCK_LLM_MANTLE_OPENAI_ROUTE_PREFIXES.
+ * @returns {string[]}
+ */
+function mantleOpenAIRoutePrefixes() {
+  const fromEnv = (
+    process.env.AWS_BEDROCK_LLM_MANTLE_OPENAI_ROUTE_PREFIXES || ""
+  )
+    .split(",")
+    .map((prefix) => prefix.trim())
+    .filter(Boolean);
+  return [...MANTLE_OPENAI_ROUTE_PREFIXES, ...fromEnv];
+}
 
 /**
  * Whether Mantle serves a catalog model on its `/openai/v1` route.
@@ -79,7 +95,7 @@ function isMantleOpenAIRouteModel(modelId = "") {
   if (!modelId) return false;
   return (
     isOpenAIModelId(modelId) ||
-    MANTLE_OPENAI_ROUTE_PREFIXES.some((prefix) => modelId.startsWith(prefix))
+    mantleOpenAIRoutePrefixes().some((prefix) => modelId.startsWith(prefix))
   );
 }
 
