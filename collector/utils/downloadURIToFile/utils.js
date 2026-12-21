@@ -70,7 +70,7 @@ function fitToByteLimit(stem, ext) {
 }
 
 /**
- * Builds the hotdir file name for a linked file from its host and decoded path,
+ * Builds the display name for a linked file from its host and decoded path,
  * keeping the script they are written in so the document is listed under the
  * name its owner gave it. The name is made safe to write on Linux, macOS and
  * Windows. A supported extension in the path is kept; otherwise one is
