@@ -307,7 +307,10 @@ const Workspace = {
       headers: baseHeaders(),
     });
 
-    const data = await response.json();
+    // A proxy in front can answer with an HTML error page.
+    const data = await response.json().catch(() => ({
+      error: `${response.status} ${response.statusText}`.trim(),
+    }));
     return { response, data };
   },
   parseFile: async function (slug, formData) {
