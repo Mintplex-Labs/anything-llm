@@ -7,7 +7,7 @@ const { ApiKey } = require("../../../models/apiKeys");
 const { WorkspaceChats } = require("../../../models/workspaceChats");
 const {
   getVectorDbClass,
-  resolveProviderConnector,
+  getEmbeddingEngineSelection,
 } = require("../../../utils/helpers");
 const { multiUserMode, reqBody, toBoundedInt } = require("../../../utils/http");
 const { validApiKey } = require("../../../utils/middleware/validApiKey");
@@ -934,15 +934,12 @@ function apiWorkspaceEndpoints(app) {
           return input;
         };
 
-        const { connector: LLMConnector } = await resolveProviderConnector({
-          workspace,
-          prompt: String(query),
-        });
-
+        // Similarity search only needs the embedding engine; the chat provider
+        // is irrelevant here and may not have credentials configured.
         const results = await VectorDb.performSimilaritySearch({
           namespace: workspace.slug,
           input: String(query),
-          LLMConnector,
+          LLMConnector: getEmbeddingEngineSelection(),
           similarityThreshold: parseSimilarityThreshold(),
           topN: parseTopN(),
           rerank: workspace?.vectorSearchMode === "rerank",
