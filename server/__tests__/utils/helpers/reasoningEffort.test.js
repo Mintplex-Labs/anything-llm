@@ -108,6 +108,27 @@ const MODELS_DEV = {
     // Thinking is mandatory and has no levels.
     "qwen/qwen3-30b-a3b-thinking-2507": [],
   },
+  bedrock: {
+    "eu.anthropic.claude-haiku-5-5": [
+      { type: "toggle" },
+      { type: "effort", values: ["low", "medium", "high", "xhigh", "max"] },
+    ],
+    "eu.anthropic.claude-haiku-4-5-20251001-v1:0": [
+      { type: "toggle" },
+      { type: "budget_tokens", min: 1024 },
+    ],
+    "openai.gpt-oss-120b": [
+      { type: "effort", values: ["low", "medium", "high"] },
+    ],
+    "google.gemma-4-31b": [{ type: "effort", values: ["none", "high"] }],
+    "us.openai.gpt-6-sol": [
+      {
+        type: "effort",
+        values: ["none", "low", "medium", "high", "xhigh", "max"],
+      },
+    ],
+    "qwen.qwen3-32b-v1:0": [{ type: "toggle" }],
+  },
 };
 
 function mockModelsDev(table = MODELS_DEV) {
@@ -152,6 +173,18 @@ describe("modelsDevReasoningCapabilities", () => {
     // A budget alone gives no levels - OpenRouter's effort-to-budget
     // conversion is not something a model lists.
     ["openrouter", "meituan/longcat-2.0", ["off", "on"]],
+    [
+      "bedrock",
+      "eu.anthropic.claude-haiku-5-5",
+      ["low", "medium", "high", "xhigh", "max"],
+    ],
+    ["bedrock", "openai.gpt-oss-120b", ["low", "medium", "high"]],
+    ["bedrock", "google.gemma-4-31b", ["off", "high"]],
+    [
+      "bedrock",
+      "us.openai.gpt-6-sol",
+      ["off", "low", "medium", "high", "xhigh", "max"],
+    ],
   ])("%s %s offers %j", (provider, model, expected) => {
     expect(modelsDevReasoningCapabilities(provider, model)).toEqual({
       reasoning: true,
@@ -169,6 +202,19 @@ describe("modelsDevReasoningCapabilities", () => {
     }
   );
 
+  // Bedrock has no documented way to send a bare thinking toggle, and the
+  // Messages API rejects an effort for models without effort support.
+  it.each([
+    "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "qwen.qwen3-32b-v1:0",
+    "google.gemma-3-27b-it",
+  ])("offers nothing for Bedrock %s, which lists no levels", (model) => {
+    expect(modelsDevReasoningCapabilities("bedrock", model)).toEqual({
+      reasoning: false,
+      reasoningOptions: [],
+    });
+  });
+
   it("drops levels it has no way to send", () => {
     expect(
       modelsDevReasoningCapabilities("openai", "future-model").reasoningOptions
@@ -182,7 +228,7 @@ describe("modelsDevReasoningCapabilities", () => {
     });
   });
 
-  it("only maps none to off for OpenAI, OpenRouter and Mistral", () => {
+  it("only maps none to off for OpenAI, OpenRouter, Mistral and Bedrock", () => {
     mockModelsDev({
       deepseek: { x: [{ type: "effort", values: ["none", "low"] }] },
     });
@@ -426,6 +472,26 @@ describe("reasoningParams", () => {
     ["mistral", "off", "mistral-small-2603", { reasoning_effort: "none" }],
     ["mistral", "low", "mistral-large-4", { reasoning_effort: "low" }],
     ["mistral", "max", "zai-glm-5-3", { reasoning_effort: "max" }],
+    [
+      "bedrock",
+      "low",
+      "eu.anthropic.claude-haiku-5-5",
+      { output_config: { effort: "low" } },
+    ],
+    [
+      "bedrock",
+      "high",
+      "us.openai.gpt-6-sol",
+      { reasoning: { effort: "high" } },
+    ],
+    [
+      "bedrock",
+      "off",
+      "us.openai.gpt-6-sol",
+      { reasoning: { effort: "none" } },
+    ],
+    ["bedrock", "low", "openai.gpt-oss-120b", { reasoning_effort: "low" }],
+    ["bedrock", "off", "google.gemma-4-31b", { reasoning_effort: "none" }],
   ])("%s %s (%s) -> %j", (provider, effort, model, expected) => {
     expect(reasoningParams(provider, effort, model)).toEqual(expected);
   });
@@ -440,7 +506,13 @@ describe("reasoningParams", () => {
   it.each([null, undefined, ""])(
     "sends nothing when the effort is %j",
     (effort) => {
-      for (const provider of ["openai", "anthropic", "gemini", "deepseek"])
+      for (const provider of [
+        "openai",
+        "anthropic",
+        "gemini",
+        "deepseek",
+        "bedrock",
+      ])
         expect(reasoningParams(provider, effort, "m")).toEqual({});
     }
   );

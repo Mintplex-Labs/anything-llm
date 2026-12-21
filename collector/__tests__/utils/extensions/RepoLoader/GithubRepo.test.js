@@ -813,11 +813,64 @@ describe("GitHubRepoLoader single file decoding", () => {
       branch: "main",
     });
     await loader.init();
+    fetchMock.mockClear();
     return loader.fetchSingleFile("README.md");
   }
 
+  const omittedContent = {
+    type: "file",
+    size: 4234910,
+    encoding: "none",
+    content: "",
+  };
+
+  async function fetchWithMetadata(metadata, rawResponse) {
+    const branch = "docs/v2";
+    fetchMock = mockGithubApi({ branches: [{ name: branch }] });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/acme/demo",
+      branch,
+      accessToken: "ghp_token",
+    });
+    await loader.init();
+    fetchMock.mockClear().mockResolvedValueOnce(jsonResponse(metadata));
+    if (rawResponse) fetchMock.mockResolvedValueOnce(rawResponse);
+    return loader.fetchSingleFile("words.txt");
+  }
+
+  test("requests raw text on the same ref when GitHub omits inline content", async () => {
+    const raw = new Response("café 東京");
+    await expect(fetchWithMetadata(omittedContent, raw)).resolves.toBe(
+      "café 東京"
+    );
+
+    const url =
+      "https://api.github.com/repos/acme/demo/contents/words.txt?ref=docs%2Fv2";
+    expect(requestedUrls(fetchMock)).toEqual([url, url]);
+    const [[, first], [, second]] = fetchMock.mock.calls;
+    expect(second.headers).toEqual({
+      ...first.headers,
+      Authorization: "Bearer ghp_token",
+      Accept: "application/vnd.github.raw+json",
+    });
+  });
+
+  test("returns null without reading a failed raw response as file text", async () => {
+    const raw = new Response("Forbidden", { status: 403 });
+    await expect(fetchWithMetadata(omittedContent, raw)).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(raw.bodyUsed).toBe(false);
+  });
+
+  test("does not request raw text for an empty file", async () => {
+    const empty = { ...omittedContent, size: 0 };
+    await expect(fetchWithMetadata(empty)).resolves.toBe("");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   test("keeps accented, CJK, and astral characters intact", async () => {
     await expect(fetchFile("café 東京 😀")).resolves.toBe("café 東京 😀");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   test("keeps a multi-byte character whose bytes straddle a base64 line break", async () => {
@@ -828,6 +881,7 @@ describe("GitHubRepoLoader single file decoding", () => {
 
   test("drops a leading byte order mark, as the initial import does", async () => {
     await expect(fetchFile("﻿first line")).resolves.toBe("first line");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   test("leaves plain ascii unchanged", async () => {

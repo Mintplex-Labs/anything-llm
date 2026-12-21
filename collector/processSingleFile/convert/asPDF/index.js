@@ -20,6 +20,45 @@ function pdfAuthor(info) {
   return info?.Author || info?.Creator || null;
 }
 
+/**
+ * Whether a page from PDFLoader has printed text, not only form field values.
+ * @param {Object} doc - one page from PDFLoader
+ * @returns {boolean}
+ */
+function hasPageText(doc) {
+  if (!doc.pageContent?.length) return false;
+  return doc.pageContent !== doc.metadata?.formFields?.join("\n");
+}
+
+/**
+ * Adds the form field values PDFLoader found on each page to the OCR text of
+ * that page. A page OCR returned nothing for keeps its field values alone.
+ * @param {Object[]} ocrDocs - pages from OCRLoader
+ * @param {Object[]} pdfDocs - pages from PDFLoader
+ * @returns {Object[]}
+ */
+function withFormFields(ocrDocs, pdfDocs) {
+  const pages = new Map(
+    ocrDocs.map((doc) => [doc.metadata?.loc?.pageNumber, doc])
+  );
+  for (const pdfDoc of pdfDocs) {
+    const fields = pdfDoc.metadata?.formFields;
+    if (!fields?.length) continue;
+    const pageNumber = pdfDoc.metadata.loc.pageNumber;
+    const ocrDoc = pages.get(pageNumber);
+    if (!ocrDoc) {
+      pages.set(pageNumber, pdfDoc);
+      continue;
+    }
+    ocrDoc.pageContent = [ocrDoc.pageContent?.trim(), fields.join("\n")]
+      .filter(Boolean)
+      .join("\n\n");
+  }
+  return [...pages.values()].sort(
+    (a, b) => a.metadata.loc.pageNumber - b.metadata.loc.pageNumber
+  );
+}
+
 async function asPdf({
   fullFilePath = "",
   filename = "",
@@ -35,18 +74,23 @@ async function asPdf({
   let docs = await pdfLoader.load();
 
   // A scan can carry a text layer with no text in it, which gives empty pages.
-  if (!docs.some((doc) => doc.pageContent?.length)) {
+  // A scan made into a fillable form gives only its field values, so its
+  // printed text still needs OCR.
+  if (!docs.some(hasPageText)) {
     console.log(
       `[asPDF] No text content found for ${filename}. Will attempt OCR parse.`
     );
     try {
-      docs = await new OCRLoader({
+      const ocrDocs = await new OCRLoader({
         targetLanguages: options?.ocr?.langList,
       }).ocrPDF(fullFilePath);
+      docs = withFormFields(ocrDocs, docs);
     } catch (error) {
       console.error(`[asPDF] OCR failed for ${filename}: ${error.message}`);
-      if (!options.absolutePath) trashFile(fullFilePath);
-      return { success: false, reason: error.message, documents: [] };
+      if (!docs.some((doc) => doc.pageContent?.length)) {
+        if (!options.absolutePath) trashFile(fullFilePath);
+        return { success: false, reason: error.message, documents: [] };
+      }
     }
   }
 

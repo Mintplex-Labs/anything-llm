@@ -66,6 +66,39 @@ function isOpenAIModelId(modelId = "") {
   );
 }
 
+// Catalog model ID prefixes that Mantle serves on `/openai/v1` instead of `/v1`.
+// The wrong route returns a 400. Extend without a code change via the
+// comma-separated AWS_BEDROCK_LLM_MANTLE_OPENAI_ROUTE_PREFIXES env.
+const MANTLE_OPENAI_ROUTE_PREFIXES = ["google.gemma-4", "xai.grok-"];
+
+/**
+ * Model ID prefixes routed to Mantle `/openai/v1`: the defaults plus any
+ * from AWS_BEDROCK_LLM_MANTLE_OPENAI_ROUTE_PREFIXES.
+ * @returns {string[]}
+ */
+function mantleOpenAIRoutePrefixes() {
+  const fromEnv = (
+    process.env.AWS_BEDROCK_LLM_MANTLE_OPENAI_ROUTE_PREFIXES || ""
+  )
+    .split(",")
+    .map((prefix) => prefix.trim())
+    .filter(Boolean);
+  return [...MANTLE_OPENAI_ROUTE_PREFIXES, ...fromEnv];
+}
+
+/**
+ * Whether Mantle serves a catalog model on its `/openai/v1` route.
+ * @param {string|null} modelId
+ * @returns {boolean}
+ */
+function isMantleOpenAIRouteModel(modelId = "") {
+  if (!modelId) return false;
+  return (
+    isOpenAIModelId(modelId) ||
+    mantleOpenAIRoutePrefixes().some((prefix) => modelId.startsWith(prefix))
+  );
+}
+
 /**
  * Base host for the Mantle (OpenAI-compatible catalog) endpoint.
  * @param {string} region
@@ -103,18 +136,19 @@ function controlPlaneHost(region) {
 }
 
 /**
- * OpenAI-compatible base URL for chat completions. OpenAI GPT models use the
- * `/openai/v1` route: inference profile IDs on bedrock-runtime, plain catalog
- * IDs on Mantle. All other models use Mantle `/v1`.
+ * OpenAI-compatible base URL for chat completions. Inference profile IDs are
+ * only served by the bedrock-runtime `/openai/v1` route. Mantle serves OpenAI
+ * GPT, Gemma 4 and Grok catalog IDs on `/openai/v1` and all other catalog IDs
+ * on `/v1`.
  * @param {string} region
  * @param {string|null} modelId
  * @returns {string}
  */
 function openaiBaseURL(region, modelId = "") {
-  if (!isOpenAIModelId(modelId)) return `${mantleHost(region)}/v1`;
-  return isInferenceProfileId(modelId)
-    ? `${runtimeHost(region)}/openai/v1`
-    : `${mantleHost(region)}/openai/v1`;
+  if (isInferenceProfileId(modelId)) return `${runtimeHost(region)}/openai/v1`;
+  return isMantleOpenAIRouteModel(modelId)
+    ? `${mantleHost(region)}/openai/v1`
+    : `${mantleHost(region)}/v1`;
 }
 
 /**
@@ -134,6 +168,7 @@ function anthropicBaseURL(region, modelId = "") {
 module.exports = {
   isInferenceProfileId,
   isOpenAIModelId,
+  isMantleOpenAIRouteModel,
   mantleHost,
   runtimeHost,
   controlPlaneHost,

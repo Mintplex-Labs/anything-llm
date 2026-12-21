@@ -284,11 +284,14 @@ class AgentFlows {
               }
               aibitat.introspect(`${flow.name} completed successfully`);
 
-              // If the flow result has directOutput, return it
-              // as the aibitat result so that no other processing is done
-              if (!!result.directOutput) {
+              // An empty result has nothing to show, so the model answers instead.
+              const directValue = result.directOutput?.value;
+              if (
+                result.directOutput &&
+                ![undefined, ""].includes(directValue)
+              ) {
                 aibitat.skipHandleExecution = true;
-                return AgentFlows.stringifyResult(result.directOutput);
+                return AgentFlows.stringifyResult(directValue);
               }
 
               return AgentFlows.stringifyResult(result);
@@ -302,7 +305,7 @@ class AgentFlows {
 
   /**
    * Stringify the result of a flow execution or return the input as is
-   * @param {Object|string} input - The result to stringify
+   * @param {*} input - The result to stringify
    * @returns {string} The stringified result
    */
   static stringifyResult(input) {

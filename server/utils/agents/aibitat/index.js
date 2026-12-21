@@ -1137,7 +1137,7 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
     if (completionStream.functionCall) {
       const { name, arguments: args } = completionStream.functionCall;
       const fn = this.functions.get(name);
-      const reachedToolLimit = depth >= this.maxToolCalls;
+      const reachedToolLimit = depth + 1 >= this.maxToolCalls;
 
       if (reachedToolLimit) {
         this.handlerProps?.log?.(
@@ -1307,7 +1307,7 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
     if (completion.functionCall) {
       const { name, arguments: args } = completion.functionCall;
       const fn = this.functions.get(name);
-      const reachedToolLimit = depth >= this.maxToolCalls;
+      const reachedToolLimit = depth + 1 >= this.maxToolCalls;
 
       if (reachedToolLimit) {
         this.handlerProps?.log?.(
@@ -1623,7 +1623,10 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       case "textgenwebui":
         return new Providers.TextWebGenUiProvider({});
       case "bedrock":
-        return new Providers.AWSBedrockProvider({ model: config.model });
+        return new Providers.AWSBedrockProvider({
+          model: config.model,
+          reasoningEffort,
+        });
       case "fireworksai":
         return new Providers.FireworksAIProvider({ model: config.model });
       case "nvidia-nim":

@@ -1,4 +1,5 @@
 const { MODEL_PRICING } = require("./modelPricing");
+const { isOpenAIModelId } = require("../AiProviders/bedrock/endpoints");
 
 /**
  * Every effort level a chat session can pick. Which of these a request may actually carry depends on the provider
@@ -70,7 +71,7 @@ function modelsDevOptions(provider, model) {
  * The reasoning capabilities models.dev lists for a cloud model, as levels
  * this provider's request format can send. A model models.dev does not list
  * gets no reasoning controls.
- * @param {"openai"|"gemini"|"deepseek"|"openrouter"|"mistral"} provider
+ * @param {"openai"|"gemini"|"deepseek"|"openrouter"|"mistral"|"bedrock"} provider
  * @param {string} model
  * @returns {{reasoning: 'unknown'|boolean, reasoningOptions: string[]}}
  */
@@ -79,7 +80,9 @@ function modelsDevReasoningCapabilities(provider, model) {
   if (!options) return { reasoning: "unknown", reasoningOptions: [] };
 
   const levels = new Set();
-  const noneIsOff = ["openai", "openrouter", "mistral"].includes(provider);
+  const noneIsOff = ["openai", "openrouter", "mistral", "bedrock"].includes(
+    provider
+  );
   for (const value of options.effortValues)
     levels.add(noneIsOff && value === "none" ? "off" : value);
   if (["deepseek", "openrouter"].includes(provider) && options.toggle) {
@@ -191,6 +194,16 @@ function reasoningParams(provider, effort = null, model = null) {
     case "generic-openai":
       // OpenAI's Chat Completions field - "none" turns reasoning off.
       // https://developers.openai.com/api/docs/guides/reasoning
+      return { reasoning_effort: effort === "off" ? "none" : effort };
+    case "bedrock":
+      // Bedrock serves each model family on its own API - see AWSBedrockLLM.
+      // Anthropic models take the Messages API effort, OpenAI GPT models the
+      // Responses API one and every other model the Chat Completions one,
+      // which only accepts "none" to turn reasoning off.
+      if (model?.includes("anthropic"))
+        return reasoningParams("anthropic", effort, model);
+      if (isOpenAIModelId(model))
+        return { reasoning: { effort: effort === "off" ? "none" : effort } };
       return { reasoning_effort: effort === "off" ? "none" : effort };
     case "deepseek":
       // https://api-docs.deepseek.com/guides/thinking_mode
