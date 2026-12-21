@@ -1,5 +1,10 @@
 const { OpenAiLLM } = require("../../../../utils/AiProviders/openAi");
 const { AnthropicLLM } = require("../../../../utils/AiProviders/anthropic");
+const { AWSBedrockLLM } = require("../../../../utils/AiProviders/bedrock");
+const { MODEL_PRICING } = require("../../../../utils/helpers/modelPricing");
+const {
+  LLMPerformanceMonitor,
+} = require("../../../../utils/helpers/chat/LLMPerformanceMonitor");
 
 const ORIGINAL_ENV = process.env;
 const messages = [
@@ -79,5 +84,128 @@ describe("AnthropicLLM reasoning request body", () => {
     const { llm, body } = anthropicWithCapturedBody("claude-haiku-4-5");
     await llm.getChatCompletion(messages);
     expect(body()).not.toHaveProperty("output_config");
+  });
+});
+
+/**
+ * Bedrock connector whose three clients (Messages, Responses, Chat
+ * Completions) capture the request body instead of calling AWS.
+ */
+function bedrockWithCapturedBody(model) {
+  process.env.AWS_BEDROCK_LLM_API_KEY = "test-key";
+  process.env.AWS_BEDROCK_LLM_REGION = "eu-central-1";
+  jest.spyOn(console, "log").mockImplementation(() => {});
+  jest
+    .spyOn(LLMPerformanceMonitor, "measureStream")
+    .mockImplementation(async ({ func }) => func);
+  const llm = new AWSBedrockLLM({}, model);
+  const calls = [];
+  const capture = (result) =>
+    jest.fn((body) => {
+      calls.push(body);
+      return result;
+    });
+  llm.anthropic = {
+    messages: {
+      stream: capture({
+        finalMessage: async () => ({
+          content: [{ type: "text", text: "hello" }],
+          usage: { input_tokens: 1, output_tokens: 1 },
+        }),
+      }),
+    },
+  };
+  llm.openai = {
+    responses: {
+      create: capture(
+        Promise.resolve({
+          output_text: "hello",
+          usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+        })
+      ),
+    },
+    chat: {
+      completions: {
+        create: capture(
+          Promise.resolve({
+            choices: [{ message: { content: "hello" } }],
+            usage: {},
+          })
+        ),
+      },
+    },
+  };
+  return { llm, body: () => calls[0] };
+}
+
+describe("AWSBedrockLLM reasoning request body", () => {
+  it.each([
+    [
+      "eu.anthropic.claude-haiku-5-5",
+      "low",
+      { output_config: { effort: "low" } },
+    ],
+    ["us.openai.gpt-6-sol", "high", { reasoning: { effort: "high" } }],
+    ["openai.gpt-oss-120b", "low", { reasoning_effort: "low" }],
+    ["google.gemma-4-31b", "off", { reasoning_effort: "none" }],
+  ])(
+    "%s sends %s as %j in the format of the API it is served on",
+    async (model, reasoningEffort, expected) => {
+      for (const method of ["getChatCompletion", "streamGetChatCompletion"]) {
+        const { llm, body } = bedrockWithCapturedBody(model);
+        await llm[method](messages, { reasoningEffort });
+        expect(body()).toMatchObject(expected);
+      }
+    }
+  );
+
+  it.each([
+    "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "us.openai.gpt-6-sol",
+    "openai.gpt-oss-120b",
+  ])("%s sends no reasoning fields without an effort", async (model) => {
+    for (const method of ["getChatCompletion", "streamGetChatCompletion"]) {
+      const { llm, body } = bedrockWithCapturedBody(model);
+      await llm[method](messages);
+      expect(body()).not.toHaveProperty("output_config");
+      expect(body()).not.toHaveProperty("reasoning");
+      expect(body()).not.toHaveProperty("reasoning_effort");
+    }
+  });
+});
+
+describe("AWSBedrockLLM.getModelCapabilities", () => {
+  beforeEach(() => {
+    jest
+      .spyOn(MODEL_PRICING, "getReasoningOptions")
+      .mockImplementation((provider, model) =>
+        provider === "bedrock" && model === "eu.anthropic.claude-haiku-5-5"
+          ? [
+              { type: "toggle" },
+              {
+                type: "effort",
+                values: ["low", "medium", "high", "xhigh", "max"],
+              },
+            ]
+          : []
+      );
+  });
+
+  it("offers the levels models.dev lists for the model", async () => {
+    const { llm } = bedrockWithCapturedBody("eu.anthropic.claude-haiku-5-5");
+    expect(await llm.getModelCapabilities()).toEqual({
+      reasoning: true,
+      reasoningOptions: ["low", "medium", "high", "xhigh", "max"],
+    });
+  });
+
+  it("offers nothing for a model without levels", async () => {
+    const { llm } = bedrockWithCapturedBody(
+      "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+    );
+    expect(await llm.getModelCapabilities()).toEqual({
+      reasoning: false,
+      reasoningOptions: [],
+    });
   });
 });

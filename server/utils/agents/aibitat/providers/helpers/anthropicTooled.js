@@ -156,7 +156,7 @@ function handleAnthropicError(error) {
  * @param {Array} messages - Raw aibitat message history
  * @param {Array} functions - Aibitat function definitions
  * @param {function|null} eventHandler - Stream event handler
- * @param {{provider?: object, systemPromptBuilder?: function, extraCreateOptions?: object}} options
+ * @param {{provider?: object, systemPromptBuilder?: function, extraCreateOptions?: object}} options - `provider.reasoningConfig`, when set, is added to the request body
  * @returns {Promise<{textResponse: string, functionCall: object|null, cost: number, uuid: string, usage: object|null}>}
  */
 async function anthropicTooledStream(
@@ -189,6 +189,7 @@ async function anthropicTooledStream(
               tool_choice: { type: "auto", disable_parallel_tool_use: true },
             }
           : {}),
+        ...(provider?.reasoningConfig ?? {}),
       },
       extraCreateOptions
     );
@@ -302,7 +303,7 @@ async function anthropicTooledStream(
  * @param {number} maxTokens - Maximum output tokens
  * @param {Array} messages - Raw aibitat message history
  * @param {Array} functions - Aibitat function definitions
- * @param {{provider?: object, systemPromptBuilder?: function, extraCreateOptions?: object}} options
+ * @param {{provider?: object, systemPromptBuilder?: function, extraCreateOptions?: object}} options - `provider.reasoningConfig`, when set, is added to the request body
  * @returns {Promise<{textResponse?: string, result?: null, functionCall?: object, cost: number, usage: object|null}>}
  */
 async function anthropicTooledComplete(
@@ -333,6 +334,7 @@ async function anthropicTooledComplete(
               tool_choice: { type: "auto", disable_parallel_tool_use: true },
             }
           : {}),
+        ...(provider?.reasoningConfig ?? {}),
       },
       extraCreateOptions
     );
