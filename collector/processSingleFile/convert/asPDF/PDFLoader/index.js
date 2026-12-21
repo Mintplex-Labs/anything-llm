@@ -63,6 +63,7 @@ class PDFLoader {
             totalPages: pdf.numPages,
           },
           loc: { pageNumber: i },
+          ...(fields.length ? { formFields: fields } : {}),
         },
       });
     }
