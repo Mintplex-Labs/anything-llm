@@ -17,7 +17,7 @@ import { useTranslation } from "react-i18next";
 import Appearance from "@/models/appearance";
 import usePromptInputStorage from "@/hooks/usePromptInputStorage";
 import ToolsMenu, { TOOLS_MENU_KEYBOARD_EVENT } from "./ToolsMenu";
-import { useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useIsAgentSessionActive } from "@/utils/chat/agent";
 import { isMobile } from "react-device-detect";
 
@@ -60,11 +60,21 @@ export default function PromptInput({
   const [_, setFocused] = useState(false);
   const undoStack = useRef([]);
   const redoStack = useRef([]);
+  const selectionRef = useRef({ start: 0, end: 0 });
+  const restoreTimerRef = useRef(null);
   const { textSize, textSizeClass } = useTextSize();
   // iOS Safari zooms into inputs under 16px on focus, so mobile devices get at least 16px.
   const inputTextSizeClass =
     isMobile && textSize !== "large" ? "text-[16px]" : textSizeClass;
   const [searchParams] = useSearchParams();
+  const { slug: routeSlug, threadSlug: routeThreadSlug } = useParams();
+  const historyScopeKey =
+    threadSlug ??
+    routeThreadSlug ??
+    workspaceSlug ??
+    workspace?.slug ??
+    routeSlug ??
+    null;
 
   // Synchronizes prompt input value with localStorage, scoped to the current thread.
   usePromptInputStorage({
@@ -94,10 +104,19 @@ export default function PromptInput({
    */
   function handlePromptUpdate(e) {
     const { messageContent, writeMode = "replace" } = e?.detail ?? {};
+    if (writeMode === "replace" && (messageContent ?? "") === "") {
+      resetHistory();
+      resetTextAreaHeight();
+      setPromptInput("");
+      return;
+    }
+
+    debouncedSaveState.cancel();
+    redoStack.current = [];
     if (writeMode === "append") setPromptInput((prev) => prev + messageContent);
     else if (writeMode === "prepend")
       setPromptInput((prev) => messageContent + " " + prev);
-    else setPromptInput(messageContent ?? "");
+    else setPromptInput(messageContent);
   }
 
   useEffect(() => {
@@ -112,30 +131,93 @@ export default function PromptInput({
     resetTextAreaHeight();
   }, [isStreaming]);
 
-  /**
-   * Save the current state before changes
-   * @param {number} adjustment
-   */
-  function saveCurrentState(adjustment = 0) {
+  function clearRestoreTimer() {
+    if (restoreTimerRef.current) {
+      clearTimeout(restoreTimerRef.current);
+      restoreTimerRef.current = null;
+    }
+  }
+
+  function scheduleSelectionRestore(start, end) {
+    clearRestoreTimer();
+    restoreTimerRef.current = setTimeout(() => {
+      restoreTimerRef.current = null;
+      if (!textareaRef.current) return;
+      textareaRef.current.setSelectionRange(start, end);
+      adjustTextArea({ target: textareaRef.current });
+      syncSelectionFromTextarea();
+    }, 0);
+  }
+
+  function syncSelectionFromTextarea() {
     if (!textareaRef.current) return;
-    if (undoStack.current.length >= MAX_EDIT_STACK_SIZE)
-      undoStack.current.shift();
-    undoStack.current.push({
+    selectionRef.current = {
+      start: textareaRef.current.selectionStart,
+      end: textareaRef.current.selectionEnd,
+    };
+  }
+
+  function pushHistoryState(stackRef, state) {
+    if (stackRef.current.length >= MAX_EDIT_STACK_SIZE)
+      stackRef.current.shift();
+    stackRef.current.push(state);
+  }
+
+  /**
+   * Save the current state before changes.
+   * When triggered from handleChange, use the pre-change selection stored in
+   * selectionRef instead of the post-mutation DOM selection.
+   * @param {boolean} useTrackedSelection
+   */
+  function saveCurrentState(useTrackedSelection = false) {
+    if (!textareaRef.current) return;
+    if (!useTrackedSelection) debouncedSaveState.cancel();
+    const selection = useTrackedSelection
+      ? selectionRef.current
+      : {
+          start: textareaRef.current.selectionStart,
+          end: textareaRef.current.selectionEnd,
+        };
+    pushHistoryState(undoStack, {
       value: promptInput,
-      cursorPositionStart: textareaRef.current.selectionStart + adjustment,
-      cursorPositionEnd: textareaRef.current.selectionEnd + adjustment,
+      cursorPositionStart: selection.start,
+      cursorPositionEnd: selection.end,
     });
   }
   const saveCurrentStateRef = useRef(saveCurrentState);
   saveCurrentStateRef.current = saveCurrentState;
   const debouncedSaveState = useMemo(
     () =>
-      debounce((adjustment) => saveCurrentStateRef.current(adjustment), 250, {
-        leading: true,
-        trailing: false,
-      }),
+      debounce(
+        (useTrackedSelection) =>
+          saveCurrentStateRef.current(useTrackedSelection),
+        250,
+        {
+          leading: true,
+          trailing: false,
+        }
+      ),
     []
   );
+
+  function resetHistory() {
+    debouncedSaveState.cancel();
+    clearRestoreTimer();
+    undoStack.current = [];
+    redoStack.current = [];
+    selectionRef.current = { start: 0, end: 0 };
+  }
+
+  useEffect(() => {
+    resetHistory();
+  }, [historyScopeKey]);
+
+  useEffect(() => {
+    return () => {
+      debouncedSaveState.cancel();
+      clearRestoreTimer();
+    };
+  }, [debouncedSaveState]);
 
   function handleSubmit(e) {
     // Ignore submits from portaled modals (slash command preset forms)
@@ -151,7 +233,7 @@ export default function PromptInput({
   }
 
   /**
-   * Apply one undo/redo step between history stacks and restore cursor position.
+   * Apply one undo/redo step between history stacks and restore cursor position and height.
    * @param {React.MutableRefObject<Array>} sourceStack
    * @param {React.MutableRefObject<Array>} targetStack
    */
@@ -162,18 +244,32 @@ export default function PromptInput({
     // Typing after an undo/redo starts a new burst.
     debouncedSaveState.cancel();
 
-    targetStack.current.push({
+    pushHistoryState(targetStack, {
       value: promptInput,
       cursorPositionStart: textareaRef.current.selectionStart,
       cursorPositionEnd: textareaRef.current.selectionEnd,
     });
     setPromptInput(targetState.value);
-    setTimeout(() => {
-      textareaRef.current?.setSelectionRange(
-        targetState.cursorPositionStart,
-        targetState.cursorPositionEnd
-      );
-    }, 0);
+    scheduleSelectionRestore(
+      targetState.cursorPositionStart,
+      targetState.cursorPositionEnd
+    );
+  }
+
+  /**
+   * Intercept browser/Electron menu or context-menu undo/redo actions
+   * (historyUndo / historyRedo) so native history never mutates the controlled textarea.
+   * @param {InputEvent} e
+   */
+  function handleBeforeInput(e) {
+    const inputType = e.nativeEvent?.inputType;
+    if (inputType === "historyUndo") {
+      e.preventDefault();
+      applyHistoryStep(undoStack, redoStack);
+    } else if (inputType === "historyRedo") {
+      e.preventDefault();
+      applyHistoryStep(redoStack, undoStack);
+    }
   }
 
   /**
@@ -228,6 +324,8 @@ export default function PromptInput({
       return;
     }
 
+    if (event.nativeEvent?.isComposing) return;
+
     // Is simple enter key press w/o shift key
     if (event.keyCode === 13 && !event.shiftKey) {
       event.preventDefault();
@@ -260,7 +358,10 @@ export default function PromptInput({
     ) {
       event.preventDefault();
       applyHistoryStep(undoStack, redoStack);
+      return;
     }
+
+    syncSelectionFromTextarea();
   }
 
   function adjustTextArea(event) {
@@ -300,6 +401,9 @@ export default function PromptInput({
     const pasteText = e.clipboardData.getData("text/plain");
     if (pasteText) {
       const textarea = textareaRef.current;
+      if (!textarea) return;
+      saveCurrentState(false);
+      redoStack.current = [];
       const start = textarea.selectionStart;
       const end = textarea.selectionEnd;
       const newPromptInput =
@@ -310,17 +414,19 @@ export default function PromptInput({
 
       // Set the cursor position after the pasted text
       // we need to use setTimeout to prevent the cursor from being set to the end of the text
-      setTimeout(() => {
-        textarea.selectionStart = textarea.selectionEnd =
-          start + pasteText.length;
-        adjustTextArea({ target: textarea });
-      }, 0);
+      const cursorPos = start + pasteText.length;
+      scheduleSelectionRestore(cursorPos, cursorPos);
     }
     return;
   }
 
   function handleChange(e) {
-    debouncedSaveState(-1);
+    redoStack.current = [];
+    debouncedSaveState(true);
+    selectionRef.current = {
+      start: e.target.selectionStart,
+      end: e.target.selectionEnd,
+    };
     adjustTextArea(e);
     const value = e.target.value;
     setPromptInput(value);
@@ -368,14 +474,18 @@ export default function PromptInput({
                 <textarea
                   id={PROMPT_INPUT_ID}
                   ref={textareaRef}
+                  onBeforeInput={handleBeforeInput}
                   onChange={handleChange}
                   onKeyDown={captureEnterOrUndo}
-                  onPaste={(e) => {
-                    saveCurrentState();
-                    handlePasteEvent(e);
-                  }}
+                  onKeyUp={syncSelectionFromTextarea}
+                  onMouseUp={syncSelectionFromTextarea}
+                  onContextMenu={syncSelectionFromTextarea}
+                  onPaste={handlePasteEvent}
                   required={true}
-                  onFocus={() => setFocused(true)}
+                  onFocus={() => {
+                    setFocused(true);
+                    syncSelectionFromTextarea();
+                  }}
                   onBlur={(e) => {
                     setFocused(false);
                     adjustTextArea(e);
