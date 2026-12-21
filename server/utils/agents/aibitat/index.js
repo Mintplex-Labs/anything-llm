@@ -1623,7 +1623,10 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       case "textgenwebui":
         return new Providers.TextWebGenUiProvider({});
       case "bedrock":
-        return new Providers.AWSBedrockProvider({ model: config.model });
+        return new Providers.AWSBedrockProvider({
+          model: config.model,
+          reasoningEffort,
+        });
       case "fireworksai":
         return new Providers.FireworksAIProvider({ model: config.model });
       case "nvidia-nim":
