@@ -671,7 +671,6 @@ export default function useDocumentPicker({ slug }) {
           items = (result?.documents ?? []).filter(
             (file) => !workspaceDocpaths.has(`${folder.name}/${file.name}`)
           );
-          // Keep the full list so removing these files empties the folder.
           if (result)
             dispatch({
               type: "folder-loaded",
