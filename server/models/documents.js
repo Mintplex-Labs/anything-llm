@@ -422,6 +422,7 @@ const Document = {
       // upsert we will then have the cache of the document - making n+1 embeds faster. If we parallelize this
       // we will have to do a lot of extra work to ensure that the document is not embedded more than once.
       const failures = [];
+      let succeeded = 0;
       for (const docLocation of locations) {
         for (const workspace of workspaces) {
           const { failedToEmbed = [], errors = [] } =
@@ -432,13 +433,14 @@ const Document = {
             );
             break;
           }
+          succeeded++;
           console.log(`Document embedded into workspace ${workspace.slug}...`);
         }
       }
 
       return {
         success: failures.length === 0,
-        partial: failures.length > 0 && failures.length < locations.length,
+        partial: failures.length > 0 && succeeded > 0,
         error: failures.length > 0 ? failures.join("; ") : null,
       };
     },
