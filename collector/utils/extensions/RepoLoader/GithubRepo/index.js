@@ -115,6 +115,13 @@ async function fetchGithubFile({
       reason: "Could not prepare GitHub repo for loading! Check URL or PAT.",
     };
 
+  if (branch && repo.branch !== branch)
+    return {
+      success: false,
+      content: null,
+      reason: "Could not resolve the original GitHub branch for this file.",
+    };
+
   console.log(
     `-- Working GitHub ${repo.author}/${repo.project}:${repo.branch} file:${sourceFilePath} --`
   );

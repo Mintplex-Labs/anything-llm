@@ -387,6 +387,44 @@ describe("GitHubRepoLoader default branch", () => {
   });
 });
 
+describe("fetchGithubFile branch selection", () => {
+  const { fetchGithubFile } = jest.requireActual(
+    "../../../../utils/extensions/RepoLoader/GithubRepo"
+  );
+  const file = {
+    repoUrl: "https://github.com/org/repo",
+    sourceFilePath: "README.md",
+  };
+
+  test("a deleted branch fails before requesting the default branch's file", async () => {
+    const fetchMock = mockGithubApi({ files: { "README.md": "# main" } });
+
+    const result = await fetchGithubFile({ ...file, branch: "deleted" });
+
+    expect(requestedUrls(fetchMock)).not.toContainEqual(
+      expect.stringContaining("/contents/")
+    );
+    expect(result).toMatchObject({ success: false, content: null });
+  });
+
+  test.each([
+    ["feature", "feature"],
+    [undefined, "main"],
+  ])("branch %p fetches the file from %s", async (branch, expected) => {
+    const fetchMock = mockGithubApi({
+      branches: [{ name: "main" }, { name: "feature" }],
+      files: { "README.md": "# hello" },
+    });
+
+    const result = await fetchGithubFile({ ...file, branch });
+
+    expect(requestedUrls(fetchMock)).toContain(
+      `https://api.github.com/repos/org/repo/contents/README.md?ref=${expected}`
+    );
+    expect(result).toMatchObject({ success: true, content: "# hello" });
+  });
+});
+
 describe("GitHubRepoLoader request urls", () => {
   test("github.com requests are byte for byte what they were before", async () => {
     const fetchMock = mockGithubApi({ files: { "README.md": "# hello" } });
