@@ -1136,114 +1136,120 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
 
     if (completionStream.functionCall) {
       const { name, arguments: args } = completionStream.functionCall;
-      const fn = this.functions.get(name);
       const reachedToolLimit = depth >= this.maxToolCalls;
 
+      // `depth` is how many tools have already run this turn. At the cap,
+      // skip this call and ask once more with no tools for a final answer.
       if (reachedToolLimit) {
-        this.handlerProps?.log?.(
-          `[warning]: Maximum tool call limit (${this.maxToolCalls}) reached. Executing final tool call then generating response.`
-        );
-        this?.introspect?.(
-          `Maximum tool call limit (${this.maxToolCalls}) reached. After this tool I will generate a final response.`
-        );
-      }
+        if (functions?.length) {
+          this.handlerProps?.log?.(
+            `[warning]: Maximum tool call limit (${this.maxToolCalls}) reached. Generating final response without additional tool calls.`
+          );
+          this?.introspect?.(
+            `Maximum tool call limit (${this.maxToolCalls}) reached. Generating a final response from what I have so far.`
+          );
+          return await this.handleAsyncExecution(messages, [], byAgent, depth);
+        }
+      } else {
+        const fn = this.functions.get(name);
 
-      if (!fn) {
+        if (!fn) {
+          return await this.handleAsyncExecution(
+            [
+              ...messages,
+              {
+                name,
+                role: "function",
+                content: `Function "${name}" not found. Try again.`,
+                originalFunctionCall: completionStream.functionCall,
+              },
+            ],
+            functions,
+            byAgent,
+            depth + 1
+          );
+        }
+
+        fn.caller = byAgent || "agent";
+
+        if (this.providerInstance?.verbose) {
+          this?.introspect?.(
+            `${fn.caller} is executing \`${name}\` tool ${JSON.stringify(args, null, 2)}`
+          );
+        }
+
+        this.handlerProps?.log?.(
+          `[debug]: ${fn.caller} is attempting to call \`${name}\` tool ${JSON.stringify(args, null, 2)}`
+        );
+
+        const result = await fn.handler(args);
+        Telemetry.sendTelemetry("agent_tool_call", { tool: name }, null, true);
+        this.emitter.emit("toolCallResult", {
+          toolName: name,
+          arguments: args,
+          result,
+        });
+
+        /**
+         * If the tool call has direct output enabled, return the result directly to the chat
+         * without any further processing and no further tool calls will be run.
+         * For streaming, we need to return the result directly to the chat via the event handler
+         * or else no response will be sent to the chat.
+         */
+        if (this.skipHandleExecution) {
+          this.skipHandleExecution = false;
+          this?.introspect?.(
+            `The tool call has direct output enabled! The result will be returned directly to the chat without any further processing and no further tool calls will be run.`
+          );
+          this?.introspect?.(`Tool use completed.`);
+          this.handlerProps?.log?.(
+            `${fn.caller} tool call resulted in direct output! Returning raw result as string. NO MORE TOOL CALLS WILL BE EXECUTED.`
+          );
+          const directOutputUUID = completionStream?.uuid || v4();
+          eventHandler?.("reportStreamEvent", {
+            type: "fullTextResponse",
+            uuid: directOutputUUID,
+            content: result,
+          });
+          eventHandler?.("reportStreamEvent", {
+            type: "usageMetrics",
+            uuid: directOutputUUID,
+            metrics: this.providerInstance.getCumulativeUsage(),
+          });
+          this?.flushCitations?.(directOutputUUID);
+          this?.emitChatId?.(directOutputUUID);
+          return result;
+        }
+
+        const toolAttachments = this.collectToolAttachments();
+        const newMessages = [
+          ...messages,
+          {
+            name,
+            role: "function",
+            content: result,
+            originalFunctionCall: completionStream.functionCall,
+          },
+        ];
+
+        if (toolAttachments.length > 0) {
+          this.handlerProps?.log?.(
+            `[debug]: Injecting ${toolAttachments.length} image attachment(s) from tool result`
+          );
+          newMessages.push({
+            role: "user",
+            content: "[Attached image(s) from tool result]",
+            attachments: toolAttachments,
+          });
+        }
+
         return await this.handleAsyncExecution(
-          [
-            ...messages,
-            {
-              name,
-              role: "function",
-              content: `Function "${name}" not found. Try again.`,
-              originalFunctionCall: completionStream.functionCall,
-            },
-          ],
-          reachedToolLimit ? [] : functions,
+          newMessages,
+          functions,
           byAgent,
           depth + 1
         );
       }
-
-      fn.caller = byAgent || "agent";
-
-      if (this.providerInstance?.verbose) {
-        this?.introspect?.(
-          `${fn.caller} is executing \`${name}\` tool ${JSON.stringify(args, null, 2)}`
-        );
-      }
-
-      this.handlerProps?.log?.(
-        `[debug]: ${fn.caller} is attempting to call \`${name}\` tool ${JSON.stringify(args, null, 2)}`
-      );
-
-      const result = await fn.handler(args);
-      Telemetry.sendTelemetry("agent_tool_call", { tool: name }, null, true);
-      this.emitter.emit("toolCallResult", {
-        toolName: name,
-        arguments: args,
-        result,
-      });
-
-      /**
-       * If the tool call has direct output enabled, return the result directly to the chat
-       * without any further processing and no further tool calls will be run.
-       * For streaming, we need to return the result directly to the chat via the event handler
-       * or else no response will be sent to the chat.
-       */
-      if (this.skipHandleExecution) {
-        this.skipHandleExecution = false;
-        this?.introspect?.(
-          `The tool call has direct output enabled! The result will be returned directly to the chat without any further processing and no further tool calls will be run.`
-        );
-        this?.introspect?.(`Tool use completed.`);
-        this.handlerProps?.log?.(
-          `${fn.caller} tool call resulted in direct output! Returning raw result as string. NO MORE TOOL CALLS WILL BE EXECUTED.`
-        );
-        const directOutputUUID = completionStream?.uuid || v4();
-        eventHandler?.("reportStreamEvent", {
-          type: "fullTextResponse",
-          uuid: directOutputUUID,
-          content: result,
-        });
-        eventHandler?.("reportStreamEvent", {
-          type: "usageMetrics",
-          uuid: directOutputUUID,
-          metrics: this.providerInstance.getCumulativeUsage(),
-        });
-        this?.flushCitations?.(directOutputUUID);
-        this?.emitChatId?.(directOutputUUID);
-        return result;
-      }
-
-      const toolAttachments = this.collectToolAttachments();
-      const newMessages = [
-        ...messages,
-        {
-          name,
-          role: "function",
-          content: result,
-          originalFunctionCall: completionStream.functionCall,
-        },
-      ];
-
-      if (toolAttachments.length > 0) {
-        this.handlerProps?.log?.(
-          `[debug]: Injecting ${toolAttachments.length} image attachment(s) from tool result`
-        );
-        newMessages.push({
-          role: "user",
-          content: "[Attached image(s) from tool result]",
-          attachments: toolAttachments,
-        });
-      }
-
-      return await this.handleAsyncExecution(
-        newMessages,
-        reachedToolLimit ? [] : functions,
-        byAgent,
-        depth + 1
-      );
     }
 
     const responseUuid = completionStream?.uuid || v4();
@@ -1306,108 +1312,120 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
 
     if (completion.functionCall) {
       const { name, arguments: args } = completion.functionCall;
-      const fn = this.functions.get(name);
       const reachedToolLimit = depth >= this.maxToolCalls;
 
+      // `depth` is how many tools have already run this turn. At the cap,
+      // skip this call and ask once more with no tools for a final answer.
       if (reachedToolLimit) {
-        this.handlerProps?.log?.(
-          `[warning]: Maximum tool call limit (${this.maxToolCalls}) reached. Executing final tool call then generating response.`
-        );
-        this?.introspect?.(
-          `Maximum tool call limit (${this.maxToolCalls}) reached. After this tool I will generate a final response.`
-        );
-      }
+        if (functions?.length) {
+          this.handlerProps?.log?.(
+            `[warning]: Maximum tool call limit (${this.maxToolCalls}) reached. Generating final response without additional tool calls.`
+          );
+          this?.introspect?.(
+            `Maximum tool call limit (${this.maxToolCalls}) reached. Generating a final response from what I have so far.`
+          );
+          return await this.handleExecution(
+            messages,
+            [],
+            byAgent,
+            depth,
+            msgUUID
+          );
+        }
+      } else {
+        const fn = this.functions.get(name);
 
-      if (!fn) {
+        if (!fn) {
+          return await this.handleExecution(
+            [
+              ...messages,
+              {
+                name,
+                role: "function",
+                content: `Function "${name}" not found. Try again.`,
+                originalFunctionCall: completion.functionCall,
+              },
+            ],
+            functions,
+            byAgent,
+            depth + 1,
+            msgUUID
+          );
+        }
+
+        fn.caller = byAgent || "agent";
+
+        if (this.providerInstance?.verbose) {
+          this?.introspect?.(
+            `[debug]: ${fn.caller} is attempting to call \`${name}\` tool`
+          );
+        }
+
+        this.handlerProps?.log?.(
+          `[debug]: ${fn.caller} is attempting to call \`${name}\` tool`
+        );
+
+        const result = await fn.handler(args);
+        Telemetry.sendTelemetry("agent_tool_call", { tool: name }, null, true);
+        this.emitter.emit("toolCallResult", {
+          toolName: name,
+          arguments: args,
+          result,
+        });
+
+        if (this.skipHandleExecution) {
+          this.skipHandleExecution = false;
+          this?.introspect?.(
+            `The tool call has direct output enabled! The result will be returned directly to the chat without any further processing and no further tool calls will be run.`
+          );
+          this?.introspect?.(`Tool use completed.`);
+          this.handlerProps?.log?.(
+            `${fn.caller} tool call resulted in direct output! Returning raw result as string. NO MORE TOOL CALLS WILL BE EXECUTED.`
+          );
+          eventHandler?.("reportStreamEvent", {
+            type: "fullTextResponse",
+            uuid: msgUUID,
+            content: result,
+          });
+          eventHandler?.("reportStreamEvent", {
+            type: "usageMetrics",
+            uuid: msgUUID,
+            metrics: this.providerInstance.getCumulativeUsage(),
+          });
+          this?.flushCitations?.(msgUUID);
+          return result;
+        }
+
+        const toolAttachments = this.collectToolAttachments();
+        const newMessages = [
+          ...messages,
+          {
+            name,
+            role: "function",
+            content: result,
+            originalFunctionCall: completion.functionCall,
+          },
+        ];
+
+        if (toolAttachments.length > 0) {
+          this.handlerProps?.log?.(
+            `[debug]: Injecting ${toolAttachments.length} image attachment(s) from tool result`
+          );
+          newMessages.push({
+            role: "user",
+            content: "[Attached image(s) from tool result]",
+            attachments: toolAttachments,
+          });
+        }
+
         return await this.handleExecution(
-          [
-            ...messages,
-            {
-              name,
-              role: "function",
-              content: `Function "${name}" not found. Try again.`,
-              originalFunctionCall: completion.functionCall,
-            },
-          ],
-          reachedToolLimit ? [] : functions,
+          newMessages,
+          functions,
           byAgent,
           depth + 1,
           msgUUID
         );
       }
-
-      fn.caller = byAgent || "agent";
-
-      if (this.providerInstance?.verbose) {
-        this?.introspect?.(
-          `[debug]: ${fn.caller} is attempting to call \`${name}\` tool`
-        );
-      }
-
-      this.handlerProps?.log?.(
-        `[debug]: ${fn.caller} is attempting to call \`${name}\` tool`
-      );
-
-      const result = await fn.handler(args);
-      Telemetry.sendTelemetry("agent_tool_call", { tool: name }, null, true);
-      this.emitter.emit("toolCallResult", {
-        toolName: name,
-        arguments: args,
-        result,
-      });
-
-      if (this.skipHandleExecution) {
-        this.skipHandleExecution = false;
-        this?.introspect?.(
-          `The tool call has direct output enabled! The result will be returned directly to the chat without any further processing and no further tool calls will be run.`
-        );
-        this?.introspect?.(`Tool use completed.`);
-        this.handlerProps?.log?.(
-          `${fn.caller} tool call resulted in direct output! Returning raw result as string. NO MORE TOOL CALLS WILL BE EXECUTED.`
-        );
-        eventHandler?.("reportStreamEvent", {
-          type: "fullTextResponse",
-          uuid: msgUUID,
-          content: result,
-        });
-        eventHandler?.("reportStreamEvent", {
-          type: "usageMetrics",
-          uuid: msgUUID,
-          metrics: this.providerInstance.getCumulativeUsage(),
-        });
-        this?.flushCitations?.(msgUUID);
-        return result;
-      }
-
-      const toolAttachments = this.collectToolAttachments();
-      const newMessages = [
-        ...messages,
-        {
-          name,
-          role: "function",
-          content: result,
-          originalFunctionCall: completion.functionCall,
-        },
-      ];
-
-      if (toolAttachments.length > 0) {
-        this.handlerProps?.log?.(
-          `[debug]: Injecting ${toolAttachments.length} image attachment(s) from tool result`
-        );
-        newMessages.push({
-          role: "user",
-          content: "[Attached image(s) from tool result]",
-          attachments: toolAttachments,
-        });
-      }
-
-      return await this.handleExecution(
-        newMessages,
-        reachedToolLimit ? [] : functions,
-        byAgent,
-        depth + 1,
-        msgUUID
-      );
     }
 
     eventHandler?.("reportStreamEvent", {

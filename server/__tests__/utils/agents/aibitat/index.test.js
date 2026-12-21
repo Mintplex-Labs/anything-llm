@@ -514,3 +514,89 @@ describe("AIbitat tool loop with results that fill the context window", () => {
     expect(sent[2].content).toContain("a very long search result");
   });
 });
+
+describe("AIbitat maxToolCalls limit", () => {
+  const lookup = { name: "lookup" };
+
+  function setup({ maxToolCalls }) {
+    const handler = jest.fn(async () => "tool-result");
+    const agent = new AIbitat({ maxToolCalls });
+    agent.socket = { send: jest.fn() };
+    agent.introspect = jest.fn();
+    agent.handlerProps = { log: jest.fn() };
+    const completeOrStream = jest.fn(async (_messages, functions) => {
+      if (functions?.length) {
+        return { functionCall: { name: "lookup", arguments: {} } };
+      }
+      return { textResponse: "final answer" };
+    });
+    agent.providerInstance = {
+      resetCumulativeUsage() {},
+      getCumulativeUsage: () => ({}),
+      isModelLoaded: async () => true,
+      complete: completeOrStream,
+      stream: completeOrStream,
+    };
+    agent.function({ name: "lookup", handler });
+    return { agent, handler };
+  }
+
+  function limitLogs(agent) {
+    return [
+      ...agent.handlerProps.log.mock.calls.map(([msg]) => String(msg)),
+      ...agent.introspect.mock.calls.map(([msg]) => String(msg)),
+    ];
+  }
+
+  describe.each([
+    ["handleExecution", "complete"],
+    ["handleAsyncExecution", "stream"],
+  ])("%s", (method, providerMethod) => {
+    test.each([1, 2])(
+      "executes at most %i tool calls when the model keeps requesting tools",
+      async (maxToolCalls) => {
+        const { agent, handler } = setup({ maxToolCalls });
+
+        await expect(agent[method]([], [lookup])).resolves.toBe("final answer");
+
+        expect(handler).toHaveBeenCalledTimes(maxToolCalls);
+        const lastCall =
+          agent.providerInstance[providerMethod].mock.calls.at(-1);
+        expect(lastCall[1]).toEqual([]);
+
+        const logs = limitLogs(agent);
+        expect(
+          logs.some((msg) =>
+            msg.includes(`Maximum tool call limit (${maxToolCalls}) reached`)
+          )
+        ).toBe(true);
+        expect(logs.some((msg) => /Executing final tool call/i.test(msg))).toBe(
+          false
+        );
+        expect(logs.some((msg) => /After this tool/i.test(msg))).toBe(false);
+      }
+    );
+
+    test("does not execute a tool when maxToolCalls is 0", async () => {
+      const { agent, handler } = setup({ maxToolCalls: 0 });
+
+      await expect(agent[method]([], [lookup])).resolves.toBe("final answer");
+
+      expect(handler).not.toHaveBeenCalled();
+      const lastCall = agent.providerInstance[providerMethod].mock.calls.at(-1);
+      expect(lastCall[1]).toEqual([]);
+    });
+
+    test("stops early when the model returns text before the limit", async () => {
+      const { agent, handler } = setup({ maxToolCalls: 2 });
+      agent.providerInstance[providerMethod]
+        .mockResolvedValueOnce({
+          functionCall: { name: "lookup", arguments: {} },
+        })
+        .mockResolvedValueOnce({ textResponse: "already done" });
+
+      await expect(agent[method]([], [lookup])).resolves.toBe("already done");
+      expect(handler).toHaveBeenCalledTimes(1);
+    });
+  });
+});
