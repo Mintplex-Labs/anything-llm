@@ -578,7 +578,7 @@ class PGVector extends VectorDatabase {
           for (const chunk of chunks.flat()) {
             if (!vectorDimensions) vectorDimensions = chunk.values.length;
             const id = uuidv4();
-            const { id: _id, ...metadata } = chunk.metadata;
+            const metadata = { ...chunk.metadata, id: documentData.id };
             documentVectors.push({ docId, vectorId: id });
             submissions.push({ id: id, vector: chunk.values, metadata });
           }
