@@ -270,8 +270,8 @@ function DnDFileUploader({ workspace, threadSlug, children }) {
       formData.append("file", attachment.file, attachment.file.name);
       formData.append("threadSlug", threadSlug || null);
       promises.push(
-        Workspace.parseFile(workspace.slug, formData).then(
-          async ({ response, data }) => {
+        Workspace.parseFile(workspace.slug, formData)
+          .then(async ({ response, data }) => {
             if (!response.ok) {
               const updates = {
                 status: "failed",
@@ -329,8 +329,17 @@ function DnDFileUploader({ workspace, threadSlug, children }) {
                     : { ...prevFile, ...updates }
               )
             );
-          }
-        )
+          })
+          .catch((error) => {
+            // The request itself failed, e.g. the connection dropped.
+            setFiles((prev) =>
+              prev.map((prevFile) =>
+                prevFile.uid !== attachment.uid
+                  ? prevFile
+                  : { ...prevFile, status: "failed", error: error.message }
+              )
+            );
+          })
       );
     }
 
