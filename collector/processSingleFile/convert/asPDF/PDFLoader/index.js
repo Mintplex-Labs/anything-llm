@@ -1,5 +1,5 @@
 const fs = require("fs").promises;
-const { filledFields, pageTextWithFields } = require("./formFields");
+const { filledFields } = require("./formFields");
 
 class PDFLoader {
   constructor(filePath, { splitPages = true } = {}) {
@@ -24,34 +24,33 @@ class PDFLoader {
     for (let i = 1; i <= pdf.numPages; i += 1) {
       const page = await pdf.getPage(i);
       const content = await page.getTextContent();
+      // "display" leaves out hidden fields, which a viewer doesn't show either.
+      const fields = await page
+        .getAnnotations({ intent: "display" })
+        .then(filledFields)
+        .catch(() => []);
 
-      if (content.items.length === 0) {
+      if (content.items.length === 0 && fields.length === 0) {
         continue;
       }
 
-      // "display" leaves out hidden fields, which a viewer doesn't show either.
-      const fields = filledFields(
-        await page.getAnnotations({ intent: "display" }).catch(() => [])
-      );
-
-      let text;
-      if (fields.length) {
-        text = pageTextWithFields(content.items, fields);
-      } else {
-        let lastY;
-        const textItems = [];
-        for (const item of content.items) {
-          if ("str" in item) {
-            if (lastY === item.transform[5] || !lastY) {
-              textItems.push(item.str);
-            } else {
-              textItems.push(`\n${item.str}`);
-            }
-            lastY = item.transform[5];
+      let lastY;
+      const textItems = [];
+      for (const item of content.items) {
+        if ("str" in item) {
+          if (lastY === item.transform[5] || !lastY) {
+            textItems.push(item.str);
+          } else {
+            textItems.push(`\n${item.str}`);
           }
+          lastY = item.transform[5];
         }
-        text = textItems.join("");
       }
+
+      // Values typed into form fields aren't part of the page text.
+      const text = [textItems.join("").trim(), fields.join("\n")]
+        .filter(Boolean)
+        .join("\n\n");
 
       documents.push({
         pageContent: text.trim(),

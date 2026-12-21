@@ -73,22 +73,30 @@ async function textOf(pdf) {
 }
 
 describe("PDFLoader with a filled-in form", () => {
-  it("adds the values of the form fields to the page text", async () => {
+  it("lists the values of the form fields after the page text", async () => {
     const text = await textOf(
       formPdf(
         [line("Name:", 730), line("Approved:", 700), line("City:", 670)].join(
           "\n"
         ),
         [
-          "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /V (Erika Mustermann) /Rect [200 726 400 744] >>",
-          "<< /Type /Annot /Subtype /Widget /FT /Btn /T (ok) /V /Yes /AS /Yes /Rect [200 696 214 710] >>",
+          "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /TU (Applicant name) /V (Erika Mustermann) /Rect [200 726 400 744] >>",
+          "<< /Type /Annot /Subtype /Widget /FT /Btn /T (ok) /TU (Approved) /V /Yes /AS /Yes /Rect [200 696 214 710] >>",
           // UTF-16BE, as viewers save non-ASCII text: "München"
           "<< /Type /Annot /Subtype /Widget /FT /Ch /Ff 131072 /T (city) /V <FEFF004D00FC006E006300680065006E> /Rect [200 666 400 684] >>",
         ]
       )
     );
     expect(text).toBe(
-      ["Name: Erika Mustermann", "Approved: [x]", "City: München"].join("\n")
+      [
+        "Name:",
+        "Approved:",
+        "City:",
+        "",
+        "Applicant name: Erika Mustermann",
+        "Approved: Yes",
+        "city: München",
+      ].join("\n")
     );
   });
 
@@ -99,7 +107,16 @@ describe("PDFLoader with a filled-in form", () => {
         "<< /Type /Annot /Subtype /Widget /FT /Tx /T (internal) /V (hidden value) /F 2 /Rect [200 726 400 744] >>",
       ])
     );
-    expect(text).toBe("Name: Erika");
+    expect(text).toBe("Name:\n\nname: Erika");
+  });
+
+  it("keeps a page that has filled fields but no text", async () => {
+    const text = await textOf(
+      formPdf("", [
+        "<< /Type /Annot /Subtype /Widget /FT /Tx /T (topmostSubform[0].Page1[0].f1_01[0]) /V (Erika) /Rect [200 726 400 744] >>",
+      ])
+    );
+    expect(text).toBe("f1_01[0]: Erika");
   });
 
   it("gives a checkbox field with several boxes once, as its value", async () => {
@@ -117,7 +134,17 @@ describe("PDFLoader with a filled-in form", () => {
       )
     );
     // pdf.js gives a widget no label of its parent field, so the field name is used.
-    expect(text).toBe("Size:  Small  Large\nsize: Large");
+    expect(text).toBe("Size:  Small  Large\n\nsize: Large");
+  });
+
+  it("keeps the page text when a form field can't be read", async () => {
+    // A UTF-16 value with an odd number of bytes can't be decoded.
+    const text = await textOf(
+      formPdf(line("City:", 730), [
+        "<< /Type /Annot /Subtype /Widget /FT /Ch /T (city) /V <FEFF41> /Rect [200 726 400 744] >>",
+      ])
+    );
+    expect(text).toBe("City:");
   });
 
   it("keeps the text of a blank form unchanged", async () => {
