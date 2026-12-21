@@ -204,7 +204,7 @@ class FlowExecutor {
   /**
    * Executes a single step of the flow
    * @param {Object} step - The step to execute
-   * @returns {Promise<Object>} The result of the step
+   * @returns {Promise<*>} The result of the step
    */
   async executeStep(step) {
     const config = this.replaceVariables(step.config);
@@ -248,8 +248,6 @@ class FlowExecutor {
       this.variables[varName] = result;
     }
 
-    // If directOutput is true, mark this result for direct output
-    if (config.directOutput) result = { directOutput: true, result };
     return result;
   }
 
@@ -280,17 +278,16 @@ class FlowExecutor {
     this.aibitat = aibitat;
     this.attachLogging(aibitat?.introspect, aibitat?.handlerProps?.log);
     const results = [];
-    let directOutputResult = null;
+    let directOutput = null;
 
     for (const step of flow.config.steps) {
       try {
         aibitat?.abortController?.signal.throwIfAborted();
         const result = await this.executeStep(step);
 
-        // If the step has directOutput, stop processing and return the result
-        // so that no other steps are executed or processed
-        if (result?.directOutput) {
-          directOutputResult = result.result;
+        // Direct output follows the block setting, not the response body.
+        if (step.config.directOutput) {
+          directOutput = { value: result };
           break;
         }
 
@@ -305,7 +302,7 @@ class FlowExecutor {
       success: results.every((r) => r.success),
       results,
       variables: this.publicVariables(),
-      directOutput: directOutputResult,
+      directOutput,
     };
   }
 }
