@@ -243,7 +243,7 @@ class Chroma extends VectorDatabase {
             // we need to assign the id of each chunk that is stored in the cached file.
             chunk.forEach((chunk) => {
               const id = uuidv4();
-              const { id: _id, ...metadata } = chunk.metadata;
+              const metadata = { ...chunk.metadata, id: documentData.id };
               documentVectors.push({ docId, vectorId: id });
               submission.ids.push(id);
               submission.embeddings.push(chunk.values);
