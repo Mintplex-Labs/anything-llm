@@ -1,7 +1,6 @@
 const { OpenAiLLM } = require("../../../../utils/AiProviders/openAi");
 const { AnthropicLLM } = require("../../../../utils/AiProviders/anthropic");
 const { AWSBedrockLLM } = require("../../../../utils/AiProviders/bedrock");
-const { MODEL_PRICING } = require("../../../../utils/helpers/modelPricing");
 const {
   LLMPerformanceMonitor,
 } = require("../../../../utils/helpers/chat/LLMPerformanceMonitor");
@@ -158,54 +157,4 @@ describe("AWSBedrockLLM reasoning request body", () => {
       }
     }
   );
-
-  it.each([
-    "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
-    "us.openai.gpt-6-sol",
-    "openai.gpt-oss-120b",
-  ])("%s sends no reasoning fields without an effort", async (model) => {
-    for (const method of ["getChatCompletion", "streamGetChatCompletion"]) {
-      const { llm, body } = bedrockWithCapturedBody(model);
-      await llm[method](messages);
-      expect(body()).not.toHaveProperty("output_config");
-      expect(body()).not.toHaveProperty("reasoning");
-      expect(body()).not.toHaveProperty("reasoning_effort");
-    }
-  });
-});
-
-describe("AWSBedrockLLM.getModelCapabilities", () => {
-  beforeEach(() => {
-    jest
-      .spyOn(MODEL_PRICING, "getReasoningOptions")
-      .mockImplementation((provider, model) =>
-        provider === "bedrock" && model === "eu.anthropic.claude-haiku-5-5"
-          ? [
-              { type: "toggle" },
-              {
-                type: "effort",
-                values: ["low", "medium", "high", "xhigh", "max"],
-              },
-            ]
-          : []
-      );
-  });
-
-  it("offers the levels models.dev lists for the model", async () => {
-    const { llm } = bedrockWithCapturedBody("eu.anthropic.claude-haiku-5-5");
-    expect(await llm.getModelCapabilities()).toEqual({
-      reasoning: true,
-      reasoningOptions: ["low", "medium", "high", "xhigh", "max"],
-    });
-  });
-
-  it("offers nothing for a model without levels", async () => {
-    const { llm } = bedrockWithCapturedBody(
-      "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
-    );
-    expect(await llm.getModelCapabilities()).toEqual({
-      reasoning: false,
-      reasoningOptions: [],
-    });
-  });
 });

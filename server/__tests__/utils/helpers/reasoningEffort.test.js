@@ -108,7 +108,6 @@ const MODELS_DEV = {
     // Thinking is mandatory and has no levels.
     "qwen/qwen3-30b-a3b-thinking-2507": [],
   },
-  // Accepted values confirmed against the live API (eu-central-1).
   bedrock: {
     "eu.anthropic.claude-haiku-5-5": [
       { type: "toggle" },
