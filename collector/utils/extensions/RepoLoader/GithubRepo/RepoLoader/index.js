@@ -325,13 +325,10 @@ class GitHubRepoLoader {
       if (json.hasOwnProperty("status") || !json.hasOwnProperty("content"))
         throw new Error(json?.message || "missing content");
 
-      // GitHub omits inline content for files larger than 1 MB.
-      if (
-        json.type === "file" &&
-        json.size > 0 &&
-        json.encoding === "none" &&
-        json.content === ""
-      ) {
+      // GitHub leaves `content` empty (encoding "none") for files over 1 MB,
+      // so those have to be fetched again as raw text.
+      const contentOmitted = json.encoding === "none" && json.size > 0;
+      if (contentOmitted) {
         const raw = await fetchContents("application/vnd.github.raw+json");
         return await raw.text();
       }
