@@ -307,7 +307,6 @@ const Workspace = {
       headers: baseHeaders(),
     });
 
-    // A proxy in front can answer with an HTML error page.
     const data = await response.json().catch(() => ({
       error: `${response.status} ${response.statusText}`.trim(),
     }));
@@ -320,7 +319,6 @@ const Workspace = {
       headers: baseHeaders(),
     });
 
-    // A proxy in front can answer with an HTML error page.
     const data = await response.json().catch(() => ({
       error: `${response.status} ${response.statusText}`.trim(),
     }));
