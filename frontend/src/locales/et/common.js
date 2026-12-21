@@ -2271,6 +2271,11 @@ const TRANSLATIONS = {
         description:
           "Laadi dokumente üles tööruumi teadmusbaasi ja embedi need, eemalda need ning kasuta andmeühendusi. Dokumendikogu on jagatud, seega näeb see roll kõiki instantsi üleslaaditud dokumente.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Kasutajate haldamine",
         description:

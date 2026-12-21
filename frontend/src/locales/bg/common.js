@@ -2325,6 +2325,11 @@ const TRANSLATIONS = {
         description:
           "Качване и вграждане на документи в базата знания на работното пространство, премахване на документи и използване на източници на данни. Библиотеката с документи е споделена, затова тази роля вижда всеки качен документ в инсталацията.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Управление на потребители",
         description:

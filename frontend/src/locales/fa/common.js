@@ -2303,6 +2303,11 @@ const TRANSLATIONS = {
         description:
           "بارگذاری و جاسازی اسناد در پایگاه دانش یک فضای کاری، حذف آن‌ها و استفاده از اتصال‌دهنده‌های داده. کتابخانه اسناد مشترک است و این نقش همه اسناد بارگذاری‌شده در نمونه را می‌بیند.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "مدیریت کاربران",
         description:

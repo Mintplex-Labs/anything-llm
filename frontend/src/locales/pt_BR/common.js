@@ -2313,6 +2313,11 @@ const TRANSLATIONS = {
         description:
           "Enviar e incorporar documentos à base de conhecimento de um workspace, removê-los e usar conectores de dados. A biblioteca de documentos é compartilhada, então esta função vê todos os documentos enviados na instância.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Gerenciar usuários",
         description:

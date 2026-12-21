@@ -2180,6 +2180,11 @@ const TRANSLATIONS = {
         description:
           "将文档上传并嵌入到工作区的知识库中、删除文档，并使用数据连接器。文档库是共享的，因此此角色可以看到实例上所有已上传的文档。",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "管理用户",
         description:

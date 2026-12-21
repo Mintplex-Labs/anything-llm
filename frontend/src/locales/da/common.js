@@ -2316,6 +2316,11 @@ const TRANSLATIONS = {
         description:
           "Upload og indlejr dokumenter i et arbejdsområdes vidensbase, fjern dem og brug dataconnectors. Dokumentbiblioteket deles, så denne rolle ser alle uploadede dokumenter på instansen.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Administrer brugere",
         description:

@@ -1,6 +1,7 @@
 const prisma = require("../utils/prisma");
 const { EventLogs } = require("./eventLogs");
 const { Document } = require("./documents");
+const { DocumentUpload } = require("./documentUploads");
 const { documentsPath, directUploadsPath } = require("../utils/files");
 const { safeJsonParse } = require("../utils/http");
 const fs = require("fs");
@@ -139,7 +140,9 @@ const WorkspaceParsedFiles = {
       const targetPath = path.join(customDocsPath, path.basename(location));
       fs.copyFileSync(sourceFile, targetPath);
       fs.unlinkSync(sourceFile);
-      return `custom-documents/${path.basename(location)}`;
+      const docpath = `custom-documents/${path.basename(location)}`;
+      await DocumentUpload.record(docpath, user?.id ?? null);
+      return docpath;
     } finally {
       await this.delete({
         id: parseInt(fileId),

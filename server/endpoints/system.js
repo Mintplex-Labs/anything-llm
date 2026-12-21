@@ -32,6 +32,7 @@ const {
 const { v4 } = require("uuid");
 const { SystemSettings } = require("../models/systemSettings");
 const { User } = require("../models/user");
+const { DocumentUpload } = require("../models/documentUploads");
 const { userCan } = require("../utils/permissions");
 const {
   ENV_PERMISSIONS,
@@ -487,6 +488,19 @@ function systemEndpoints(app) {
     async (request, response) => {
       try {
         const { name } = reqBody(request);
+        const user = multiUserMode(response)
+          ? await userFromSession(request, response)
+          : null;
+        if (
+          DocumentUpload.isScoped(user) &&
+          !(await DocumentUpload.canManageAll(user, [name]))
+        ) {
+          response.status(403).json({
+            success: false,
+            message: "You can only delete documents you uploaded.",
+          });
+          return;
+        }
         await purgeDocument(name);
         response.sendStatus(200).end();
       } catch (e) {
@@ -502,6 +516,26 @@ function systemEndpoints(app) {
     async (request, response) => {
       try {
         const { names } = reqBody(request);
+        if (!Array.isArray(names)) {
+          response.status(400).json({
+            success: false,
+            message: "Invalid names payload.",
+          });
+          return;
+        }
+        const user = multiUserMode(response)
+          ? await userFromSession(request, response)
+          : null;
+        if (
+          DocumentUpload.isScoped(user) &&
+          !(await DocumentUpload.canManageAll(user, names))
+        ) {
+          response.status(403).json({
+            success: false,
+            message: "You can only delete documents you uploaded.",
+          });
+          return;
+        }
         await purgeDocuments(names);
         response.sendStatus(200).end();
       } catch (e) {
@@ -517,6 +551,20 @@ function systemEndpoints(app) {
     async (request, response) => {
       try {
         const { name } = reqBody(request);
+        const user = multiUserMode(response)
+          ? await userFromSession(request, response)
+          : null;
+        if (
+          DocumentUpload.isScoped(user) &&
+          !(await DocumentUpload.canDeleteFolder(user, name))
+        ) {
+          response.status(403).json({
+            success: false,
+            message:
+              "You can only delete folders containing documents you uploaded.",
+          });
+          return;
+        }
         await purgeFolder(name);
         response.sendStatus(200).end();
       } catch (e) {
@@ -532,13 +580,21 @@ function systemEndpoints(app) {
     async (request, response) => {
       try {
         const { folder, offset, limit } = queryParams(request);
+        const user = multiUserMode(response)
+          ? await userFromSession(request, response)
+          : null;
+        const visibleDocpaths = await DocumentUpload.visibleDocpathsFor(user);
         if (folder) {
           // Passed through as-is: getDocumentsByFolder clamps the window and
           // understands `limit=all`.
-          const result = await getDocumentsByFolder(folder, { offset, limit });
+          const result = await getDocumentsByFolder(
+            folder,
+            { offset, limit },
+            visibleDocpaths
+          );
           response.status(result.code).json(result);
         } else {
-          const localFiles = listFolders();
+          const localFiles = listFolders(visibleDocpaths);
           response.status(200).json({ localFiles });
         }
       } catch (e) {
@@ -554,7 +610,11 @@ function systemEndpoints(app) {
     async (request, response) => {
       try {
         const { q } = queryParams(request);
-        const results = await searchDocuments(q);
+        const user = multiUserMode(response)
+          ? await userFromSession(request, response)
+          : null;
+        const visibleDocpaths = await DocumentUpload.visibleDocpathsFor(user);
+        const results = await searchDocuments(q, visibleDocpaths);
         response.status(200).json({ results });
       } catch (e) {
         console.error(e.message, e);
@@ -569,7 +629,14 @@ function systemEndpoints(app) {
     async (request, response) => {
       try {
         const { docpaths = [] } = reqBody(request);
-        const documents = await getDocumentsByDocPaths(docpaths);
+        const user = multiUserMode(response)
+          ? await userFromSession(request, response)
+          : null;
+        const visibleDocpaths = await DocumentUpload.visibleDocpathsFor(user);
+        const documents = await getDocumentsByDocPaths(
+          docpaths,
+          visibleDocpaths
+        );
         response.status(200).json({ documents });
       } catch (e) {
         console.error(e.message, e);

@@ -2295,6 +2295,11 @@ const TRANSLATIONS = {
         description:
           "Ladda upp och bädda in dokument i en arbetsytas kunskapsbas, ta bort dem och använd datakopplingar. Dokumentbiblioteket delas, så den här rollen ser alla uppladdade dokument på instansen.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Hantera användare",
         description:

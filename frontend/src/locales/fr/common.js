@@ -2349,6 +2349,11 @@ const TRANSLATIONS = {
         description:
           "Importer et intégrer des documents dans la base de connaissances d'un espace de travail, les supprimer et utiliser les connecteurs de données. La bibliothèque de documents est partagée : ce rôle voit tous les documents importés sur l'instance.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Gérer les utilisateurs",
         description:

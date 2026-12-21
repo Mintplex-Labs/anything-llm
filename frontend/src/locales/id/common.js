@@ -2312,6 +2312,11 @@ const TRANSLATIONS = {
         description:
           "Unggah dan embed dokumen ke basis pengetahuan ruang kerja, hapus dokumen, dan gunakan konektor data. Pustaka dokumen bersifat bersama, jadi peran ini melihat setiap dokumen yang diunggah di instance.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Kelola pengguna",
         description:

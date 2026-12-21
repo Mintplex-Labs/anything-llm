@@ -2177,6 +2177,11 @@ const TRANSLATIONS = {
         description:
           "將文件上傳並嵌入工作區的知識庫、移除文件，並使用資料連接器。文件庫為共用，因此此角色可以看到執行個體上所有已上傳的文件。",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "管理使用者",
         description:

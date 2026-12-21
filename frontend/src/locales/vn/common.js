@@ -2316,6 +2316,11 @@ const TRANSLATIONS = {
         description:
           "Tải lên và nhúng tài liệu vào cơ sở tri thức của Không gian làm việc, xóa tài liệu và sử dụng trình kết nối dữ liệu. Thư viện tài liệu được dùng chung, nên vai trò này thấy mọi tài liệu đã tải lên trên toàn hệ thống.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Quản lý người dùng",
         description:

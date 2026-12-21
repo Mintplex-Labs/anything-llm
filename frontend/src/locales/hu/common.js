@@ -2312,6 +2312,11 @@ const TRANSLATIONS = {
         description:
           "Dokumentumok feltöltése és beágyazása a munkaterület tudásbázisába, eltávolításuk és adatkapcsolók használata. A dokumentumtár közös, így ez a szerepkör a példányon feltöltött minden dokumentumot lát.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Felhasználók kezelése",
         description:

@@ -2320,6 +2320,11 @@ const TRANSLATIONS = {
         description:
           "Įkelti ir įterpti dokumentus į darbo srities žinių bazę, šalinti juos ir naudoti duomenų jungtis. Dokumentų biblioteka bendra, todėl šis vaidmuo mato visus sistemoje įkeltus dokumentus.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Tvarkyti vartotojus",
         description:

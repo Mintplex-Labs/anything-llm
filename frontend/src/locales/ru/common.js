@@ -2348,6 +2348,11 @@ const TRANSLATIONS = {
         description:
           "Загружать и встраивать документы в базу знаний рабочего пространства, удалять их и использовать коннекторы данных. Библиотека документов общая, поэтому эта роль видит все загруженные на сервер документы.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Управление пользователями",
         description:

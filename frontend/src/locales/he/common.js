@@ -2241,6 +2241,11 @@ const TRANSLATIONS = {
         description:
           "העלאה והטמעה של מסמכים לבסיס הידע של סביבת עבודה, הסרתם ושימוש במחברי נתונים. ספריית המסמכים משותפת, ולכן תפקיד זה רואה כל מסמך שהועלה במופע.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "ניהול משתמשים",
         description:

@@ -2281,6 +2281,11 @@ const TRANSLATIONS = {
         description:
           "رفع المستندات وتضمينها في قاعدة المعرفة الخاصة بمساحة العمل، وحذفها، واستخدام موصلات البيانات. مكتبة المستندات مشتركة، لذلك يرى هذا الدور كل مستند مرفوع في النظام.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "إدارة المستخدمين",
         description:

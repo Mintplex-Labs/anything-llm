@@ -2327,6 +2327,11 @@ const TRANSLATIONS = {
         description:
           "Bir çalışma alanının bilgi tabanına belge yükleyin ve gömün, bunları kaldırın ve veri bağlayıcılarını kullanın. Belge kitaplığı paylaşımlıdır, bu yüzden bu rol örnekteki her yüklenen belgeyi görür.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Kullanıcıları yönet",
         description:

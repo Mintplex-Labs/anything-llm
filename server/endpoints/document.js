@@ -1,4 +1,5 @@
 const { Document } = require("../models/documents");
+const { DocumentUpload } = require("../models/documentUploads");
 const {
   normalizePath,
   normalizeFolderName,
@@ -6,7 +7,7 @@ const {
   documentsPath,
   isWithin,
 } = require("../utils/files");
-const { reqBody } = require("../utils/http");
+const { reqBody, multiUserMode, userFromSession } = require("../utils/http");
 const {
   flexPermissionValid,
   PERMISSIONS,
@@ -61,6 +62,13 @@ function documentEndpoints(app) {
     async (request, response) => {
       try {
         const { files } = reqBody(request);
+        if (!Array.isArray(files)) {
+          response.status(400).json({
+            success: false,
+            message: "Invalid files payload.",
+          });
+          return;
+        }
         const invalidMove = files.find(({ to }) => !isFolderFilePath(to));
         if (invalidMove) {
           response.status(400).json({
@@ -71,6 +79,20 @@ function documentEndpoints(app) {
         }
 
         const docpaths = files.map(({ from }) => from);
+        const user = multiUserMode(response)
+          ? await userFromSession(request, response)
+          : null;
+        if (
+          DocumentUpload.isScoped(user) &&
+          !(await DocumentUpload.canManageAll(user, docpaths))
+        ) {
+          response.status(403).json({
+            success: false,
+            message: "You can only move documents you uploaded.",
+          });
+          return;
+        }
+
         const documents = await Document.where({ docpath: { in: docpaths } });
 
         const embeddedFiles = documents.map((doc) => doc.docpath);
@@ -89,11 +111,12 @@ function documentEndpoints(app) {
             )
               return reject("Invalid file location");
 
-            fs.rename(sourcePath, destinationPath, (err) => {
+            fs.rename(sourcePath, destinationPath, async (err) => {
               if (err) {
                 console.error(`Error moving file ${from} to ${to}:`, err);
                 reject(err);
               } else {
+                await DocumentUpload.move(from, to);
                 resolve();
               }
             });
