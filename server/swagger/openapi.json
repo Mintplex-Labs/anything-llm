@@ -3709,7 +3709,7 @@
           }
         },
         "requestBody": {
-          "description": "Send a prompt to the workspace with full use of documents as if sending a chat in AnythingLLM. Only supports some values of OpenAI API. See example below.",
+          "description": "Send a prompt to the workspace with full use of documents as if sending a chat in AnythingLLM. Only supports some values of OpenAI API. See example below.<br/><b>Reasoning effort:</b> optional. Ignored when the model does not support the level.",
           "required": true,
           "content": {
             "application/json": {
@@ -3734,7 +3734,8 @@
                 ],
                 "model": "sample-workspace",
                 "stream": true,
-                "temperature": 0.7
+                "temperature": 0.7,
+                "reasoning_effort": "(optional) none | minimal | low | medium | high | xhigh | max"
               }
             }
           }

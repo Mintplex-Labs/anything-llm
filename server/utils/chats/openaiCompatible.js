@@ -3,6 +3,7 @@ const { DocumentManager } = require("../DocumentManager");
 const { WorkspaceChats } = require("../../models/workspaceChats");
 const { getVectorDbClass, resolveProviderConnector } = require("../helpers");
 const { addChatCostToMetrics } = require("../helpers/modelPricing");
+const { resolveReasoningEffort } = require("../helpers/reasoningEffort");
 const { writeResponseChunk } = require("../helpers/chat/responses");
 const { chatPrompt, sourceIdentifier } = require("./index");
 const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
@@ -16,6 +17,7 @@ async function chatSync({
   prompt = null,
   attachments = [],
   temperature = null,
+  reasoningEffort = null,
 }) {
   const uuid = uuidv4();
   const chatMode = workspace?.chatMode ?? "automatic";
@@ -176,7 +178,12 @@ async function chatSync({
 
   // Send the text completion.
   const { textResponse, metrics: completionMetrics } =
-    await LLMConnector.getChatCompletion(messages);
+    await LLMConnector.getChatCompletion(messages, {
+      reasoningEffort: await resolveReasoningEffort(
+        LLMConnector,
+        reasoningEffort
+      ),
+    });
   const metrics = addChatCostToMetrics(completionMetrics, {
     routingMetadata,
     workspace,
@@ -231,6 +238,7 @@ async function streamChat({
   prompt = null,
   attachments = [],
   temperature = null,
+  reasoningEffort = null,
 }) {
   const uuid = uuidv4();
   const chatMode = workspace?.chatMode ?? "automatic";
@@ -424,11 +432,18 @@ async function streamChat({
     attachments,
   });
 
+  const options = {
+    reasoningEffort: await resolveReasoningEffort(
+      LLMConnector,
+      reasoningEffort
+    ),
+  };
+
   let completeText;
   let metrics;
   if (!LLMConnector.streamingEnabled()) {
     const { textResponse, metrics: completionMetrics } =
-      await LLMConnector.getChatCompletion(messages);
+      await LLMConnector.getChatCompletion(messages, options);
     completeText = textResponse;
     metrics = addChatCostToMetrics(completionMetrics, {
       routingMetadata,
@@ -444,7 +459,10 @@ async function streamChat({
       error: false,
     });
   } else {
-    const stream = await LLMConnector.streamGetChatCompletion(messages);
+    const stream = await LLMConnector.streamGetChatCompletion(
+      messages,
+      options
+    );
     completeText = await LLMConnector.handleStream(
       responseInterceptor,
       stream,

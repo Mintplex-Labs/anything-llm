@@ -4,6 +4,7 @@ const { WorkspaceChats } = require('../../../models/workspaceChats');
 const { getVectorDbClass, getLLMProvider, resolveProviderConnector } = require('../../../utils/helpers');
 const { extractTextContent, extractAttachments } = require('../../../endpoints/api/openai/helpers');
 const { handleDefaultStreamResponseV2 } = require('../../../utils/helpers/chat/responses');
+const { capabilityCache } = require('../../../utils/helpers/reasoningEffort');
 
 // Mock dependencies
 jest.mock('../../../models/workspaceChats');
@@ -276,6 +277,39 @@ describe('OpenAICompatibleChat', () => {
         'before data: value after'
       );
       expect(choices.at(-1).finish_reason).toBe('stop');
+    });
+  });
+
+  describe.each([
+    ['chatSync', 'getChatCompletion', true],
+    ['streamChat', 'streamGetChatCompletion', true],
+    ['streamChat', 'getChatCompletion', false],
+  ])('%s reasoning effort via %s', (chat, completion, streaming) => {
+    test.each([
+      ['sends a level the model supports', 'low', 'low'],
+      ['drops a level the model does not support', 'max', null],
+      ['sends no level when none is requested', undefined, null],
+    ])('%s', async (_, reasoningEffort, expected) => {
+      capabilityCache.clear();
+      mockLLMConnector.model = 'test-model';
+      mockLLMConnector.streamingEnabled.mockReturnValue(streaming);
+      mockLLMConnector.getModelCapabilities = jest.fn().mockResolvedValue({
+        reasoning: true,
+        reasoningOptions: ['off', 'low', 'high'],
+      });
+
+      await OpenAICompatibleChat[chat]({
+        workspace: mockWorkspace,
+        response: mockResponse,
+        prompt: 'Hello world',
+        systemPrompt: 'You are a helpful assistant',
+        reasoningEffort,
+      });
+
+      expect(mockLLMConnector[completion]).toHaveBeenCalledWith(
+        expect.anything(),
+        { reasoningEffort: expected }
+      );
     });
   });
 });
