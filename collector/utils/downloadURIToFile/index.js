@@ -45,7 +45,6 @@ async function downloadURIToFile(url, maxTimeout = 10_000) {
       parseContentType(res.headers.get("Content-Type"))
     );
 
-    // Links that differ only by query share a display name. Stage each separately.
     const localFilePath = path.join(
       WATCH_DIRECTORY,
       `${v4()}${path.extname(originalFilename)}`
