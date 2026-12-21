@@ -173,7 +173,7 @@ describe("AgentFlows.loadFlowPlugin - Direct Output", () => {
     jest.spyOn(global, "fetch").mockReset();
   });
 
-  it.each(["false", "0", "null", "", "true"])(
+  it.each(["false", "0", "null", "true"])(
     "returns the API body %j directly and skips model processing",
     async (body) => {
       fetch.mockResolvedValueOnce(new Response(body));
@@ -183,6 +183,14 @@ describe("AgentFlows.loadFlowPlugin - Direct Output", () => {
       expect(aibitat.skipHandleExecution).toBe(true);
     }
   );
+
+  it("hands an empty API body back to the model", async () => {
+    fetch.mockResolvedValueOnce(new Response(""));
+    const { fn, aibitat } = registerFlow([apiCall(true)]);
+
+    await fn.handler();
+    expect(aibitat.skipHandleExecution).toBe(false);
+  });
 
   it("keeps directOutput in an API response as data and runs the next block", async () => {
     const first = { directOutput: true, result: "first" };

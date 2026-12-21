@@ -284,9 +284,14 @@ class AgentFlows {
               }
               aibitat.introspect(`${flow.name} completed successfully`);
 
-              if (result.directOutput) {
+              // An empty result has nothing to show, so the model answers instead.
+              const directValue = result.directOutput?.value;
+              if (
+                result.directOutput &&
+                ![undefined, ""].includes(directValue)
+              ) {
                 aibitat.skipHandleExecution = true;
-                return AgentFlows.stringifyResult(result.directOutput.value);
+                return AgentFlows.stringifyResult(directValue);
               }
 
               return AgentFlows.stringifyResult(result);
