@@ -21,12 +21,18 @@ function agentActionCb() {
   const state = {
     textResponse: "",
     metrics: {},
+    error: null,
   };
 
   const handler = {
     send(jsonStr) {
       const data = safeJsonParse(jsonStr, null);
       if (!data) return;
+
+      if (data.type === "wssFailure") {
+        state.error = data.content;
+        return;
+      }
 
       if (data.type === "statusResponse" && data.content) {
         thoughts.push(data.content);
@@ -60,7 +66,7 @@ function agentActionCb() {
     thoughts,
     /** Tool calls from the agent @type {object[]} */
     toolCalls,
-    /** State container for textResponse and metrics - access via state.textResponse and state.metrics */
+    /** State container for the response, metrics and agent error */
     state,
   };
 }

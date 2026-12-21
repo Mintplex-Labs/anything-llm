@@ -108,14 +108,15 @@ process.on("message", async (payload) => {
       clearTimeout(timeoutId);
       timeoutId = null;
     });
+    // AIbitat can report a provider error through the socket and still resolve.
+    if (state.error) throw new Error(state.error);
     const duration = Date.now() - startTime;
 
     // Get outputs from aibitat which include proper type info (e.g., PptxFileDownload, ExcelFileDownload)
     // for correct re-rendering when porting to workspace chat
     const outputs = agentHandler.getPendingOutputs();
 
-    status = "success";
-    await ScheduledJobRun.complete(runId, {
+    const completed = await ScheduledJobRun.complete(runId, {
       result: {
         text: state.textResponse,
         thoughts,
@@ -125,6 +126,9 @@ process.on("message", async (payload) => {
         duration,
       },
     });
+    if (!completed) return;
+
+    status = "success";
     log(`Scheduled job "${job.name}" completed in ${duration}ms)`);
     await sendWebPushNotification(job, runId, state.textResponse, log);
   } catch (error) {
