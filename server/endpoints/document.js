@@ -110,6 +110,10 @@ function documentEndpoints(app) {
               !isWithin(documentsPath, destinationPath)
             )
               return reject("Invalid file location");
+            // fs.rename replaces an existing file, which would let a move
+            // destroy a document the caller is not allowed to delete.
+            if (fs.existsSync(destinationPath))
+              return reject(`Destination ${to} already exists`);
 
             fs.rename(sourcePath, destinationPath, async (err) => {
               if (err) {

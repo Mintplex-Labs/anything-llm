@@ -4,9 +4,7 @@ const os = require("os");
 const path = require("path");
 const express = require("express");
 
-const tmpStorage = fs.mkdtempSync(
-  path.join(os.tmpdir(), "doc-route-scope-")
-);
+const tmpStorage = fs.mkdtempSync(path.join(os.tmpdir(), "doc-route-scope-"));
 process.env.STORAGE_DIR = tmpStorage;
 
 const mockDocumentUpload = {
@@ -52,7 +50,11 @@ jest.mock("../../models/workspace", () => ({ Workspace: mockWorkspaceModel }));
 
 const mockFiles = {
   ...jest.requireActual("../../utils/files"),
-  listFolders: jest.fn(() => ({ name: "documents", type: "folder", items: [] })),
+  listFolders: jest.fn(() => ({
+    name: "documents",
+    type: "folder",
+    items: [],
+  })),
   getDocumentsByFolder: jest.fn(async (folder) => ({
     folder,
     documents: [],
@@ -126,8 +128,8 @@ describe("document library route scoping", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockDocumentUpload.isScoped.mockImplementation(
-      (user) => Boolean(user && user.role !== "admin" && user.role !== "manager")
+    mockDocumentUpload.isScoped.mockImplementation((user) =>
+      Boolean(user && user.role !== "admin" && user.role !== "manager")
     );
     mockDocumentUpload.visibleDocpathsFor.mockImplementation(async (user) =>
       user && user.role !== "admin" && user.role !== "manager"
@@ -161,7 +163,9 @@ describe("document library route scoping", () => {
     );
 
     await routes["POST /system/local-files/by-docpaths"](
-      { body: { docpaths: ["custom-documents/own.json", "other/secret.json"] } },
+      {
+        body: { docpaths: ["custom-documents/own.json", "other/secret.json"] },
+      },
       makeRes(scopedUser)
     );
     expect(mockFiles.getDocumentsByDocPaths).toHaveBeenCalledWith(
@@ -256,7 +260,9 @@ describe("document library route scoping", () => {
     await routes["POST /document/move-files"](
       {
         body: {
-          files: [{ from: "custom-documents/own.json", to: "reports/own.json" }],
+          files: [
+            { from: "custom-documents/own.json", to: "reports/own.json" },
+          ],
         },
       },
       okRes
@@ -267,6 +273,57 @@ describe("document library route scoping", () => {
       "custom-documents/own.json",
       "reports/own.json"
     );
+  });
+
+  it("does not let a move overwrite a document already at the destination", async () => {
+    const docsDir = path.join(tmpStorage, "documents");
+    fs.mkdirSync(path.join(docsDir, "custom-documents"), { recursive: true });
+    fs.mkdirSync(path.join(docsDir, "victim-folder"), { recursive: true });
+    fs.writeFileSync(
+      path.join(docsDir, "custom-documents", "mine.json"),
+      '{"owner":"scoped"}'
+    );
+    fs.writeFileSync(
+      path.join(docsDir, "victim-folder", "theirs.json"),
+      '{"owner":"other"}'
+    );
+
+    mockDocumentUpload.canManageAll.mockResolvedValue(true);
+    let resolveMove;
+    const moveDone = new Promise((resolve) => {
+      resolveMove = resolve;
+    });
+    const res = makeRes(scopedUser);
+    res.json = (payload) => {
+      res.body = payload;
+      resolveMove();
+      return res;
+    };
+    await routes["POST /document/move-files"](
+      {
+        body: {
+          files: [
+            {
+              from: "custom-documents/mine.json",
+              to: "victim-folder/theirs.json",
+            },
+          ],
+        },
+      },
+      res
+    );
+    await moveDone;
+
+    expect(res.statusCode).toBe(500);
+    expect(
+      fs.readFileSync(
+        path.join(docsDir, "victim-folder", "theirs.json"),
+        "utf8"
+      )
+    ).toBe('{"owner":"other"}');
+    expect(
+      fs.existsSync(path.join(docsDir, "custom-documents", "mine.json"))
+    ).toBe(true);
   });
 
   it("allows scoped users to un-embed non-owned docs from their workspace while blocking adds of invisible docs", async () => {
