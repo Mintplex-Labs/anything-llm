@@ -285,7 +285,7 @@ class FlowExecutor {
         aibitat?.abortController?.signal.throwIfAborted();
         const result = await this.executeStep(step);
 
-        // A response can itself contain a directOutput key or be JSON null.
+        // Direct output follows the block setting, not the response body.
         if (step.config.directOutput) {
           directOutput = { value: result };
           break;
