@@ -427,8 +427,6 @@ async function streamChat({
   let completeText;
   let metrics;
   if (!LLMConnector.streamingEnabled()) {
-    // Provider cannot stream - fall back to a regular completion and send the
-    // full text as a single chunk, like the workspace stream route does.
     const { textResponse, metrics: completionMetrics } =
       await LLMConnector.getChatCompletion(messages);
     completeText = textResponse;
