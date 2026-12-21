@@ -306,7 +306,7 @@ function apiWorkspaceThreadEndpoints(app) {
           type: 'string'
       }
       #swagger.requestBody = {
-        description: 'Send a prompt to the workspace thread and the type of conversation (query or chat).<br/><b>Reasoning effort:</b> optional <code>reasoningEffort</code> (off, on, minimal, low, medium, high, xhigh or max). It is applied only when the model supports that level - otherwise, and when it is left out, the model runs at its own default.',
+        description: 'Send a prompt to the workspace thread and the type of conversation (query or chat).<br/><b>Reasoning effort:</b> optional. Ignored when the model does not support the level.',
         required: true,
         content: {
           "application/json": {
@@ -322,7 +322,7 @@ function apiWorkspaceThreadEndpoints(app) {
                }
               ],
               reset: false,
-              reasoningEffort: "low"
+              reasoningEffort: "(optional) off | on | minimal | low | medium | high | xhigh | max"
             }
           }
         }
@@ -445,7 +445,7 @@ function apiWorkspaceThreadEndpoints(app) {
           type: 'string'
       }
       #swagger.requestBody = {
-        description: 'Send a prompt to the workspace thread and the type of conversation (query or chat).<br/><b>Reasoning effort:</b> optional <code>reasoningEffort</code> (off, on, minimal, low, medium, high, xhigh or max). It is applied only when the model supports that level - otherwise, and when it is left out, the model runs at its own default.',
+        description: 'Send a prompt to the workspace thread and the type of conversation (query or chat).<br/><b>Reasoning effort:</b> optional. Ignored when the model does not support the level.',
         required: true,
         content: {
           "application/json": {
@@ -466,7 +466,7 @@ function apiWorkspaceThreadEndpoints(app) {
                }
               ],
               reset: false,
-              reasoningEffort: "low"
+              reasoningEffort: "(optional) off | on | minimal | low | medium | high | xhigh | max"
             }
           }
         }
