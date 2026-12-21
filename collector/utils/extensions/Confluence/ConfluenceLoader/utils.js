@@ -7,6 +7,7 @@ const CODE_BLOCK_REGEX =
 const CODE_BODY_REGEX =
   /<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>/;
 const LANGUAGE_REGEX = /<ac:parameter ac:name="language">(.*?)<\/ac:parameter>/;
+const SPLIT_CDATA_END = "]]]]><![CDATA[>";
 const CODE_BLOCK_MARKER = "ANYTHINGLLMCODEBLOCK";
 
 /**
@@ -19,7 +20,10 @@ function extractCodeBlocks(content) {
   const codeBlocks = [];
   const replaced = content.replace(CODE_BLOCK_REGEX, (match) => {
     const language = match.match(LANGUAGE_REGEX)?.[1] || "";
-    const code = match.match(CODE_BODY_REGEX)?.[1] || "";
+    const code = (match.match(CODE_BODY_REGEX)?.[1] || "").replaceAll(
+      SPLIT_CDATA_END,
+      "]]>"
+    );
     codeBlocks.push(`\`\`\`${language}\n${code.trim()}\n\`\`\``);
     return `<p>${CODE_BLOCK_MARKER}${codeBlocks.length - 1}</p>`;
   });

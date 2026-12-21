@@ -99,6 +99,27 @@ describe("ConfluencePagesLoader", () => {
     );
   });
 
+  test("rejoins a ]]> that Confluence split across two CDATA sections", () => {
+    const loader = new ConfluencePagesLoader({
+      baseUrl: "https://example.com",
+      spaceKey: "SP",
+      cloud: false,
+    });
+    const document = loader.createDocumentFromPage({
+      id: "123",
+      body: {
+        storage: {
+          value:
+            '<ac:structured-macro ac:name="code"><ac:parameter ac:name="language">js</ac:parameter><ac:plain-text-body><![CDATA[if (rows[ids[0]]]]><![CDATA[> 5) run();\nif (rows[ids[1]]]]><![CDATA[> 5) stop();]]></ac:plain-text-body></ac:structured-macro>',
+        },
+      },
+    });
+
+    expect(document.pageContent).toBe(
+      "```js\nif (rows[ids[0]]> 5) run();\nif (rows[ids[1]]> 5) stop();\n```"
+    );
+  });
+
   test.each([
     '<ac:structured-macro ac:name="noformat" ac:schema-version="1" />',
     '<ac:structured-macro ac:name="noformat"></ac:structured-macro>',
