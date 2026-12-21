@@ -23,7 +23,8 @@ jest.mock("../../processSingleFile", () => ({ processSingleFile: jest.fn() }));
 jest.mock("../../utils/downloadURIToFile", () => ({
   downloadURIToFile: jest.fn(async () => ({
     success: true,
-    fileLocation: "/tmp/talk.mp3",
+    fileLocation: "/tmp/staged.mp3",
+    originalFilename: "example.com-talk.mp3",
   })),
 }));
 jest.mock("../../utils/extensions/YoutubeTranscript", () => ({}));
@@ -68,8 +69,8 @@ it.each([
       response
     );
     expect(processSingleFile).toHaveBeenCalledWith(
-      "talk.mp3",
-      { ...options, parseOnly },
+      "staged.mp3",
+      { ...options, originalFilename: "example.com-talk.mp3", parseOnly },
       {}
     );
     expect(response.json).toHaveBeenCalledWith(
