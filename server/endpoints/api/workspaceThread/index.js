@@ -306,7 +306,7 @@ function apiWorkspaceThreadEndpoints(app) {
           type: 'string'
       }
       #swagger.requestBody = {
-        description: 'Send a prompt to the workspace thread and the type of conversation (query or chat).',
+        description: 'Send a prompt to the workspace thread and the type of conversation (query or chat).<br/><b>Reasoning effort:</b> optional <code>reasoningEffort</code> (off, on, minimal, low, medium, high, xhigh or max). It is applied only when the model supports that level - otherwise, and when it is left out, the model runs at its own default.',
         required: true,
         content: {
           "application/json": {
@@ -321,7 +321,8 @@ function apiWorkspaceThreadEndpoints(app) {
                  contentString: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA..."
                }
               ],
-              reset: false
+              reset: false,
+              reasoningEffort: "low"
             }
           }
         }
@@ -356,6 +357,7 @@ function apiWorkspaceThreadEndpoints(app) {
           userId,
           attachments = [],
           reset = false,
+          reasoningEffort = null,
         } = reqBody(request);
         const { workspace, thread } = response.locals;
 
@@ -386,6 +388,8 @@ function apiWorkspaceThreadEndpoints(app) {
           thread,
           attachments,
           reset,
+          reasoningEffort:
+            typeof reasoningEffort === "string" ? reasoningEffort : null,
         });
         await WorkspaceThread.autoRenameThread({
           thread,
@@ -441,7 +445,7 @@ function apiWorkspaceThreadEndpoints(app) {
           type: 'string'
       }
       #swagger.requestBody = {
-        description: 'Send a prompt to the workspace thread and the type of conversation (query or chat).',
+        description: 'Send a prompt to the workspace thread and the type of conversation (query or chat).<br/><b>Reasoning effort:</b> optional <code>reasoningEffort</code> (off, on, minimal, low, medium, high, xhigh or max). It is applied only when the model supports that level - otherwise, and when it is left out, the model runs at its own default.',
         required: true,
         content: {
           "application/json": {
@@ -461,7 +465,8 @@ function apiWorkspaceThreadEndpoints(app) {
                  contentString: "data:application/pdf;base64,iVBORw0KGgoAAAANSUhEUgAA..."
                }
               ],
-              reset: false
+              reset: false,
+              reasoningEffort: "low"
             }
           }
         }
@@ -517,6 +522,7 @@ function apiWorkspaceThreadEndpoints(app) {
           userId,
           attachments = [],
           reset = false,
+          reasoningEffort = null,
         } = reqBody(request);
         const { workspace, thread } = response.locals;
 
@@ -554,6 +560,8 @@ function apiWorkspaceThreadEndpoints(app) {
           thread,
           attachments,
           reset,
+          reasoningEffort:
+            typeof reasoningEffort === "string" ? reasoningEffort : null,
         });
         // If thread was renamed emit event to the client via special `action` response.
         await WorkspaceThread.autoRenameThread({
