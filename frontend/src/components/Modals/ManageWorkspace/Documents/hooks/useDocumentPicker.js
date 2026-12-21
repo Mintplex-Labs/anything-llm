@@ -207,6 +207,8 @@ function reducer(state, action) {
 
     case "folder-loaded": {
       const prev = state.contents[action.name] ?? UNLOADED;
+      // Drop a page that lands after the folder was fully loaded another way.
+      if (action.lazy && prev.status !== "loading") return state;
       return {
         ...state,
         contents: {
@@ -229,6 +231,7 @@ function reducer(state, action) {
 
     // Distinct from `idle` so the self-healing effect does not retry forever.
     case "folder-failed":
+      if (state.contents[action.name]?.status !== "loading") return state;
       return {
         ...state,
         contents: {
@@ -521,6 +524,7 @@ export default function useDocumentPicker({ slug }) {
       name,
       items,
       append,
+      lazy: true,
       hasMore: result.hasMore ?? false,
       totalCount: result.totalCount ?? items.length,
     });
@@ -667,6 +671,15 @@ export default function useDocumentPicker({ slug }) {
           items = (result?.documents ?? []).filter(
             (file) => !workspaceDocpaths.has(`${folder.name}/${file.name}`)
           );
+          if (result)
+            dispatch({
+              type: "folder-loaded",
+              name: folder.name,
+              items,
+              append: false,
+              hasMore: false,
+              totalCount: result.totalCount ?? items.length,
+            });
         }
         for (const file of items) {
           if (deselectedFiles.has(file.id)) {
