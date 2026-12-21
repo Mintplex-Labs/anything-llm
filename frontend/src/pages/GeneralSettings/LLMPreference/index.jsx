@@ -32,6 +32,7 @@ import XAILogo from "@/media/llmprovider/xai.png";
 import ZAiLogo from "@/media/llmprovider/zai.png";
 import NvidiaNimLogo from "@/media/llmprovider/nvidia-nim.png";
 import PPIOLogo from "@/media/llmprovider/ppio.png";
+import MammouthLogo from "@/media/llmprovider/mammouth.png";
 import MoonshotAiLogo from "@/media/llmprovider/moonshotai.png";
 import CometApiLogo from "@/media/llmprovider/cometapi.png";
 import FoundryLogo from "@/media/llmprovider/foundry-local.png";
@@ -74,6 +75,7 @@ import XAILLMOptions from "@/components/LLMSelection/XAiLLMOptions";
 import ZAiLLMOptions from "@/components/LLMSelection/ZAiLLMOptions";
 import NvidiaNimOptions from "@/components/LLMSelection/NvidiaNimOptions";
 import PPIOLLMOptions from "@/components/LLMSelection/PPIOLLMOptions";
+import MammouthLLMOptions from "@/components/LLMSelection/MammouthLLMOptions";
 import MoonshotAiOptions from "@/components/LLMSelection/MoonshotAiOptions";
 import FoundryOptions from "@/components/LLMSelection/FoundryOptions";
 import GiteeAIOptions from "@/components/LLMSelection/GiteeAIOptions/index.jsx";
@@ -296,6 +298,15 @@ export const AVAILABLE_LLM_PROVIDERS = [
     description:
       "Run stable and cost-efficient open-source LLM APIs, such as DeepSeek, Llama, Qwen etc.",
     requiredConfig: ["PPIOApiKey"],
+  },
+  {
+    name: "Mammouth",
+    value: "mammouth",
+    logo: MammouthLogo,
+    options: (settings) => <MammouthLLMOptions settings={settings} />,
+    description:
+      "Run frontier LLMs from OpenAI, Anthropic, Google and more via the Mammouth API.",
+    requiredConfig: ["MammouthApiKey"],
   },
   {
     name: "AWS Bedrock",

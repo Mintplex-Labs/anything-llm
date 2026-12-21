@@ -423,6 +423,14 @@ class Provider {
           apiKey: process.env.PPIO_API_KEY ?? null,
           ...config,
         });
+      case "mammouth":
+        return new ChatOpenAI({
+          configuration: {
+            baseURL: "https://api.mammouth.ai/v1",
+          },
+          apiKey: process.env.MAMMOUTH_API_KEY ?? null,
+          ...config,
+        });
       case "gemini":
         return new ChatOpenAI({
           configuration: {

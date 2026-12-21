@@ -48,6 +48,7 @@ const groupedProviders = [
   "novita",
   "openrouter",
   "ppio",
+  "mammouth",
   "sambanova",
 ];
 export default function useGetProviderModels(provider = null) {

@@ -30,6 +30,7 @@ const ENABLED_PROVIDERS = [
   "fireworksai",
   "deepseek",
   "ppio",
+  "mammouth",
   "litellm",
   "apipie",
   "xai",

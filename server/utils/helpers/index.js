@@ -246,6 +246,9 @@ function getLLMProviderConnector({ provider = null, model = null } = {}) {
     case "ppio":
       const { PPIOLLM } = require("../AiProviders/ppio");
       return new PPIOLLM(embedder, model);
+    case "mammouth":
+      const { MammouthLLM } = require("../AiProviders/mammouth");
+      return new MammouthLLM(embedder, model);
     case "moonshotai":
       const { MoonshotAiLLM } = require("../AiProviders/moonshotAi");
       return new MoonshotAiLLM(embedder, model);
@@ -485,6 +488,9 @@ function getLLMProviderClass({ provider = null } = {}) {
     case "ppio":
       const { PPIOLLM } = require("../AiProviders/ppio");
       return PPIOLLM;
+    case "mammouth":
+      const { MammouthLLM } = require("../AiProviders/mammouth");
+      return MammouthLLM;
     case "moonshotai":
       const { MoonshotAiLLM } = require("../AiProviders/moonshotAi");
       return MoonshotAiLLM;
@@ -594,6 +600,8 @@ function getBaseLLMProviderModel({ provider = null } = {}) {
       return process.env.NVIDIA_NIM_LLM_MODEL_PREF;
     case "ppio":
       return process.env.PPIO_MODEL_PREF;
+    case "mammouth":
+      return process.env.MAMMOUTH_MODEL_PREF;
     case "moonshotai":
       return process.env.MOONSHOT_AI_MODEL_PREF;
     case "cometapi":

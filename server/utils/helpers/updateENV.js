@@ -948,6 +948,16 @@ const KEY_MAPPING = {
     checks: [isNotEmpty],
   },
 
+  // Mammouth Options
+  MammouthApiKey: {
+    envKey: "MAMMOUTH_API_KEY",
+    checks: [isNotEmpty],
+  },
+  MammouthModelPref: {
+    envKey: "MAMMOUTH_MODEL_PREF",
+    checks: [isNotEmpty],
+  },
+
   // Moonshot AI Options
   MoonshotAiApiKey: {
     envKey: "MOONSHOT_AI_API_KEY",
@@ -1260,6 +1270,7 @@ function supportedLLM(input = "") {
     "xai",
     "nvidia-nim",
     "ppio",
+    "mammouth",
     "moonshotai",
     "cometapi",
     "foundry",

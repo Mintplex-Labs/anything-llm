@@ -1647,6 +1647,8 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
         return new Providers.NovitaProvider({ model: config.model });
       case "ppio":
         return new Providers.PPIOProvider({ model: config.model });
+      case "mammouth":
+        return new Providers.MammouthProvider({ model: config.model });
       case "gemini":
         return new Providers.GeminiProvider({
           model: config.model,

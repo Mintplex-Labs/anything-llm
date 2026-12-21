@@ -1003,6 +1003,10 @@ const SystemSettings = {
       PPIOApiKey: !!process.env.PPIO_API_KEY,
       PPIOModelPref: process.env.PPIO_MODEL_PREF,
 
+      // Mammouth API keys
+      MammouthApiKey: !!process.env.MAMMOUTH_API_KEY,
+      MammouthModelPref: process.env.MAMMOUTH_MODEL_PREF,
+
       // CometAPI LLM Keys
       CometApiLLMApiKey: !!process.env.COMETAPI_LLM_API_KEY,
       CometApiLLMModelPref: process.env.COMETAPI_LLM_MODEL_PREF,

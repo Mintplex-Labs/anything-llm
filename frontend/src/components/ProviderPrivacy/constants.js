@@ -35,6 +35,7 @@ import QDrantLogo from "@/media/vectordbs/qdrant.png";
 import MilvusLogo from "@/media/vectordbs/milvus.png";
 import VoyageAiLogo from "@/media/embeddingprovider/voyageai.png";
 import PPIOLogo from "@/media/llmprovider/ppio.png";
+import MammouthLogo from "@/media/llmprovider/mammouth.png";
 import PGVectorLogo from "@/media/vectordbs/pgvector.png";
 import MoonshotAiLogo from "@/media/llmprovider/moonshotai.png";
 import CometApiLogo from "@/media/llmprovider/cometapi.png";
@@ -201,6 +202,11 @@ const LLM_PROVIDER_PRIVACY_MAP = {
     name: "PPIO",
     policyUrl: "https://www.pipio.ai/privacy-policy",
     logo: PPIOLogo,
+  },
+  mammouth: {
+    name: "Mammouth",
+    policyUrl: "https://mammouth.ai/privacy",
+    logo: MammouthLogo,
   },
   moonshotai: {
     name: "Moonshot AI",

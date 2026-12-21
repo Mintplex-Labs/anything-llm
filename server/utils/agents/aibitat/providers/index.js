@@ -22,6 +22,7 @@ const ZAIProvider = require("./zai.js");
 const NovitaProvider = require("./novita.js");
 const NvidiaNimProvider = require("./nvidiaNim.js");
 const PPIOProvider = require("./ppio.js");
+const MammouthProvider = require("./mammouth.js");
 const GeminiProvider = require("./gemini.js");
 const MoonshotAiProvider = require("./moonshotAi.js");
 const CometApiProvider = require("./cometapi.js");
@@ -63,6 +64,7 @@ module.exports = {
   CometApiProvider,
   NvidiaNimProvider,
   PPIOProvider,
+  MammouthProvider,
   GeminiProvider,
   MoonshotAiProvider,
   FoundryProvider,

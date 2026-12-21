@@ -215,6 +215,9 @@ function getModelTag() {
     case "ppio":
       model = process.env.PPIO_MODEL_PREF;
       break;
+    case "mammouth":
+      model = process.env.MAMMOUTH_MODEL_PREF;
+      break;
     case "gemini":
       model = process.env.GEMINI_LLM_MODEL_PREF;
       break;

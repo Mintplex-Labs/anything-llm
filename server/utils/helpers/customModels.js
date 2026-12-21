@@ -10,6 +10,7 @@ const { fetchNovitaModels } = require("../AiProviders/novita");
 const { parseLMStudioBasePath } = require("../AiProviders/lmStudio");
 const { parseNvidiaNimBasePath } = require("../AiProviders/nvidiaNim");
 const { fetchPPIOModels } = require("../AiProviders/ppio");
+const { fetchMammouthModels } = require("../AiProviders/mammouth");
 const { GeminiLLM } = require("../AiProviders/gemini");
 const { fetchCometApiModels } = require("../AiProviders/cometapi");
 const { getAllLemonadeModels } = require("../AiProviders/lemonade");
@@ -37,6 +38,7 @@ const SUPPORT_CUSTOM_MODELS = [
   "xai",
   "gemini",
   "ppio",
+  "mammouth",
   "moonshotai",
   "foundry",
   "cohere",
@@ -136,6 +138,8 @@ async function getCustomModels(
       return await getGeminiModels(apiKey);
     case "ppio":
       return await getPPIOModels(apiKey);
+    case "mammouth":
+      return await getMammouthModels(apiKey);
     case "moonshotai":
       return await getMoonshotAiModels(apiKey);
     case "foundry":
@@ -940,6 +944,18 @@ async function getPPIOModels() {
   const ppioModels = await fetchPPIOModels();
   if (!Object.keys(ppioModels).length === 0) return { models: [], error: null };
   const models = Object.values(ppioModels).map((model) => {
+    return {
+      id: model.id,
+      organization: model.organization,
+      name: model.name,
+    };
+  });
+  return { models, error: null };
+}
+
+async function getMammouthModels() {
+  const mammouthModels = await fetchMammouthModels();
+  const models = Object.values(mammouthModels).map((model) => {
     return {
       id: model.id,
       organization: model.organization,
