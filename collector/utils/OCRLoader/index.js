@@ -414,8 +414,8 @@ class PDFSharp {
         try {
           if (!this.validOps.includes(ops.fnArray[i])) continue;
 
-          const name = ops.argsArray[i][0];
-          const img = await page.objs.get(name);
+          const arg = ops.argsArray[i][0];
+          const img = typeof arg === "string" ? await page.objs.get(arg) : arg;
           const raw = toSharpRawInput(img);
           if (!raw) continue;
           const { data, width, height, channels } = raw;
@@ -457,4 +457,5 @@ class PDFSharp {
 
 OCRLoader.toSharpRawInput = toSharpRawInput;
 OCRLoader.unpackPackedGray1Bpp = unpackPackedGray1Bpp;
+OCRLoader.PDFSharp = PDFSharp;
 module.exports = OCRLoader;
