@@ -345,7 +345,13 @@ class MCPHypervisor {
    * @returns {Promise<any>} - Whatever `run` resolved to
    */
   async withSessionRecovery(name, run) {
-    const mcp = this.mcps[name];
+    let mcp = this.mcps[name];
+    // A recovery already in flight installs the replacement client when it
+    // finishes - requests arriving inside that window wait for it instead of
+    // failing as if the server were gone.
+    if (!mcp && this.#sessionRecoveries[name]) {
+      mcp = await this.#sessionRecoveries[name];
+    }
     if (!mcp) throw new Error(`MCP server ${name} is not currently running`);
 
     let droppedSession;
@@ -353,10 +359,19 @@ class MCPHypervisor {
       return await run(mcp);
     } catch (error) {
       droppedSession = error;
-      if (!this.#isRecoverableFailure(name, error)) throw error;
-      this.log(
-        `${name} - session dropped (${error?.code === 404 ? "HTTP 404" : "connection closed mid-recovery"}), starting a new session`
-      );
+      if (!this.#isRecoverableFailure(error)) throw error;
+      // Another caller's recovery already replaced the client this request
+      // ran on - reuse it instead of starting a second recovery that would
+      // tear the healthy replacement client down. Wait for an in-flight
+      // recovery first: its client is registered before connect() resolves,
+      // so the live entry can still be a sessionless half-open client.
+      if (this.mcps[name] !== mcp) {
+        const current =
+          (await this.#sessionRecoveries[name]) ?? this.mcps[name];
+        if (!current) throw droppedSession;
+        return run(current);
+      }
+      this.log(`${name} - session dropped (HTTP 404), starting a new session`);
     }
 
     const recovered = await this.#recoverSession(name);
@@ -368,22 +383,15 @@ class MCPHypervisor {
 
   /**
    * Whether a failed request should trigger (or join) a session recovery:
-   * the spec's dropped-session 404, or a request that died because a
-   * recovery already in flight closed its transport. The latter is safe to
-   * retry because a server rejects every stale-session request before
-   * running a tool, so those requests cannot have executed.
-   * @param {string} name - The name of the MCP server
+   * only the spec's dropped-session 404. Requests that die any other way -
+   * including ones aborted when a replaced transport is eventually closed -
+   * fail honestly instead of being retried, so a tool call the server had
+   * already accepted is never re-run.
    * @param {Error} error - The failure the request ended with
    * @returns {boolean}
    */
-  #isRecoverableFailure(name, error) {
-    if (isDroppedSessionError(error)) return true;
-    if (!this.#sessionRecoveries[name]) return false;
-    return (
-      error?.code === -32000 ||
-      error?.name === "AbortError" ||
-      /connection closed/i.test(String(error?.message ?? ""))
-    );
+  #isRecoverableFailure(error) {
+    return isDroppedSessionError(error);
   }
 
   /**
@@ -409,13 +417,21 @@ class MCPHypervisor {
       this.log(`${name} - dropping stale MCP client`);
       const childProcess = stale.transport?._process;
       if (childProcess) childProcess.kill("SIGTERM");
-      // Forget the client before closing it: HTTP transports fire onclose
-      // synchronously and the close handler would otherwise mark the server
-      // as crashed while it is in fact being recovered.
+      // Forget the client first: whenever its transport does close, the
+      // close handler sees the name no longer points at it and does not
+      // mark the server as crashed while it is in fact being recovered.
       if (this.mcps[name] === stale) delete this.mcps[name];
-      try {
-        stale.transport?.close();
-      } catch {}
+      // Leave the stale transport open: requests the server already
+      // accepted keep running there and return their own results, instead
+      // of being aborted into a retry that would execute a tool twice.
+      // The transport is unregistered, so no new request can land on it;
+      // close it once one tool-call timeout has given in-flight requests
+      // room to finish.
+      setTimeout(() => {
+        try {
+          stale.transport?.close();
+        } catch {}
+      }, this.getToolCallTimeout(name)).unref();
     }
 
     const started = await this.startMCPServer(name);

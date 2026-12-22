@@ -84,8 +84,8 @@ class MCPCompatibilityLayer extends MCPHypervisor {
 
     let tools;
     try {
-      tools = await withMCPIdentity(identity, () =>
-        this.withSessionRecovery(name, (client) =>
+      tools = await this.withSessionRecovery(name, (client) =>
+        withMCPIdentity(identity, () =>
           listAllMCPTools(client, identity?._meta)
         )
       );
@@ -147,18 +147,20 @@ class MCPCompatibilityLayer extends MCPHypervisor {
                     aibitat.introspect(
                       `Executing MCP server: ${name} with ${JSON.stringify(args, null, 2)}`
                     );
-                    const result = await withMCPIdentity(identity, () =>
-                      mcpLayer.withSessionRecovery(name, (client) =>
-                        client.callTool(
-                          {
-                            name: tool.name,
-                            arguments: args,
-                            ...(identity && { _meta: identity._meta }),
-                          },
-                          undefined,
-                          { timeout: mcpLayer.getToolCallTimeout(name) }
+                    const result = await mcpLayer.withSessionRecovery(
+                      name,
+                      (client) =>
+                        withMCPIdentity(identity, () =>
+                          client.callTool(
+                            {
+                              name: tool.name,
+                              arguments: args,
+                              ...(identity && { _meta: identity._meta }),
+                            },
+                            undefined,
+                            { timeout: mcpLayer.getToolCallTimeout(name) }
+                          )
                         )
-                      )
                     );
                     aibitat.handlerProps.log(
                       `MCP server: ${name}:${tool.name} completed successfully`,

@@ -44,6 +44,23 @@ function fakeClient({ callTool } = {}) {
   };
 }
 
+/**
+ * Poll a condition only real event delivery can settle (an in-flight HTTP
+ * request being accepted, a deferred close timer firing).
+ */
+function waitFor(predicate, timeoutMs = 5_000, stepMs = 10) {
+  return new Promise((resolve, reject) => {
+    const startedAt = Date.now();
+    const tick = () => {
+      if (predicate()) return resolve();
+      if (Date.now() - startedAt > timeoutMs)
+        return reject(new Error("waitFor: condition not met in time"));
+      setTimeout(tick, stepMs);
+    };
+    tick();
+  });
+}
+
 describe("MCPHypervisor.withSessionRecovery", () => {
   let storageDir;
   let mcpLayer;
@@ -94,33 +111,44 @@ describe("MCPHypervisor.withSessionRecovery", () => {
   });
 
   it("starts a new session and retries once after the server drops the session", async () => {
-    const stale = fakeClient({
-      callTool: jest.fn().mockRejectedValue(droppedSessionError()),
-    });
-    const fresh = fakeClient({
-      callTool: jest.fn().mockResolvedValue({ content: [{ type: "text", text: "ok" }] }),
-    });
-    mcpLayer.mcps = { recoverable: stale };
-    mcpLayer.mcpLoadingResults = {
-      recoverable: { status: "success", message: "connected" },
-    };
-    const startSpy = jest
-      .spyOn(mcpLayer, "startMCPServer")
-      .mockImplementation(async (name) => {
-        mcpLayer.mcps[name] = fresh;
-        return { success: true };
+    // Fake timers make the deferred transport close deterministic: it can
+    // neither fire early nor miss the assertions.
+    jest.useFakeTimers();
+    try {
+      const stale = fakeClient({
+        callTool: jest.fn().mockRejectedValue(droppedSessionError()),
       });
+      const fresh = fakeClient({
+        callTool: jest.fn().mockResolvedValue({ content: [{ type: "text", text: "ok" }] }),
+      });
+      mcpLayer.mcps = { recoverable: stale };
+      mcpLayer.mcpLoadingResults = {
+        recoverable: { status: "success", message: "connected" },
+      };
+      const startSpy = jest
+        .spyOn(mcpLayer, "startMCPServer")
+        .mockImplementation(async (name) => {
+          mcpLayer.mcps[name] = fresh;
+          return { success: true };
+        });
 
-    const result = await mcpLayer.withSessionRecovery("recoverable", (mcp) =>
-      mcp.callTool({ name: "echo", arguments: {} })
-    );
+      const result = await mcpLayer.withSessionRecovery("recoverable", (mcp) =>
+        mcp.callTool({ name: "echo", arguments: {} })
+      );
 
-    expect(result).toEqual({ content: [{ type: "text", text: "ok" }] });
-    expect(startSpy).toHaveBeenCalledTimes(1);
-    expect(stale.transport.close).toHaveBeenCalled();
-    expect(fresh.callTool).toHaveBeenCalledTimes(1);
-    expect(mcpLayer.mcps.recoverable).toBe(fresh);
-    expect(mcpLayer.mcpLoadingResults.recoverable.status).toBe("success");
+      expect(result).toEqual({ content: [{ type: "text", text: "ok" }] });
+      expect(startSpy).toHaveBeenCalledTimes(1);
+      // The stale transport is left open for in-flight requests during the
+      // recovery and only closes once the grace period has passed.
+      expect(stale.transport.close).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(mcpLayer.getToolCallTimeout("recoverable"));
+      expect(stale.transport.close).toHaveBeenCalled();
+      expect(fresh.callTool).toHaveBeenCalledTimes(1);
+      expect(mcpLayer.mcps.recoverable).toBe(fresh);
+      expect(mcpLayer.mcpLoadingResults.recoverable.status).toBe("success");
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("shares one recovery between concurrent dropped-session failures", async () => {
@@ -149,6 +177,49 @@ describe("MCPHypervisor.withSessionRecovery", () => {
     expect(first).toEqual({ content: [] });
     expect(second).toEqual({ content: [] });
     expect(fresh.callTool).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not tear down the fresh client when a late dropped-session 404 arrives", async () => {
+    // A's 404 arrives immediately and starts the recovery; B ran on the old
+    // client too, but its 404 only lands after that recovery has finished.
+    const stale = fakeClient({
+      callTool: jest
+        .fn()
+        .mockRejectedValueOnce(droppedSessionError())
+        .mockImplementationOnce(
+          () =>
+            new Promise((_, reject) =>
+              setTimeout(() => reject(droppedSessionError()), 80)
+            )
+        ),
+    });
+    const fresh = fakeClient();
+    mcpLayer.mcps = { recoverable: stale };
+    const startSpy = jest
+      .spyOn(mcpLayer, "startMCPServer")
+      .mockImplementation(async (name) => {
+        mcpLayer.mcps[name] = fresh;
+        return { success: true };
+      });
+
+    const [first, second] = await Promise.all([
+      mcpLayer.withSessionRecovery("recoverable", (mcp) =>
+        mcp.callTool({ name: "echo", arguments: {} })
+      ),
+      mcpLayer.withSessionRecovery("recoverable", (mcp) =>
+        mcp.callTool({ name: "echo", arguments: {} })
+      ),
+    ]);
+
+    // One recovery only - the late 404 belongs to a request whose client
+    // was already replaced, so it reuses the fresh client instead of
+    // starting a second recovery that would close it.
+    expect(first).toEqual({ content: [] });
+    expect(second).toEqual({ content: [] });
+    expect(startSpy).toHaveBeenCalledTimes(1);
+    expect(fresh.transport.close).not.toHaveBeenCalled();
+    expect(fresh.callTool).toHaveBeenCalledTimes(2); // A's retry + B rerouted
+    expect(mcpLayer.mcps.recoverable).toBe(fresh);
   });
 
   it("passes unrelated errors through without recovering", async () => {
@@ -282,9 +353,14 @@ describe("MCP streamable session recovery end to end", () => {
    * the URL but forgets the `Mcp-Session-Id` it gave out, exactly the setup
    * of issue #7879.
    */
-  function startStreamableTestServer() {
+  function startStreamableTestServer({ slowMs = 0, recordIdentity = false } = {}) {
     const transports = new Map();
-    const stats = { initialized: 0, brokenRestart: false };
+    const stats = {
+      initialized: 0,
+      brokenRestart: false,
+      executed: 0,
+      requests: [],
+    };
     const notFound = (res) =>
       res
         .writeHead(404)
@@ -310,6 +386,11 @@ describe("MCP streamable session recovery end to end", () => {
           } catch {
             parsed = null;
           }
+          if (recordIdentity)
+            stats.requests.push({
+              rpc: parsed?.method ?? null,
+              user: req.headers["x-anythingllm-user-id"] ?? null,
+          });
 
           if (transport) {
             await transport.handleRequest(req, res, parsed);
@@ -340,15 +421,23 @@ describe("MCP streamable session recovery end to end", () => {
             name: "streamable-test",
             version: "1.0.0",
           });
-          mcpServer.tool("echo", "Echoes", async () => ({
-            content: [{ type: "text", text: "ok" }],
-          }));
+          mcpServer.tool("echo", "Echoes", async () => {
+            stats.executed += 1;
+            if (slowMs)
+              await new Promise((resolve) => setTimeout(resolve, slowMs));
+            return { content: [{ type: "text", text: "ok" }] };
+          });
           await mcpServer.connect(freshTransport);
           await freshTransport.handleRequest(req, res, parsed);
         });
         return;
       }
 
+      if (recordIdentity)
+        stats.requests.push({
+          rpc: null,
+          user: req.headers["x-anythingllm-user-id"] ?? null,
+        });
       if (transport) {
         void transport.handleRequest(req, res);
         return;
@@ -509,6 +598,120 @@ describe("MCP streamable session recovery end to end", () => {
 
         expect(mcpLayer.mcps["remote"]).toBeUndefined();
         expect(mcpLayer.mcpLoadingResults["remote"].status).toBe("failed");
+      } finally {
+        stopStreamableTestServer(server.httpServer);
+      }
+    },
+    TIMEOUT
+  );
+
+  it(
+    "returns an accepted in-flight tool call as-is instead of retrying it",
+    async () => {
+      const server = await startStreamableTestServer({ slowMs: 500 });
+      try {
+        await bootRemoteServer(server.httpServer);
+        const oldClient = mcpLayer.mcps["remote"];
+
+        // R1 is accepted by the server and starts executing the tool.
+        const inFlight = mcpLayer.withSessionRecovery("remote", (mcp) =>
+          mcp.callTool({ name: "echo", arguments: {} })
+        );
+        await waitFor(() => server.stats.executed >= 1);
+
+        // The server drops the session while R1 is mid-flight - a graceful
+        // drain / rolling deploy keeps the endpoint up, forgets the session
+        // and does not interrupt the execution it already accepted.
+        server.transports.clear();
+
+        // R2 arrives with the now-unknown session id and triggers recovery.
+        const retry = mcpLayer.withSessionRecovery("remote", (mcp) =>
+          mcp.callTool({ name: "echo", arguments: {} })
+        );
+
+        // R1 finishes on the old transport and returns its own result; only
+        // R2 runs on the fresh session, so the tool executed exactly twice.
+        await expect(inFlight).resolves.toMatchObject({
+          content: [{ type: "text", text: "ok" }],
+        });
+        await expect(retry).resolves.toMatchObject({
+          content: [{ type: "text", text: "ok" }],
+        });
+        expect(server.stats.executed).toBe(2);
+        expect(server.stats.initialized).toBe(2); // one boot + one recovery
+        expect(mcpLayer.mcps["remote"]).not.toBe(oldClient);
+      } finally {
+        stopStreamableTestServer(server.httpServer);
+      }
+    },
+    TIMEOUT
+  );
+
+  it(
+    "starts a recovered session without the triggering user's identity",
+    async () => {
+      const server = await startStreamableTestServer({ recordIdentity: true });
+      try {
+        writeMCPConfig({
+          remote: {
+            type: "streamable",
+            url: `http://127.0.0.1:${server.httpServer.address().port}/mcp`,
+            anythingllm: { forwardIdentity: ["user.id"] },
+          },
+        });
+        mcpLayer = new MCPCompatibilityLayer();
+        const started = await mcpLayer.startMCPServer("remote");
+        expect(started.success).toBe(true);
+        const bootRequestCount = server.stats.requests.length;
+        // The shared session is anonymous at boot: initialize, the
+        // initialized notification and the SSE GET carry no user headers.
+        for (const request of server.stats.requests)
+          expect(request.user).toBeNull();
+
+        restartStreamableTestServer(server);
+
+        // The agent tool-listing path with a caller identity: the recovery
+        // it triggers must not initialize the shared session (and its SSE
+        // stream) as that user.
+        const aibitat = { handlerProps: { invocation: { user_id: 42 } } };
+        const plugins = await mcpLayer.convertServerToolsToPlugins(
+          "remote",
+          aibitat
+        );
+        expect(plugins).not.toBeNull();
+
+        // The agent tool execution path forwards the caller on the request.
+        const plugin = plugins.find((p) => p.name === "remote-echo");
+        expect(plugin).toBeDefined();
+        let registered;
+        plugin.plugin().setup({
+          handlerProps: { log: () => {} },
+          introspect: () => {},
+          function: (def) => {
+            registered = def;
+          },
+        });
+        await expect(registered.handler({})).resolves.toBe("ok");
+
+        const recoveryRequests = server.stats.requests.slice(bootRequestCount);
+        // Only the caller's own MCP requests (the retried tools/list and the
+        // tools/call) carry their identity. The recovery's initialize,
+        // notifications/initialized and long-lived SSE GET stay anonymous:
+        // the session and its SSE stream are shared across the whole instance.
+        for (const request of recoveryRequests) {
+          if (request.user === null) continue;
+          expect(["tools/list", "tools/call"]).toContain(request.rpc);
+        }
+        expect(
+          recoveryRequests.some(
+            (request) => request.rpc === "initialize" && request.user !== null
+          )
+        ).toBe(false);
+        const calls = recoveryRequests.filter(
+          (request) => request.rpc === "tools/call"
+        );
+        expect(calls).toHaveLength(1);
+        expect(calls[0].user).toBe("42");
       } finally {
         stopStreamableTestServer(server.httpServer);
       }
