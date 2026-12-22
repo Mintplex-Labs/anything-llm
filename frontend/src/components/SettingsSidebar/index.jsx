@@ -306,6 +306,11 @@ const SidebarOptions = ({ user = null, t }) => (
               flex: true,
               permission: PERMISSIONS.defaultSystemPromptManage,
             },
+            {
+              btnText: t("settings.retention-policy"),
+              href: paths.settings.retentionPolicy(),
+              roles: ["admin"],
+            },
           ]}
         />
         <Option

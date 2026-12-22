@@ -6,9 +6,18 @@ import paths from "@/utils/paths";
 import Embed from "@/models/embed";
 import MarkdownRenderer from "../MarkdownRenderer";
 import { safeJsonParse } from "@/utils/request";
+import { useTranslation } from "react-i18next";
 import { ThumbsUp } from "@phosphor-icons/react";
 
 export default function ChatRow({ chat, onDelete }) {
+  const { t } = useTranslation();
+  // A chat truncated by the retention policy has no content left to show.
+  const prompt = chat.truncatedAt
+    ? t("chat.retention_prompt_removed")
+    : chat.prompt;
+  const response = chat.truncatedAt
+    ? t("chat.retention_response_removed")
+    : safeJsonParse(chat.response, {})?.text;
   const {
     isOpen: isPromptOpen,
     openModal: openPromptModal,
@@ -61,13 +70,13 @@ export default function ChatRow({ chat, onDelete }) {
           onClick={openPromptModal}
           className="px-6 border-transparent cursor-pointer hover:shadow-lg"
         >
-          {truncate(chat.prompt, 40)}
+          {truncate(prompt, 40)}
         </td>
         <td
           onClick={openResponseModal}
           className="px-6 cursor-pointer hover:shadow-lg"
         >
-          {truncate(safeJsonParse(chat.response, {})?.text, 40)}
+          {truncate(response, 40)}
         </td>
         <td className="px-6">
           <FeedbackScore score={chat.feedbackScore} />
@@ -85,15 +94,11 @@ export default function ChatRow({ chat, onDelete }) {
         </td>
       </tr>
       <Modal isOpen={isPromptOpen} onClose={closePromptModal}>
-        <TextPreview text={chat.prompt} closeModal={closePromptModal} />
+        <TextPreview text={prompt} closeModal={closePromptModal} />
       </Modal>
       <Modal isOpen={isResponseOpen} onClose={closeResponseModal}>
         <TextPreview
-          text={
-            <MarkdownRenderer
-              content={safeJsonParse(chat.response, {})?.text}
-            />
-          }
+          text={<MarkdownRenderer content={response} />}
           closeModal={closeResponseModal}
         />
       </Modal>
