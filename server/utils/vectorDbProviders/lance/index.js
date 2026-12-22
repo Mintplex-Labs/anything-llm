@@ -177,27 +177,27 @@ class LanceDb extends VectorDatabase {
     });
     if (eligibleResults.length === 0) return result;
 
-    const reranker = new NativeEmbeddingReranker();
-    await reranker
-      .rerank(query, eligibleResults, { topK: topN })
-      .then((rerankResults) => {
-        rerankResults.forEach((item) => {
-          const { vector: _, ...rest } = item;
-          const score =
-            item?.rerank_score || this.distanceToSimilarity(item._distance);
-
-          result.contextTexts.push(rest.text);
-          result.sourceDocuments.push({
-            ...rest,
-            score,
-          });
-          result.scores.push(score);
-        });
-      })
-      .catch((e) => {
-        this.logger(e);
-        this.logger("rerankedSimilarityResponse", e.message);
+    let rerankResults;
+    try {
+      const reranker = new NativeEmbeddingReranker();
+      rerankResults = await reranker.rerank(query, eligibleResults, {
+        topK: topN,
       });
+    } catch (error) {
+      const message = "Failed to rerank search results.";
+      this.logger(message, error);
+      return { ...result, message };
+    }
+
+    for (const item of rerankResults) {
+      const { vector: _, ...rest } = item;
+      const score =
+        item.rerank_score || this.distanceToSimilarity(item._distance);
+
+      result.contextTexts.push(rest.text);
+      result.sourceDocuments.push({ ...rest, score });
+      result.scores.push(score);
+    }
 
     return result;
   }
@@ -511,7 +511,7 @@ class LanceDb extends VectorDatabase {
     return {
       contextTexts,
       sources: this.curateSources(sources),
-      message: false,
+      message: result.message ?? false,
     };
   }
 

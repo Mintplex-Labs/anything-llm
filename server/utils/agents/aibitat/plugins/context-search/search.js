@@ -96,15 +96,19 @@ module.exports.ContextSearch = {
                   prompt: query,
                 });
               const vectorDB = getVectorDbClass();
-              const { contextTexts = [], sources = [] } =
-                await vectorDB.performSimilaritySearch({
-                  namespace: workspace.slug,
-                  input: query,
-                  LLMConnector,
-                  similarityThreshold: workspace?.similarityThreshold ?? 0.25,
-                  topN: workspace?.topN ?? 4,
-                  rerank: workspace?.vectorSearchMode === "rerank",
-                });
+              const {
+                contextTexts = [],
+                sources = [],
+                message,
+              } = await vectorDB.performSimilaritySearch({
+                namespace: workspace.slug,
+                input: query,
+                LLMConnector,
+                similarityThreshold: workspace?.similarityThreshold ?? 0.25,
+                topN: workspace?.topN ?? 4,
+                rerank: workspace?.vectorSearchMode === "rerank",
+              });
+              if (message) return message;
               if (contextTexts.length === 0) return null;
 
               this.super.introspect(
