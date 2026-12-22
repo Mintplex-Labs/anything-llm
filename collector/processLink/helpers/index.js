@@ -149,8 +149,7 @@ async function processAsFile({
       saveAsDocument,
     });
 
-  const fileFilePath = fileContentResult.fileLocation;
-  const targetFilename = path.basename(fileFilePath);
+  const { fileLocation, originalFilename } = fileContentResult;
 
   /**
    * If the saveAsDocument is false, we are only interested in the text content
@@ -163,8 +162,8 @@ async function processAsFile({
    * if we find we dont need this file ever after processing.
    */
   const processSingleFileResult = await processSingleFile(
-    targetFilename,
-    { ...options, parseOnly: saveAsDocument === false },
+    path.basename(fileLocation),
+    { ...options, originalFilename, parseOnly: saveAsDocument === false },
     metadata
   );
   if (!processSingleFileResult.success) {

@@ -240,6 +240,26 @@ describe("AIbitat reasoning effort per route", () => {
     expect(provider.reasoningConfig).toEqual({ reasoning: { enabled: false } });
   });
 
+  test.each([
+    ["eu.anthropic.claude-haiku-5-5", { output_config: { effort: "low" } }],
+    ["openai.gpt-oss-120b", { reasoning_effort: "low" }],
+  ])(
+    "passes the effort to the Bedrock agent provider for %s",
+    (model, expected) => {
+      process.env.AWS_BEDROCK_LLM_API_KEY = "test-key";
+      process.env.AWS_BEDROCK_LLM_REGION = "eu-central-1";
+      const aibitat = new AIbitat({
+        provider: "bedrock",
+        model,
+        reasoningEffort: "low",
+      });
+      const provider = aibitat.getProviderForConfig({
+        ...aibitat.defaultProvider,
+      });
+      expect(provider.reasoningConfig).toEqual(expected);
+    }
+  );
+
   test("a route switch replaces the effort with the one resolved for the new route", () => {
     const aibitat = new AIbitat({
       provider: "anthropic",

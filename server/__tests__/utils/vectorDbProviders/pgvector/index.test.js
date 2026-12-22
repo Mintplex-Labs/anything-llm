@@ -1,3 +1,5 @@
+process.env.STORAGE_DIR = __dirname;
+
 const { PGVector: PGVectorClass } = require("../../../../utils/vectorDbProviders/pgvector");
 
 const PGVector = new PGVectorClass();
@@ -95,5 +97,42 @@ describe("PGVector.performSimilaritySearch", () => {
       })
     ).rejects.toThrow("embedder down");
     expect(client.end).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("PGVector.addDocumentToNamespace", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("keeps the source ID separate from the new vector ID on a cache hit", async () => {
+    const pgvector = new PGVectorClass();
+    const { DocumentVectors } = require("../../../../models/vectors");
+    const files = require("../../../../utils/files");
+    const chunk = {
+      id: "old-vector",
+      values: [0.1, 0.2],
+      metadata: { id: "cached-source", text: "cached text" },
+    };
+    jest.spyOn(files, "cachedVectorInformation").mockResolvedValue({
+      exists: true,
+      chunks: [[chunk]],
+    });
+    jest.spyOn(pgvector, "connect").mockResolvedValue({ end: jest.fn() });
+    const write = jest
+      .spyOn(pgvector, "updateOrCreateCollection")
+      .mockResolvedValue(true);
+    const link = jest.spyOn(DocumentVectors, "bulkInsert").mockResolvedValue();
+
+    const result = await pgvector.addDocumentToNamespace(
+      "workspace",
+      { id: "source", docId: "new-link", pageContent: "cached text" },
+      "custom-documents/example.json"
+    );
+
+    expect(result.vectorized).toBe(true);
+    const [row] = write.mock.calls[0][0].submissions;
+    expect(row.metadata).toEqual({ id: "source", text: "cached text" });
+    expect(row.id).not.toBe(chunk.id);
+    expect(row.id).not.toBe(row.metadata.id);
+    expect(link).toHaveBeenCalledWith([{ docId: "new-link", vectorId: row.id }]);
   });
 });

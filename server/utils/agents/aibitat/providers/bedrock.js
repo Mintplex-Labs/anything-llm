@@ -17,6 +17,7 @@ const {
   responsesTooledComplete,
 } = require("./helpers/responsesTooled.js");
 const { RetryError } = require("../error.js");
+const { reasoningParams } = require("../../../helpers/reasoningEffort");
 const {
   openaiBaseURL,
   anthropicBaseURL,
@@ -45,6 +46,7 @@ class AWSBedrockProvider extends InheritMultiple([Provider, UnTooled]) {
     this.providerTag = "bedrock";
     this._client = client;
     this.model = model;
+    this.reasoningEffort = config.reasoningEffort ?? null;
     this.verbose = true;
     this._supportsToolCalling = null;
 
@@ -59,6 +61,16 @@ class AWSBedrockProvider extends InheritMultiple([Provider, UnTooled]) {
 
   get client() {
     return this._client;
+  }
+
+  /**
+   * The reasoning portion of the request body, in the format of the API the
+   * model is served on. The effort is validated against the model before the
+   * provider is built, so it only needs mapping here.
+   * @returns {object}
+   */
+  get reasoningConfig() {
+    return reasoningParams("bedrock", this.reasoningEffort, this.model);
   }
 
   /**
@@ -97,6 +109,7 @@ class AWSBedrockProvider extends InheritMultiple([Provider, UnTooled]) {
         ...temperatureParam(this.temperature),
         messages,
         user: this.executingUserId,
+        ...this.reasoningConfig,
       })
       .then((result) => {
         if (!result.hasOwnProperty("choices"))
@@ -117,6 +130,7 @@ class AWSBedrockProvider extends InheritMultiple([Provider, UnTooled]) {
       stream: true,
       messages,
       user: this.executingUserId,
+      ...this.reasoningConfig,
     });
   }
 

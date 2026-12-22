@@ -2,6 +2,7 @@ const { WATCH_DIRECTORY } = require("../constants");
 const fs = require("fs");
 const path = require("path");
 const { pipeline } = require("stream/promises");
+const { v4 } = require("uuid");
 const { validURL } = require("../url");
 const { filenameFromURL } = require("./utils");
 const { default: slugify } = require("slugify");
@@ -13,7 +14,7 @@ slugify.extend({ "/": "-" });
  * Download a file to the hotdir
  * @param {string} url - The URL of the file to download
  * @param {number} maxTimeout - The maximum timeout in milliseconds
- * @returns {Promise<{success: boolean, fileLocation: string|null, reason: string|null}>} - The path to the downloaded file
+ * @returns {Promise<{success: boolean, fileLocation: string|null, originalFilename?: string, reason: string|null}>} - The temporary path and display name of the downloaded file
  */
 async function downloadURIToFile(url, maxTimeout = 10_000) {
   if (!url || typeof url !== "string" || !validURL(url))
@@ -39,17 +40,25 @@ async function downloadURIToFile(url, maxTimeout = 10_000) {
     // The Content-Type supplies the extension for paths without one
     // (eg: https://arxiv.org/pdf/2307.10265 is served as application/pdf).
     const { parseContentType } = require("../../processLink/helpers");
-    const filename = filenameFromURL(
+    const originalFilename = filenameFromURL(
       new URL(url),
       parseContentType(res.headers.get("Content-Type"))
     );
 
-    const localFilePath = path.join(WATCH_DIRECTORY, filename);
+    const localFilePath = path.join(
+      WATCH_DIRECTORY,
+      `${v4()}${path.extname(originalFilename)}`
+    );
     const writeStream = fs.createWriteStream(localFilePath);
     await pipeline(res.body, writeStream);
 
     console.log(`[SUCCESS]: File ${localFilePath} downloaded to hotdir.`);
-    return { success: true, fileLocation: localFilePath, reason: null };
+    return {
+      success: true,
+      fileLocation: localFilePath,
+      originalFilename,
+      reason: null,
+    };
   } catch (error) {
     console.error(`Error writing to hotdir: ${error} for URL: ${url}`);
     return { success: false, reason: error.message, fileLocation: null };

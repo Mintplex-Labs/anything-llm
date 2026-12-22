@@ -301,34 +301,43 @@ class GitHubRepoLoader {
         .split("/")
         .map((segment) => encodeURIComponent(segment))
         .join("/");
-      return await fetch(
-        `${this.apiBase}/repos/${this.author}/${
-          this.project
-        }/contents/${encodedFilePath}?ref=${encodeURIComponent(this.branch)}`,
-        {
+      const url = `${this.apiBase}/repos/${this.author}/${
+        this.project
+      }/contents/${encodedFilePath}?ref=${encodeURIComponent(this.branch)}`;
+      const fetchContents = async (accept) => {
+        const res = await fetch(url, {
           method: "GET",
           headers: {
-            Accept: "application/vnd.github+json",
+            Accept: accept,
             "X-GitHub-Api-Version": "2022-11-28",
             ...(!!this.accessToken
               ? { Authorization: `Bearer ${this.accessToken}` }
               : {}),
           },
-        }
-      )
-        .then((res) => {
-          if (res.ok) return res.json();
-          throw new Error(`Failed to fetch from Github API: ${res.statusText}`);
-        })
-        .then((json) => {
-          if (json.hasOwnProperty("status") || !json.hasOwnProperty("content"))
-            throw new Error(json?.message || "missing content");
-          // TextDecoder also strips a leading BOM, matching the `response.text()`
-          // decode the initial import uses.
-          return new TextDecoder("utf-8").decode(
-            Buffer.from(json.content, "base64")
-          );
         });
+        if (!res.ok)
+          throw new Error(`Failed to fetch from Github API: ${res.statusText}`);
+        return res;
+      };
+
+      const response = await fetchContents("application/vnd.github+json");
+      const json = await response.json();
+      if (json.hasOwnProperty("status") || !json.hasOwnProperty("content"))
+        throw new Error(json?.message || "missing content");
+
+      // GitHub leaves `content` empty (encoding "none") for files over 1 MB,
+      // so those have to be fetched again as raw text.
+      const contentOmitted = json.encoding === "none" && json.size > 0;
+      if (contentOmitted) {
+        const raw = await fetchContents("application/vnd.github.raw+json");
+        return await raw.text();
+      }
+
+      // TextDecoder also strips a leading BOM, matching the `response.text()`
+      // decode the initial import uses.
+      return new TextDecoder("utf-8").decode(
+        Buffer.from(json.content, "base64")
+      );
     } catch (e) {
       console.error(`RepoLoader.fetchSingleFile`, e);
       return null;

@@ -5,6 +5,28 @@ import WorkspaceThread from "@/models/workspaceThread";
 import { v4 } from "uuid";
 import { ABORT_STREAM_EVENT } from "@/utils/chat";
 
+const SERVER_UNREACHABLE = "Server is not currently reachable.";
+
+/**
+ * Readable error for an upload response whose body is not JSON,
+ * which usually means a reverse proxy answered instead of the server.
+ * @param {Response} response
+ * @returns {string}
+ */
+function uploadErrorMessage(response) {
+  switch (response.status) {
+    case 413:
+      return "File is too large.";
+    case 502:
+    case 503:
+      return SERVER_UNREACHABLE;
+    case 504:
+      return "Server took too long to respond.";
+    default:
+      return `${response.status} ${response.statusText}`.trim();
+  }
+}
+
 const Workspace = {
   workspaceOrderStorageKey: "anythingllm-workspace-order",
   /** The maximum percentage of the context window that can be used for attachments */
@@ -305,9 +327,13 @@ const Workspace = {
       method: "POST",
       body: formData,
       headers: baseHeaders(),
+    }).catch(() => {
+      throw new Error(SERVER_UNREACHABLE);
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({
+      error: uploadErrorMessage(response),
+    }));
     return { response, data };
   },
   parseFile: async function (slug, formData) {
@@ -315,9 +341,13 @@ const Workspace = {
       method: "POST",
       body: formData,
       headers: baseHeaders(),
+    }).catch(() => {
+      throw new Error(SERVER_UNREACHABLE);
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({
+      error: uploadErrorMessage(response),
+    }));
     return { response, data };
   },
 
