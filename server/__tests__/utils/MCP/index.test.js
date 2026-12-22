@@ -192,3 +192,119 @@ describe("MCPCompatibilityLayer.servers", () => {
     expect(alive.tools.map((t) => t.name)).toEqual(["echo"]);
   });
 });
+
+describe("MCPCompatibilityLayer dropped-session recovery (issue #7879)", () => {
+  let storageDir;
+  let mcpLayer;
+
+  beforeEach(() => {
+    storageDir = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-session-"));
+    process.env.STORAGE_DIR = storageDir;
+    MCPCompatibilityLayer._instance = undefined;
+    MCPHypervisor._instance = undefined;
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    fs.mkdirSync(path.join(storageDir, "plugins"), { recursive: true });
+    fs.writeFileSync(
+      path.join(storageDir, "plugins", "anythingllm_mcp_servers.json"),
+      JSON.stringify({
+        mcpServers: {
+          probe: { type: "streamable", url: "http://127.0.0.1:8791/mcp" },
+        },
+      })
+    );
+    mcpLayer = new MCPCompatibilityLayer();
+  });
+
+  afterEach(() => {
+    MCPCompatibilityLayer._instance = undefined;
+    MCPHypervisor._instance = undefined;
+    mcpLayer = undefined;
+    delete process.env.STORAGE_DIR;
+    fs.rmSync(storageDir, { recursive: true, force: true });
+    jest.restoreAllMocks();
+  });
+
+  const sessionNotFound = () => {
+    const error = new Error(
+      'Streamable HTTP error: Error POSTing to endpoint: {"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Session not found"}}'
+    );
+    error.code = 404;
+    return error;
+  };
+
+  const staleClient = () => ({
+    listTools: () => Promise.reject(sessionNotFound()),
+    callTool: () => Promise.reject(sessionNotFound()),
+    ping: () => Promise.reject(sessionNotFound()),
+    transport: { close: () => {} },
+    close: () => {},
+  });
+
+  const freshClient = () => ({
+    listTools: () => Promise.resolve({ tools: [GOOD_TOOL] }),
+    callTool: () =>
+      Promise.resolve({ content: [{ type: "text", text: "ok" }] }),
+    ping: () => Promise.resolve(true),
+    transport: { close: () => {} },
+    close: () => {},
+  });
+
+  function stubReconnect(fresh = freshClient()) {
+    return jest
+      .spyOn(mcpLayer, "startMCPServer")
+      .mockImplementation(async (name) => {
+        mcpLayer.mcps[name] = fresh;
+        mcpLayer.mcpLoadingResults[name] = { status: "success" };
+        return { success: true, error: null };
+      });
+  }
+
+  it("starts a new session and retries tools/list after a 404", async () => {
+    mcpLayer.mcps = { probe: staleClient() };
+    mcpLayer.mcpLoadingResults = { probe: { status: "success" } };
+    const startSpy = stubReconnect();
+
+    const plugins = await mcpLayer.convertServerToolsToPlugins("probe");
+
+    expect(startSpy).toHaveBeenCalledTimes(1);
+    expect(plugins.map((p) => p.toolName)).toEqual(["probe:echo"]);
+  });
+
+  it("shares one reconnect across concurrent 404 failures", async () => {
+    mcpLayer.mcps = { probe: staleClient() };
+    mcpLayer.mcpLoadingResults = { probe: { status: "success" } };
+    const startSpy = stubReconnect();
+
+    const [a, b] = await Promise.all([
+      mcpLayer.withMCPSessionRecovery("probe", (client) =>
+        client.callTool({ name: "echo", arguments: {} })
+      ),
+      mcpLayer.withMCPSessionRecovery("probe", (client) =>
+        client.callTool({ name: "echo", arguments: {} })
+      ),
+    ]);
+
+    expect(startSpy).toHaveBeenCalledTimes(1);
+    expect(a.content[0].text).toBe("ok");
+    expect(b.content[0].text).toBe("ok");
+  });
+
+  it("does not reconnect or retry on non-404 errors", async () => {
+    const boom = new Error("fetch failed");
+    mcpLayer.mcps = {
+      probe: {
+        callTool: () => Promise.reject(boom),
+        transport: { close: () => {} },
+        close: () => {},
+      },
+    };
+    const startSpy = stubReconnect();
+
+    await expect(
+      mcpLayer.withMCPSessionRecovery("probe", (client) =>
+        client.callTool({ name: "echo", arguments: {} })
+      )
+    ).rejects.toBe(boom);
+    expect(startSpy).not.toHaveBeenCalled();
+  });
+});

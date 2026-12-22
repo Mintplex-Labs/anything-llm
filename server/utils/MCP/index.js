@@ -1,5 +1,14 @@
 const MCPHypervisor = require("./hypervisor");
 
+// A Streamable HTTP server that no longer knows our Mcp-Session-Id (it
+// restarted or was redeployed) answers HTTP 404. The MCP spec says the
+// client must then start a new session with a fresh InitializeRequest.
+const HTTP_SESSION_NOT_FOUND = 404;
+
+function isMCPSessionNotFound(error) {
+  return error?.code === HTTP_SESSION_NOT_FOUND;
+}
+
 class MCPCompatibilityLayer extends MCPHypervisor {
   static _instance;
 
@@ -7,6 +16,51 @@ class MCPCompatibilityLayer extends MCPHypervisor {
     super();
     if (MCPCompatibilityLayer._instance) return MCPCompatibilityLayer._instance;
     MCPCompatibilityLayer._instance = this;
+    this._mcpReconnects = {};
+  }
+
+  /**
+   * Run a request against a server's MCP client. If the server answers
+   * HTTP 404 because it dropped our session (restart/redeploy), replace
+   * the client with a fresh session and run the request once more, as the
+   * MCP spec requires. Concurrent failures share one reconnect.
+   * @param {string} name - The MCP server name
+   * @param {(mcp: Object) => Promise<any>} request - Runs against the client
+   * @returns {Promise<any>} The request result
+   */
+  async withMCPSessionRecovery(name, request) {
+    const mcp = this.mcps[name];
+    if (!mcp) throw new Error(`MCP server ${name} is not currently running`);
+    try {
+      return await request(mcp);
+    } catch (error) {
+      if (!isMCPSessionNotFound(error)) throw error;
+      this.log(
+        `MCP server ${name} dropped our session (HTTP 404); starting a new session`
+      );
+      const fresh = await this.#reconnectMCPServer(name, mcp);
+      return request(fresh);
+    }
+  }
+
+  async #reconnectMCPServer(name, staleClient) {
+    // Another caller may already have replaced the dead client.
+    if (this.mcps[name] && this.mcps[name] !== staleClient)
+      return this.mcps[name];
+    if (!this._mcpReconnects[name]) {
+      this._mcpReconnects[name] = (async () => {
+        this.pruneMCPServer(name);
+        const started = await this.startMCPServer(name);
+        if (!started.success || !this.mcps[name])
+          throw new Error(
+            started.error || `Failed to reconnect MCP server ${name}`
+          );
+        return this.mcps[name];
+      })().finally(() => {
+        delete this._mcpReconnects[name];
+      });
+    }
+    return this._mcpReconnects[name];
   }
 
   /**
@@ -31,7 +85,9 @@ class MCPCompatibilityLayer extends MCPHypervisor {
 
     let tools;
     try {
-      const response = await mcp.listTools();
+      const response = await this.withMCPSessionRecovery(name, (client) =>
+        client.listTools()
+      );
       tools = response.tools;
     } catch (error) {
       this.log(`Failed to list tools for MCP server ${name}:`, error);
@@ -91,10 +147,14 @@ class MCPCompatibilityLayer extends MCPHypervisor {
                     aibitat.introspect(
                       `Executing MCP server: ${name} with ${JSON.stringify(args, null, 2)}`
                     );
-                    const result = await currentMcp.callTool({
-                      name: tool.name,
-                      arguments: args,
-                    });
+                    const result = await mcpLayer.withMCPSessionRecovery(
+                      name,
+                      (client) =>
+                        client.callTool({
+                          name: tool.name,
+                          arguments: args,
+                        })
+                    );
                     aibitat.handlerProps.log(
                       `MCP server: ${name}:${tool.name} completed successfully`,
                       result
@@ -167,9 +227,17 @@ class MCPCompatibilityLayer extends MCPHypervisor {
       // it crashes the entire list, so a single bad server would hide every
       // other server. Keep the server visible with its error instead.
       try {
-        const online = !!(await mcp.ping());
-        const tools = (online ? (await mcp.listTools()).tools : []).filter(
-          (tool) => !tool.name.startsWith("handle_mcp_connection_mcp_")
+        const { online, tools } = await this.withMCPSessionRecovery(
+          name,
+          async (client) => {
+            const reachable = !!(await client.ping());
+            return {
+              online: reachable,
+              tools: (reachable ? (await client.listTools()).tools : []).filter(
+                (tool) => !tool.name.startsWith("handle_mcp_connection_mcp_")
+              ),
+            };
+          }
         );
         servers.push({
           name,
@@ -178,7 +246,7 @@ class MCPCompatibilityLayer extends MCPHypervisor {
           tools,
           error: null,
           process: {
-            pid: mcp.transport?.process?.pid || null,
+            pid: this.mcps[name]?.transport?.process?.pid || null,
           },
         });
       } catch (error) {
