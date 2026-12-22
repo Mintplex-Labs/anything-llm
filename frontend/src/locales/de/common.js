@@ -1718,8 +1718,7 @@ const TRANSLATIONS = {
           "Ihre System-Anweisung wurde im Community Hub veröffentlicht!",
         success_thank_you: "Vielen Dank für die Weitergabe an die Community!",
         view_on_hub: "Ansicht im Community Hub",
-        modal_title:
-          "Veröffentlichen Sie das System, um die Benutzer zu informieren, dass das System nicht mehr verfügbar ist.",
+        modal_title: "System-Prompt veröffentlichen",
         name_label: "Name",
         visibility_label: "Sichtbarkeit",
         public_description: "Öffentliche Anweisungen sind für alle sichtbar.",
@@ -1798,8 +1797,7 @@ const TRANSLATIONS = {
         private_description: "Private Slash-Befehle sind nur für Sie sichtbar.",
         publish_button: "Veröffentlichen Sie im Community Hub",
         submitting: "Veröffentlichung...",
-        prompt_label:
-          "Bitte geben Sie den Namen des Produkts an, das Sie verkaufen möchten.",
+        prompt_label: "Prompt",
         prompt_description:
           "Dies ist der Befehl, der verwendet wird, wenn der Slash-Befehl ausgelöst wird.",
         prompt_placeholder: "Bitte geben Sie Ihre Anfrage hier ein...",

@@ -2079,8 +2079,7 @@ const TRANSLATIONS = {
       "Los enrutadores de modelos le permiten definir reglas para dirigir automáticamente los mensajes de chat a diferentes proveedores y modelos de LLM, según las condiciones.",
     table: {
       name: "Nombre",
-      fallback:
-        "Plan de contingencia\nOpción alternativa\nSolución alternativa\nRecurso alternativo",
+      fallback: "Respaldo",
       rules: "Reglas",
       workspaces: "Espacios de trabajo",
     },

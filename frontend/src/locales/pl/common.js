@@ -1914,7 +1914,7 @@ const TRANSLATIONS = {
       killFailed: "Nie udało się zatrzymać pracy",
     },
     row: {
-      neverRun: "Nigdy nie należy jechać zbyt szybko.",
+      neverRun: "Nie uruchomiono",
       viewRuns: "Wyświetlanie/Odtwarzanie",
       runNow: "Zacznij od razu",
       enable: "Włącz",

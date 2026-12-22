@@ -97,7 +97,7 @@ const TRANSLATIONS = {
     "experimental-features": "ویژگی‌های آزمایشی",
     contact: "تماس با پشتیبانی",
     "browser-extension": "افزونه مرورگر",
-    "system-prompt-variables": "متغیرهای اعلان سیستم\n\n\nمتغیرهای اعلان سیستم",
+    "system-prompt-variables": "متغیرهای اعلان سیستم",
     interface: "تنظیمات رابط کاربری",
     branding: "برندسازی و تولید محصولات با برچسب سفید",
     chat: "چت",
@@ -1184,8 +1184,7 @@ const TRANSLATIONS = {
       "remove-from-workspace": "حذف از فضای کاری",
     },
     upload: {
-      "processor-offline":
-        "دسترسی به سیستم پردازش اسناد غیر ممکن است.\n\nدسترسی به سیستم پردازش اسناد غیر ممکن است.",
+      "processor-offline": "پردازشگر اسناد در دسترس نیست",
       "processor-offline-desc":
         "ما نمی‌توانیم فایل‌های شما را در حال حاضر آپلود کنیم، زیرا پردازشگر اسناد غیرفعال است. لطفاً بعداً دوباره امتحان کنید.",
       "click-upload":

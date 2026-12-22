@@ -1571,7 +1571,7 @@ const TRANSLATIONS = {
           "Näiteks kasutaja nimi on Joe, kasutaja töötab ettevõttes AnythingLLM jne.",
         create: "Loo",
         save: "Salvesta",
-        cancel: "Katkuda\nTühista",
+        cancel: "Tühista",
       },
     },
     stt_unsupported: "Mikrofoni kasutamine selles brauseris ei toeta.",
@@ -2012,7 +2012,7 @@ const TRANSLATIONS = {
       "name-required": "Nimi on vajalik.",
       "fallback-required":
         "Peamine pakkujaga ja mudeliga peab olema kokkulepe.",
-      cancel: "Katkuda\nTühista",
+      cancel: "Tühista",
       create: "Loo reiting",
     },
     "edit-router": {
@@ -2077,7 +2077,7 @@ const TRANSLATIONS = {
       "route-to-label": "Teenusepakkaja ja mudeli leevastus",
       "route-to-description":
         "Kui see reegel on kehtiv, kasutage seda teenusepakkaja/mudelit.",
-      cancel: "Katkuda\nTühista",
+      cancel: "Tühista",
       saving: "Säästmine...",
       "update-rule": "Uuenduse reegel",
       "create-rule": "Vormista reegel",
@@ -2129,7 +2129,7 @@ const TRANSLATIONS = {
       "configure-provider": "Konfigureerige {{name}}",
       "setup-credentials":
         "Sisestage vajalikud andmed, et kasutada {{name}} kui reitingu sihte.",
-      cancel: "Katkuda\nTühista",
+      cancel: "Tühista",
       "save-settings": "Salvesta seaded",
       "toast-save-failed": "Suutnud seadeid salvestada: {{error}}",
     },
