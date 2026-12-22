@@ -9,7 +9,7 @@ const {
   rejectedToolsMessage,
 } = require("./cronUtils");
 
-const createScheduledJob = {
+const CreateScheduledJob = {
   name: "create-scheduled-job",
   startupConfig: {
     params: {},
@@ -227,4 +227,4 @@ const createScheduledJob = {
   },
 };
 
-module.exports = { createScheduledJob };
+module.exports = { CreateScheduledJob };

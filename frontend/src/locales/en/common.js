@@ -588,9 +588,23 @@ const TRANSLATIONS = {
           "Enable your agent to be able to leverage SQL to answer your questions by connecting to various SQL database providers.",
       },
       scheduledJob: {
-        title: "Create scheduled jobs",
+        title: "Scheduled Jobs",
         description:
-          'Allow the agent to create recurring Scheduled Jobs from chat (e.g. "every weekday at 9am summarize my inbox and email me"). Available in single-user mode only.',
+          'Allow the agent to create recurring Scheduled Jobs from chat (e.g. "every weekday at 9am summarize my inbox and email me"), run them on demand and read their results. Available in single-user mode only.',
+        skills: {
+          create: {
+            title: "Create Scheduled Job",
+            description: "Create a new job that runs a prompt on a schedule",
+          },
+          read: {
+            title: "Read Scheduled Jobs",
+            description: "List jobs and read the results of their runs",
+          },
+          run: {
+            title: "Run Scheduled Job",
+            description: "Run a job right away, outside of its schedule",
+          },
+        },
       },
       filesystem: {
         title: "File System Access",
@@ -2232,6 +2246,10 @@ const TRANSLATIONS = {
       timed_out: "Timed out",
       running: "Running",
       queued: "Queued",
+    },
+    runCard: {
+      title: "Scheduled job run",
+      viewRun: "View run",
     },
     toast: {
       deleted: "Job deleted",

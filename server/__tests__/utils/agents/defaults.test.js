@@ -24,6 +24,7 @@ jest.mock("../../../utils/MCP", () => {
 
 const {
   WORKSPACE_AGENT,
+  agentSkillsFromSystemSettings,
   skillToolsFromSettings,
 } = require("../../../utils/agents/defaults");
 
@@ -175,5 +176,39 @@ describe("skillToolsFromSettings", () => {
 
   it("is null for skills that do not pick their own tools", async () => {
     expect(await skillToolsFromSettings("web-scraping")).toBeNull();
+  });
+});
+
+describe("scheduled-jobs-agent", () => {
+  const CREATE = "scheduled-jobs-agent#create-scheduled-job";
+  const READ = "scheduled-jobs-agent#read-scheduled-jobs";
+  const RUN = "scheduled-jobs-agent#run-scheduled-job";
+
+  function settings(stored, { multiUser = false } = {}) {
+    SystemSettings.isMultiUserMode = jest.fn().mockResolvedValue(multiUser);
+    SystemSettings.getValueOrFallback = jest.fn(async ({ label }, fallback) =>
+      stored[label] ? JSON.stringify(stored[label]) : fallback
+    );
+  }
+
+  it("leaves out the tools that are turned off", async () => {
+    settings({
+      default_agent_skills: ["scheduled-jobs-agent"],
+      disabled_scheduled_jobs_skills: ["run-scheduled-job"],
+    });
+    const skills = await agentSkillsFromSystemSettings();
+    expect(skills).toEqual(expect.arrayContaining([CREATE, READ]));
+    expect(skills).not.toContain(RUN);
+  });
+
+  it("loads none of the tools in multi-user mode", async () => {
+    settings(
+      { default_agent_skills: ["scheduled-jobs-agent"] },
+      { multiUser: true }
+    );
+    const skills = await agentSkillsFromSystemSettings();
+    expect(skills.filter((s) => s.startsWith("scheduled-jobs-agent"))).toEqual(
+      []
+    );
   });
 });

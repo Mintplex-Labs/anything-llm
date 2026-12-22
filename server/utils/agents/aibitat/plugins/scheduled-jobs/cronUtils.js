@@ -208,6 +208,20 @@ function convertCronLocalToUtc(cron, timeZone) {
 }
 
 /**
+ * Convert a 5-field cron expression from UTC to a user's local timezone, using
+ * the zone's current offset.
+ *
+ * @param {string} cron  - 5-field cron expression in UTC.
+ * @param {string} timeZone - IANA timezone (e.g. "America/New_York").
+ * @returns {string|null} 5-field cron expression in local time, or null when no
+ *   single local expression runs at the same times (see shiftCron).
+ */
+function convertCronUtcToLocal(cron, timeZone) {
+  if (!cron || typeof cron !== "string") return cron;
+  return shiftCron(cron, tzOffsetMinutes(timeZone));
+}
+
+/**
  * Flatten the Scheduled Jobs tool catalog into a single Set of valid tool IDs.
  * @param {Awaited<ReturnType<import('../../../../../models/scheduledJob').ScheduledJob.availableTools>>} catalog
  * @returns {Set<string>}
@@ -291,6 +305,7 @@ function rejectedToolsMessage(rejected, fullCatalog, readyCatalog) {
 module.exports = {
   shiftCron,
   convertCronLocalToUtc,
+  convertCronUtcToLocal,
   catalogIdSet,
   readyToolsCatalog,
   renderCatalog,

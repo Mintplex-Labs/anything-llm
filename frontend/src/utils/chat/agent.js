@@ -94,6 +94,7 @@ const handledEvents = [
   "imageGenerationCard",
   "imageGenerationPending",
   "scheduledJobCreated",
+  "scheduledJobRun",
   "awaitingFeedback",
   "wssFailure",
   "agentSessionExited",
@@ -440,12 +441,12 @@ export default function handleSocketResponse(socket, event, setChatHistory) {
     });
   }
 
-  if (data.type === "scheduledJobCreated") {
+  if (["scheduledJobCreated", "scheduledJobRun"].includes(data.type)) {
     return setChatHistory((prev) => {
       return [
         ...prev.filter((msg) => !!msg.content),
         {
-          type: "scheduledJobCreated",
+          type: data.type,
           uuid: v4(),
           content: data.content,
           role: "assistant",
