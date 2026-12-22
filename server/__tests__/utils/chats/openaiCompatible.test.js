@@ -166,6 +166,40 @@ describe('OpenAICompatibleChat', () => {
 
       expect(result).toBeTruthy();
     });
+
+    test('passes the true user-turn count to model routing', async () => {
+      await OpenAICompatibleChat.chatSync({
+        workspace: mockWorkspace,
+        prompt: 'Third question',
+        systemPrompt: 'You are a helpful assistant',
+        history: [
+          { role: 'user', content: 'Q1' },
+          { role: 'assistant', content: 'A1' },
+          { role: 'user', content: 'Q2' },
+          { role: 'assistant', content: 'A2' }
+        ],
+        temperature: 0.7
+      });
+
+      // 2 prior user messages + the current prompt = user turn 3.
+      expect(resolveProviderConnector).toHaveBeenCalledWith(
+        expect.objectContaining({ messageCountOverride: 3 })
+      );
+    });
+
+    test('counts the first prompt as user turn 1', async () => {
+      await OpenAICompatibleChat.chatSync({
+        workspace: mockWorkspace,
+        prompt: 'First question',
+        systemPrompt: 'You are a helpful assistant',
+        history: [],
+        temperature: 0.7
+      });
+
+      expect(resolveProviderConnector).toHaveBeenCalledWith(
+        expect.objectContaining({ messageCountOverride: 1 })
+      );
+    });
   });
 
   describe('streamChat', () => {
@@ -248,6 +282,29 @@ describe('OpenAICompatibleChat', () => {
             attachments: []
           })
         })
+      );
+    });
+
+    test('passes the true user-turn count to model routing', async () => {
+      await OpenAICompatibleChat.streamChat({
+        workspace: mockWorkspace,
+        response: mockResponse,
+        prompt: 'Fourth question',
+        systemPrompt: 'You are a helpful assistant',
+        history: [
+          { role: 'user', content: 'Q1' },
+          { role: 'assistant', content: 'A1' },
+          { role: 'user', content: 'Q2' },
+          { role: 'assistant', content: 'A2' },
+          { role: 'user', content: 'Q3' },
+          { role: 'assistant', content: 'A3' }
+        ],
+        temperature: 0.7
+      });
+
+      // 3 prior user messages + the current prompt = user turn 4.
+      expect(resolveProviderConnector).toHaveBeenCalledWith(
+        expect.objectContaining({ messageCountOverride: 4 })
       );
     });
 

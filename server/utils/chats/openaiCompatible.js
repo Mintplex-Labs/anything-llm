@@ -30,9 +30,12 @@ async function chatSync({
         rawHistory: history,
         chatHistory: history,
       },
-      // Do not +1 to this, since OAI message history ends in a user message
-      // and does not need to re-include an uncounted user message.
-      messageCountOverride: history.length,
+      // The endpoint has already popped the current user message and filtered
+      // out system messages, so this history no longer ends with the in-flight
+      // user prompt. Count prior user messages plus the current one so routing
+      // rules see the true user-turn count instead of every remaining message.
+      messageCountOverride:
+        history.filter((message) => message.role === "user").length + 1,
     });
 
   const VectorDb = getVectorDbClass();
@@ -245,9 +248,12 @@ async function streamChat({
         rawHistory: history,
         chatHistory: history,
       },
-      // Do not +1 to this, since OAI message history ends in a user message
-      // and does not need to re-include an uncounted user message.
-      messageCountOverride: history.length,
+      // The endpoint has already popped the current user message and filtered
+      // out system messages, so this history no longer ends with the in-flight
+      // user prompt. Count prior user messages plus the current one so routing
+      // rules see the true user-turn count instead of every remaining message.
+      messageCountOverride:
+        history.filter((message) => message.role === "user").length + 1,
     });
 
   // A disconnected client (aborted request, closed connection) should stop the
