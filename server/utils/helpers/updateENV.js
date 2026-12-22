@@ -722,6 +722,10 @@ const KEY_MAPPING = {
     envKey: "AGENT_DEEPSEEK_API_KEY",
     checks: [],
   },
+  AgentContextApiKey: {
+    envKey: "AGENT_CONTEXT_API_KEY",
+    checks: [],
+  },
 
   // TTS/STT Integration ENVS
   TextToSpeechProvider: {

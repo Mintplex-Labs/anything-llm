@@ -18,6 +18,7 @@ import KeenableSearchIcon from "./icons/keenable.png";
 import AnySearchSearchIcon from "./icons/anysearch.png";
 import FirecrawlSearchIcon from "./icons/firecrawl.png";
 import DeepSeekSearchIcon from "@/media/llmprovider/deepseek.png";
+import ContextSearchIcon from "./icons/context.svg";
 import { ListMagnifyingGlass } from "@phosphor-icons/react";
 import Toggle from "@/components/lib/Toggle";
 import { DefaultBadge } from "../Badges/default";
@@ -43,6 +44,7 @@ import {
   AnySearchOptions,
   FirecrawlSearchOptions,
   DeepSeekSearchOptions,
+  ContextSearchOptions,
 } from "./SearchProviderOptions";
 
 const SEARCH_PROVIDERS = [
@@ -180,6 +182,13 @@ const SEARCH_PROVIDERS = [
     logo: DeepSeekSearchIcon,
     options: (settings) => <DeepSeekSearchOptions settings={settings} />,
     description: "DeepSeek's web search tool API. Requires a DeepSeek API key.",
+  },
+  {
+    name: "Context",
+    value: "context-search",
+    logo: ContextSearchIcon,
+    options: (settings) => <ContextSearchOptions settings={settings} />,
+    description: "Real-time web search API for AI agents. Requires a Context.dev API key.",
   },
 ];
 

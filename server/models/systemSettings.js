@@ -174,6 +174,7 @@ const SystemSettings = {
             "anysearch-search",
             "firecrawl-search",
             "deepseek-search",
+            "context-search",
           ].includes(update)
         )
           throw new Error("Invalid SERP provider.");
@@ -616,6 +617,7 @@ const SystemSettings = {
       AgentAnySearchApiKey: !!process.env.AGENT_ANYSEARCH_API_KEY || null,
       AgentFirecrawlApiKey: !!process.env.AGENT_FIRECRAWL_API_KEY || null,
       AgentDeepSeekApiKey: !!process.env.AGENT_DEEPSEEK_API_KEY || null,
+      AgentContextApiKey: !!process.env.AGENT_CONTEXT_API_KEY || null,
 
       // --------------------------------------------------------
       // Compliance Settings

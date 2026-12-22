@@ -124,6 +124,9 @@ const webBrowsing = {
               case "deepseek-search":
                 engine = "_deepSeekSearch";
                 break;
+              case "context-search":
+                engine = "_contextSearch";
+                break;
               default:
                 // No provider configured - use You.com's keyless free tier,
                 // which falls back to DuckDuckGo on any failure.
@@ -1930,6 +1933,91 @@ const webBrowsing = {
                 title: String(title || url).slice(0, 100),
                 link: url,
                 snippet: text,
+              });
+            });
+
+            if (data.length === 0)
+              return `No information was found online for the search query.`;
+
+            this.reportSearchResultsCitations(data);
+            const result = JSON.stringify(data);
+            this.super.introspect(
+              `${this.caller}: I found ${data.length} results - reviewing the results now. (~${this.countTokens(result)} tokens)`
+            );
+            return result;
+          },
+
+          /**
+           * Context Search - https://context.dev
+           * POST https://api.context.dev/v1/search
+           * Requires AGENT_CONTEXT_API_KEY (from https://context.dev).
+           * @param {string} query
+           * @returns {Promise<string>}
+           */
+          _contextSearch: async function (query) {
+            const apiKey = (process.env.AGENT_CONTEXT_API_KEY || "").trim();
+            if (!apiKey) {
+              this.super.introspect(
+                `${this.caller}: I can't use Context searching because the user has not defined the required API key.\nVisit: https://context.dev to create the API key.`
+              );
+              return `Search is disabled and no content was found. This functionality is disabled because the user has not set it up yet.`;
+            }
+
+            this.super.introspect(
+              `${this.caller}: Using Context to search for "${
+                query.length > 100 ? `${query.slice(0, 100)}...` : query
+              }"`
+            );
+
+            const { response, error } = await fetch(
+              "https://api.context.dev/v1/search",
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-API-Key": apiKey,
+                },
+                body: JSON.stringify({
+                  query: String(query),
+                  numResults: 10,
+                }),
+              }
+            )
+              .then(async (res) => {
+                if (res.ok) return res.json();
+                let message = `${res.status} - ${res.statusText}`;
+                try {
+                  const body = await res.json();
+                  if (body?.error || body?.message)
+                    message = body.error || body.message;
+                } catch {}
+                throw new Error(message);
+              })
+              .then((data) => ({ response: data, error: null }))
+              .catch((e) => {
+                this.super.handlerProps.log(`Context Error: ${e.message}`);
+                return { response: null, error: e.message };
+              });
+            if (error)
+              return `There was an error searching for content. ${error}`;
+
+            const data = [];
+            (response?.results || []).forEach((searchResult) => {
+              const { title, url, snippet, text, highlights } = searchResult;
+              if (!url) return;
+              const rawSnippet =
+                snippet ||
+                (Array.isArray(highlights) ? highlights.join(" ") : "") ||
+                text ||
+                "";
+              const cleanText = String(rawSnippet)
+                .replace(/\s+/g, " ")
+                .trim()
+                .slice(0, 500);
+              data.push({
+                title: String(title || url).slice(0, 100),
+                link: url,
+                snippet: cleanText,
               });
             });
 
