@@ -116,6 +116,7 @@ const TRANSLATIONS = {
     "model-router": "Model-router",
     "image-generation": "Billedgenerering",
     roles: "Roller",
+    "retention-policy": "Opbevaringspolitik",
   },
   login: {
     "multi-user": {
@@ -274,6 +275,10 @@ const TRANSLATIONS = {
           "De ældste beskeder udelades fra det, modellen får. Intet opsummeres.",
       },
     },
+    retention_prompt_removed:
+      "Denne prompt blev fjernet på grund af din administrators opbevaringspolitik.",
+    retention_response_removed:
+      "Denne chat blev fjernet på grund af din administrators opbevaringspolitik.",
   },
   "vector-workspace": {
     identifier: "Identifikator for vektordatabase",
@@ -2391,6 +2396,71 @@ const TRANSLATIONS = {
         description:
           "Par og fjern AnythingLLM Mobile-enheder. En parret enhed handler som den bruger, der parrede den.",
       },
+    },
+  },
+  retention: {
+    title: "Opbevaringspolitik",
+    description:
+      "Vælg, hvor længe chathistorik og hændelseslog opbevares. Én gang om dagen fjernes alt, der er ældre end fristen, permanent. Intet fjernes, før du aktiverer en sektion.",
+    "load-failed": "Opbevaringspolitikken kunne ikke indlæses.",
+    saved: "Opbevaringspolitikken er gemt.",
+    "save-failed": "Opbevaringspolitikken kunne ikke gemmes: {{error}}",
+    expiry: {
+      label: "Frist",
+      invalid: "Fristen skal være et helt tal, fra 1 dag til 100 år.",
+      units: {
+        days: "Dage",
+        weeks: "Uger",
+        months: "Måneder",
+        years: "År",
+      },
+      days_one: "{{count}} dag",
+      days_other: "{{count}} dage",
+    },
+    chats: {
+      title: "Chathistorik",
+      description:
+        "Gælder for alle chats i arbejdsområder, herunder tråde, chats fra API-sessioner, chats, som en bruger har ryddet eller slettet, og chats fra den indlejrede widget.",
+      enable: "Fjern gamle chats",
+      "expiry-hint": "Chats, der er ældre end dette, fjernes.",
+      mode: {
+        label: "Opbevaringsadfærd",
+        truncate: "Tøm (anbefales)",
+        "truncate-hint":
+          "Sletter prompten, svaret, kilderne og de vedhæftede filer. Chatten bliver stående som en tom post, så forbrug og målinger stadig stemmer.",
+        delete: "Slet",
+        "delete-hint":
+          "Sletter hele chatposten, herunder chats, der tidligere er blevet tømt.",
+      },
+      "memories-note":
+        "Erindringer, der er gemt fra chats, fjernes ikke. Brugerne administrerer selv deres erindringer.",
+    },
+    "event-logs": {
+      title: "Hændelseslog",
+      description:
+        "Hændelsesloggen registrerer handlinger som logins, dokumentuploads og ændringer af indstillinger.",
+      enable: "Fjern gamle hændelseslogposter",
+      "expiry-hint": "Hændelseslogposter, der er ældre end dette, slettes.",
+    },
+    confirm: {
+      title: "Gem opbevaringspolitik?",
+      "chats-truncate":
+        "Chats, der er ældre end {{expiry}}, tømmes ved næste kørsel.",
+      "chats-delete":
+        "Chats, der er ældre end {{expiry}}, slettes ved næste kørsel.",
+      "event-logs":
+        "Hændelseslogposter, der er ældre end {{expiry}}, slettes ved næste kørsel.",
+      irreversible: "Dette kan ikke fortrydes.",
+      counting: "Tæller, hvad næste kørsel ville fjerne...",
+      "count-failed": "Kunne ikke tælle, hvad næste kørsel ville fjerne.",
+      "affected-chats_one": "Næste kørsel ville fjerne {{count}} chat.",
+      "affected-chats_other": "Næste kørsel ville fjerne {{count}} chats.",
+      "affected-event-logs_one":
+        "Næste kørsel ville fjerne {{count}} hændelseslogpost.",
+      "affected-event-logs_other":
+        "Næste kørsel ville fjerne {{count}} hændelseslogposter.",
+      cancel: "Annuller",
+      confirm: "Gem politik",
     },
   },
 };

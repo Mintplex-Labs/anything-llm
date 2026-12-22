@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Modell-Router",
     "image-generation": "Bildgenerierung",
     roles: "Rollen",
+    "retention-policy": "Aufbewahrungsrichtlinie",
   },
   login: {
     "multi-user": {
@@ -308,6 +309,10 @@ const TRANSLATIONS = {
           "Die ältesten Nachrichten werden nicht an das Modell übergeben. Es wird nichts zusammengefasst.",
       },
     },
+    retention_prompt_removed:
+      "Dieser Prompt wurde aufgrund der Aufbewahrungsrichtlinie deines Administrators entfernt.",
+    retention_response_removed:
+      "Dieser Chat wurde aufgrund der Aufbewahrungsrichtlinie deines Administrators entfernt.",
   },
   "vector-workspace": {
     identifier: "Vektordatenbank-Identifikator",
@@ -2441,6 +2446,76 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM-Mobile-Geräte koppeln und entfernen. Ein gekoppeltes Gerät handelt als der Benutzer, der es gekoppelt hat.",
       },
+    },
+  },
+  retention: {
+    title: "Aufbewahrungsrichtlinie",
+    description:
+      "Lege fest, wie lange Chatverläufe und Ereignisprotokolle aufbewahrt werden. Einmal täglich wird alles, was älter als die Frist ist, endgültig entfernt. Es wird nichts entfernt, bis du einen Bereich aktivierst.",
+    "load-failed": "Die Aufbewahrungsrichtlinie konnte nicht geladen werden.",
+    saved: "Aufbewahrungsrichtlinie gespeichert.",
+    "save-failed":
+      "Die Aufbewahrungsrichtlinie konnte nicht gespeichert werden: {{error}}",
+    expiry: {
+      label: "Frist",
+      invalid: "Die Frist muss eine ganze Zahl sein, von 1 Tag bis 100 Jahre.",
+      units: {
+        days: "Tage",
+        weeks: "Wochen",
+        months: "Monate",
+        years: "Jahre",
+      },
+      days_one: "{{count}} Tag",
+      days_other: "{{count}} Tage",
+    },
+    chats: {
+      title: "Chatverlauf",
+      description:
+        "Gilt für alle Workspace-Chats, einschließlich Threads, Chats aus API-Sitzungen, von Nutzern geleerten oder gelöschten Chats und Chats des Einbettungs-Widgets.",
+      enable: "Alte Chats entfernen",
+      "expiry-hint": "Chats, die älter als diese Frist sind, werden entfernt.",
+      mode: {
+        label: "Aufbewahrungsverhalten",
+        truncate: "Leeren (empfohlen)",
+        "truncate-hint":
+          "Löscht den Prompt, die Antwort, die Quellen und die Anhänge. Der Chat bleibt als leerer Eintrag erhalten, damit Nutzung und Metriken weiterhin stimmen.",
+        delete: "Löschen",
+        "delete-hint":
+          "Löscht den gesamten Chat-Eintrag, einschließlich Chats, die zuvor geleert wurden.",
+      },
+      "memories-note":
+        "Erinnerungen, die aus Chats gespeichert wurden, werden nicht entfernt. Nutzer verwalten ihre Erinnerungen selbst.",
+    },
+    "event-logs": {
+      title: "Ereignisprotokolle",
+      description:
+        "Ereignisprotokolle erfassen Aktionen wie Anmeldungen, Dokument-Uploads und Änderungen an Einstellungen.",
+      enable: "Alte Ereignisprotokolle entfernen",
+      "expiry-hint":
+        "Ereignisprotokolle, die älter als diese Frist sind, werden gelöscht.",
+    },
+    confirm: {
+      title: "Aufbewahrungsrichtlinie speichern?",
+      "chats-truncate":
+        "Chats, die älter als {{expiry}} sind, werden beim nächsten Durchlauf geleert.",
+      "chats-delete":
+        "Chats, die älter als {{expiry}} sind, werden beim nächsten Durchlauf gelöscht.",
+      "event-logs":
+        "Ereignisprotokolle, die älter als {{expiry}} sind, werden beim nächsten Durchlauf gelöscht.",
+      irreversible: "Das kann nicht rückgängig gemacht werden.",
+      counting: "Es wird gezählt, was der nächste Durchlauf entfernen würde...",
+      "count-failed":
+        "Es konnte nicht gezählt werden, was der nächste Durchlauf entfernen würde.",
+      "affected-chats_one":
+        "Der nächste Durchlauf würde {{count}} Chat entfernen.",
+      "affected-chats_other":
+        "Der nächste Durchlauf würde {{count}} Chats entfernen.",
+      "affected-event-logs_one":
+        "Der nächste Durchlauf würde {{count}} Ereignisprotokoll entfernen.",
+      "affected-event-logs_other":
+        "Der nächste Durchlauf würde {{count}} Ereignisprotokolle entfernen.",
+      cancel: "Abbrechen",
+      confirm: "Richtlinie speichern",
     },
   },
 };

@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Modelrouter",
     "image-generation": "Afbeelding genereren",
     roles: "Rollen",
+    "retention-policy": "Bewaarbeleid",
   },
   login: {
     "multi-user": {
@@ -272,6 +273,10 @@ const TRANSLATIONS = {
           "De oudste berichten worden niet meegegeven aan het model. Er wordt niets samengevat.",
       },
     },
+    retention_prompt_removed:
+      "Deze prompt is verwijderd vanwege het bewaarbeleid van je beheerder.",
+    retention_response_removed:
+      "Deze chat is verwijderd vanwege het bewaarbeleid van je beheerder.",
   },
   "vector-workspace": {
     identifier: "Vector database-identificator",
@@ -2418,6 +2423,73 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM Mobile-apparaten koppelen en verwijderen. Een gekoppeld apparaat handelt als de gebruiker die het heeft gekoppeld.",
       },
+    },
+  },
+  retention: {
+    title: "Bewaarbeleid",
+    description:
+      "Kies hoe lang chatgeschiedenis en gebeurtenislogboeken worden bewaard. Eén keer per dag wordt alles wat ouder is dan de termijn definitief verwijderd. Er wordt niets verwijderd totdat je een sectie inschakelt.",
+    "load-failed": "Het bewaarbeleid kon niet worden geladen.",
+    saved: "Bewaarbeleid opgeslagen.",
+    "save-failed": "Het bewaarbeleid kon niet worden opgeslagen: {{error}}",
+    expiry: {
+      label: "Termijn",
+      invalid: "De termijn moet een geheel getal zijn, van 1 dag tot 100 jaar.",
+      units: {
+        days: "Dagen",
+        weeks: "Weken",
+        months: "Maanden",
+        years: "Jaren",
+      },
+      days_one: "{{count}} dag",
+      days_other: "{{count}} dagen",
+    },
+    chats: {
+      title: "Chatgeschiedenis",
+      description:
+        "Geldt voor alle chats in werkruimten, inclusief threads, chats van API-sessies, chats die door een gebruiker zijn gewist of verwijderd en chats van de ingesloten widget.",
+      enable: "Oude chats verwijderen",
+      "expiry-hint": "Chats die ouder zijn dan deze termijn worden verwijderd.",
+      mode: {
+        label: "Bewaargedrag",
+        truncate: "Leegmaken (aanbevolen)",
+        "truncate-hint":
+          "Wist de prompt, het antwoord, de bronnen en de bijlagen. De chat blijft bestaan als leeg record, zodat gebruik en statistieken blijven kloppen.",
+        delete: "Verwijderen",
+        "delete-hint":
+          "Verwijdert het volledige chatrecord, inclusief chats die eerder zijn leeggemaakt.",
+      },
+      "memories-note":
+        "Herinneringen die uit chats zijn opgeslagen, worden niet verwijderd. Gebruikers beheren hun herinneringen zelf.",
+    },
+    "event-logs": {
+      title: "Gebeurtenislogboeken",
+      description:
+        "Gebeurtenislogboeken leggen acties vast zoals aanmeldingen, documentuploads en wijzigingen in instellingen.",
+      enable: "Oude gebeurtenislogboeken verwijderen",
+      "expiry-hint":
+        "Gebeurtenislogboeken die ouder zijn dan deze termijn worden verwijderd.",
+    },
+    confirm: {
+      title: "Bewaarbeleid opslaan?",
+      "chats-truncate":
+        "Chats ouder dan {{expiry}} worden bij de volgende run leeggemaakt.",
+      "chats-delete":
+        "Chats ouder dan {{expiry}} worden bij de volgende run verwijderd.",
+      "event-logs":
+        "Gebeurtenislogboeken ouder dan {{expiry}} worden bij de volgende run verwijderd.",
+      irreversible: "Dit kan niet ongedaan worden gemaakt.",
+      counting: "Tellen wat de volgende run zou verwijderen...",
+      "count-failed": "Kon niet tellen wat de volgende run zou verwijderen.",
+      "affected-chats_one": "De volgende run zou {{count}} chat verwijderen.",
+      "affected-chats_other":
+        "De volgende run zou {{count}} chats verwijderen.",
+      "affected-event-logs_one":
+        "De volgende run zou {{count}} gebeurtenislogboek verwijderen.",
+      "affected-event-logs_other":
+        "De volgende run zou {{count}} gebeurtenislogboeken verwijderen.",
+      cancel: "Annuleren",
+      confirm: "Beleid opslaan",
     },
   },
 };

@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Router de ejemplo",
     "image-generation": "Generación de imágenes",
     roles: "Roles",
+    "retention-policy": "Política de retención",
   },
   login: {
     "multi-user": {
@@ -310,6 +311,10 @@ const TRANSLATIONS = {
           "Los mensajes más antiguos no se envían al modelo. No se resume nada.",
       },
     },
+    retention_prompt_removed:
+      "Este mensaje se eliminó debido a la política de retención de tu administrador.",
+    retention_response_removed:
+      "Este chat se eliminó debido a la política de retención de tu administrador.",
   },
   "vector-workspace": {
     identifier: "Identificador de la base de datos vectorial",
@@ -2445,6 +2450,74 @@ const TRANSLATIONS = {
         description:
           "Vincular y eliminar dispositivos de AnythingLLM Mobile. Un dispositivo vinculado actúa como el usuario que lo vinculó.",
       },
+    },
+  },
+  retention: {
+    title: "Política de retención",
+    description:
+      "Elige cuánto tiempo se conservan el historial de chats y los registros de eventos. Una vez al día, todo lo que supere el plazo se elimina de forma permanente. No se elimina nada hasta que actives una sección.",
+    "load-failed": "No se pudo cargar la política de retención.",
+    saved: "Política de retención guardada.",
+    "save-failed": "No se pudo guardar la política de retención: {{error}}",
+    expiry: {
+      label: "Plazo",
+      invalid: "El plazo debe ser un número entero, de 1 día a 100 años.",
+      units: {
+        days: "Días",
+        weeks: "Semanas",
+        months: "Meses",
+        years: "Años",
+      },
+      days_one: "{{count}} día",
+      days_other: "{{count}} días",
+    },
+    chats: {
+      title: "Historial de chats",
+      description:
+        "Se aplica a todos los chats de los espacios de trabajo, incluidos los hilos, los chats de sesiones de la API, los chats que un usuario borró o eliminó y los chats del widget integrado.",
+      enable: "Eliminar chats antiguos",
+      "expiry-hint": "Los chats más antiguos que este plazo se eliminan.",
+      mode: {
+        label: "Comportamiento de retención",
+        truncate: "Vaciar (recomendado)",
+        "truncate-hint":
+          "Borra el mensaje, la respuesta, las fuentes y los adjuntos. El chat se conserva como un registro vacío para que el uso y las métricas sigan cuadrando.",
+        delete: "Eliminar",
+        "delete-hint":
+          "Elimina el registro completo del chat, incluidos los chats que se vaciaron antes.",
+      },
+      "memories-note":
+        "Los recuerdos guardados a partir de los chats no se eliminan. Cada usuario gestiona sus propios recuerdos.",
+    },
+    "event-logs": {
+      title: "Registros de eventos",
+      description:
+        "Los registros de eventos guardan acciones como inicios de sesión, cargas de documentos y cambios de configuración.",
+      enable: "Eliminar registros de eventos antiguos",
+      "expiry-hint":
+        "Los registros de eventos más antiguos que este plazo se eliminan.",
+    },
+    confirm: {
+      title: "¿Guardar la política de retención?",
+      "chats-truncate":
+        "Los chats con más de {{expiry}} se vaciarán en la próxima ejecución.",
+      "chats-delete":
+        "Los chats con más de {{expiry}} se eliminarán en la próxima ejecución.",
+      "event-logs":
+        "Los registros de eventos con más de {{expiry}} se eliminarán en la próxima ejecución.",
+      irreversible: "Esta acción no se puede deshacer.",
+      counting: "Contando lo que eliminaría la próxima ejecución...",
+      "count-failed":
+        "No se pudo contar lo que eliminaría la próxima ejecución.",
+      "affected-chats_one": "La próxima ejecución eliminaría {{count}} chat.",
+      "affected-chats_other":
+        "La próxima ejecución eliminaría {{count}} chats.",
+      "affected-event-logs_one":
+        "La próxima ejecución eliminaría {{count}} registro de eventos.",
+      "affected-event-logs_other":
+        "La próxima ejecución eliminaría {{count}} registros de eventos.",
+      cancel: "Cancelar",
+      confirm: "Guardar política",
     },
   },
 };

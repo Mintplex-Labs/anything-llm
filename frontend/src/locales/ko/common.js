@@ -113,6 +113,7 @@ const TRANSLATIONS = {
     "model-router": "모델 라우터",
     "image-generation": "이미지 생성",
     roles: "역할",
+    "retention-policy": "보존 정책",
   },
   login: {
     "multi-user": {
@@ -302,6 +303,10 @@ const TRANSLATIONS = {
           "가장 오래된 메시지는 모델에 전달되지 않습니다. 요약은 하지 않습니다.",
       },
     },
+    retention_prompt_removed:
+      "이 프롬프트는 관리자의 보존 정책에 따라 삭제되었습니다.",
+    retention_response_removed:
+      "이 채팅은 관리자의 보존 정책에 따라 삭제되었습니다.",
   },
   "vector-workspace": {
     identifier: "벡터 데이터베이스 식별자",
@@ -2345,6 +2350,70 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM Mobile 기기를 페어링하고 제거합니다. 페어링된 기기는 페어링한 사용자로 동작합니다.",
       },
+    },
+  },
+  retention: {
+    title: "보존 정책",
+    description:
+      "채팅 기록과 이벤트 로그를 보관할 기간을 선택하세요. 하루에 한 번, 보존 기간이 지난 항목은 영구적으로 삭제됩니다. 섹션을 활성화하기 전에는 아무것도 삭제되지 않습니다.",
+    "load-failed": "보존 정책을 불러올 수 없습니다.",
+    saved: "보존 정책이 저장되었습니다.",
+    "save-failed": "보존 정책을 저장할 수 없습니다: {{error}}",
+    expiry: {
+      label: "보존 기간",
+      invalid: "보존 기간은 1일에서 100년 사이의 정수여야 합니다.",
+      units: {
+        days: "일",
+        weeks: "주",
+        months: "개월",
+        years: "년",
+      },
+      days_one: "{{count}}일",
+      days_other: "{{count}}일",
+    },
+    chats: {
+      title: "채팅 기록",
+      description:
+        "스레드, API 세션 채팅, 사용자가 비우거나 삭제한 채팅, 임베드 위젯 채팅을 포함한 모든 워크스페이스 채팅에 적용됩니다.",
+      enable: "오래된 채팅 삭제",
+      "expiry-hint": "이 기간보다 오래된 채팅은 삭제됩니다.",
+      mode: {
+        label: "보존 방식",
+        truncate: "내용 비우기 (권장)",
+        "truncate-hint":
+          "프롬프트, 응답, 출처, 첨부 파일을 지웁니다. 채팅은 빈 기록으로 남아 사용량과 지표가 그대로 유지됩니다.",
+        delete: "삭제",
+        "delete-hint":
+          "이전에 내용을 비운 채팅을 포함해 채팅 기록 전체를 삭제합니다.",
+      },
+      "memories-note":
+        "채팅에서 저장된 추억은 삭제되지 않습니다. 추억은 각 사용자가 직접 관리합니다.",
+    },
+    "event-logs": {
+      title: "이벤트 로그",
+      description:
+        "이벤트 로그는 로그인, 문서 업로드, 설정 변경 같은 작업을 기록합니다.",
+      enable: "오래된 이벤트 로그 삭제",
+      "expiry-hint": "이 기간보다 오래된 이벤트 로그는 삭제됩니다.",
+    },
+    confirm: {
+      title: "보존 정책을 저장할까요?",
+      "chats-truncate":
+        "{{expiry}}보다 오래된 채팅은 다음 실행 때 내용이 비워집니다.",
+      "chats-delete": "{{expiry}}보다 오래된 채팅은 다음 실행 때 삭제됩니다.",
+      "event-logs":
+        "{{expiry}}보다 오래된 이벤트 로그는 다음 실행 때 삭제됩니다.",
+      irreversible: "이 작업은 되돌릴 수 없습니다.",
+      counting: "다음 실행에서 삭제될 항목을 세는 중...",
+      "count-failed": "다음 실행에서 삭제될 항목을 셀 수 없습니다.",
+      "affected-chats_one": "다음 실행에서 채팅 {{count}}개가 삭제됩니다.",
+      "affected-chats_other": "다음 실행에서 채팅 {{count}}개가 삭제됩니다.",
+      "affected-event-logs_one":
+        "다음 실행에서 이벤트 로그 {{count}}개가 삭제됩니다.",
+      "affected-event-logs_other":
+        "다음 실행에서 이벤트 로그 {{count}}개가 삭제됩니다.",
+      cancel: "취소",
+      confirm: "정책 저장",
     },
   },
 };

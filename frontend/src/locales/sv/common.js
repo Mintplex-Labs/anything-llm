@@ -122,6 +122,7 @@ const TRANSLATIONS = {
       telegram: "Telegram",
     },
     roles: "Roller",
+    "retention-policy": "Lagringspolicy",
   },
   login: {
     "multi-user": {
@@ -316,6 +317,10 @@ const TRANSLATIONS = {
           "De äldsta meddelandena utelämnas från det modellen får. Inget sammanfattas.",
       },
     },
+    retention_prompt_removed:
+      "Den här prompten togs bort på grund av din administratörs lagringspolicy.",
+    retention_response_removed:
+      "Den här chatten togs bort på grund av din administratörs lagringspolicy.",
   },
   "vector-workspace": {
     identifier: "Identifierare för vektordatabas",
@@ -2370,6 +2375,72 @@ const TRANSLATIONS = {
         description:
           "Para ihop och ta bort AnythingLLM Mobile-enheter. En ihopkopplad enhet agerar som användaren som kopplade ihop den.",
       },
+    },
+  },
+  retention: {
+    title: "Lagringspolicy",
+    description:
+      "Välj hur länge chatthistorik och händelseloggar sparas. En gång om dagen tas allt som är äldre än tidsgränsen bort för gott. Ingenting tas bort förrän du aktiverar ett avsnitt.",
+    "load-failed": "Det gick inte att läsa in lagringspolicyn.",
+    saved: "Lagringspolicyn har sparats.",
+    "save-failed": "Det gick inte att spara lagringspolicyn: {{error}}",
+    expiry: {
+      label: "Tidsgräns",
+      invalid: "Tidsgränsen måste vara ett heltal, från 1 dag till 100 år.",
+      units: {
+        days: "Dagar",
+        weeks: "Veckor",
+        months: "Månader",
+        years: "År",
+      },
+      days_one: "{{count}} dag",
+      days_other: "{{count}} dagar",
+    },
+    chats: {
+      title: "Chatthistorik",
+      description:
+        "Gäller alla chattar i arbetsytor, inklusive trådar, chattar från API-sessioner, chattar som en användare har rensat eller tagit bort och chattar från den inbäddade widgeten.",
+      enable: "Ta bort gamla chattar",
+      "expiry-hint": "Chattar som är äldre än detta tas bort.",
+      mode: {
+        label: "Lagringsbeteende",
+        truncate: "Töm (rekommenderas)",
+        "truncate-hint":
+          "Raderar prompten, svaret, källorna och bilagorna. Chatten finns kvar som en tom post så att användning och statistik fortfarande stämmer.",
+        delete: "Ta bort",
+        "delete-hint":
+          "Tar bort hela chattposten, inklusive chattar som har tömts tidigare.",
+      },
+      "memories-note":
+        "Minnen som har sparats från chattar tas inte bort. Användarna hanterar sina minnen själva.",
+    },
+    "event-logs": {
+      title: "Händelseloggar",
+      description:
+        "Händelseloggar registrerar åtgärder som inloggningar, dokumentuppladdningar och ändrade inställningar.",
+      enable: "Ta bort gamla händelseloggar",
+      "expiry-hint": "Händelseloggar som är äldre än detta tas bort.",
+    },
+    confirm: {
+      title: "Spara lagringspolicyn?",
+      "chats-truncate":
+        "Chattar som är äldre än {{expiry}} töms vid nästa körning.",
+      "chats-delete":
+        "Chattar som är äldre än {{expiry}} tas bort vid nästa körning.",
+      "event-logs":
+        "Händelseloggar som är äldre än {{expiry}} tas bort vid nästa körning.",
+      irreversible: "Detta kan inte ångras.",
+      counting: "Räknar vad nästa körning skulle ta bort...",
+      "count-failed":
+        "Det gick inte att räkna vad nästa körning skulle ta bort.",
+      "affected-chats_one": "Nästa körning skulle ta bort {{count}} chatt.",
+      "affected-chats_other": "Nästa körning skulle ta bort {{count}} chattar.",
+      "affected-event-logs_one":
+        "Nästa körning skulle ta bort {{count}} händelselogg.",
+      "affected-event-logs_other":
+        "Nästa körning skulle ta bort {{count}} händelseloggar.",
+      cancel: "Avbryt",
+      confirm: "Spara policy",
     },
   },
 };

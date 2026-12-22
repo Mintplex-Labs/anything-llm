@@ -123,6 +123,7 @@ const TRANSLATIONS = {
     },
     "image-generation": "Pembuatan Gambar",
     roles: "Peran",
+    "retention-policy": "Kebijakan Retensi",
   },
   login: {
     "multi-user": {
@@ -317,6 +318,10 @@ const TRANSLATIONS = {
           "Pesan paling lama tidak disertakan dalam yang diberikan ke model. Tidak ada yang diringkas.",
       },
     },
+    retention_prompt_removed:
+      "Prompt ini dihapus karena kebijakan retensi admin Anda.",
+    retention_response_removed:
+      "Obrolan ini dihapus karena kebijakan retensi admin Anda.",
   },
   "vector-workspace": {
     identifier: "Pengenal basis data vektor",
@@ -2388,6 +2393,75 @@ const TRANSLATIONS = {
         description:
           "Pasangkan dan hapus perangkat AnythingLLM Mobile. Perangkat yang dipasangkan bertindak sebagai pengguna yang memasangkannya.",
       },
+    },
+  },
+  retention: {
+    title: "Kebijakan Retensi",
+    description:
+      "Pilih berapa lama riwayat obrolan dan log peristiwa disimpan. Sekali sehari, semua yang lebih lama dari masa simpan akan dihapus secara permanen. Tidak ada yang dihapus sampai Anda mengaktifkan salah satu bagian.",
+    "load-failed": "Tidak dapat memuat kebijakan retensi.",
+    saved: "Kebijakan retensi disimpan.",
+    "save-failed": "Tidak dapat menyimpan kebijakan retensi: {{error}}",
+    expiry: {
+      label: "Masa simpan",
+      invalid:
+        "Masa simpan harus berupa bilangan bulat, dari 1 hari hingga 100 tahun.",
+      units: {
+        days: "Hari",
+        weeks: "Minggu",
+        months: "Bulan",
+        years: "Tahun",
+      },
+      days_one: "{{count}} hari",
+      days_other: "{{count}} hari",
+    },
+    chats: {
+      title: "Riwayat obrolan",
+      description:
+        "Berlaku untuk semua obrolan ruang kerja, termasuk utas, obrolan sesi API, obrolan yang dibersihkan atau dihapus oleh pengguna, dan obrolan widget sematan.",
+      enable: "Hapus obrolan lama",
+      "expiry-hint": "Obrolan yang lebih lama dari ini akan dihapus.",
+      mode: {
+        label: "Perilaku retensi",
+        truncate: "Kosongkan (disarankan)",
+        "truncate-hint":
+          "Menghapus prompt, respons, sumber, dan lampiran. Obrolan tetap ada sebagai catatan kosong sehingga penggunaan dan metrik tetap sesuai.",
+        delete: "Hapus",
+        "delete-hint":
+          "Menghapus seluruh catatan obrolan, termasuk obrolan yang sebelumnya dikosongkan.",
+      },
+      "memories-note":
+        "Memori yang disimpan dari obrolan tidak dihapus. Pengguna mengelola memori mereka sendiri.",
+    },
+    "event-logs": {
+      title: "Log peristiwa",
+      description:
+        "Log peristiwa mencatat tindakan seperti login, unggahan dokumen, dan perubahan pengaturan.",
+      enable: "Hapus log peristiwa lama",
+      "expiry-hint": "Log peristiwa yang lebih lama dari ini akan dihapus.",
+    },
+    confirm: {
+      title: "Simpan kebijakan retensi?",
+      "chats-truncate":
+        "Obrolan yang lebih lama dari {{expiry}} akan dikosongkan pada proses berikutnya.",
+      "chats-delete":
+        "Obrolan yang lebih lama dari {{expiry}} akan dihapus pada proses berikutnya.",
+      "event-logs":
+        "Log peristiwa yang lebih lama dari {{expiry}} akan dihapus pada proses berikutnya.",
+      irreversible: "Tindakan ini tidak dapat dibatalkan.",
+      counting: "Menghitung apa yang akan dihapus oleh proses berikutnya...",
+      "count-failed":
+        "Tidak dapat menghitung apa yang akan dihapus oleh proses berikutnya.",
+      "affected-chats_one":
+        "{{count}} obrolan akan dihapus oleh proses berikutnya.",
+      "affected-chats_other":
+        "{{count}} obrolan akan dihapus oleh proses berikutnya.",
+      "affected-event-logs_one":
+        "{{count}} log peristiwa akan dihapus oleh proses berikutnya.",
+      "affected-event-logs_other":
+        "{{count}} log peristiwa akan dihapus oleh proses berikutnya.",
+      cancel: "Batal",
+      confirm: "Simpan kebijakan",
     },
   },
 };

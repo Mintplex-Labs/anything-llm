@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "model-router": "モデルルーター",
     "image-generation": "画像生成",
     roles: "ロール",
+    "retention-policy": "保持ポリシー",
   },
   login: {
     "multi-user": {
@@ -270,6 +271,10 @@ const TRANSLATIONS = {
           "最も古いメッセージはモデルに渡されません。要約は行われません。",
       },
     },
+    retention_prompt_removed:
+      "このプロンプトは、管理者の保持ポリシーにより削除されました。",
+    retention_response_removed:
+      "このチャットは、管理者の保持ポリシーにより削除されました。",
   },
   "vector-workspace": {
     identifier: "ベクターデータベース識別子",
@@ -2382,6 +2387,72 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM Mobileのデバイスをペアリングおよび削除します。ペアリングされたデバイスは、ペアリングしたユーザーとして動作します。",
       },
+    },
+  },
+  retention: {
+    title: "保持ポリシー",
+    description:
+      "チャット履歴とイベントログを保持する期間を選択します。1日に1回、保持期間を過ぎたものは完全に削除されます。いずれかのセクションを有効にするまで、何も削除されません。",
+    "load-failed": "保持ポリシーを読み込めませんでした。",
+    saved: "保持ポリシーを保存しました。",
+    "save-failed": "保持ポリシーを保存できませんでした: {{error}}",
+    expiry: {
+      label: "保持期間",
+      invalid: "保持期間は1日から100年までの整数で指定してください。",
+      units: {
+        days: "日",
+        weeks: "週間",
+        months: "か月",
+        years: "年",
+      },
+      days_one: "{{count}}日",
+      days_other: "{{count}}日",
+    },
+    chats: {
+      title: "チャット履歴",
+      description:
+        "スレッド、APIセッションのチャット、ユーザーがクリアまたは削除したチャット、埋め込みウィジェットのチャットを含む、すべてのワークスペースチャットに適用されます。",
+      enable: "古いチャットを削除する",
+      "expiry-hint": "この期間より古いチャットは削除されます。",
+      mode: {
+        label: "保持方法",
+        truncate: "内容を消去（推奨）",
+        "truncate-hint":
+          "プロンプト、応答、ソース、添付ファイルを消去します。チャットは空の記録として残るため、使用量やメトリクスの集計は変わりません。",
+        delete: "削除",
+        "delete-hint":
+          "以前に内容を消去したチャットも含め、チャットの記録全体を削除します。",
+      },
+      "memories-note":
+        "チャットから保存された思い出は削除されません。思い出は各ユーザーが自分で管理します。",
+    },
+    "event-logs": {
+      title: "イベントログ",
+      description:
+        "イベントログには、ログイン、ドキュメントのアップロード、設定の変更などの操作が記録されます。",
+      enable: "古いイベントログを削除する",
+      "expiry-hint": "この期間より古いイベントログは削除されます。",
+    },
+    confirm: {
+      title: "保持ポリシーを保存しますか？",
+      "chats-truncate":
+        "{{expiry}}より古いチャットは、次回の実行時に内容が消去されます。",
+      "chats-delete":
+        "{{expiry}}より古いチャットは、次回の実行時に削除されます。",
+      "event-logs":
+        "{{expiry}}より古いイベントログは、次回の実行時に削除されます。",
+      irreversible: "この操作は元に戻せません。",
+      counting: "次回の実行で削除される件数を集計しています...",
+      "count-failed": "次回の実行で削除される件数を集計できませんでした。",
+      "affected-chats_one": "次回の実行で{{count}}件のチャットが削除されます。",
+      "affected-chats_other":
+        "次回の実行で{{count}}件のチャットが削除されます。",
+      "affected-event-logs_one":
+        "次回の実行で{{count}}件のイベントログが削除されます。",
+      "affected-event-logs_other":
+        "次回の実行で{{count}}件のイベントログが削除されます。",
+      cancel: "キャンセル",
+      confirm: "ポリシーを保存",
     },
   },
 };
