@@ -164,8 +164,8 @@ async function chatSync({
     );
   }
 
-  // Compress & Assemble message to ensure prompt passes token limit with room for response
-  // and build system messages based on inputs and history.
+  // Build the messages for the LLM. The oldest chat history is dropped when
+  // the prompt would not leave room for a response.
   const messages = await LLMConnector.compressMessages({
     systemPrompt: systemPrompt ?? (await chatPrompt(workspace)),
     userPrompt: String(prompt),
@@ -266,7 +266,7 @@ async function streamChat({
   const responseInterceptor = new PassThrough({});
   responseInterceptor.on("data", (chunk) => {
     try {
-      const originalData = JSON.parse(chunk.toString().split("data: ")[1]);
+      const originalData = JSON.parse(chunk.toString().replace(/^data: /, ""));
       const modified = formatJSON(originalData, {
         chunked: true,
         model: workspace.slug,
@@ -414,8 +414,8 @@ async function streamChat({
     return;
   }
 
-  // Compress & Assemble message to ensure prompt passes token limit with room for response
-  // and build system messages based on inputs and history.
+  // Build the messages for the LLM. The oldest chat history is dropped when
+  // the prompt would not leave room for a response.
   const messages = await LLMConnector.compressMessages({
     systemPrompt: systemPrompt ?? (await chatPrompt(workspace)),
     userPrompt: String(prompt),
@@ -424,42 +424,41 @@ async function streamChat({
     attachments,
   });
 
+  let completeText;
+  let metrics;
   if (!LLMConnector.streamingEnabled()) {
-    writeResponseChunk(
-      response,
-      formatJSON(
-        {
-          id: uuid,
-          type: "textResponse",
-          sources: [],
-          close: true,
-          error: "Streaming is not available for the connected LLM Provider",
-          textResponse: null,
-        },
-        {
-          chunked: true,
-          model: workspace.slug,
-          finish_reason: "streaming_disabled",
-        }
-      )
-    );
-    return;
-  }
-
-  const stream = await LLMConnector.streamGetChatCompletion(messages);
-  const completeText = await LLMConnector.handleStream(
-    responseInterceptor,
-    stream,
-    {
+    const { textResponse, metrics: completionMetrics } =
+      await LLMConnector.getChatCompletion(messages);
+    completeText = textResponse;
+    metrics = addChatCostToMetrics(completionMetrics, {
+      routingMetadata,
+      workspace,
+      connector: LLMConnector,
+    });
+    writeResponseChunk(responseInterceptor, {
       uuid,
       sources,
-    }
-  );
-  const metrics = addChatCostToMetrics(stream.metrics, {
-    routingMetadata,
-    workspace,
-    connector: LLMConnector,
-  });
+      type: "textResponseChunk",
+      textResponse: completeText,
+      close: false,
+      error: false,
+    });
+  } else {
+    const stream = await LLMConnector.streamGetChatCompletion(messages);
+    completeText = await LLMConnector.handleStream(
+      responseInterceptor,
+      stream,
+      {
+        uuid,
+        sources,
+      }
+    );
+    metrics = addChatCostToMetrics(stream.metrics, {
+      routingMetadata,
+      workspace,
+      connector: LLMConnector,
+    });
+  }
 
   if (completeText?.length > 0) {
     const { chat } = await WorkspaceChats.new({

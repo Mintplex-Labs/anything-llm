@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import Admin from "@/models/admin";
 import { MessageLimitInput, RoleHintDisplay } from "../..";
+import RoleSelect, { useAssignableRoles } from "@/components/RoleSelect";
 import { AUTH_USER } from "@/utils/constants";
 import { useTranslation } from "react-i18next";
 import {
@@ -21,6 +22,7 @@ import {
 
 export default function EditUserModal({ currentUser, user, closeModal }) {
   const [role, setRole] = useState(user.role);
+  const { roles } = useAssignableRoles(currentUser);
   const [error, setError] = useState(null);
   const [messageLimit, setMessageLimit] = useState({
     enabled: user.dailyMessageLimit !== null,
@@ -94,20 +96,8 @@ export default function EditUserModal({ currentUser, user, closeModal }) {
         />
         <div className="flex flex-col gap-y-1.5 w-full">
           <ModalLabel htmlFor="role">Role</ModalLabel>
-          <select
-            name="role"
-            required={true}
-            defaultValue={user.role}
-            onChange={(e) => setRole(e.target.value)}
-            className="w-full h-[34px] px-3.5 text-sm rounded-lg outline-none bg-zinc-800 border border-zinc-800 text-zinc-100 light:bg-white light:border-slate-300 light:text-slate-900 focus:border-sky-500 light:focus:border-sky-500"
-          >
-            <option value="default">Default</option>
-            <option value="manager">Manager</option>
-            {currentUser?.role === "admin" && (
-              <option value="admin">Administrator</option>
-            )}
-          </select>
-          <RoleHintDisplay role={role} />
+          <RoleSelect roles={roles} value={role} onChange={setRole} />
+          <RoleHintDisplay role={role} roles={roles} />
         </div>
         <MessageLimitInput
           role={role}

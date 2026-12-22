@@ -7,13 +7,24 @@ const Invite = {
     return uuidAPIKey.create().apiKey;
   },
 
-  create: async function ({ createdByUserId = 0, workspaceIds = [] }) {
+  /**
+   * @param {Object} params
+   * @param {number} params.createdByUserId
+   * @param {number[]} params.workspaceIds - Workspaces the new user joins.
+   * @param {string|null} params.role - A custom role for the new user. Null makes a default user.
+   */
+  create: async function ({
+    createdByUserId = 0,
+    workspaceIds = [],
+    role = null,
+  }) {
     try {
       const invite = await prisma.invites.create({
         data: {
           code: this.makeCode(),
           createdBy: createdByUserId,
           workspaceIds: JSON.stringify(workspaceIds),
+          role,
         },
       });
       return { invite, error: null };

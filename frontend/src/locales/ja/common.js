@@ -113,6 +113,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "計画された作業",
     "model-router": "モデルルーター",
     "image-generation": "画像生成",
+    roles: "ロール",
   },
   login: {
     "multi-user": {
@@ -202,11 +203,6 @@ const TRANSLATIONS = {
         title: "代理人",
       },
     },
-    history: {
-      title: "チャット履歴",
-      "desc-start": "応答の短期記憶に含まれる過去のチャット数。",
-      recommend: "推奨値: 20",
-    },
     prompt: {
       title: "プロンプト",
       description:
@@ -257,6 +253,23 @@ const TRANSLATIONS = {
     },
     token_limit_reached:
       "応答が最大出力トークン数の上限に達しました。より長い応答を生成するには、モデルの最大出力トークン数を増やしてください。",
+    no_response: "モデルが応答できませんでした。",
+    agent_session_exited: "エージェントセッションを終了しました。",
+    history_overflow: {
+      title: "コンテキスト管理",
+      description:
+        "チャットがモデルのコンテキストウィンドウに収まらなくなったときの動作です。",
+      compact: {
+        title: "古いメッセージを要約する(推奨)",
+        description:
+          "古いメッセージは、/compact と同様に要約に置き換えられます。",
+      },
+      prune: {
+        title: "最も古いメッセージを除外する",
+        description:
+          "最も古いメッセージはモデルに渡されません。要約は行われません。",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "ベクターデータベース識別子",
@@ -304,10 +317,25 @@ const TRANSLATIONS = {
       wait: "-- モデルを読み込み中 --",
     },
     skill: {
-      rag: {
-        title: "RAGと長期記憶",
+      contextSearch: {
+        title: "コンテキスト検索",
         description:
-          "エージェントがローカルドキュメントを活用して質問に答えたり、内容を「記憶」して長期的に参照できるようにします。",
+          "エージェントが埋め込まれたドキュメントや思い出を検索して質問への回答に役立てたり、ご依頼に応じて新しい思い出を保存したりできるようにします。",
+        skills: {
+          "search-documents": {
+            title: "埋め込み済みドキュメント",
+            description: "作業スペースに埋め込まれたドキュメントを検索します",
+          },
+          "search-memories": {
+            title: "思い出",
+            description: "グローバルな思い出と作業スペースの思い出を検索します",
+          },
+          "save-memory": {
+            title: "思い出を保存",
+            description:
+              "エージェントに何かを覚えるよう依頼したときに、作業スペースの思い出を保存します",
+          },
+        },
       },
       view: {
         title: "ドキュメントの閲覧と要約",
@@ -539,7 +567,7 @@ const TRANSLATIONS = {
       outlook: {
         title: "Outlook 連携機能",
         description:
-          "エージェントがMicrosoft Outlookと連携できるようにする - Microsoft Graph APIを使用して、メールの検索、スレッドの閲覧、ドラフトの作成、メールの送信、およびインボックスの管理を行う。詳細については、ドキュメントを参照してください。",
+          "エージェントがMicrosoft Outlookと連携できるようにする - Microsoft Graph APIを使用して、メールの検索、スレッドの閲覧、ドラフトの作成、メールの送信、およびインボックスの管理を行う。詳細については、<a>ドキュメントを参照</a>してください。",
         multiUserWarning:
           "Outlookとの連携は、セキュリティ上の理由から、複数ユーザーモードでは利用できません。この機能を使い始めるには、複数ユーザーモードを無効にする必要があります。",
         configuration: "Outlook の設定",
@@ -635,7 +663,7 @@ const TRANSLATIONS = {
       googleCalendar: {
         title: "Google カレンダー 連携機能",
         description:
-          "エージェントがGoogleカレンダーと連携できるようにする - カレンダーの表示、イベントの取得、イベントの作成と更新、およびRSVPの管理を可能にする。詳細については、ドキュメントを参照してください。",
+          "エージェントがGoogleカレンダーと連携できるようにする - カレンダーの表示、イベントの取得、イベントの作成と更新、およびRSVPの管理を可能にする。詳細については、<a>ドキュメントを参照</a>してください。",
         multiUserWarning:
           "Google カレンダーとの連携は、セキュリティ上の理由から、複数ユーザーモードでは利用できません。この機能をご利用いただくには、複数ユーザーモードを無効にする必要があります。",
         configuration: "Google カレンダーの設定",
@@ -724,6 +752,8 @@ const TRANSLATIONS = {
         title: "画像を生成する",
         description:
           "エージェントが、設定した画像生成プロバイダーを使用して、チャットから画像を生成したり、会話に添付された画像を編集できるようにする。",
+        noProvider:
+          "画像生成プロバイダーが設定されていないため、エージェントがこのスキルを使用すると失敗します。まず<a>プロバイダーを設定</a>してください。",
       },
     },
     mcp: {
@@ -814,6 +844,35 @@ const TRANSLATIONS = {
         placeholder: "本番環境の統合",
         helper: "任意です。後でこのキーを識別しやすい名前を付けてください。",
       },
+      editTitle: "API キーのスコープを編集",
+      save: "保存",
+      scope: {
+        label: "スコープ",
+        helper: {
+          full: "このインスタンス上のすべてにアクセスし、管理できます。",
+          chat: "ワークスペースやスレッドでのチャット、新しいスレッドの作成、チャット履歴の閲覧ができます。",
+          workspace:
+            "ワークスペースと、その埋め込み済みドキュメントやスレッドを更新または削除できます。チャットには「チャット」が必要です。",
+          documents:
+            "共有ドキュメントストアでドキュメントをアップロード、閲覧、整理できます。特定のワークスペースに限定されたキーは、それらのワークスペースにのみアップロードできます。",
+          openai:
+            "OpenAI 互換のエンドポイントを使用できます。キーのワークスペースでの Chat completions も含みます。",
+          embeds: "チャット埋め込みを管理し、そのチャットを閲覧できます。",
+          mcp: "MCP サーバーの一覧表示、起動、停止、削除と、ツールの有効化・無効化ができます。サーバーの追加や編集には「フルアクセス」が必要です。",
+          users:
+            "ユーザー、招待、ワークスペースのメンバーを管理できます。管理者の作成や変更はできません。",
+          sso: "管理者を含む任意のユーザーとしてサインインできるログイントークンを発行します。このキーはフルアクセスキーと同等に扱ってください。",
+        },
+      },
+      workspaces: {
+        label: "特定のワークスペースに限定",
+        placeholder: "ワークスペースを選択",
+        empty: "ワークスペースが見つかりません",
+        helper:
+          "限定しない場合、キーのスコープはすべてのワークスペースに適用されます。",
+        instanceWide:
+          "次のスコープはインスタンス全体に作用し、選択したワークスペースに限定されません：{{scopes}}",
+      },
     },
     row: {
       copy: "APIキーをコピー",
@@ -821,12 +880,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "このAPIキーを無効化してもよろしいですか？\n無効化すると、以後このキーは使用できなくなります。\n\nこの操作は元に戻せません。",
+      edit: "スコープを編集",
+      noScopes: "スコープなし",
+      noWorkspaces: "ワークスペースなし",
     },
     table: {
       name: "名前",
       key: "APIキー",
       by: "作成者",
       created: "作成日",
+      scope: "スコープ",
+    },
+    scopes: {
+      full: "フルアクセス",
+      chat: "チャット",
+      workspace: "ワークスペース",
+      documents: "ドキュメント",
+      openai: "OpenAI 互換",
+      embeds: "チャット埋め込み",
+      mcp: "MCP サーバー",
+      users: "ユーザー",
+      sso: "SSO",
     },
   },
   llm: {
@@ -844,6 +918,11 @@ const TRANSLATIONS = {
         model_type: "モデルの種類",
         default: "デフォルト",
         reasoning: "理由",
+        agent_api: "エージェント API",
+        agent_api_tooltip:
+          "エージェント呼び出しに使用する API です。デプロイで Responses API が必要な場合（例: ツールを使う GPT-6）を除き、Chat Completions のままにしてください。すべてのモデルやリージョンが Responses API に対応しているわけではありません。",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           "もし、あなたのシステムが推論モデル（o1、o1-mini、o3-miniなど）を使用している場合、この設定を「推論」に設定してください。そうでない場合、チャットの要求が失敗する可能性があります。",
       },
@@ -918,6 +997,7 @@ const TRANSLATIONS = {
       message: "メッセージ",
       response: "応答",
       at: "送信日時",
+      feedback: "フィードバック",
     },
   },
   event: {
@@ -1054,10 +1134,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "ドキュメント",
       "data-connectors": "データコネクタ",
-      "desktop-only":
-        "これらの設定の編集はデスクトップ端末のみ対応しています。デスクトップでこのページにアクセスしてください。",
-      dismiss: "閉じる",
-      editing: "編集中",
     },
     directory: {
       "my-documents": "マイドキュメント",
@@ -1079,6 +1155,23 @@ const TRANSLATIONS = {
       "total-documents_other": "{{count}} に関する書類",
       "search-results_one": "{{count}} の結果",
       "search-results_other": "{{count}} の結果",
+      "in-workspace": "オフィス環境",
+      "upload-files": "ファイルのアップロード",
+      "add-link": "リンクを追加する",
+      "selected-count_one": "{{count}} が選択されました",
+      "selected-count_other": "{{count}} が選択されました",
+      "move-to-folder": "フォルダに移動する",
+      "ready-to-embed_one": "{{count}} ファイルが埋め込み準備完了",
+      "ready-to-embed_other": "{{count}} ファイルが埋め込み準備完了",
+      "add-to-queue": "キューに追加",
+      staged: "埋め込む準備ができました",
+      pinned: "固定",
+      watching: "鑑賞",
+      pin: "ワークスペースにピン留めする",
+      unpin: "ワークスペースから削除",
+      watch: "変更に注意してください",
+      unwatch: "変更の兆候を探すのをやめる",
+      "remove-from-workspace": "作業スペースから取り出す",
     },
     upload: {
       "processor-offline": "ドキュメント処理機能が利用できません",
@@ -1156,6 +1249,27 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "このチャットを要約して、コンテキストウィンドウを解放します。",
+    compaction: {
+      compact_chat: "チャットを要約して空きを確保",
+      summarized: "チャットを要約しました",
+      tokens: "約{{tokens}} トークン",
+      summarizing: "チャットを要約中...",
+      summarizing_step: "チャットを要約中 ({{step}} / {{steps}})...",
+      title: "チャットの要約",
+      description:
+        "上のメッセージは引き続き表示されますが、モデルにはそれらの代わりにこの要約が渡されます。",
+      chats_summarized: "要約したチャット数",
+      tokens_saved: "節約したトークン",
+      before: "要約前",
+      after: "要約後",
+      stopped: "要約を中止しました。チャットは変更されていません。",
+      failed: "チャットを要約できませんでした。",
+    },
+    loading_chat_history: "チャット履歴を読み込み中...",
+    loading_chat_recalling: "会話を呼び出しています...",
+    loading_chat_remembering: "何を話したか思い出しています...",
     send_message: "メッセージを送信",
     attach_file: "このチャットにファイルを添付",
     text_size: "テキストサイズを変更",
@@ -1164,17 +1278,16 @@ const TRANSLATIONS = {
     attachments_processing:
       "添付ファイルの処理中です。しばらくお待ちください。",
     tts_speak_message: "TTS Speak メッセージ",
-    copy: "以下に翻訳を示します。",
-    regenerate: "再生",
-    regenerate_response: "申し訳ありませんが、その質問にはお答えできません。",
+    copy: "コピー",
+    regenerate: "再生成",
+    regenerate_response: "応答を再生成",
     good_response: "良い反応",
-    more_actions:
-      "さらに詳細な情報が必要な場合は、お気軽にお問い合わせください。",
+    more_actions: "その他の操作",
     fork: "フォーク",
     delete: "削除",
     cancel: "キャンセル",
-    edit_prompt: "編集のヒント",
-    edit_response: "編集内容を保存します。",
+    edit_prompt: "プロンプトを編集",
+    edit_response: "応答を編集",
     preset_reset_description:
       "チャット履歴をクリアし、新しいチャットを開始してください。",
     add_new_preset: "新しいプリセットを追加する",
@@ -1203,14 +1316,14 @@ const TRANSLATIONS = {
     edit_info_user:
       "「送信」はAIの応答を再生成します。「保存」は、あなたのメッセージのみを更新します。",
     edit_info_assistant: "あなたの変更は、この回答に直接保存されます。",
-    see_less: "詳細を見る",
+    see_less: "表示を減らす",
     see_more: "詳細を見る",
     tools: "道具",
     text_size_label: "文字サイズ",
     select_model: "モデルを選択",
     sources: "出典",
     document: "文書",
-    similarity_match: "試合",
+    similarity_match: "一致",
     source_count_one: "{{count}} 参照",
     source_count_other: "{{count}} への参照",
     add_new: "新しいものを追加する",
@@ -1247,6 +1360,34 @@ const TRANSLATIONS = {
       batch_submit_all: "すべてを提出",
       batch_next: "次",
       answer_skipped: "[ユーザーがこの項目をスキップしました]",
+      email: {
+        send_title: "メールを送信",
+        reply_title: "返信を送信",
+        draft_title: "下書きを作成",
+        draft_reply_title: "返信の下書きを作成",
+        update_draft_title: "下書きを更新",
+        send_draft_title: "下書きを送信",
+        via_provider: "{{provider}} 経由",
+        to: "宛先:",
+        subject: "件名:",
+        add_recipient: "宛先を追加",
+        remove_recipient: "{{email}} を削除",
+        edit: "編集",
+        done: "完了",
+        deny: "拒否",
+        sent_to: "宛先: {{recipients}}",
+        sent: "送信済み",
+        saved_to: "下書きを保存しました · 宛先: {{recipients}}",
+        saved: "下書きを保存しました",
+        attachment_one: "添付ファイル {{count}} 件",
+        attachment_other: "添付ファイル {{count}} 件",
+        not_sent_denied: "未送信 · エージェントに停止を指示しました",
+        not_sent_timeout: "未送信 · 時間内に応答がありませんでした",
+        not_saved_denied: "未保存 · エージェントに停止を指示しました",
+        not_saved_timeout: "未保存 · 時間内に応答がありませんでした",
+        show_preview: "メールを表示",
+        hide_preview: "メールを非表示",
+      },
     },
     custom_skills: "カスタマイズ可能なスキル",
     agent_flows: "エージェント間の流れ",
@@ -1257,15 +1398,10 @@ const TRANSLATIONS = {
     memories: {
       title: "思い出",
       empty:
-        "現時点では、記憶はまだありません。チャットボットとのやり取りを続けると、徐々に記憶が埋まっていくでしょう。",
+        "現時点では、思い出はまだありません。エージェントに何かを覚えるよう頼むか、",
       empty_cta: "新しい記憶を作成する",
       tab_workspace: "作業スペース",
       tab_global: "世界的な",
-      toggle: {
-        label: "パーソナライズ機能を有効にする",
-        description:
-          "アシスタントに、あなたやこの作業スペースに関する情報を思い出させ、会話の中で活用してもらうようにしましょう。",
-      },
       auto_extraction: {
         label: "自動生成された思い出",
         description:
@@ -1297,7 +1433,7 @@ const TRANSLATIONS = {
       "マイクへのアクセスができません。「許可を付与して、再度お試しください。」",
     stt_transcription_failed: "文字起こしに失敗しました: {{error}}",
     export: "チャットを以下のような形式でエクスポートする：",
-    exporting: "輸出…",
+    exporting: "エクスポート中…",
     preset_img_description: "テキストプロンプトから画像を生成する。",
     generating_response: "応答を生成する",
     response_failed: "メッセージへの返信ができませんでした。",
@@ -1310,6 +1446,21 @@ const TRANSLATIONS = {
         "あなたは今、このチャットを終了します。これにより、モデルが応答を生成できなくなり、もう回復することはできません。",
       cancel: "キャンセル",
       confirm: "続き",
+    },
+    context_window: {
+      title: "コンテキストウィンドウ",
+      usage: "{{used}} / {{window}} トークン",
+      estimates: "トークンの数は概算です。",
+      parts: {
+        system: "システムプロンプト",
+        tools: "ツールの定義",
+        chat: "チャットのメッセージ",
+        files: "ファイルとドキュメント",
+        other: "その他（ツール・検索結果、記憶）",
+      },
+      attached_files: "添付ファイル ({{count}})",
+      tokens: "{{tokens}} トークン",
+      no_files: "添付ファイルはありません",
     },
   },
   profile_settings: {
@@ -1341,6 +1492,12 @@ const TRANSLATIONS = {
       title: "ブランディングとホワイトレーベル化",
       description:
         "AnythingLLMインスタンスを、独自のブランドでカスタマイズしてください。",
+      tabs: {
+        identity: "アイデンティティ",
+        colors: "カラー",
+        sidebar: "サイドバー",
+        browser: "ブラウザ",
+      },
     },
     chat: {
       title: "チャット",
@@ -1423,6 +1580,36 @@ const TRANSLATIONS = {
         title: "自動スクロール機能を無効にする",
         description:
           "新しいメッセージを受信した際に、チャットを自動的に最後までスクロールする機能を停止します。",
+      },
+      palette: {
+        title: "カラーパレット",
+        description:
+          "色合いを選択してください。これは、ライトモードとダークモードの両方に適用されます。",
+        enforced:
+          "管理者は、このインスタンス用のカラーパレットを設定しています。",
+        "default-badge": "デフォルト",
+      },
+      "instance-palettes": {
+        title: "カラーパレット",
+        description:
+          "パレットをクリックすると、このインスタンスのすべてのユーザーでデフォルト設定になります。カスタムパレットは、背景、サイドバー、コンテンツの色を調整するためのメインカラーと、ボタンやリンクの色を強調するためのアクセントカラーで構成されています。",
+        new: "新しいカラーパレット",
+        edit: "パレットを編集",
+        delete: "パレットを削除",
+        name: "パレットの名前",
+        "name-required": "パレットに名前を付けてください。",
+        colors: {
+          main: "メインカラー",
+          accent: "アクセントカラー",
+        },
+        "preview-note":
+          "変更はアプリ全体でプレビューされ、「完了」をクリックすると保存されます。",
+        done: "完了",
+        cancel: "キャンセル",
+        enforce: "デフォルトのカラーパレットを適用する",
+        "enforce-description":
+          "このインスタンスでは、すべてのユーザーがデフォルトのカラーパレットを使用し、変更することはできません。",
+        "save-failed": "カラーパレットの保存に失敗しました：{{error}}",
       },
     },
   },
@@ -2019,6 +2206,182 @@ const TRANSLATIONS = {
       description:
         "これには少し時間がかかる場合があります。準備が整ったら、こちらに表示されます。",
       aborted: "画像の生成は中止されました。",
+    },
+  },
+  roles: {
+    title: "ロール",
+    description:
+      "すべてのユーザーには1つのロールがあります。組み込みロールは変更できません。カスタムロールは、そのユーザーが追加されたワークスペースでチャットでき、選択した権限を持ちます。ロールを管理できるのは管理者のみです。カスタムロールを削除すると、そのユーザーは標準ユーザーに戻ります。",
+    "new-role": "新しいロール",
+    table: {
+      role: "ロール",
+      permissions: "権限",
+      users: "ユーザー",
+    },
+    "built-in": "組み込み",
+    "chat-only": "チャットのみ。",
+    edit: "編集",
+    delete: "削除",
+    "delete-confirm": "ロール {{role}} を削除してもよろしいですか？",
+    "delete-users-note":
+      "このロールのユーザー: {{count}}人。標準ユーザーになります。",
+    "delete-irreversible": "この操作は元に戻せません。",
+    deleted: "ロールを削除しました。",
+    builtin: {
+      admin: {
+        label: "管理者",
+        summary: "システム全体のすべてを閲覧・操作できます。",
+      },
+      manager: {
+        label: "マネージャー",
+        summary:
+          "ワークスペースとユーザーに関するすべての権限を持ちます。LLM、vectorDB、埋め込みエンジン、その他の接続は変更できません。",
+      },
+      default: {
+        label: "標準",
+        summary:
+          "追加されたワークスペースで、ファイル添付付きのチャットのみ送信できます。",
+      },
+    },
+    modal: {
+      "create-title": "ロールを作成",
+      "edit-title": "ロール {{role}} を編集",
+      name: "ロール名",
+      "name-placeholder": "ドキュメントアップローダー",
+      permissions: "権限",
+      "permissions-hint":
+        "このロールのユーザーは、追加されたワークスペースではいつでもチャットできます。その他に行える操作を選択してください。",
+      error: "エラー: {{error}}",
+      cancel: "キャンセル",
+      save: "ロールを保存",
+      create: "ロールを作成",
+    },
+    hint: {
+      title: "権限",
+      chat: "追加されたワークスペースでチャットを送信できます。",
+      "no-providers":
+        "LLM、vectorDB、埋め込みエンジン、その他の接続は変更できません。",
+    },
+    groups: {
+      workspace: {
+        title: "ワークスペースとユーザー",
+        description:
+          "マネージャーはこれらすべてを持ちます。標準ユーザーはチャットにファイルを添付するだけです。",
+      },
+      system: {
+        title: "システム管理",
+        description:
+          "デフォルトでは管理者のみがこれらを持ちます。慎重に付与してください。",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "すべてのワークスペースにアクセス",
+        description:
+          "追加されていなくても、すべてのワークスペースを開けます。この権限がない場合、このロールは所属するワークスペースにのみ届き、ほかのワークスペース権限もそこでのみ有効になります。",
+      },
+      workspacesCreate: {
+        title: "ワークスペースを作成",
+        description:
+          "新しいワークスペースを作成します。作成者はメンバーになります。",
+      },
+      workspacesManage: {
+        title: "ワークスペースの設定を管理",
+        description:
+          "ワークスペースの設定とプロンプトを変更し、ベクターデータベースをリセットまたは削除します。",
+      },
+      workspacesMembers: {
+        title: "ワークスペースのメンバーを管理",
+        description: "どのユーザーをワークスペースに所属させるかを選択します。",
+      },
+      documentsAttach: {
+        title: "チャットにファイルを添付",
+        description:
+          "チャットにファイルや画像を添付します。それらはそのチャットでのみ読み取られ、ワークスペースのドキュメントには追加されません。標準ユーザーはこの権限を持ちます。",
+      },
+      documentsManage: {
+        title: "ワークスペースのドキュメントを管理",
+        description:
+          "ワークスペースのナレッジベースにドキュメントをアップロードして埋め込み、削除し、データコネクタを使用します。ドキュメントライブラリは共有されるため、このロールはインスタンス上のアップロード済みのすべてのドキュメントを見ることができます。",
+      },
+      usersManage: {
+        title: "ユーザーを管理",
+        description:
+          "ユーザーの作成、編集、停止、削除を行います。付与できるロールは自分以下の権限のものに限られ、管理者には一切触れられません。",
+      },
+      invitesManage: {
+        title: "招待を管理",
+        description: "招待リンクを作成および無効化します。",
+      },
+      chatsViewAll: {
+        title: "すべてのチャットを表示",
+        description:
+          "すべてのユーザーのチャットを表示、エクスポート、削除します。",
+      },
+      customizationManage: {
+        title: "インスタンスをカスタマイズ",
+        description:
+          "インスタンスの名前、ロゴ、フッターのリンク、その他の外観設定を変更します。",
+      },
+      browserExtensionManage: {
+        title: "ブラウザ拡張を使用",
+        description: "ブラウザ拡張用のAPIキーを作成して使用します。",
+      },
+      localModelsManage: {
+        title: "組み込みモデルを管理",
+        description:
+          "組み込みLLMエンジン（有効な場合）のモデルをダウンロードおよび削除します。",
+      },
+      aiProvidersManage: {
+        title: "AIプロバイダーを管理",
+        description:
+          "LLM、ベクターデータベース、埋め込みエンジン、テキスト分割、画像生成、音声と文字起こしの設定、およびモデルルーターを変更します。",
+        warning:
+          "すべてのチャットとドキュメントの送信先が決まり、プロバイダーの設定が公開されます。",
+      },
+      defaultSystemPromptManage: {
+        title: "デフォルトのシステムプロンプトを管理",
+        description:
+          "新しいワークスペースが最初に使用するシステムプロンプトを変更します。",
+      },
+      promptVariablesManage: {
+        title: "システムプロンプト変数を管理",
+        description: "システムプロンプト変数を作成、編集、削除します。",
+      },
+      agentSkillsManage: {
+        title: "エージェントスキルを管理",
+        description:
+          "インスタンスのエージェントスキルを有効・無効にして設定し、エージェントフロー、MCPサーバー、インポート済みのスキルを管理します。",
+        warning:
+          "MCPサーバーとインポート済みのスキルはサーバー上でコードを実行するため、管理者権限に近い権限です。",
+      },
+      communityHubManage: {
+        title: "Community Hubを使用",
+        description:
+          "インスタンスをCommunity Hubに接続し、アイテムをインポートまたは公開します。",
+        warning:
+          "インポートしたエージェントスキルはサーバー上でコードを実行します。",
+      },
+      embedsManage: {
+        title: "チャット埋め込みを管理",
+        description:
+          "任意のワークスペースのチャット埋め込みウィジェットを作成、編集、削除し、そのチャットを表示およびエクスポートします。",
+      },
+      eventLogsManage: {
+        title: "イベントログを表示",
+        description: "インスタンスのイベントログを表示およびクリアします。",
+      },
+      apiKeysManage: {
+        title: "開発者APIキーを管理",
+        description: "開発者APIキーを作成および削除します。",
+        warning:
+          "開発者APIキーは、管理者を作成することを含め、管理者にできるすべてのことを実行できます。",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobileを管理",
+        description:
+          "AnythingLLM Mobileのデバイスをペアリングおよび削除します。ペアリングされたデバイスは、ペアリングしたユーザーとして動作します。",
+      },
     },
   },
 };

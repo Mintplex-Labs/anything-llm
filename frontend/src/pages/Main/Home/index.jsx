@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useContext } from "react";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import { useNavigate } from "react-router-dom";
 import { isMobile } from "react-device-detect";
 import { SidebarMobileHeader } from "@/components/Sidebar";
@@ -38,6 +39,7 @@ import {
   setSessionReasoningEffort,
 } from "@/utils/chat/reasoningEffort";
 import MemoriesSidebar from "@/components/WorkspaceChat/ChatContainer/MemoriesSidebar";
+import { rememberHomePage } from "@/utils/lastWorkspaceThread";
 
 async function getTargetWorkspace() {
   const lastVisited = safeJsonParse(
@@ -92,6 +94,7 @@ export default function Home() {
   }
 
   useEffect(() => {
+    rememberHomePage();
     async function init() {
       const ws = await getTargetWorkspace();
       if (ws) {
@@ -170,7 +173,7 @@ export default function Home() {
     );
   }
 
-  if (!workspace && user?.role === "default") {
+  if (!workspace && !userCan(user, PERMISSIONS.workspacesCreate)) {
     return <NoWorkspacesAssigned />;
   }
 

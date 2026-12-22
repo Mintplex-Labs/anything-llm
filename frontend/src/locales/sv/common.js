@@ -121,6 +121,7 @@ const TRANSLATIONS = {
     "available-channels": {
       telegram: "Telegram",
     },
+    roles: "Roller",
   },
   login: {
     "multi-user": {
@@ -247,12 +248,6 @@ const TRANSLATIONS = {
           "ger svar <b>endast</b> om dokumentkontext hittas.<br />Du behöver använda kommandot @agent för att använda verktyg.",
       },
     },
-    history: {
-      title: "Chatthistorik",
-      "desc-start":
-        "Antalet tidigare chattar som inkluderas i svarets korttidsminne.",
-      recommend: "Rekommenderat: 20. ",
-    },
     prompt: {
       title: "Systemprompt",
       description:
@@ -304,6 +299,23 @@ const TRANSLATIONS = {
     },
     token_limit_reached:
       "Svaret uppnådde den maximala tillåtna token-gränsen. Öka modellens maximala antal tillåtna tokens för att möjliggöra längre svar.",
+    no_response: "Modellen kunde inte svara.",
+    agent_session_exited: "Du avslutade agentsessionen.",
+    history_overflow: {
+      title: "Kontexthantering",
+      description:
+        "Vad som händer när en chatt inte längre ryms i modellens kontextfönster.",
+      compact: {
+        title: "Sammanfatta äldre meddelanden (rekommenderas)",
+        description:
+          "Äldre meddelanden ersätts av en sammanfattning, som /compact gör.",
+      },
+      prune: {
+        title: "Ta bort de äldsta meddelandena",
+        description:
+          "De äldsta meddelandena utelämnas från det modellen får. Inget sammanfattas.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identifierare för vektordatabas",
@@ -351,10 +363,25 @@ const TRANSLATIONS = {
       wait: "-- väntar på modeller --",
     },
     skill: {
-      rag: {
-        title: "RAG och långtidsminne",
+      contextSearch: {
+        title: "Kontextsökning",
         description:
-          "Låt agenten använda dina lokala dokument för att besvara en fråga eller be agenten att ”komma ihåg” innehåll för hämtning från långtidsminnet.",
+          "Låt agenten söka bland dina inbäddade dokument och minnen för att hjälpa till att besvara en fråga, och spara nya minnen när du ber om det.",
+        skills: {
+          "search-documents": {
+            title: "Inbäddade dokument",
+            description: "Sök i de dokument som är inbäddade i arbetsytan",
+          },
+          "search-memories": {
+            title: "Minnen",
+            description: "Sök bland dina globala minnen och arbetsytans minnen",
+          },
+          "save-memory": {
+            title: "Spara minnen",
+            description:
+              "Spara ett minne i arbetsytan när du ber agenten komma ihåg något",
+          },
+        },
       },
       view: {
         title: "Visa och sammanfatta dokument",
@@ -773,6 +800,8 @@ const TRANSLATIONS = {
         title: "Generera bilder",
         description:
           "Låt agenten generera bilder från chattet, eller redigera befintliga bilder som är kopplade till samtalet, med hjälp av den bildgenereringsleverantör som du har konfigurerat.",
+        noProvider:
+          "Ingen leverantör för bildgenerering är konfigurerad, så den här färdigheten misslyckas när agenten använder den. <a>Konfigurera en leverantör</a> först.",
       },
     },
     mcp: {
@@ -847,6 +876,12 @@ const TRANSLATIONS = {
     branding: {
       title: "Varumärke och vitmärkning",
       description: "Vitmärka din AnythingLLM-instans med anpassad profilering.",
+      tabs: {
+        identity: "Identitet",
+        colors: "Färger",
+        sidebar: "Sidopanel",
+        browser: "Webbläsare",
+      },
     },
     chat: {
       title: "Chatt",
@@ -928,6 +963,36 @@ const TRANSLATIONS = {
         description:
           "Rendera HTML-svar i assistentens svar.\nDet kan ge avsevärt bättre återgivning, men kan också medföra säkerhetsrisker.",
       },
+      palette: {
+        title: "Färgpalett",
+        description:
+          "Välj en färgpalett. Den gäller både ljust och mörkt läge.",
+        enforced:
+          "Din administratör har ställt in färgpaletten för den här instansen.",
+        "default-badge": "Standard",
+      },
+      "instance-palettes": {
+        title: "Färgpaletter",
+        description:
+          "Klicka på en palett för att göra den standard för alla på denna instans. Anpassade paletter består av en huvudfärg, som ger en ton till bakgrunden, sidopanelen och innehållet, samt en accentfärg för knappar och länkar.",
+        new: "Ny palett",
+        edit: "Redigera palett",
+        delete: "Ta bort palett",
+        name: "Palettnamn",
+        "name-required": "Ge paletten ett namn.",
+        colors: {
+          main: "Huvudfärg",
+          accent: "Accentfärg",
+        },
+        "preview-note":
+          'Ändringar förhandsgranskas i hela appen och sparas när du klickar på "Klar".',
+        done: "Klar",
+        cancel: "Avbryt",
+        enforce: "Tillämpa standardpaletten",
+        "enforce-description":
+          "Alla på den här instansen använder standardpaletten och kan inte ändra den.",
+        "save-failed": "Misslyckades med att spara färgpaletter: {{error}}",
+      },
     },
   },
   api: {
@@ -954,6 +1019,35 @@ const TRANSLATIONS = {
         helper:
           "Valfritt. Använd ett beskrivande namn så att du kan identifiera nyckeln senare.",
       },
+      editTitle: "Redigera API-nyckelns behörigheter",
+      save: "Spara",
+      scope: {
+        label: "Behörigheter",
+        helper: {
+          full: "Kan komma åt och hantera allt på den här instansen.",
+          chat: "Chatta med arbetsytor och i trådar, starta nya trådar och läs chatthistoriken.",
+          workspace:
+            'Uppdatera eller ta bort arbetsytor, deras inbäddade dokument och deras trådar. För att chatta krävs "Chatt".',
+          documents:
+            "Ladda upp, läs och organisera dokument i det delade dokumentlagret. En nyckel som är begränsad till vissa arbetsytor kan bara ladda upp till de arbetsytorna.",
+          openai:
+            "Använd de OpenAI-kompatibla slutpunkterna, inklusive Chat completions med nyckelns arbetsytor.",
+          embeds: "Hantera inbäddade chattar och läs deras chattar.",
+          mcp: 'Lista, starta, stoppa och ta bort MCP-servrar samt slå på och av deras verktyg. Att lägga till eller redigera en server kräver "Full åtkomst".',
+          users:
+            "Hantera användare, inbjudningar och medlemskap i arbetsytor. Kan inte skapa eller ändra administratörer.",
+          sso: "Utfärda inloggningstokens som loggar in som vilken användare som helst, även administratörer. Behandla den här nyckeln som en nyckel med full åtkomst.",
+        },
+      },
+      workspaces: {
+        label: "Begränsa till vissa arbetsytor",
+        placeholder: "Välj arbetsytor",
+        empty: "Inga arbetsytor hittades",
+        helper:
+          "Utan begränsning gäller nyckelns behörigheter alla arbetsytor.",
+        instanceWide:
+          "Dessa behörigheter gäller hela instansen och begränsas inte till de valda arbetsytorna: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopiera API-nyckel",
@@ -961,12 +1055,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Är du säker på att du vill inaktivera denna API-nyckel?\nEfter det kan den inte längre användas.\n\nÅtgärden går inte att ångra.",
+      edit: "Redigera behörigheter",
+      noScopes: "Inga behörigheter",
+      noWorkspaces: "Inga arbetsytor",
     },
     table: {
       name: "Namn",
       key: "API-nyckel",
       by: "Skapad av",
       created: "Skapad",
+      scope: "Behörigheter",
+    },
+    scopes: {
+      full: "Full åtkomst",
+      chat: "Chatt",
+      workspace: "Arbetsytor",
+      documents: "Dokument",
+      openai: "OpenAI-kompatibel",
+      embeds: "Inbäddade chattar",
+      mcp: "MCP-servrar",
+      users: "Användare",
+      sso: "SSO",
     },
   },
   llm: {
@@ -985,6 +1094,11 @@ const TRANSLATIONS = {
           "Om distributionen använder en resonemangsmodell (o1, o1-mini, o3-mini med flera), ställ in detta till ”Resonemang”. Annars kan chattförfrågningarna misslyckas.",
         default: "Standard",
         reasoning: "Resonemang",
+        agent_api: "Agent-API",
+        agent_api_tooltip:
+          "API:et som används för agentanrop. Behåll Chat Completions om inte din distribution kräver Responses API (t.ex. GPT-6 med verktyg). Inte alla modeller eller regioner stöder Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
       },
     },
   },
@@ -1255,6 +1369,7 @@ const TRANSLATIONS = {
       message: "Meddelande",
       response: "Svar",
       at: "Skickat den",
+      feedback: "Återkoppling",
     },
   },
   telegram: {
@@ -1516,10 +1631,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Dokument",
       "data-connectors": "Datakopplingar",
-      "desktop-only":
-        "Det går endast att redigera dessa inställningar på en dator. Öppna denna sida på datorn för att fortsätta.",
-      dismiss: "Stäng",
-      editing: "Redigering",
     },
     directory: {
       "my-documents": "Mina dokument",
@@ -1541,6 +1652,23 @@ const TRANSLATIONS = {
       deselect_all: "Avmarkera alla",
       remove_selected: "Ta bort markerade",
       save_embed: "Spara och bädda in",
+      "in-workspace": "På arbetsplatsen",
+      "upload-files": "Ladda upp filer",
+      "add-link": "Lägg till länk",
+      "selected-count_one": "{{count}} valdes",
+      "selected-count_other": "{{count}} valdes",
+      "move-to-folder": "Flytta till mapp",
+      "ready-to-embed_one": "{{count}} filen är redo att inkluderas",
+      "ready-to-embed_other": "{{count}} filer redo att integreras",
+      "add-to-queue": "Lägg till i kö",
+      staged: "Klar att integrera",
+      pinned: "Markerad",
+      watching: "Att titta på",
+      pin: "Spara till arbetsyta",
+      unpin: "Ta bort från arbetsytan",
+      watch: "Var uppmärksam på förändringar",
+      unwatch: "Sluta att hålla utkik efter förändringar",
+      "remove-from-workspace": "Ta bort från arbetsytan",
     },
     upload: {
       "processor-offline": "Dokumentprocessorn är inte tillgänglig",
@@ -1580,6 +1708,27 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Sammanfatta denna chatt för att frigöra dess kontextfönster.",
+    compaction: {
+      compact_chat: "Sammanfatta chatten för att frigöra utrymme",
+      summarized: "Chatten har sammanfattats",
+      tokens: "~{{tokens}} tokens",
+      summarizing: "Sammanfattar chatten...",
+      summarizing_step: "Sammanfattar chatten ({{step}} av {{steps}})...",
+      title: "Sammanfattning av chatt",
+      description:
+        "Meddelandena ovan denna punkt visas fortfarande, men modellen får istället denna sammanfattning.",
+      chats_summarized: "Sammanfattade chattar",
+      tokens_saved: "Sparade tokens",
+      before: "Före",
+      after: "Efter",
+      stopped: "Sammanfattningen har avbrutits. Din chatt har inte ändrats.",
+      failed: "Chatten kunde inte sammanfattas.",
+    },
+    loading_chat_history: "Laddar chatthistorik...",
+    loading_chat_recalling: "Hämtar vårt samtal...",
+    loading_chat_remembering: "Minns vad vi pratade om...",
     attachments_processing: "Bilagor bearbetas. Vänta …",
     generating_response: "Genererar svar",
     thought_in_progress: "Modellen tänker …",
@@ -1685,19 +1834,41 @@ const TRANSLATIONS = {
       batch_submit_all: "Skicka alla",
       batch_next: "Nästa",
       answer_skipped: "[användaren hoppade över]",
+      email: {
+        send_title: "Skicka e-post",
+        reply_title: "Skicka svar",
+        draft_title: "Skapa utkast",
+        draft_reply_title: "Skapa svarsutkast",
+        update_draft_title: "Uppdatera utkast",
+        send_draft_title: "Skicka utkast",
+        via_provider: "via {{provider}}",
+        to: "Till:",
+        subject: "Ämne:",
+        add_recipient: "Lägg till mottagare",
+        remove_recipient: "Ta bort {{email}}",
+        edit: "Redigera",
+        done: "Klar",
+        deny: "Neka",
+        sent_to: "Till {{recipients}}",
+        sent: "Skickat",
+        saved_to: "Utkast sparat · Till {{recipients}}",
+        saved: "Utkast sparat",
+        attachment_one: "{{count}} bilaga",
+        attachment_other: "{{count}} bilagor",
+        not_sent_denied: "Inte skickat · agenten ombads att sluta",
+        not_sent_timeout: "Inte skickat · inget svar i tid",
+        not_saved_denied: "Inte sparat · agenten ombads att sluta",
+        not_saved_timeout: "Inte sparat · inget svar i tid",
+        show_preview: "Visa e-post",
+        hide_preview: "Dölj e-post",
+      },
     },
     memories: {
       title: "Minnen",
-      empty:
-        "Inga minnen ännu. När du använder chattboten kan fler minnen skapas, eller så kan du",
+      empty: "Inga minnen ännu. Be agenten komma ihåg något, eller",
       empty_cta: "skapa ett nytt minne",
       tab_workspace: "Arbetsyta",
       tab_global: "Globalt",
-      toggle: {
-        label: "Aktivera personanpassning",
-        description:
-          "Låt assistenten komma ihåg fakta om dig eller denna arbetsyta och använda dem i samtal",
-      },
       auto_extraction: {
         label: "Automatiska minnen",
         description: "Låt assistenten automatiskt skapa minnen i bakgrunden",
@@ -1728,6 +1899,21 @@ const TRANSLATIONS = {
         "Du håller på att lämna chatten. Det stoppar modellen från att generera svaret och svaret kan inte återställas.",
       cancel: "Avbryt",
       confirm: "Fortsätt",
+    },
+    context_window: {
+      title: "Kontextfönster",
+      usage: "{{used}} / {{window}} tokens",
+      estimates: "Antalet tokens är en uppskattning.",
+      parts: {
+        system: "Systemprompt",
+        tools: "Verktygsdefinitioner",
+        chat: "Chattmeddelanden",
+        files: "Filer och dokument",
+        other: "Övrigt (verktyg och sökresultat, minnen)",
+      },
+      attached_files: "Bifogade filer ({{count}})",
+      tokens: "{{tokens}} tokens",
+      no_files: "Inga filer bifogade",
     },
   },
   profile_settings: {
@@ -2011,6 +2197,178 @@ const TRANSLATIONS = {
         word: "Word-dokument",
         spreadsheet: "Kalkylblad",
         generic: "Fil",
+      },
+    },
+  },
+  roles: {
+    title: "Roller",
+    description:
+      "Varje användare har en roll. De inbyggda rollerna kan inte ändras. En anpassad roll kan chatta i de arbetsytor dess användare läggs till i, plus de behörigheter du väljer. Endast administratörer kan hantera roller. Om du tar bort en anpassad roll flyttas dess användare tillbaka till rollen Standard.",
+    "new-role": "Ny roll",
+    table: {
+      role: "Roll",
+      permissions: "Behörigheter",
+      users: "Användare",
+    },
+    "built-in": "Inbyggd",
+    "chat-only": "Endast chatt.",
+    edit: "Redigera",
+    delete: "Ta bort",
+    "delete-confirm": "Är du säker på att du vill ta bort rollen {{role}}?",
+    "delete-users-note":
+      "Användare med den här rollen: {{count}}. De blir standardanvändare.",
+    "delete-irreversible": "Den här åtgärden kan inte ångras.",
+    deleted: "Rollen togs bort.",
+    builtin: {
+      admin: {
+        label: "Administratör",
+        summary: "Kan se och göra allt i systemet.",
+      },
+      manager: {
+        label: "Chef",
+        summary:
+          "Har alla behörigheter för arbetsytor och användare. Kan inte ändra LLM-, vectorDB-, inbäddnings- eller andra anslutningar.",
+      },
+      default: {
+        label: "Standard",
+        summary:
+          "Kan bara skicka chattar, med filbilagor, i de arbetsytor de läggs till i.",
+      },
+    },
+    modal: {
+      "create-title": "Skapa en roll",
+      "edit-title": "Redigera rollen {{role}}",
+      name: "Rollnamn",
+      "name-placeholder": "Dokumentuppladdare",
+      permissions: "Behörigheter",
+      "permissions-hint":
+        "Användare med den här rollen kan alltid chatta i de arbetsytor de läggs till i. Välj vad de annars kan göra.",
+      error: "Fel: {{error}}",
+      cancel: "Avbryt",
+      save: "Spara roll",
+      create: "Skapa roll",
+    },
+    hint: {
+      title: "Behörigheter",
+      chat: "Kan skicka chattar i de arbetsytor de läggs till i.",
+      "no-providers":
+        "Kan inte ändra LLM-, vectorDB-, inbäddnings- eller andra anslutningar.",
+    },
+    groups: {
+      workspace: {
+        title: "Arbetsytor och användare",
+        description:
+          "En chef har alla dessa. En standardanvändare bifogar bara filer till chattar.",
+      },
+      system: {
+        title: "Systemadministration",
+        description:
+          "Endast administratörer har dessa som standard. Dela ut dem med försiktighet.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Åtkomst till alla arbetsytor",
+        description:
+          "Öppna alla arbetsytor utan att vara med i dem. Utan detta når rollen bara de arbetsytor där användaren är medlem, och dess övriga arbetsytbehörigheter gäller bara där.",
+      },
+      workspacesCreate: {
+        title: "Skapa arbetsytor",
+        description: "Skapa nya arbetsytor. Skaparen blir medlem.",
+      },
+      workspacesManage: {
+        title: "Hantera arbetsytans inställningar",
+        description:
+          "Ändra en arbetsytas inställningar och prompt, återställ dess vektordatabas eller ta bort den.",
+      },
+      workspacesMembers: {
+        title: "Hantera arbetsytans medlemmar",
+        description: "Välj vilka användare som tillhör en arbetsyta.",
+      },
+      documentsAttach: {
+        title: "Bifoga filer till chattar",
+        description:
+          "Bifoga filer och bilder till en chatt. De läses endast för den chatten och läggs inte till i arbetsytans dokument. Standardanvändare har den här behörigheten.",
+      },
+      documentsManage: {
+        title: "Hantera arbetsytans dokument",
+        description:
+          "Ladda upp och bädda in dokument i en arbetsytas kunskapsbas, ta bort dem och använd datakopplingar. Dokumentbiblioteket delas, så den här rollen ser alla uppladdade dokument på instansen.",
+      },
+      usersManage: {
+        title: "Hantera användare",
+        description:
+          "Skapa, redigera, stäng av och ta bort användare. De kan bara dela ut roller som inte har fler behörigheter än deras egna och kan aldrig ändra en administratör.",
+      },
+      invitesManage: {
+        title: "Hantera inbjudningar",
+        description: "Skapa och inaktivera inbjudningslänkar.",
+      },
+      chatsViewAll: {
+        title: "Visa alla chattar",
+        description: "Visa, exportera och ta bort alla användares chattar.",
+      },
+      customizationManage: {
+        title: "Anpassa instansen",
+        description:
+          "Ändra instansens namn, logotyp, sidfotslänkar och andra utseendeinställningar.",
+      },
+      browserExtensionManage: {
+        title: "Använd webbläsartillägget",
+        description: "Skapa och använd API-nycklar för webbläsartillägget.",
+      },
+      localModelsManage: {
+        title: "Hantera inbyggda modeller",
+        description:
+          "Ladda ned och ta bort modeller för den inbyggda LLM-motorn, där den är aktiverad.",
+      },
+      aiProvidersManage: {
+        title: "Hantera AI-leverantörer",
+        description:
+          "Ändra inställningarna för LLM, vektordatabas, inbäddningsmodell, textuppdelning, bildgenerering, röst och transkribering samt modellrouterar.",
+        warning:
+          "Detta avgör vart alla chattar och dokument på instansen skickas, och exponerar leverantörsinställningarna.",
+      },
+      defaultSystemPromptManage: {
+        title: "Hantera standardsystemprompten",
+        description: "Ändra systemprompten som nya arbetsytor börjar med.",
+      },
+      promptVariablesManage: {
+        title: "Hantera variabler för systemprompt",
+        description: "Skapa, redigera och ta bort variabler för systemprompt.",
+      },
+      agentSkillsManage: {
+        title: "Hantera agentfärdigheter",
+        description:
+          "Aktivera och inaktivera agentfärdigheter för instansen och konfigurera dem, samt hantera agentflöden, MCP-servrar och importerade färdigheter.",
+        warning:
+          "MCP-servrar och importerade färdigheter kör kod på servern, så den här behörigheten ligger nära administratörsåtkomst.",
+      },
+      communityHubManage: {
+        title: "Använd Community Hub",
+        description:
+          "Anslut instansen till Community Hub och importera eller publicera objekt.",
+        warning: "Importerade agentfärdigheter kör kod på servern.",
+      },
+      embedsManage: {
+        title: "Hantera chattinbäddningar",
+        description:
+          "Skapa, redigera och ta bort chattinbäddningar för vilken arbetsyta som helst, samt visa och exportera deras chattar.",
+      },
+      eventLogsManage: {
+        title: "Visa händelseloggar",
+        description: "Visa och rensa instansens händelseloggar.",
+      },
+      apiKeysManage: {
+        title: "Hantera utvecklar-API-nycklar",
+        description: "Skapa och ta bort utvecklar-API-nycklar.",
+        warning:
+          "En utvecklar-API-nyckel kan göra allt en administratör kan, inklusive att skapa administratörer.",
+      },
+      mobileManage: {
+        title: "Hantera AnythingLLM Mobile",
+        description:
+          "Para ihop och ta bort AnythingLLM Mobile-enheter. En ihopkopplad enhet agerar som användaren som kopplade ihop den.",
       },
     },
   },

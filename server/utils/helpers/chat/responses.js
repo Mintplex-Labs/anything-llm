@@ -1,6 +1,7 @@
 const { v4: uuidv4 } = require("uuid");
 const moment = require("moment");
 const { isAbortError } = require("../abortSignals");
+const { safeJsonParse } = require("../../http");
 
 /**
  * Extract reasoning content from a message or delta, checking all known field names.
@@ -22,6 +23,41 @@ function clientAbortedHandler(resolve, fullText) {
   );
   resolve(fullText);
   return;
+}
+
+/**
+ * With `stream_options: { include_usage: true }`, OpenAI-compatible servers
+ * report usage in one extra chunk that arrives AFTER the `finish_reason`
+ * chunk with no content: an empty `choices` array, or (OpenRouter) a repeat
+ * of the `finish_reason` choice. The stream handlers stop reading at
+ * the first `finish_reason`, so they would never see it and fall back to
+ * estimating one token per visible chunk. This holds back only the
+ * `finish_reason` chunk and merges the trailing usage chunk into it before
+ * yielding, so real usage reaches the handler. Normal token chunks pass
+ * through without delay, and a stream without a usage chunk is unchanged.
+ * @param {AsyncIterable<object>} stream
+ */
+async function* mergeTrailingUsageChunk(stream) {
+  let held = null;
+  for await (const chunk of stream) {
+    if (held) {
+      const usageOnly =
+        !!chunk?.usage &&
+        !(chunk?.choices || []).some(
+          (choice) =>
+            choice?.delta?.content || extractReasoningContent(choice?.delta)
+        );
+      yield usageOnly ? { ...held, usage: chunk.usage } : held;
+      held = null;
+      if (usageOnly) continue;
+    }
+    if (!!chunk?.choices?.[0]?.finish_reason && !chunk?.usage) {
+      held = chunk;
+      continue;
+    }
+    yield chunk;
+  }
+  if (held) yield held;
 }
 
 /**
@@ -86,15 +122,16 @@ function handleDefaultStreamResponseV2(response, stream, responseProps) {
             usage.completion_tokens = Number(chunk.usage.completion_tokens);
           }
 
-          // Some providers, like Cerebras, return the completion time in the usage metrics.
-          // This is used to report the real-time duration of the completion.
-          if (chunk.usage.hasOwnProperty("time_info")) {
-            usage.duration = chunk.usage.time_info.completion_time;
+          // Cerebras sends time_info next to usage on the final chunk.
+          // Its completion_time is used as the real duration of the completion.
+          if (chunk.time_info?.completion_time) {
+            usage.duration = chunk.time_info.completion_time;
           }
         }
 
         // Reasoning models will always return the reasoning text before the token text.
         if (reasoningToken) {
+          if (!hasUsageMetrics) usage.completion_tokens++;
           // If the reasoning text is empty (''), we need to initialize it
           // and send the first chunk of reasoning text.
           if (reasoningText.length === 0) {
@@ -198,7 +235,7 @@ function convertToChatHistory(history = []) {
   const formattedHistory = [];
   for (const record of history) {
     const { prompt, response, createdAt, feedbackScore = null, id } = record;
-    const data = JSON.parse(response);
+    const data = safeJsonParse(response, {});
 
     // In the event that a bad response was stored - we should skip its entire record
     // because it was likely an error and cannot be used in chats and will fail to render on UI.
@@ -207,7 +244,7 @@ function convertToChatHistory(history = []) {
         `[convertToChatHistory] ChatHistory #${record.id} prompt property is not a string - skipping record.`
       );
       continue;
-    } else if (typeof data.text !== "string") {
+    } else if (typeof data?.text !== "string") {
       console.log(
         `[convertToChatHistory] ChatHistory #${record.id} response.text property is not a string - skipping record.`
       );
@@ -284,7 +321,7 @@ function convertToPromptHistory(history = []) {
   const formattedHistory = [];
   for (const record of history) {
     const { prompt, response } = record;
-    const data = JSON.parse(response);
+    const data = safeJsonParse(response, {});
 
     // In the event that a bad response was stored - we should skip its entire record
     // because it was likely an error and cannot be used in chats and will fail to render on UI.
@@ -293,12 +330,18 @@ function convertToPromptHistory(history = []) {
         `[convertToPromptHistory] ChatHistory #${record.id} prompt property is not a string - skipping record.`
       );
       continue;
-    } else if (typeof data.text !== "string") {
+    } else if (typeof data?.text !== "string") {
       console.log(
         `[convertToPromptHistory] ChatHistory #${record.id} response.text property is not a string - skipping record.`
       );
       continue;
     }
+
+    // A prompt that never got a response (failed or abandoned) stays visible
+    // in the thread but is left out of the history sent to the LLM - some
+    // providers (ex: Bedrock) reject a blank assistant message, which would
+    // break every later chat in the thread.
+    if (!data.text) continue;
 
     // If the agent saved one or more clarifying-question surveys on this
     // record, append them to the assistant content so future LLM turns
@@ -405,4 +448,5 @@ module.exports = {
   formatChatHistory,
   safeJSONStringify,
   extractReasoningContent,
+  mergeTrailingUsageChunk,
 };

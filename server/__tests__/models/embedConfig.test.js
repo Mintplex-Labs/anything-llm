@@ -42,6 +42,38 @@ describe("EmbedConfig", () => {
       );
     });
 
+    it("trims whitespace after commas in a string without schemes", async () => {
+      expect(await create("example.com, other.com")).toBe(
+        JSON.stringify(["https://example.com", "https://other.com"])
+      );
+    });
+
+    it("trims whitespace after commas in a string with explicit schemes", async () => {
+      expect(await create("https://a.com, http://b.com/path")).toBe(
+        JSON.stringify(["https://a.com", "http://b.com/path"])
+      );
+    });
+
+    it("trims whitespace around array entries", async () => {
+      expect(await create([" example.com ", "  https://b.com  "])).toBe(
+        JSON.stringify(["https://example.com", "https://b.com"])
+      );
+    });
+
+    it("drops whitespace-only and trailing-comma entries while keeping valid ones", async () => {
+      expect(await create(["example.com", "   ", "\t"])).toBe(
+        JSON.stringify(["https://example.com"])
+      );
+      expect(await create("example.com,")).toBe(
+        JSON.stringify(["https://example.com"])
+      );
+    });
+
+    it("stores an empty list for whitespace-only input", async () => {
+      expect(await create("   ")).toBe(JSON.stringify([]));
+      expect(await create(["   "])).toBe(JSON.stringify([]));
+    });
+
     it("accepts the documented array shape from the API", async () => {
       expect(await create(["example.com"])).toBe(
         JSON.stringify(["https://example.com"])
@@ -95,6 +127,16 @@ describe("EmbedConfig", () => {
         JSON.stringify(["https://example.com"])
       );
     });
+
+    it("trims whitespace the same way on update", async () => {
+      const result = await EmbedConfig.update(1, {
+        allowlist_domains: "example.com, other.com",
+      });
+      expect(result).toEqual({ success: true, error: null });
+      expect(stored(mockPrisma.embed_configs.update).allowlist_domains).toBe(
+        JSON.stringify(["https://example.com", "https://other.com"])
+      );
+    });
   });
 
   describe("chat_mode validation", () => {
@@ -140,9 +182,33 @@ describe("EmbedConfig", () => {
         expected
       );
     });
+
+    it.each([
+      ["zero", 0, 0],
+      ["zero from the settings form", "0", 0],
+      ["positive integer", 10, 10],
+      ["numeric string", "5", 5],
+      ["fractional", "2.5", 2],
+      ["empty string", "", null],
+      ["null", null, null],
+      ["negative", -1, null],
+      ["non-numeric string", "abc", null],
+    ])("normalizes %s for message_limit", async (_label, input, expected) => {
+      await EmbedConfig.new({ workspace_id: 1, message_limit: input });
+      expect(stored(mockPrisma.embed_configs.create).message_limit).toBe(
+        expected
+      );
+    });
   });
 
   describe("update", () => {
+    it("keeps a message_limit of 0 when updating an embed", async () => {
+      await EmbedConfig.update(1, { message_limit: "0" });
+      expect(stored(mockPrisma.embed_configs.update)).toEqual({
+        message_limit: 0,
+      });
+    });
+
     it("throws when no embed id is given", async () => {
       await expect(EmbedConfig.update(null, { enabled: false })).rejects.toThrow(
         "No embed id provided for update"

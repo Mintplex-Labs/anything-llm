@@ -35,11 +35,6 @@ class VertexLLM {
       modelPreference ||
       process.env.VERTEX_AI_LLM_MODEL_PREF ||
       "gemini-2.5-flash";
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
 
     this.embedder = embedder ?? new NativeEmbedder();
     this.log(
@@ -77,6 +72,16 @@ class VertexLLM {
    */
   static apiModelId(modelName = "") {
     return modelName.includes("/") ? modelName : `google/${modelName}`;
+  }
+
+  /**
+   * Whether the model supports the temperature parameter at all. Only Model
+   * Garden partner models accept it - Google's Gemini models do not.
+   * @param {string} modelName
+   * @returns {boolean}
+   */
+  static modelSupportsTemperature(modelName) {
+    return !VertexLLM.apiModelId(modelName ?? "").startsWith("google/");
   }
 
   #appendContext(contextTexts = []) {
@@ -208,10 +213,9 @@ class VertexLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

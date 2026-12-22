@@ -2,9 +2,10 @@ const prisma = require("../utils/prisma");
 const slugifyModule = require("slugify");
 const { Document } = require("./documents");
 const { WorkspaceUser } = require("./workspaceUsers");
-const { ROLES } = require("../utils/middleware/multiUserProtected");
+const { PERMISSIONS, userCan } = require("../utils/permissions");
 const { v4: uuidv4 } = require("uuid");
 const { User } = require("./user");
+const { Role } = require("./role");
 const { PromptHistory } = require("./promptHistory");
 const { SystemSettings } = require("./systemSettings");
 
@@ -20,7 +21,7 @@ function isNullOrNaN(value) {
  * @property {string} slug - The slug of the workspace
  * @property {string} openAiPrompt - The OpenAI prompt of the workspace
  * @property {string} openAiTemp - The OpenAI temperature of the workspace
- * @property {number} openAiHistory - The OpenAI history of the workspace
+ * @property {"compact"|"prune"|null} messageHistoryOverflow - What is done when a chat no longer fits the context window. Null is "compact".
  * @property {number} similarityThreshold - The similarity threshold of the workspace
  * @property {string} chatProvider - The chat provider of the workspace
  * @property {string} chatModel - The chat model of the workspace
@@ -34,6 +35,20 @@ function isNullOrNaN(value) {
 
 const Workspace = {
   VALID_CHAT_MODES: ["chat", "query", "automatic"],
+  /**
+   * What is done when a chat no longer fits the model's context window:
+   * - compact: the older chats are replaced by a summary, as /compact does
+   * - prune: the oldest chats are left out of the prompt
+   * The column is null until the user picks one, and null is "compact".
+   */
+  MESSAGE_HISTORY_OVERFLOW_MODES: ["compact", "prune"],
+  /**
+   * @param {{messageHistoryOverflow?: string|null}|null} workspace
+   * @returns {boolean} whether an overflowing chat of the workspace is compacted
+   */
+  compactsOnOverflow: function (workspace = null) {
+    return workspace?.messageHistoryOverflow !== "prune";
+  },
   defaultPrompt: SystemSettings.saneDefaultSystemPrompt,
 
   // Used for generic updates so we can validate keys in request body
@@ -43,7 +58,7 @@ const Workspace = {
     // "slug",
     // "vectorTag",
     "openAiTemp",
-    "openAiHistory",
+    "messageHistoryOverflow",
     "lastUpdatedAt",
     "openAiPrompt",
     "similarityThreshold",
@@ -71,12 +86,10 @@ const Workspace = {
       if (isNullOrNaN(temp) || temp < 0) return null;
       return temp;
     },
-    openAiHistory: (value) => {
-      if (value === null || value === undefined) return 20;
-      const history = parseInt(value);
-      if (isNullOrNaN(history)) return 20;
-      if (history < 0) return 0;
-      return history;
+    messageHistoryOverflow: (value) => {
+      if (!Workspace.MESSAGE_HISTORY_OVERFLOW_MODES.includes(value))
+        return null;
+      return value;
     },
     similarityThreshold: (value) => {
       if (value === null || value === undefined) return 0.25;
@@ -291,9 +304,38 @@ const Workspace = {
     }
   },
 
-  getWithUser: async function (user = null, clause = {}) {
-    if ([ROLES.admin, ROLES.manager].includes(user.role))
-      return this.get(clause);
+  /**
+   * Whether the user can act on a workspace: they reach every workspace, or
+   * they are a member of this one.
+   * @param {Object} user
+   * @param {number|string} workspaceId
+   * @returns {Promise<boolean>}
+   */
+  userCanReach: async function (user, workspaceId) {
+    if (userCan(user, PERMISSIONS.workspacesViewAll)) return true;
+    if (!user?.id) return false;
+    const membership = await WorkspaceUser.get({
+      user_id: Number(user.id),
+      workspace_id: Number(workspaceId),
+    });
+    return !!membership;
+  },
+
+  /**
+   * Get a workspace the user has access to.
+   * @param {Object} user
+   * @param {Object} clause
+   * @param {Object} [options]
+   * @param {boolean} [options.includeDocuments=true] - Set false to skip loading the workspace's documents.
+   * @returns {Promise<Object|null>}
+   */
+  getWithUser: async function (
+    user = null,
+    clause = {},
+    { includeDocuments = true } = {}
+  ) {
+    if (userCan(user, PERMISSIONS.workspacesViewAll))
+      return this.get(clause, { includeDocuments });
 
     try {
       const workspace = await prisma.workspaces.findFirst({
@@ -307,7 +349,7 @@ const Workspace = {
         },
         include: {
           workspace_users: true,
-          documents: true,
+          documents: includeDocuments,
         },
       });
 
@@ -315,7 +357,9 @@ const Workspace = {
 
       return {
         ...workspace,
-        documents: await Document.forWorkspace(workspace.id),
+        ...(includeDocuments
+          ? { documents: await Document.forWorkspace(workspace.id) }
+          : {}),
         contextWindow: this._getContextWindow(workspace),
         currentContextTokenCount: await this._getCurrentContextTokenCount(
           workspace.id
@@ -363,12 +407,19 @@ const Workspace = {
     return LLMProvider?.promptWindowLimit?.(model) || null;
   },
 
-  get: async function (clause = {}) {
+  /**
+   * Get a workspace.
+   * @param {Object} clause
+   * @param {Object} [options]
+   * @param {boolean} [options.includeDocuments=true] - Set false to skip loading the workspace's documents.
+   * @returns {Promise<Object|null>}
+   */
+  get: async function (clause = {}, { includeDocuments = true } = {}) {
     try {
       const workspace = await prisma.workspaces.findFirst({
         where: clause,
         include: {
-          documents: true,
+          documents: includeDocuments,
         },
       });
 
@@ -418,7 +469,7 @@ const Workspace = {
     limit = null,
     orderBy = null
   ) {
-    if ([ROLES.admin, ROLES.manager].includes(user.role))
+    if (userCan(user, PERMISSIONS.workspacesViewAll))
       return await this.where(clause, limit, orderBy);
 
     try {
@@ -472,12 +523,17 @@ const Workspace = {
         id: { in: users.map((user) => user.user_id) },
       });
 
+      const roleLabels = await Role.labelsByName(
+        usersById.map((user) => user.role)
+      );
+
       const userInfo = usersById.map((user) => {
         const workspaceUser = users.find((u) => u.user_id === user.id);
         return {
           userId: user.id,
           username: user.username,
           role: user.role,
+          roleLabel: roleLabels[user.role] ?? null,
           lastUpdatedAt: workspaceUser.lastUpdatedAt,
         };
       });
@@ -490,15 +546,34 @@ const Workspace = {
   },
 
   /**
-   * Update the users for a workspace. Will remove all existing users and replace them with the new list.
-   * @param {number} workspaceId - The ID of the workspace to update.
-   * @param {number[]} userIds - An array of user IDs to add to the workspace.
+   * Replace the workspace's member list while preserving retained memberships.
+   * @param {number|string} workspaceId - The ID of the workspace to update.
+   * @param {number[]} userIds - The full list of user IDs for the workspace.
    * @returns {Promise<{success: boolean, error: string | null}>} A promise that resolves to an object containing the success status and an error message if applicable.
    */
   updateUsers: async function (workspaceId, userIds = []) {
     try {
-      await WorkspaceUser.delete({ workspace_id: Number(workspaceId) });
-      await WorkspaceUser.createManyUsers(userIds, workspaceId);
+      const workspace_id = Number(workspaceId);
+      const requestedIds = new Set(userIds.map(Number));
+      // One transaction, so an invalid user ID leaves the current members in place.
+      await prisma.$transaction(async (tx) => {
+        const current = await tx.workspace_users.findMany({
+          where: { workspace_id },
+          select: { user_id: true },
+        });
+        const currentIds = new Set(current.map(({ user_id }) => user_id));
+        const removedIds = [...currentIds].filter(
+          (id) => !requestedIds.has(id)
+        );
+        await tx.workspace_users.deleteMany({
+          where: { workspace_id, user_id: { in: removedIds } },
+        });
+        await tx.workspace_users.createMany({
+          data: [...requestedIds]
+            .filter((user_id) => !currentIds.has(user_id))
+            .map((user_id) => ({ workspace_id, user_id })),
+        });
+      });
       return { success: true, error: null };
     } catch (error) {
       console.error(error.message);

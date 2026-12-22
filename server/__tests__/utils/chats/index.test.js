@@ -2,8 +2,10 @@
 const {
   grepCommand,
   grepAllSlashCommands,
+  grepUserSlashCommands,
   isReservedCommand,
   chatPrompt,
+  sourceIdentifier,
 } = require("../../../utils/chats");
 const { SlashCommandPresets } = require("../../../models/slashCommandsPresets");
 const { promptWithMemories } = require("../../../utils/memories");
@@ -20,6 +22,37 @@ jest.mock("../../../models/systemPromptVariables", () => ({
 
 // Helper to shape preset rows the way the model returns them.
 const preset = (command, prompt) => ({ command, prompt });
+
+describe("sourceIdentifier", () => {
+  it("keeps a same-name PDF searchable when a different upload is pinned", () => {
+    const pinned = {
+      id: "document-2025",
+      title: "handbook.pdf",
+      published: "12/8/2026, 11:51:12 AM",
+      url: "file:///app/collector/hotdir/ace1e548-handbook.pdf",
+    };
+    const pinnedChunk = { ...pinned, id: "chunk-2025" };
+    const otherChunk = {
+      ...pinnedChunk,
+      id: "chunk-2026",
+      url: "file:///app/collector/hotdir/8a15fda2-handbook.pdf",
+    };
+    const pinnedIdentifiers = [sourceIdentifier(pinned)];
+
+    expect(pinnedIdentifiers).toContain(sourceIdentifier(pinnedChunk));
+    expect(pinnedIdentifiers).not.toContain(sourceIdentifier(otherChunk));
+  });
+
+  it.each([undefined, "", null])(
+    "matches a legacy chunk with URL %p",
+    (url) => {
+      const pinned = { title: "福利手册.pdf", published: "2024-12-08" };
+      expect(sourceIdentifier({ ...pinned, url })).toBe(
+        sourceIdentifier(pinned)
+      );
+    }
+  );
+});
 
 describe("grepCommand", () => {
   beforeEach(() => jest.clearAllMocks());
@@ -109,6 +142,7 @@ describe("isReservedCommand", () => {
   it("reserves exact matches of the built-in commands", () => {
     expect(isReservedCommand("/reset")).toBe(true);
     expect(isReservedCommand("/img")).toBe(true);
+    expect(isReservedCommand("/compact")).toBe(true);
   });
 
   it("is case-insensitive", () => {
@@ -156,6 +190,45 @@ describe("grepAllSlashCommands", () => {
     ]);
     expect(await grepAllSlashCommands("/weather and /time")).toBe(
       "the weather and the time"
+    );
+  });
+});
+
+describe("grepUserSlashCommands", () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it("expands only the given user's presets", async () => {
+    SlashCommandPresets.getUserPresets.mockResolvedValue([
+      preset("/weather", "what is the weather?"),
+    ]);
+    expect(await grepUserSlashCommands("ok, /weather?", { id: 3 })).toBe(
+      "ok, what is the weather??"
+    );
+    expect(SlashCommandPresets.getUserPresets).toHaveBeenCalledWith(3);
+    expect(SlashCommandPresets.where).not.toHaveBeenCalled();
+  });
+
+  it("reads the unowned presets in single-user mode", async () => {
+    SlashCommandPresets.getUserPresets.mockResolvedValue([]);
+    await grepUserSlashCommands("/weather");
+    expect(SlashCommandPresets.getUserPresets).toHaveBeenCalledWith(undefined);
+  });
+
+  it("leaves built-in commands and unknown commands as typed", async () => {
+    SlashCommandPresets.getUserPresets.mockResolvedValue([
+      preset("/weather", "the weather"),
+    ]);
+    expect(await grepUserSlashCommands("/reset /img a cat /other")).toBe(
+      "/reset /img a cat /other"
+    );
+  });
+
+  it("does not expand a command that is part of a longer word", async () => {
+    SlashCommandPresets.getUserPresets.mockResolvedValue([
+      preset("/weather", "the weather"),
+    ]);
+    expect(await grepUserSlashCommands("/weatherman", { id: 1 })).toBe(
+      "/weatherman"
     );
   });
 });

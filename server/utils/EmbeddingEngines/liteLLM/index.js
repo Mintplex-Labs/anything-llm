@@ -43,6 +43,7 @@ class LiteLLMEmbedder {
             .create({
               model: this.model,
               input: chunk,
+              encoding_format: "float",
             })
             .then((result) => {
               chunksProcessed += chunk.length;

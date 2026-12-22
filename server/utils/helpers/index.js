@@ -45,7 +45,7 @@
  * @property {Function} handleStream - Handles the streaming response.
  * @property {Function} embedTextInput - Embeds the provided text input using the specified embedder.
  * @property {Function} embedChunks - Embeds multiple chunks of text using the specified embedder.
- * @property {Function} compressMessages - Compresses chat messages to fit within the token limit.
+ * @property {Function} compressMessages - Builds the chat messages, dropping the oldest chat history when they would not fit the context window.
  */
 
 /**
@@ -81,7 +81,7 @@
 
 /**
  * Gets the systems current vector database provider.
- * @param {('pinecone' | 'chroma' | 'chromacloud' | 'lancedb' | 'weaviate' | 'qdrant' | 'milvus' | 'zilliz' | 'astra') | null} getExactly - If provided, this will return an explit provider.
+ * @param {('pinecone' | 'chroma' | 'lancedb' | 'weaviate' | 'qdrant' | 'milvus' | 'zilliz' | 'astra') | null} getExactly - If provided, this will return an explit provider.
  * @returns { BaseVectorDatabaseProvider}
  */
 function getVectorDbClass(getExactly = null) {
@@ -93,9 +93,6 @@ function getVectorDbClass(getExactly = null) {
     case "chroma":
       const { Chroma } = require("../vectorDbProviders/chroma");
       return new Chroma();
-    case "chromacloud":
-      const { ChromaCloud } = require("../vectorDbProviders/chromacloud");
-      return new ChromaCloud();
     case "lancedb":
       const { LanceDb } = require("../vectorDbProviders/lance");
       return new LanceDb();
@@ -276,6 +273,11 @@ function getLLMProviderConnector({ provider = null, model = null } = {}) {
     case "lemonade":
       const { LemonadeLLM } = require("../AiProviders/lemonade");
       return new LemonadeLLM(embedder, model);
+    case "embedded_lemonade":
+      const {
+        EmbeddedLemonadeLLM,
+      } = require("../AiProviders/embeddedLemonade");
+      return new EmbeddedLemonadeLLM(embedder, model);
     case "omlx":
       const { OMLXLLM } = require("../AiProviders/omlx");
       return new OMLXLLM(embedder, model);
@@ -391,6 +393,9 @@ function getImageGeneratorProvider() {
     case "gemini":
       const { GeminiImageGenerator } = require("../ImageGenerators/gemini");
       return new GeminiImageGenerator();
+    case "minimax":
+      const { MinimaxImageGenerator } = require("../ImageGenerators/minimax");
+      return new MinimaxImageGenerator();
     default:
       throw new Error(
         `No valid image generation provider was set. Got: ${provider}`
@@ -507,6 +512,11 @@ function getLLMProviderClass({ provider = null } = {}) {
     case "lemonade":
       const { LemonadeLLM } = require("../AiProviders/lemonade");
       return LemonadeLLM;
+    case "embedded_lemonade":
+      const {
+        EmbeddedLemonadeLLM,
+      } = require("../AiProviders/embeddedLemonade");
+      return EmbeddedLemonadeLLM;
     case "omlx":
       const { OMLXLLM } = require("../AiProviders/omlx");
       return OMLXLLM;
@@ -602,6 +612,8 @@ function getBaseLLMProviderModel({ provider = null } = {}) {
       return process.env.SAMBANOVA_LLM_MODEL_PREF;
     case "lemonade":
       return process.env.LEMONADE_LLM_MODEL_PREF;
+    case "embedded_lemonade":
+      return process.env.EMBEDDED_LEMONADE_MODEL_PREF;
     case "omlx":
       return process.env.OMLX_LLM_MODEL_PREF;
     case "minimax":
@@ -797,9 +809,18 @@ const THOUGHT_REGEX_COMPLETE = new RegExp(
   ).join("|"),
   "gi"
 );
+// A reply stopped while the model was still thinking has no closing tag. Only
+// matched at the start, so an answer that mentions a <think> tag is kept whole.
+const THOUGHT_REGEX_UNCLOSED = new RegExp(
+  `^\\s*<(?:${THOUGHT_KEYWORDS.join("|")})(?:\\s[^>]*)?>[\\s\\S]*$`,
+  "i"
+);
 
 function stripThinkingFromText(text = "") {
-  return text.replace(THOUGHT_REGEX_COMPLETE, "").trim();
+  return text
+    .replace(THOUGHT_REGEX_COMPLETE, "")
+    .replace(THOUGHT_REGEX_UNCLOSED, "")
+    .trim();
 }
 
 module.exports = {

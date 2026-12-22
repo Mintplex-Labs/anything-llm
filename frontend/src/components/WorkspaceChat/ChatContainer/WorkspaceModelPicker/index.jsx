@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { isAdmin } from "@/utils/permissions";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { isMobile } from "react-device-detect";
@@ -93,7 +94,7 @@ export default function WorkspaceModelPicker({ workspaceSlug = null }) {
   }, []);
 
   // This feature is disabled for multi-user instances where the user is not an admin
-  if (!!user && user.role !== "admin") return null;
+  if (!isAdmin(user)) return null;
   if (!slug || isMobile) return null;
 
   return (

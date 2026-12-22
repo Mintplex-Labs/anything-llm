@@ -112,6 +112,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "예정된 작업",
     "model-router": "모델 라우터",
     "image-generation": "이미지 생성",
+    roles: "역할",
   },
   login: {
     "multi-user": {
@@ -236,11 +237,6 @@ const TRANSLATIONS = {
         title: "에이전트",
       },
     },
-    history: {
-      title: "채팅 기록",
-      "desc-start": "응답의 단기 메모리에 포함될 이전 채팅의 수입니다.",
-      recommend: "추천 20개 ",
-    },
     prompt: {
       title: "시스템 프롬프트",
       description:
@@ -290,6 +286,22 @@ const TRANSLATIONS = {
     },
     token_limit_reached:
       "응답이 최대 출력 토큰 제한에 도달했습니다. 모델의 최대 출력 토큰 수를 늘려 더 긴 답변을 생성할 수 있도록 합니다.",
+    no_response: "모델이 응답하지 못했습니다.",
+    agent_session_exited: "에이전트 세션을 종료했습니다.",
+    history_overflow: {
+      title: "컨텍스트 관리",
+      description:
+        "채팅이 모델의 컨텍스트 창에 더 이상 들어가지 않을 때 어떻게 처리할지 정합니다.",
+      compact: {
+        title: "이전 메시지 요약 (권장)",
+        description: "/compact처럼 이전 메시지를 요약으로 대체합니다.",
+      },
+      prune: {
+        title: "가장 오래된 메시지 제외",
+        description:
+          "가장 오래된 메시지는 모델에 전달되지 않습니다. 요약은 하지 않습니다.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "벡터 데이터베이스 식별자",
@@ -337,10 +349,25 @@ const TRANSLATIONS = {
       wait: "-- 모델 기다리는 중 --",
     },
     skill: {
-      rag: {
-        title: "RAG와 장기 메모리",
+      contextSearch: {
+        title: "문맥 검색",
         description:
-          '에이전트가 제공된 문서를 활용하여 쿼리에 답변하거나 에이전트에게 "기억"할 내용을 요청하여 장기 메모리 검색을 허용합니다.',
+          "에이전트가 임베딩된 문서와 추억을 검색해 쿼리에 답하는 데 도움이 되고, 요청 시 새 추억을 저장할 수 있도록 합니다.",
+        skills: {
+          "search-documents": {
+            title: "임베딩된 문서",
+            description: "업무 공간에 임베딩된 문서를 검색합니다",
+          },
+          "search-memories": {
+            title: "추억",
+            description: "글로벌 추억과 업무 공간 추억을 검색합니다",
+          },
+          "save-memory": {
+            title: "추억 저장",
+            description:
+              "에이전트에게 무언가를 기억하라고 요청하면 업무 공간 추억을 저장합니다",
+          },
+        },
       },
       view: {
         title: "문서 보기 및 요약",
@@ -752,6 +779,8 @@ const TRANSLATIONS = {
         title: "이미지 생성",
         description:
           "에이전트가 채팅에서 이미지를 생성하거나, 구성된 이미지 생성 제공업체를 사용하여 대화에 첨부된 이미지를 편집할 수 있도록 합니다.",
+        noProvider:
+          "이미지 생성 제공자가 설정되어 있지 않아 에이전트가 이 스킬을 사용하면 실패합니다. 먼저 <a>제공자를 설정</a>하세요.",
       },
     },
     mcp: {
@@ -827,6 +856,12 @@ const TRANSLATIONS = {
       title: "브랜딩 및 화이트라벨링",
       description:
         "AnythingLLM 인스턴스에 맞춤 브랜딩을 적용해 화이트라벨링할 수 있습니다.",
+      tabs: {
+        identity: "아이덴티티",
+        colors: "색상",
+        sidebar: "사이드바",
+        browser: "웹 브라우저",
+      },
     },
     chat: {
       title: "채팅",
@@ -907,6 +942,35 @@ const TRANSLATIONS = {
         description:
           "새 메시지가 도착할 때 자동으로 채팅 내용이 맨 아래로 스크롤되는 기능을 비활성화합니다.",
       },
+      palette: {
+        title: "색상 팔레트",
+        description:
+          "색상 팔레트를 선택하세요. 이는 밝은 모드와 어두운 모드 모두에 적용됩니다.",
+        enforced: "관리자가 이 인스턴스에 대한 색상 팔레트를 설정했습니다.",
+        "default-badge": "기본값",
+      },
+      "instance-palettes": {
+        title: "색상 팔레트",
+        description:
+          "팔레트를 클릭하면 이 인스턴스의 모든 사용자에게 기본 팔레트로 설정됩니다. 사용자 정의 팔레트는 배경, 사이드바, 콘텐츠에 색을 입히는 메인 색상과 버튼 및 링크용 강조 색상으로 구성됩니다.",
+        new: "새로운 팔레트",
+        edit: "팔레트 편집",
+        delete: "색상 팔레트 삭제",
+        name: "색상 팔레트 이름",
+        "name-required": "팔레트에 이름을 지정해 주세요.",
+        colors: {
+          main: "메인 색상",
+          accent: "강조 색상",
+        },
+        "preview-note":
+          '앱 전체에서 변경 사항을 미리 확인하고, "완료" 버튼을 클릭하면 변경 사항이 저장됩니다.',
+        done: "완료",
+        cancel: "취소",
+        enforce: "기본 색상 팔레트 강제 적용",
+        "enforce-description":
+          "이 인스턴스의 모든 사용자가 기본 색상 팔레트를 사용하며 변경할 수 없습니다.",
+        "save-failed": "색상 팔레트 저장 실패: {{error}}",
+      },
     },
   },
   api: {
@@ -933,6 +997,35 @@ const TRANSLATIONS = {
         helper:
           "선택 사항입니다. 나중에 쉽게 식별할 수 있도록 알아보기 쉬운 이름을 사용하세요.",
       },
+      editTitle: "API 키 권한 범위 편집",
+      save: "저장",
+      scope: {
+        label: "권한 범위",
+        helper: {
+          full: "이 인스턴스의 모든 항목에 액세스하고 관리할 수 있습니다.",
+          chat: "워크스페이스와 스레드에서 채팅하고, 새 스레드를 시작하고, 채팅 기록을 볼 수 있습니다.",
+          workspace:
+            "워크스페이스와 임베드된 문서, 스레드를 업데이트하거나 삭제할 수 있습니다. 채팅하려면 '채팅' 권한이 필요합니다.",
+          documents:
+            "공유 문서 저장소에서 문서를 업로드하고, 읽고, 정리할 수 있습니다. 특정 워크스페이스로 제한된 키는 해당 워크스페이스에만 업로드할 수 있습니다.",
+          openai:
+            "OpenAI 호환 엔드포인트를 사용할 수 있습니다. 키의 워크스페이스를 대상으로 한 Chat completions도 포함됩니다.",
+          embeds: "채팅 임베드를 관리하고 해당 채팅을 볼 수 있습니다.",
+          mcp: "MCP 서버를 조회, 시작, 중지, 제거하고 도구를 켜거나 끌 수 있습니다. 서버를 추가하거나 편집하려면 '전체 액세스'가 필요합니다.",
+          users:
+            "사용자, 초대, 워크스페이스 멤버를 관리할 수 있습니다. 관리자를 만들거나 변경할 수는 없습니다.",
+          sso: "관리자를 포함한 모든 사용자로 로그인할 수 있는 로그인 토큰을 발급합니다. 이 키는 전체 액세스 키처럼 취급하세요.",
+        },
+      },
+      workspaces: {
+        label: "특정 워크스페이스로 제한",
+        placeholder: "워크스페이스 선택",
+        empty: "워크스페이스를 찾을 수 없습니다",
+        helper:
+          "제한하지 않으면 키의 권한 범위가 모든 워크스페이스에 적용됩니다.",
+        instanceWide:
+          "다음 권한 범위는 인스턴스 전체에 적용되며 선택한 워크스페이스로 제한되지 않습니다: {{scopes}}",
+      },
     },
     row: {
       copy: "API 키 복사",
@@ -940,12 +1033,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "이 API 키를 비활성화하시겠습니까?\n비활성화하면 더 이상 사용할 수 없습니다.\n\n이 작업은 되돌릴 수 없습니다.",
+      edit: "권한 범위 편집",
+      noScopes: "권한 범위 없음",
+      noWorkspaces: "워크스페이스 없음",
     },
     table: {
       name: "이름",
       key: "API 키",
       by: "생성한 사람",
       created: "생성일",
+      scope: "권한 범위",
+    },
+    scopes: {
+      full: "전체 액세스",
+      chat: "채팅",
+      workspace: "워크스페이스",
+      documents: "문서",
+      openai: "OpenAI 호환",
+      embeds: "채팅 임베드",
+      mcp: "MCP 서버",
+      users: "사용자",
+      sso: "SSO",
     },
   },
   llm: {
@@ -962,6 +1070,11 @@ const TRANSLATIONS = {
         model_type: "모델 유형",
         default: "기본값",
         reasoning: "추론",
+        agent_api: "에이전트 API",
+        agent_api_tooltip:
+          "에이전트 호출에 사용되는 API입니다. 배포에 Responses API가 필요한 경우(예: 도구를 사용하는 GPT-6)가 아니면 Chat Completions를 유지하세요. 모든 모델이나 리전이 Responses API를 지원하지는 않습니다.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           '만약 귀하의 배포가 추론 모델(o1, o1-mini, o3-mini 등)을 사용한다면, 이 옵션을 "추론"으로 설정하십시오. 그렇지 않으면, 챗봇 요청이 실패할 수 있습니다.',
       },
@@ -1035,6 +1148,7 @@ const TRANSLATIONS = {
       message: "메시지",
       response: "응답",
       at: "보낸 시각",
+      feedback: "피드백",
     },
   },
   event: {
@@ -1184,10 +1298,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "문서 관리",
       "data-connectors": "데이터 커넥터",
-      "desktop-only":
-        "이 설정은 데스크톱 환경에서만 편집할 수 있습니다. 계속하려면 데스크톱에서 이 페이지에 접속해 주세요.",
-      dismiss: "닫기",
-      editing: "편집 중",
     },
     directory: {
       "my-documents": "내 문서",
@@ -1209,6 +1319,23 @@ const TRANSLATIONS = {
       "total-documents_other": "{{count}} 관련 문서",
       "search-results_one": "{{count}} 결과",
       "search-results_other": "{{count}} 결과",
+      "in-workspace": "사무실 내",
+      "upload-files": "파일 업로드",
+      "add-link": "링크 추가",
+      "selected-count_one": "{{count}} 선택됨",
+      "selected-count_other": "{{count}} 선택됨",
+      "move-to-folder": "폴더로 이동",
+      "ready-to-embed_one": "{{count}} 파일이 삽입 준비가 완료되었습니다.",
+      "ready-to-embed_other": "{{count}} 파일이 삽입 준비가 완료되었습니다.",
+      "add-to-queue": "큐에 추가",
+      staged: "삽입할 준비가 되었습니다",
+      pinned: "고정",
+      watching: "시청",
+      pin: "작업 공간에 추가",
+      unpin: "워크스페이스에서 제거",
+      watch: "변화를 주시거나, 변화를 주시도록 주의",
+      unwatch: "변화를 주시하는 것을 멈추세요",
+      "remove-from-workspace": "작업 공간에서 제거",
     },
     upload: {
       "processor-offline": "문서 처리기가 오프라인 상태입니다",
@@ -1273,6 +1400,26 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description: "이 채팅을 요약하여 컨텍스트 창을 확보합니다.",
+    compaction: {
+      compact_chat: "채팅을 요약하여 공간 확보",
+      summarized: "채팅이 요약되었습니다",
+      tokens: "~{{tokens}} 토큰",
+      summarizing: "채팅 요약 중...",
+      summarizing_step: "채팅 요약 중 ({{step}} / {{steps}})...",
+      title: "채팅 요약",
+      description:
+        "위의 메시지는 계속 표시되지만, 모델에는 해당 메시지 대신 이 요약이 전달됩니다.",
+      chats_summarized: "요약된 채팅",
+      tokens_saved: "절약된 토큰",
+      before: "요약 전",
+      after: "요약 후",
+      stopped: "요약이 중단되었습니다. 채팅은 변경되지 않았습니다.",
+      failed: "채팅을 요약하지 못했습니다.",
+    },
+    loading_chat_history: "채팅 기록을 불러오는 중...",
+    loading_chat_recalling: "우리의 대화를 불러오는 중...",
+    loading_chat_remembering: "우리가 나눈 이야기를 기억하는 중...",
     attachments_processing:
       "첨부 파일을 처리 중입니다. 잠시만 기다려 주세요...",
     send_message: "메시지 보내기",
@@ -1361,6 +1508,34 @@ const TRANSLATIONS = {
       batch_submit_all: "모든 항목 제출",
       batch_next: "다음",
       answer_skipped: "[사용자가 건너뛰었습니다]",
+      email: {
+        send_title: "이메일 보내기",
+        reply_title: "답장 보내기",
+        draft_title: "초안 만들기",
+        draft_reply_title: "답장 초안 만들기",
+        update_draft_title: "초안 업데이트",
+        send_draft_title: "초안 보내기",
+        via_provider: "{{provider}} 경유",
+        to: "받는 사람:",
+        subject: "제목:",
+        add_recipient: "받는 사람 추가",
+        remove_recipient: "{{email}} 삭제",
+        edit: "편집",
+        done: "완료",
+        deny: "거부",
+        sent_to: "받는 사람: {{recipients}}",
+        sent: "보냄",
+        saved_to: "초안 저장됨 · 받는 사람: {{recipients}}",
+        saved: "초안 저장됨",
+        attachment_one: "첨부파일 {{count}}개",
+        attachment_other: "첨부파일 {{count}}개",
+        not_sent_denied: "보내지 않음 · 에이전트에게 중지하도록 지시함",
+        not_sent_timeout: "보내지 않음 · 제시간에 응답 없음",
+        not_saved_denied: "저장되지 않음 · 에이전트에게 중지하도록 지시함",
+        not_saved_timeout: "저장되지 않음 · 제시간에 응답 없음",
+        show_preview: "이메일 보기",
+        hide_preview: "이메일 숨기기",
+      },
     },
     custom_skills: "맞춤형 기술",
     agent_flows: "에이전트 흐름",
@@ -1371,15 +1546,10 @@ const TRANSLATIONS = {
     memories: {
       title: "추억",
       empty:
-        "현재까지 기억은 없습니다. 하지만 챗봇과 상호 작용하면 점차 기억이 채워질 것입니다.",
-      empty_cta: "새로운 기억을 만들다",
+        "아직 기억이 없습니다. 에이전트에게 무언가를 기억하도록 요청하거나",
+      empty_cta: "새로운 기억을 만들어 보세요",
       tab_workspace: "업무 공간",
       tab_global: "글로벌",
-      toggle: {
-        label: "개인 맞춤 설정 활성화",
-        description:
-          "조수에게 당신이나 이 업무 공간에 대한 정보를 기억하도록 하고, 대화에서 활용하도록 하세요.",
-      },
       auto_extraction: {
         label: "자동으로 기록된 기억",
         description: "비서에게 자동으로 추억을 저장하도록 설정하세요.",
@@ -1422,6 +1592,21 @@ const TRANSLATIONS = {
         "현재 대화를 종료하면 모델이 응답을 생성하는 것을 중단시키고, 이 상태를 되돌릴 수 없습니다.",
       cancel: "취소",
       confirm: "계속",
+    },
+    context_window: {
+      title: "컨텍스트 창",
+      usage: "{{used}} / {{window}} 토큰",
+      estimates: "토큰 수는 추정치입니다.",
+      parts: {
+        system: "시스템 프롬프트",
+        tools: "도구 정의",
+        chat: "채팅 메시지",
+        files: "파일 및 문서",
+        other: "기타 (도구 및 검색 결과, 기억)",
+      },
+      attached_files: "첨부 파일 ({{count}})",
+      tokens: "{{tokens}} 토큰",
+      no_files: "첨부 파일 없음",
     },
   },
   profile_settings: {
@@ -1987,6 +2172,179 @@ const TRANSLATIONS = {
       description:
         "이 작업에는 시간이 걸릴 수 있습니다. 준비되면 바로 여기에서 확인하실 수 있습니다.",
       aborted: "이미지 생성 작업이 중단되었습니다.",
+    },
+  },
+  roles: {
+    title: "역할",
+    description:
+      "모든 사용자에게는 하나의 역할이 있습니다. 기본 제공 역할은 변경할 수 없습니다. 사용자 정의 역할은 해당 사용자가 추가된 워크스페이스에서 채팅할 수 있으며, 선택한 권한을 가집니다. 역할 관리는 관리자만 할 수 있습니다. 사용자 정의 역할을 삭제하면 해당 사용자는 기본 사용자로 돌아갑니다.",
+    "new-role": "새 역할",
+    table: {
+      role: "역할",
+      permissions: "권한",
+      users: "사용자",
+    },
+    "built-in": "기본 제공",
+    "chat-only": "채팅만 가능.",
+    edit: "편집",
+    delete: "삭제",
+    "delete-confirm": "{{role}} 역할을 삭제하시겠습니까?",
+    "delete-users-note":
+      "이 역할의 사용자: {{count}}명. 이들은 기본 사용자가 됩니다.",
+    "delete-irreversible": "이 작업은 되돌릴 수 없습니다.",
+    deleted: "역할이 삭제되었습니다.",
+    builtin: {
+      admin: {
+        label: "관리자",
+        summary: "시스템 전반의 모든 것을 보고 실행할 수 있습니다.",
+      },
+      manager: {
+        label: "매니저",
+        summary:
+          "워크스페이스 및 사용자와 관련된 모든 권한을 가집니다. LLM, vectorDB, 임베더 또는 기타 연결은 변경할 수 없습니다.",
+      },
+      default: {
+        label: "기본",
+        summary:
+          "추가된 워크스페이스에서 파일을 첨부하여 채팅만 보낼 수 있습니다.",
+      },
+    },
+    modal: {
+      "create-title": "역할 만들기",
+      "edit-title": "{{role}} 역할 편집",
+      name: "역할 이름",
+      "name-placeholder": "문서 업로더",
+      permissions: "권한",
+      "permissions-hint":
+        "이 역할의 사용자는 추가된 워크스페이스에서 항상 채팅할 수 있습니다. 그 밖에 할 수 있는 작업을 선택하세요.",
+      error: "오류: {{error}}",
+      cancel: "취소",
+      save: "역할 저장",
+      create: "역할 만들기",
+    },
+    hint: {
+      title: "권한",
+      chat: "추가된 워크스페이스에서 채팅을 보낼 수 있습니다.",
+      "no-providers":
+        "LLM, vectorDB, 임베더 또는 기타 연결은 변경할 수 없습니다.",
+    },
+    groups: {
+      workspace: {
+        title: "워크스페이스 및 사용자",
+        description:
+          "매니저는 이 모든 권한을 가집니다. 기본 사용자는 채팅에 파일만 첨부할 수 있습니다.",
+      },
+      system: {
+        title: "시스템 관리",
+        description:
+          "기본적으로 관리자만 이 권한을 가집니다. 신중하게 부여하세요.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "모든 워크스페이스 접근",
+        description:
+          "추가되지 않은 워크스페이스도 열 수 있습니다. 이 권한이 없으면 이 역할은 사용자가 속한 워크스페이스에만 적용되며, 다른 워크스페이스 권한도 그곳에서만 적용됩니다.",
+      },
+      workspacesCreate: {
+        title: "워크스페이스 만들기",
+        description: "새 워크스페이스를 만듭니다. 만든 사람이 멤버가 됩니다.",
+      },
+      workspacesManage: {
+        title: "워크스페이스 설정 관리",
+        description:
+          "워크스페이스의 설정과 프롬프트를 변경하고, 벡터 데이터베이스를 재설정하거나 삭제합니다.",
+      },
+      workspacesMembers: {
+        title: "워크스페이스 멤버 관리",
+        description: "워크스페이스에 속할 사용자를 선택합니다.",
+      },
+      documentsAttach: {
+        title: "채팅에 파일 첨부",
+        description:
+          "채팅에 파일과 이미지를 첨부합니다. 이들은 해당 채팅에서만 읽히며 워크스페이스의 문서에는 추가되지 않습니다. 기본 사용자에게 이 권한이 있습니다.",
+      },
+      documentsManage: {
+        title: "워크스페이스 문서 관리",
+        description:
+          "워크스페이스의 지식 베이스에 문서를 업로드하고 임베드하며, 문서를 삭제하고 데이터 커넥터를 사용합니다. 문서 라이브러리는 공유되므로 이 역할은 인스턴스에 업로드된 모든 문서를 볼 수 있습니다.",
+      },
+      usersManage: {
+        title: "사용자 관리",
+        description:
+          "사용자를 만들고, 편집하고, 일시 중지하고, 삭제합니다. 자신보다 많은 권한을 가진 역할은 부여할 수 없으며, 관리자는 절대 변경할 수 없습니다.",
+      },
+      invitesManage: {
+        title: "초대 관리",
+        description: "초대 링크를 만들고 비활성화합니다.",
+      },
+      chatsViewAll: {
+        title: "모든 채팅 보기",
+        description: "모든 사용자의 채팅을 보고, 내보내고, 삭제합니다.",
+      },
+      customizationManage: {
+        title: "인스턴스 사용자 정의",
+        description:
+          "인스턴스의 이름, 로고, 바닥글 링크 및 기타 모양 설정을 변경합니다.",
+      },
+      browserExtensionManage: {
+        title: "브라우저 확장 프로그램 사용",
+        description: "브라우저 확장 프로그램 API 키를 만들고 사용합니다.",
+      },
+      localModelsManage: {
+        title: "기본 제공 모델 관리",
+        description:
+          "기본 제공 LLM 엔진(사용 설정된 경우)의 모델을 다운로드하고 삭제합니다.",
+      },
+      aiProvidersManage: {
+        title: "AI 제공자 관리",
+        description:
+          "LLM, 벡터 데이터베이스, 임베더, 텍스트 분할, 이미지 생성, 음성 및 전사 설정과 모델 라우터를 변경합니다.",
+        warning:
+          "인스턴스의 모든 채팅과 문서가 전송되는 곳을 결정하며, 제공자 설정이 노출됩니다.",
+      },
+      defaultSystemPromptManage: {
+        title: "기본 시스템 프롬프트 관리",
+        description:
+          "새 워크스페이스가 시작할 때 사용하는 시스템 프롬프트를 변경합니다.",
+      },
+      promptVariablesManage: {
+        title: "시스템 프롬프트 변수 관리",
+        description: "시스템 프롬프트 변수를 만들고, 편집하고, 삭제합니다.",
+      },
+      agentSkillsManage: {
+        title: "에이전트 스킬 관리",
+        description:
+          "인스턴스의 에이전트 스킬을 켜고 끄고 설정하며, 에이전트 플로우, MCP 서버와 가져온 스킬을 관리합니다.",
+        warning:
+          "MCP 서버와 가져온 스킬은 서버에서 코드를 실행하므로 관리자 권한에 가깝습니다.",
+      },
+      communityHubManage: {
+        title: "Community Hub 사용",
+        description:
+          "인스턴스를 Community Hub에 연결하고 항목을 가져오거나 게시합니다.",
+        warning: "가져온 에이전트 스킬은 서버에서 코드를 실행합니다.",
+      },
+      embedsManage: {
+        title: "채팅 임베드 관리",
+        description:
+          "모든 워크스페이스의 채팅 임베드 위젯을 만들고, 편집하고, 삭제하며, 해당 채팅을 보고 내보냅니다.",
+      },
+      eventLogsManage: {
+        title: "이벤트 로그 보기",
+        description: "인스턴스의 이벤트 로그를 보고 지웁니다.",
+      },
+      apiKeysManage: {
+        title: "개발자 API 키 관리",
+        description: "개발자 API 키를 만들고 삭제합니다.",
+        warning:
+          "개발자 API 키는 관리자를 만드는 것을 포함하여 관리자가 할 수 있는 모든 작업을 수행할 수 있습니다.",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobile 관리",
+        description:
+          "AnythingLLM Mobile 기기를 페어링하고 제거합니다. 페어링된 기기는 페어링한 사용자로 동작합니다.",
+      },
     },
   },
 };

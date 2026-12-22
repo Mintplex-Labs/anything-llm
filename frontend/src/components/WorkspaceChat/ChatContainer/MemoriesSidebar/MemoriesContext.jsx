@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
+import { isAdmin } from "@/utils/permissions";
 import { useMemoriesSidebar } from "../ChatSidebar";
 import useUser from "@/hooks/useUser";
 import System from "@/models/system";
@@ -22,22 +23,18 @@ export function useMemoriesContext() {
 export function MemoriesProvider({ workspace, children }) {
   const { sidebarOpen, closeSidebar } = useMemoriesSidebar();
   const { user } = useUser();
-  const canToggle = !user || user?.role === "admin";
+  const canToggle = isAdmin(user);
 
   const [memories, setMemories] = useState({ global: [], workspace: [] });
   const [activeTab, setActiveTab] = useState("workspace");
   const [modalState, setModalState] = useState({ open: false, mode: "create" });
   const [editingMemory, setEditingMemory] = useState(null);
-  const [enabled, setEnabled] = useState(false);
-  const [autoExtraction, setAutoExtraction] = useState(true);
-  const [loadingEnabled, setLoadingEnabled] = useState(true);
+  const [autoExtraction, setAutoExtraction] = useState(null);
 
   useEffect(() => {
     if (!sidebarOpen) return;
     System.keys().then((settings) => {
-      setEnabled(!!settings?.MemoryEnabled);
-      setAutoExtraction(settings?.MemoryAutoExtraction !== false);
-      setLoadingEnabled(false);
+      setAutoExtraction(!!settings?.MemoryAutoExtraction);
     });
   }, [sidebarOpen]);
 
@@ -48,8 +45,8 @@ export function MemoriesProvider({ workspace, children }) {
   }
 
   useEffect(() => {
-    if (sidebarOpen && enabled) fetchMemories();
-  }, [sidebarOpen, workspace?.slug, enabled]);
+    if (sidebarOpen) fetchMemories();
+  }, [sidebarOpen, workspace?.slug]);
 
   async function handleCreate(content) {
     const { memory } = await Memory.create(workspace.slug, {
@@ -107,11 +104,8 @@ export function MemoriesProvider({ workspace, children }) {
     activeTab,
     setActiveTab,
     activeMemories,
-    enabled,
-    setEnabled,
     autoExtraction,
     setAutoExtraction,
-    loadingEnabled,
     modalState,
     editingMemory,
     openCreateModal,

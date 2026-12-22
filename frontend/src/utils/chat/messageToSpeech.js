@@ -44,12 +44,22 @@ export default function messageToSpeech(message = "") {
   text = text.replace(/`([^`]*)`/g, "$1");
 
   // Images: drop entirely — there's nothing useful to speak.
-  text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
+  text = text.replace(
+    /!\[[^\]]*\]\((?:[^()\r\n\u2028\u2029]|\([^()\r\n\u2028\u2029]*\))*\)/g,
+    " "
+  );
 
   /*
    * Links: keep the visible label, drop the URL.
    * `[label](url)` -> `label`
    */
+  text = text.replace(
+    /\[([^\]]+)\]\((?:[^()\r\n\u2028\u2029]|\([^()\r\n\u2028\u2029]*\))*\)/g,
+    "$1"
+  );
+
+  // Catch-all for destinations the balanced pass skips (deeper nesting, unbalanced parens): strip up to the first ")".
+  text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, " ");
   text = text.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
 
   // Reference-style link definitions: drop the URL line entirely.
@@ -74,11 +84,18 @@ export default function messageToSpeech(message = "") {
   /*
    * Bold / italic / strikethrough emphasis. Order matters — handle the
    * longer markers (`***`, `___`, `**`, `__`, `~~`) before the singletons
-   * so "asterisk" is never read aloud.
+   * so "asterisk" is never read aloud. Underscores only mark emphasis at
+   * the edges of a word, so `config_file_name` is read whole.
    */
-  text = text.replace(/(\*\*\*|___)([^*_]+)\1/g, "$2");
-  text = text.replace(/(\*\*|__)([^*_]+)\1/g, "$2");
-  text = text.replace(/(\*|_)([^*_\n]+)\1/g, "$2");
+  text = text.replace(/\*\*\*([^*]+)\*\*\*/g, "$1");
+  text = text.replace(
+    /(?<![\p{L}\p{N}])___([^*_]+)___(?![\p{L}\p{N}])/gu,
+    "$1"
+  );
+  text = text.replace(/\*\*([^*]+)\*\*/g, "$1");
+  text = text.replace(/(?<![\p{L}\p{N}])__([^*_]+)__(?![\p{L}\p{N}])/gu, "$1");
+  text = text.replace(/\*([^*\n]+)\*/g, "$1");
+  text = text.replace(/(?<![\p{L}\p{N}])_([^*_\n]+)_(?![\p{L}\p{N}])/gu, "$1");
   text = text.replace(/~~([^~]+)~~/g, "$1");
 
   /*
@@ -88,8 +105,11 @@ export default function messageToSpeech(message = "") {
   text = text.replace(/^\s*\|?\s*[:\-\s|]+\|[:\-\s|]+\s*$/gm, "");
   text = text.replace(/\|/g, ", ");
 
-  // HTML tags: strip but keep their text content.
-  text = text.replace(/<\/?[^>]+>/g, " ");
+  /*
+   * HTML tags and comments: strip but keep their text content. A tag starts
+   * with a letter, so "x < 5 and y > 3" is read whole.
+   */
+  text = text.replace(/<(?:\/?[a-z]|!)[^>]*>/gi, " ");
 
   /*
    * Emoji: TTS engines read these out by name ("smiling face with smiling

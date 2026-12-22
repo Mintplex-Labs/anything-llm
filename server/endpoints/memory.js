@@ -1,5 +1,4 @@
 const { Memory } = require("../models/memory");
-const { SystemSettings } = require("../models/systemSettings");
 const { userFromSession, reqBody } = require("../utils/http");
 const { validatedRequest } = require("../utils/middleware/validatedRequest");
 const {
@@ -7,13 +6,6 @@ const {
   ROLES,
 } = require("../utils/middleware/multiUserProtected");
 const { validWorkspaceSlug } = require("../utils/middleware/validWorkspace");
-
-async function memoryFeatureEnabled(_req, response, next) {
-  const enabled = await SystemSettings.memoriesEnabled();
-  if (!enabled)
-    return response.status(403).json({ error: "Personalization is disabled." });
-  next();
-}
 
 /**
  * Loads the memory by :memoryId and, in multi-user mode, scopes the query to the requester's userId.
@@ -43,12 +35,7 @@ function memoryEndpoints(app) {
 
   app.get(
     "/workspaces/:slug/memories",
-    [
-      validatedRequest,
-      flexUserRoleValid([ROLES.all]),
-      memoryFeatureEnabled,
-      validWorkspaceSlug,
-    ],
+    [validatedRequest, flexUserRoleValid([ROLES.all]), validWorkspaceSlug],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -70,12 +57,7 @@ function memoryEndpoints(app) {
 
   app.post(
     "/workspaces/:slug/memories",
-    [
-      validatedRequest,
-      flexUserRoleValid([ROLES.all]),
-      memoryFeatureEnabled,
-      validWorkspaceSlug,
-    ],
+    [validatedRequest, flexUserRoleValid([ROLES.all]), validWorkspaceSlug],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -99,12 +81,7 @@ function memoryEndpoints(app) {
 
   app.put(
     "/memories/:memoryId",
-    [
-      validatedRequest,
-      flexUserRoleValid([ROLES.all]),
-      memoryFeatureEnabled,
-      validateMemoryOwner,
-    ],
+    [validatedRequest, flexUserRoleValid([ROLES.all]), validateMemoryOwner],
     async (request, response) => {
       try {
         const memoryId = Number(request.params.memoryId);
@@ -124,12 +101,7 @@ function memoryEndpoints(app) {
 
   app.delete(
     "/memories/:memoryId",
-    [
-      validatedRequest,
-      flexUserRoleValid([ROLES.all]),
-      memoryFeatureEnabled,
-      validateMemoryOwner,
-    ],
+    [validatedRequest, flexUserRoleValid([ROLES.all]), validateMemoryOwner],
     async (request, response) => {
       try {
         const memoryId = Number(request.params.memoryId);
@@ -144,12 +116,7 @@ function memoryEndpoints(app) {
 
   app.post(
     "/memories/:memoryId/promote",
-    [
-      validatedRequest,
-      flexUserRoleValid([ROLES.all]),
-      memoryFeatureEnabled,
-      validateMemoryOwner,
-    ],
+    [validatedRequest, flexUserRoleValid([ROLES.all]), validateMemoryOwner],
     async (request, response) => {
       try {
         const memoryId = Number(request.params.memoryId);
@@ -169,7 +136,6 @@ function memoryEndpoints(app) {
     [
       validatedRequest,
       flexUserRoleValid([ROLES.all]),
-      memoryFeatureEnabled,
       validateMemoryOwner,
       validWorkspaceSlug,
     ],

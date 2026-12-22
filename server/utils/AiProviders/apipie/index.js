@@ -37,18 +37,13 @@ class ApiPieLLM {
       modelPreference ||
       process.env.APIPIE_LLM_MODEL_PREF ||
       "openrouter/mistral-7b-instruct";
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
-
-    this.embedder = embedder ?? new NativeEmbedder();
 
     if (!fs.existsSync(cacheFolder))
       fs.mkdirSync(cacheFolder, { recursive: true });
     this.cacheModelPath = path.resolve(cacheFolder, "models.json");
     this.cacheAtPath = path.resolve(cacheFolder, ".cached_at");
+
+    this.embedder = embedder ?? new NativeEmbedder();
   }
 
   log(text, ...args) {
@@ -333,10 +328,9 @@ class ApiPieLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

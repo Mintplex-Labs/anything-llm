@@ -29,12 +29,7 @@ class OpenAiLLM {
       apiKey: process.env.OPEN_AI_KEY,
     });
     this.model =
-      modelPreference || process.env.OPEN_MODEL_PREF || "gpt-4.1-nano";
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
+      modelPreference || process.env.OPEN_MODEL_PREF || "gpt-5.6-luna";
 
     this.embedder = embedder ?? new NativeEmbedder();
     this.log(
@@ -63,11 +58,15 @@ class OpenAiLLM {
   }
 
   static promptWindowLimit(modelName) {
-    return MODEL_MAP.get("openai", modelName) ?? 4_096;
+    const model = String(modelName ?? "");
+    // Custom fine-tunes (ft:<base model>:<org>:<suffix>:<id>) use their base model's window.
+    // Dev note: OpenAI is winding down its fine-tuning platform (closed to new users May 2026).
+    const baseModel = model.startsWith("ft:") ? model.split(":")[1] : model;
+    return MODEL_MAP.get("openai", baseModel) ?? 4_096;
   }
 
   promptWindowLimit() {
-    return MODEL_MAP.get("openai", this.model) ?? 4_096;
+    return OpenAiLLM.promptWindowLimit(this.model);
   }
 
   // Short circuit if name has 'gpt' since we now fetch models from OpenAI API
@@ -141,7 +140,7 @@ class OpenAiLLM {
    */
   static modelSupportsTemperature(modelName = "") {
     // For models that don't support temperature
-    const NO_TEMP_MODELS = ["o", "gpt-5"];
+    const NO_TEMP_MODELS = ["o", "gpt-5", "gpt-6"];
     return !NO_TEMP_MODELS.some((prefix) => modelName.startsWith(prefix));
   }
 
@@ -357,10 +356,9 @@ class OpenAiLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

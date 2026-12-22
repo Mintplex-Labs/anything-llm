@@ -1,17 +1,13 @@
 const { safeJsonParse } = require("../../http");
 const path = require("path");
 const fs = require("fs");
-const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
-const {
-  StdioClientTransport,
-} = require("@modelcontextprotocol/sdk/client/stdio.js");
-const {
-  SSEClientTransport,
-} = require("@modelcontextprotocol/sdk/client/sse.js");
-const {
-  StreamableHTTPClientTransport,
-} = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
 const { patchShellEnvironmentPath } = require("../../helpers/shell");
+const { isCloud } = require("../../helpers/runtime");
+const {
+  forwardIdentityFields,
+  identityFetch,
+  stripReservedHeaders,
+} = require("../identity");
 
 /**
  * @typedef {'stdio' | 'http'} MCPServerTypes
@@ -42,7 +38,7 @@ class MCPHypervisor {
 
   /**
    * The MCP servers currently running.
-   * @type { { [key: string]: Client & {transport: {_process: import('child_process').ChildProcess}, aibitatToolIds: string[]} } }
+   * @type { { [key: string]: import("@modelcontextprotocol/sdk/client/index.js").Client & {transport: {_process: import('child_process').ChildProcess}, aibitatToolIds: string[]} } }
    */
   mcps = {};
   /**
@@ -50,6 +46,8 @@ class MCPHypervisor {
    * @type { { [key: string]: {status: 'success' | 'failed', message: string} } }
    */
   mcpLoadingResults = {};
+  #booted = false;
+  #bootPromise = null;
 
   constructor() {
     if (MCPHypervisor._instance) return MCPHypervisor._instance;
@@ -131,6 +129,42 @@ class MCPHypervisor {
   }
 
   /**
+   * Validate a server definition and write it to the config file under `name`,
+   * replacing any existing definition with that name.
+   * @param {string} name - The name of the MCP server
+   * @param {Object} server - The server definition (same shape as an entry in `mcpServers`)
+   * @returns {{success: boolean, error: string | null}}
+   */
+  writeMCPServerToConfig(name, server) {
+    try {
+      if (typeof name !== "string" || !name.trim() || name === "__proto__")
+        throw new Error("MCP server name is required.");
+      if (!server || typeof server !== "object" || Array.isArray(server))
+        throw new Error("MCP server config must be an object.");
+
+      const serverType = this.#parseServerType(server);
+      if (!serverType)
+        throw new Error("MCP server config must have a command or url.");
+      this.#validateServerDefinitionByType(name, server, serverType);
+
+      const servers = safeJsonParse(
+        fs.readFileSync(this.mcpServerJSONPath, "utf8"),
+        { mcpServers: {} }
+      );
+      servers.mcpServers[name] = server;
+      fs.writeFileSync(
+        this.mcpServerJSONPath,
+        JSON.stringify(servers, null, 2),
+        "utf8"
+      );
+      this.log(`MCP server ${name} written to config file`);
+      return { success: true, error: null };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
    * Update the suppressed tools for an MCP server
    * @param {string} serverName - The name of the MCP server
    * @param {string} toolName - The name of the tool to toggle
@@ -143,7 +177,8 @@ class MCPHypervisor {
       { mcpServers: {} }
     );
 
-    if (!servers.mcpServers[serverName]) {
+    // Own-key check so names like "constructor" don't resolve to Object built-ins.
+    if (!Object.prototype.hasOwnProperty.call(servers.mcpServers, serverName)) {
       return {
         success: false,
         error: `MCP server ${serverName} not found in config file.`,
@@ -181,6 +216,18 @@ class MCPHypervisor {
   }
 
   /**
+   * Which identity fields to forward to an MCP server.
+   * Set per server via `anythingllm.forwardIdentity` - true, or a list of
+   * "user", "workspace" and/or single fields like "user.id", "workspace.slug".
+   * @param {string} serverName - The name of the MCP server
+   * @returns {string[]} e.g. ["user.id", "workspace.slug"]
+   */
+  getForwardIdentityFields(serverName) {
+    const config = this.mcpServerConfigs.find((s) => s.name === serverName);
+    return forwardIdentityFields(config?.server?.anythingllm?.forwardIdentity);
+  }
+
+  /**
    * Get the suppressed tools for an MCP server
    * @param {string} serverName - The name of the MCP server
    * @returns {string[]} - Array of suppressed tool names
@@ -191,10 +238,28 @@ class MCPHypervisor {
   }
 
   /**
+   * Get the tool call timeout for an MCP server in milliseconds.
+   * Set per server via `anythingllm.timeout` (in seconds) in the MCP config file.
+   * Falls back to 60 seconds when unset or not a positive number.
+   * @param {string} serverName - The name of the MCP server
+   * @returns {number} - Timeout in milliseconds
+   */
+  getToolCallTimeout(serverName) {
+    const DEFAULT_TIMEOUT_SECONDS = 60;
+    const config = this.mcpServerConfigs.find((s) => s.name === serverName);
+    const timeout = Number(config?.server?.anythingllm?.timeout);
+    if (!Number.isFinite(timeout) || timeout <= 0)
+      return DEFAULT_TIMEOUT_SECONDS * 1000;
+    return timeout * 1000;
+  }
+
+  /**
    * Reload the MCP servers - can be used to reload the MCP servers without restarting the server or app
    * and will also apply changes to the config file if any where made.
    */
   async reloadMCPServers() {
+    // Let an in-flight scan finish before replacing its clients and results.
+    while (this.#bootPromise) await this.#bootPromise.catch(() => {});
     this.pruneMCPServers();
     await this.bootMCPServers();
   }
@@ -257,13 +322,15 @@ class MCPHypervisor {
     if (!mcp.transport) return true;
     const childProcess = mcp.transport._process;
     if (childProcess) childProcess.kill("SIGTERM");
-    mcp.transport.close();
-
-    delete this.mcps[name];
+    // Set before close(): HTTP transports call onclose synchronously.
     this.mcpLoadingResults[name] = {
       status: "failed",
       message: `Server was stopped manually by the administrator.`,
+      manuallyStopped: true,
     };
+    mcp.transport.close();
+
+    delete this.mcps[name];
     return true;
   }
 
@@ -289,6 +356,7 @@ class MCPHypervisor {
     }
     this.mcps = {};
     this.mcpLoadingResults = {};
+    this.#booted = false;
   }
 
   /**
@@ -400,12 +468,15 @@ class MCPHypervisor {
    * Setup the server transport by type and server definition
    * @param {Object} server - The server definition
    * @param {MCPServerTypes} type - The server type
-   * @returns {Promise<StdioClientTransport | StreamableHTTPClientTransport | SSEClientTransport>} - The server transport
+   * @returns {Promise<import("@modelcontextprotocol/sdk/shared/transport.js").Transport>} - The server transport
    */
   async #setupServerTransport(server, type) {
     // if not stdio then it is http or sse
     if (type !== "stdio") return this.createHttpTransport(server);
 
+    const {
+      StdioClientTransport,
+    } = require("@modelcontextprotocol/sdk/client/stdio.js");
     return new StdioClientTransport({
       command: server.command,
       args: server?.args ?? [],
@@ -416,26 +487,38 @@ class MCPHypervisor {
   /**
    * Create MCP client transport for http MCP server.
    * @param {Object} server - The server definition
-   * @returns {StreamableHTTPClientTransport | SSEClientTransport} - The server transport
+   * @returns {import("@modelcontextprotocol/sdk/shared/transport.js").Transport} - The server transport
    */
   createHttpTransport(server) {
     const url = new URL(server.url);
+    // Reserved X-AnythingLLM-* config headers are only dropped for servers that
+    // opt in to identity forwarding - other servers send their headers as-is.
+    const forwardsIdentity =
+      forwardIdentityFields(server.anythingllm?.forwardIdentity).length > 0;
+    const options = {
+      requestInit: {
+        headers: forwardsIdentity
+          ? stripReservedHeaders(server.headers, (msg) => this.log(msg))
+          : server.headers,
+      },
+      fetch: identityFetch,
+    };
 
     // If the server block has a type property then use that to determine the transport type
     switch (server.type) {
       case "streamable":
-      case "http":
-        return new StreamableHTTPClientTransport(url, {
-          requestInit: {
-            headers: server.headers,
-          },
-        });
-      default:
-        return new SSEClientTransport(url, {
-          requestInit: {
-            headers: server.headers,
-          },
-        });
+      case "http": {
+        const {
+          StreamableHTTPClientTransport,
+        } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
+        return new StreamableHTTPClientTransport(url, options);
+      }
+      default: {
+        const {
+          SSEClientTransport,
+        } = require("@modelcontextprotocol/sdk/client/sse.js");
+        return new SSEClientTransport(url, options);
+      }
     }
   }
 
@@ -453,11 +536,26 @@ class MCPHypervisor {
 
     this.#validateServerDefinitionByType(name, server, serverType);
     this.log(`Attempting to start MCP server: ${name}`);
+    const { Client } = require("@modelcontextprotocol/sdk/client/index.js");
     const mcp = new Client({ name: name, version: "1.0.0" });
     const transport = await this.#setupServerTransport(server, serverType);
 
     // Add connection event listeners
-    transport.onclose = () => this.log(`${name} - Transport closed`);
+    transport.onclose = () => {
+      this.log(`${name} - Transport closed`);
+      // Only a running client closing on its own is a crash. Stdio fires this
+      // after the process exits, so by then the name may belong to a new client.
+      if (
+        this.mcps[name] !== mcp ||
+        this.mcpLoadingResults[name]?.status !== "success"
+      )
+        return;
+      delete this.mcps[name];
+      this.mcpLoadingResults[name] = {
+        status: "failed",
+        message: `MCP server ${name} closed unexpectedly and can be started again.`,
+      };
+    };
     transport.onerror = (error) =>
       this.log(`${name} - Transport error:`, error);
     transport.onmessage = (message) =>
@@ -486,18 +584,28 @@ class MCPHypervisor {
   }
 
   /**
-   * Boot the MCP servers according to the server definitions.
-   * This function will skip booting MCP servers if they are already running.
+   * Scan the MCP server definitions and allow retry if no server could start.
    * @returns { Promise<{ [key: string]: {status: string, message: string} }> } The results of the boot process.
    */
   async bootMCPServers() {
-    if (Object.keys(this.mcps).length > 0) {
-      this.log("MCP Servers already running, skipping boot.");
-      return this.mcpLoadingResults;
-    }
+    if (isCloud()) return this.mcpLoadingResults; // MCP servers are not offered on cloud
+    if (this.#booted) return this.mcpLoadingResults;
+    this.#bootPromise ??= this.#bootConfiguredMCPServers().finally(() => {
+      this.#bootPromise = null;
+    });
+    return this.#bootPromise;
+  }
 
+  async #bootConfiguredMCPServers() {
     const serverDefinitions = this.mcpServerConfigs;
     for (const { name, server } of serverDefinitions) {
+      // Preserve servers already started or explicitly stopped through the API.
+      if (
+        Object.hasOwn(this.mcps, name) ||
+        this.mcpLoadingResults[name]?.manuallyStopped
+      )
+        continue;
+
       if (
         server.anythingllm?.hasOwnProperty("autoStart") &&
         server.anythingllm.autoStart === false
@@ -542,6 +650,7 @@ class MCPHypervisor {
     }
 
     const runningServers = Object.keys(this.mcps);
+    this.#booted = runningServers.length > 0;
     this.log(
       `Successfully started ${runningServers.length} MCP servers:`,
       runningServers

@@ -1,5 +1,10 @@
 const outlookLib = require("../lib.js");
-const { prepareAttachmentsWithValidation, handleSkillError } = outlookLib;
+const {
+  prepareAttachmentsWithValidation,
+  handleSkillError,
+  ATTACHMENTS_ENABLED,
+} = outlookLib;
+const { applyEmailEdits } = require("../../../../../helpers/agents");
 
 module.exports.OutlookCreateDraft = {
   name: "outlook-create-draft",
@@ -84,12 +89,14 @@ module.exports.OutlookCreateDraft = {
                   "Whether the body is HTML content. Defaults to false.",
                 default: false,
               },
-              attachments: {
-                type: "array",
-                items: { type: "string" },
-                description:
-                  "Array of absolute file paths to attach to the draft.",
-              },
+              ...(ATTACHMENTS_ENABLED && {
+                attachments: {
+                  type: "array",
+                  items: { type: "string" },
+                  description:
+                    "Array of absolute file paths to attach to the draft.",
+                },
+              }),
             },
             required: ["body"],
             additionalProperties: false,
@@ -143,10 +150,22 @@ module.exports.OutlookCreateDraft = {
                 const approval = await this.super.requestToolApproval({
                   skillName: this.name,
                   payload: isReply
-                    ? { replyToMessageId, replyAll }
+                    ? {
+                        replyToMessageId,
+                        replyAll,
+                        ...(await outlookLib.getReplyContext(
+                          replyToMessageId,
+                          replyAll
+                        )),
+                        body,
+                        attachmentCount: preparedAttachments.length,
+                      }
                     : {
                         to,
                         subject,
+                        body,
+                        ...(cc ? { cc } : {}),
+                        ...(bcc ? { bcc } : {}),
                         attachmentCount: preparedAttachments.length,
                       },
                   description,
@@ -157,6 +176,15 @@ module.exports.OutlookCreateDraft = {
                   );
                   return approval.message;
                 }
+
+                ({ to, subject, body, cc, bcc } = applyEmailEdits(
+                  { to, subject, body, cc, bcc },
+                  approval.payload
+                ));
+                if (!isReply && (!to || !subject)) {
+                  return "Error: 'to' and 'subject' are required for new drafts. For draft replies, provide 'replyToMessageId'.";
+                }
+                if (!body) return "Error: 'body' is required.";
               }
 
               let result;

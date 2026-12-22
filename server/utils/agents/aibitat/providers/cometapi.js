@@ -16,7 +16,7 @@ class CometApiProvider extends InheritMultiple([Provider, UnTooled]) {
   model;
 
   constructor(config = {}) {
-    const { model = "gpt-5-mini" } = config;
+    const { model = "gpt-6.1-terra" } = config;
     super();
     this.providerTag = "cometapi";
     const client = new OpenAI({

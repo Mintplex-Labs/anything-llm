@@ -5,6 +5,8 @@ const {
   validateCSVData,
   detectDelimiter,
   inferCellType,
+  resolveDateFormat,
+  resolveSheetName,
   applyBranding,
   autoFitColumns,
   applyHeaderStyle,
@@ -84,6 +86,21 @@ describe("parseCSV", () => {
   test("reads an unterminated quote to the end of the input", () => {
     expect(parseCSV('a,"b\nc')).toEqual([["a", "b\nc"]]);
   });
+
+  test("treats a quote inside a value as text, not a quoted section", () => {
+    expect(parseCSV('size,color\n55" screen,black\n27" panel,white')).toEqual([
+      ["size", "color"],
+      ['55" screen', "black"],
+      ['27" panel', "white"],
+    ]);
+  });
+
+  test("opens a quoted field after spaces that follow the delimiter", () => {
+    expect(parseCSV('name,city\nSmith, "Austin, TX" ,x')).toEqual([
+      ["name", "city"],
+      ["Smith", "Austin, TX", "x"],
+    ]);
+  });
 });
 
 describe("validateCSVData", () => {
@@ -141,6 +158,22 @@ describe("validateCSVData", () => {
 });
 
 describe("detectDelimiter", () => {
+  test("ignores delimiters inside quoted fields when parsing XLSX input", () => {
+    const csv = '"City, State, Country";Postal Code\n"Portland, OR, US";97201';
+    const delimiter = detectDelimiter(csv);
+
+    expect(delimiter).toBe(";");
+    expect(parseCSV(csv, delimiter)).toEqual([
+      ["City, State, Country", "Postal Code"],
+      ["Portland, OR, US", "97201"],
+    ]);
+  });
+
+  test("scans the entire first record when a quoted field spans lines", () => {
+    const csv = '"Say ""hello, there""\r\nagain"|Status\r\nx,y,z';
+    expect(detectDelimiter(csv)).toBe("|");
+  });
+
   test.each([
     ["a,b,c\n1,2,3", ","],
     ["a;b;c\n1;2;3", ";"],
@@ -174,18 +207,41 @@ describe("inferCellType", () => {
     ["42", 42],
     ["-0.5", -0.5],
     ["  42 ", 42],
-    ["007", 7],
+    ["0", 0],
+    ["0.5", 0.5],
     ["1,234", 1234],
     ["1,234,567.89", 1234567.89],
     ["-1,234", -1234],
     ["$1,234.56", 1234.56],
     ["$ 12", 12],
     ["$-5", -5],
+    ["-$5", -5],
+    ["-$1,234.56", -1234.56],
+    ["-€80", -80],
+    ["−$5", -5],
+    ["–5", -5],
+    ["$−5", -5],
+    ["($1,234.56)", -1234.56],
+    ["(450)", -450],
+    ["(1,234.5)", -1234.5],
+    ["(€ 80)", -80],
+    ["+$5", 5],
     ["€99.99", 99.99],
     ["£1000", 1000],
     ["¥1,000", 1000],
+    ["₩1,000", 1000],
+    ["US$5", 5],
+    ["R$ 10.50", 10.5],
+    ["80 €", 80],
+    ["-80 €", -80],
+    ["(1,234.56€)", -1234.56],
     ["50%", 0.5],
     ["12.5%", 0.125],
+    ["-5%", -0.05],
+    ["-12.5%", -0.125],
+    ["−5%", -0.05],
+    ["(12.5%)", -0.125],
+    ["+12.5%", 0.125],
     ["123456789012345", 123456789012345],
     ["$ 123,456,789,012,345", 123456789012345],
   ])("converts %j to the number %j", (input, expected) => {
@@ -193,6 +249,13 @@ describe("inferCellType", () => {
   });
 
   test.each([
+    "007",
+    "00",
+    "-007",
+    "02134",
+    "0123.45",
+    "01234567890",
+    "0001.0001.000001",
     "192.168.1.10",
     "2.10.1",
     "555.123.4567",
@@ -209,13 +272,26 @@ describe("inferCellType", () => {
     "-9007199254740993",
     "$192.168.1.10",
     "$1,23",
-    "-$5",
+    "-$-5",
+    "($-5)",
+    "(-5)",
+    "--5",
+    "- 5",
+    "+5",
+    "+15551234567",
+    "(007)",
+    "()",
+    "($)",
+    "(5",
+    "5)",
+    "$5 €",
+    "1.234,56 €",
+    "($1234567890123456)",
     "$",
     "12.",
     ".5",
     "1e5",
     "0x1A",
-    "-5%",
     "5 %",
     "Infinity",
     "NaN",
@@ -248,13 +324,69 @@ describe("inferCellType", () => {
   });
 
   test.each(["2024/03/15", "03/15/2024", "03-15-2024"])(
-    "converts the date %j to local midnight",
+    "converts the date %j to UTC midnight",
     (input) => {
       const result = inferCellType(input);
       expect(result).toBeInstanceOf(Date);
-      expect(result.getTime()).toBe(new Date(2024, 2, 15).getTime());
+      expect(result.getTime()).toBe(Date.UTC(2024, 2, 15));
     }
   );
+
+  describe("outside UTC", () => {
+    const originalTZ = process.env.TZ;
+    afterEach(() => {
+      if (originalTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTZ;
+    });
+
+    test.each(["Asia/Shanghai", "America/Los_Angeles"])(
+      "stores every date form at UTC midnight in %s",
+      (tz) => {
+        process.env.TZ = tz;
+        for (const input of [
+          "2024-03-15",
+          "2024/03/15",
+          "15/03/2024",
+          "15-03-2024",
+        ]) {
+          expect(
+            inferCellType(input, { dateFormat: "DMY" }).toISOString()
+          ).toBe("2024-03-15T00:00:00.000Z");
+        }
+      }
+    );
+  });
+
+  test("reads an ambiguous slash date as MM/DD", () => {
+    expect(inferCellType("05/03/2024").getTime()).toBe(Date.UTC(2024, 4, 3));
+  });
+
+  test.each(["13/03/2024", "13-03-2024"])(
+    "reads %j as DD/MM when the first part can only be a day",
+    (input) => {
+      expect(inferCellType(input).getTime()).toBe(Date.UTC(2024, 2, 13));
+    }
+  );
+
+  test("converts a leap day", () => {
+    expect(inferCellType("2024-02-29").toISOString()).toBe(
+      "2024-02-29T00:00:00.000Z"
+    );
+    expect(inferCellType("02/29/2024").getTime()).toBe(Date.UTC(2024, 1, 29));
+  });
+
+  test.each([
+    "2024-02-31",
+    "2023-02-29",
+    "2024/02/31",
+    "02/31/2024",
+    "02-31-2024",
+    "31/02/2024",
+    "00/10/2024",
+    "2024-00-10",
+  ])("keeps the impossible date %j as text", (input) => {
+    expect(inferCellType(input)).toBe(input);
+  });
 
   test.each(["2024-13-45", "99/99/9999", "2024-3-15", "15 March 2024"])(
     "keeps the invalid or unrecognised date %j as text",
@@ -262,6 +394,258 @@ describe("inferCellType", () => {
       expect(inferCellType(input)).toBe(input);
     }
   );
+  describe("dateFormat", () => {
+    const utc = (y, m, d) => Date.UTC(y, m - 1, d);
+
+    test.each(["05/03/2024", "05-03-2024"])(
+      "DMY reads %j as 5 March",
+      (input) => {
+        expect(inferCellType(input, { dateFormat: "DMY" }).getTime()).toBe(
+          utc(2024, 3, 5)
+        );
+      }
+    );
+
+    test("DMY reads every row of a mixed column day-first", () => {
+      const read = (v) => inferCellType(v, { dateFormat: "DMY" }).getTime();
+      expect(read("05/03/2024")).toBe(utc(2024, 3, 5));
+      expect(read("13/03/2024")).toBe(utc(2024, 3, 13));
+    });
+
+    test.each(["05/03/2024", "05-03-2024"])(
+      "MDY reads %j as May 3",
+      (input) => {
+        expect(inferCellType(input, { dateFormat: "MDY" }).getTime()).toBe(
+          utc(2024, 5, 3)
+        );
+      }
+    );
+
+    test.each([
+      ["DMY", "05/13/2024"],
+      ["MDY", "13/03/2024"],
+      ["DMY", "29/02/2023"],
+    ])("%s keeps %j as text instead of swapping it", (dateFormat, input) => {
+      expect(inferCellType(input, { dateFormat })).toBe(input);
+    });
+
+    test.each(["DMY", "MDY"])("%s still reads ISO dates", (dateFormat) => {
+      expect(inferCellType("2024-03-15", { dateFormat }).toISOString()).toBe(
+        "2024-03-15T00:00:00.000Z"
+      );
+      expect(inferCellType("2024/03/15", { dateFormat }).getTime()).toBe(
+        utc(2024, 3, 15)
+      );
+    });
+
+    test.each(["05/03/2024", "2024-03-15", "2024/03/15", "13-03-2024"])(
+      "text keeps %j as written",
+      (input) => {
+        expect(inferCellType(input, { dateFormat: "text" })).toBe(input);
+      }
+    );
+
+    test("text still converts numbers and booleans", () => {
+      expect(inferCellType("1,234.5", { dateFormat: "text" })).toBe(1234.5);
+      expect(inferCellType("true", { dateFormat: "text" })).toBe(true);
+    });
+
+    test("accepts any letter case", () => {
+      expect(inferCellType("05/03/2024", { dateFormat: "dmy" }).getTime()).toBe(
+        utc(2024, 3, 5)
+      );
+      expect(inferCellType("05/03/2024", { dateFormat: "TEXT" })).toBe(
+        "05/03/2024"
+      );
+    });
+
+    test.each([" DMY ", "\tdmy\n", "Dmy"])(
+      "accepts %j as DMY after trimming and ignoring case",
+      (dateFormat) => {
+        expect(inferCellType("05/03/2024", { dateFormat }).getTime()).toBe(
+          utc(2024, 3, 5)
+        );
+      }
+    );
+
+    // A model can send anything here. Whatever it sends, a value that is not
+    // exactly one of the three formats must fall back to the default guess,
+    // never throw, and never be half-matched as DMY, MDY or text.
+    test.each([
+      undefined,
+      null,
+      "",
+      "   ",
+      "YMD",
+      "auto",
+      "D/M/Y",
+      "DD/MM/YYYY",
+      "dd-mm-yyyy",
+      "day-first",
+      "D M Y",
+      "DM",
+      "DMYY",
+      "DMY,MDY",
+      "plaintext",
+      "string",
+      "ＤＭＹ",
+      "__proto__",
+      "constructor",
+      "toString",
+      "x".repeat(10000),
+      42,
+      0,
+      NaN,
+      true,
+      false,
+      {},
+      [],
+      ["DMY"],
+      ["text"],
+      { dateFormat: "DMY" },
+      { toString: () => "DMY" },
+    ])("falls back to the default guess for %p", (dateFormat) => {
+      expect(inferCellType("05/03/2024", { dateFormat }).getTime()).toBe(
+        utc(2024, 5, 3)
+      );
+      expect(inferCellType("13/03/2024", { dateFormat }).getTime()).toBe(
+        utc(2024, 3, 13)
+      );
+      expect(inferCellType("2024-03-15", { dateFormat }).toISOString()).toBe(
+        "2024-03-15T00:00:00.000Z"
+      );
+    });
+
+    test.each(["DMY", "MDY", "text", "junk", ["DMY"], {}])(
+      "does not change how non-dates are read for %p",
+      (dateFormat) => {
+        expect(inferCellType("1,234.5", { dateFormat })).toBe(1234.5);
+        expect(inferCellType("007", { dateFormat })).toBe("007");
+        expect(inferCellType("false", { dateFormat })).toBe(false);
+        expect(inferCellType("05/03", { dateFormat })).toBe("05/03");
+        expect(inferCellType("hello", { dateFormat })).toBe("hello");
+      }
+    );
+
+    test.each(["DMY", "MDY"])(
+      "%s keeps impossible and malformed dates as text",
+      (dateFormat) => {
+        for (const input of [
+          "00/00/2024",
+          "31/31/2024",
+          "99/99/9999",
+          "5/3/2024",
+          "05/03/24",
+          "05/03-2024",
+          "05.03.2024",
+          " 05/03/2024x",
+        ]) {
+          expect(inferCellType(input, { dateFormat })).toBe(input);
+        }
+      }
+    );
+  });
+});
+
+describe("resolveDateFormat", () => {
+  test("uses the sheet's format when it is a real one", () => {
+    expect(
+      resolveDateFormat({ dateFormat: "text" }, { dateFormat: "DMY" })
+    ).toBe("text");
+    expect(
+      resolveDateFormat({ dateFormat: " mdy " }, { dateFormat: "DMY" })
+    ).toBe("MDY");
+  });
+
+  test.each([
+    undefined,
+    null,
+    {},
+    "DMY",
+    ["MDY"],
+    { dateFormat: undefined },
+    { dateFormat: null },
+    { dateFormat: "" },
+    { dateFormat: "dd/mm/yyyy" },
+    { dateFormat: ["MDY"] },
+    { dateFormat: {} },
+    { dateFormat: 7 },
+  ])(
+    "falls back to the workbook's format when the sheet options are %p",
+    (sheet) => {
+      expect(resolveDateFormat(sheet, { dateFormat: "DMY" })).toBe("DMY");
+    }
+  );
+
+  test.each([
+    [undefined, undefined],
+    [null, null],
+    [{ dateFormat: "nope" }, { dateFormat: "junk" }],
+    [{ dateFormat: null }, { dateFormat: ["DMY"] }],
+    [{}, "DMY"],
+  ])(
+    "returns null (the default guess) for sheet %p and workbook %p",
+    (sheet, workbook) => {
+      expect(resolveDateFormat(sheet, workbook)).toBeNull();
+    }
+  );
+});
+
+describe("resolveSheetName", () => {
+  function addSheets(names) {
+    const workbook = new ExcelJS.Workbook();
+    const usedNames = new Set();
+    names.forEach((name) =>
+      workbook.addWorksheet(resolveSheetName(name, usedNames))
+    );
+    return workbook.worksheets.map((worksheet) => worksheet.name);
+  }
+
+  test("keeps a valid name and replaces forbidden characters", () => {
+    expect(addSheets(["Q1 Sales", "A/B: [test]?"])).toEqual([
+      "Q1 Sales",
+      "A_B_ _test__",
+    ]);
+  });
+
+  test("numbers names that repeat, ignoring case", () => {
+    expect(addSheets(["Summary", "summary", "SUMMARY"])).toEqual([
+      "Summary",
+      "summary (2)",
+      "SUMMARY (3)",
+    ]);
+  });
+
+  test("numbers names that only match after the 31 character cut", () => {
+    expect(
+      addSheets([
+        "Quarterly Revenue Report 2024 - North",
+        "Quarterly Revenue Report 2024 - South",
+      ])
+    ).toEqual([
+      "Quarterly Revenue Report 2024 -",
+      "Quarterly Revenue Report 20 (2)",
+    ]);
+  });
+
+  test("renames the reserved History sheet", () => {
+    expect(addSheets(["History"])).toEqual(["History (2)"]);
+  });
+
+  test("drops an apostrophe at either end", () => {
+    expect(addSheets(["'24 Sales", "Employees'"])).toEqual([
+      "24 Sales",
+      "Employees",
+    ]);
+  });
+
+  test("accepts a missing or non-string name", () => {
+    expect(addSheets([2024, undefined, ""])).toEqual([
+      "2024",
+      "Sheet",
+      "Sheet (2)",
+    ]);
+  });
 });
 
 describe("applyBranding", () => {

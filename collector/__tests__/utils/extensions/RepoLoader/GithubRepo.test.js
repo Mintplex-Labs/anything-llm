@@ -7,11 +7,14 @@ jest.mock("../../../../processLink", () => ({
 }));
 
 // Stubbed so the options the recursive loader is constructed with can be asserted.
-jest.mock("@langchain/community/document_loaders/web/github", () => ({
-  GithubRepoLoader: jest.fn().mockImplementation(() => ({
-    load: jest.fn().mockResolvedValue([]),
-  })),
-}));
+jest.mock(
+  "../../../../utils/extensions/RepoLoader/GithubRepo/RepoLoader/GithubRepoLoader",
+  () => ({
+    GithubRepoLoader: jest.fn().mockImplementation(() => ({
+      load: jest.fn().mockResolvedValue([]),
+    })),
+  })
+);
 
 // Only `fetchGithubFile` is stubbed - `generateChunkSource` stays real for the round trip.
 jest.mock("../../../../utils/extensions/RepoLoader/GithubRepo", () => {
@@ -23,8 +26,8 @@ jest.mock("../../../../utils/extensions/RepoLoader/GithubRepo", () => {
 
 const GitHubRepoLoader = require("../../../../utils/extensions/RepoLoader/GithubRepo/RepoLoader");
 const {
-  GithubRepoLoader: LCGithubLoader,
-} = require("@langchain/community/document_loaders/web/github");
+  GithubRepoLoader: GithubLoader,
+} = require("../../../../utils/extensions/RepoLoader/GithubRepo/RepoLoader/GithubRepoLoader");
 const {
   generateChunkSource,
   fetchGithubFile,
@@ -55,6 +58,8 @@ const errorResponse = (status, statusText = "Error") => ({
 function mockGithubApi({
   branches = [{ name: "main" }],
   branchStatus = 200,
+  defaultBranch = "main",
+  repoStatus = 200,
   files = {},
   octocatStatus = 200,
 } = {}) {
@@ -72,6 +77,11 @@ function mockGithubApi({
       return jsonResponse(
         Number(searchParams.get("page")) === 0 ? branches : []
       );
+    }
+
+    if (/^\/repos\/[^/]+\/[^/]+$/.test(endpoint)) {
+      if (repoStatus !== 200) return errorResponse(repoStatus);
+      return jsonResponse({ default_branch: defaultBranch });
     }
 
     const contents = endpoint.match(/\/repos\/[^/]+\/[^/]+\/contents\/(.+)$/);
@@ -95,7 +105,7 @@ const requestedUrls = (fetchMock) => fetchMock.mock.calls.map(([url]) => url);
 
 afterEach(() => {
   jest.restoreAllMocks();
-  LCGithubLoader.mockClear();
+  GithubLoader.mockClear();
   fetchGithubFile.mockReset();
 });
 
@@ -240,6 +250,143 @@ describe("GitHubRepoLoader url rejection", () => {
   });
 });
 
+describe("GitHubRepoLoader default branch", () => {
+  // Shaped like mrdoob/three.js: default branch `dev`, release-only `master`.
+  const threeBranches = [{ name: "master" }, { name: "r150" }, { name: "dev" }];
+
+  test("getRepoBranches lists the repository default branch first", async () => {
+    mockGithubApi({ branches: threeBranches, defaultBranch: "dev" });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/mrdoob/three.js",
+    });
+
+    expect(await loader.getRepoBranches()).toEqual(["dev", "master", "r150"]);
+  });
+
+  test("getRepoBranches reads the default branch from the enterprise api root", async () => {
+    const fetchMock = mockGithubApi({
+      branches: [{ name: "main" }, { name: "trunk" }],
+      defaultBranch: "trunk",
+    });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.mycompany.com/org/repo",
+    });
+
+    expect(await loader.getRepoBranches()).toEqual(["trunk", "main"]);
+    expect(requestedUrls(fetchMock)).toContain(
+      "https://github.mycompany.com/api/v3/repos/org/repo"
+    );
+  });
+
+  test.each([404, 500])(
+    "getRepoBranches puts main or master first when the metadata request returns %i",
+    async (repoStatus) => {
+      mockGithubApi({ branches: threeBranches, repoStatus });
+      const loader = new GitHubRepoLoader({
+        repo: "https://github.com/mrdoob/three.js",
+      });
+
+      expect(await loader.getRepoBranches()).toEqual(["master", "r150", "dev"]);
+    }
+  );
+
+  test("getRepoBranches ignores a default branch missing from the branch list", async () => {
+    mockGithubApi({ branches: threeBranches, defaultBranch: "gone" });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/mrdoob/three.js",
+    });
+
+    expect(await loader.getRepoBranches()).toEqual(["master", "r150", "dev"]);
+  });
+
+  test("getRepoBranches skips the metadata request when no branches load", async () => {
+    const fetchMock = mockGithubApi({ branchStatus: 403 });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/org/repo",
+    });
+
+    expect(await loader.getRepoBranches()).toEqual([]);
+    expect(requestedUrls(fetchMock)).not.toContain(
+      "https://api.github.com/repos/org/repo"
+    );
+  });
+
+  test("init keeps an existing branch without requesting repository metadata", async () => {
+    const fetchMock = mockGithubApi({
+      branches: threeBranches,
+      defaultBranch: "dev",
+    });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/mrdoob/three.js",
+      branch: "master",
+    });
+    await loader.init();
+
+    expect(loader.branch).toBe("master");
+    expect(requestedUrls(fetchMock)).not.toContain(
+      "https://api.github.com/repos/mrdoob/three.js"
+    );
+  });
+
+  test.each([undefined, "", "deleted-branch"])(
+    "init assigns the default branch when the branch is %p",
+    async (branch) => {
+      mockGithubApi({ branches: threeBranches, defaultBranch: "dev" });
+      const loader = new GitHubRepoLoader({
+        repo: "https://github.com/mrdoob/three.js",
+        branch,
+      });
+      await loader.init();
+
+      expect(loader.ready).toBe(true);
+      expect(loader.branch).toBe("dev");
+    }
+  );
+
+  test("init uses the default branch even when the branch list cannot load", async () => {
+    mockGithubApi({ branchStatus: 403, defaultBranch: "dev" });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/mrdoob/three.js",
+      branch: "main",
+    });
+    await loader.init();
+
+    expect(loader.branch).toBe("dev");
+  });
+
+  test.each([
+    [[{ name: "main" }, { name: "legacy" }], "main"],
+    [[{ name: "master" }, { name: "legacy" }], "master"],
+    [[], "master"],
+  ])(
+    "init falls back when the metadata request fails (branches %j -> %s)",
+    async (branches, expected) => {
+      mockGithubApi({ branches, repoStatus: 500 });
+      const loader = new GitHubRepoLoader({
+        repo: "https://github.com/org/repo",
+      });
+      await loader.init();
+
+      expect(loader.branch).toBe(expected);
+    }
+  );
+
+  test("an invalid token is dropped before the branch list is requested", async () => {
+    const fetchMock = mockGithubApi({ octocatStatus: 401 });
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/org/repo",
+      accessToken: "ghp_expired",
+    });
+    await loader.init();
+
+    const branchCall = fetchMock.mock.calls.find(([url]) =>
+      url.includes("/branches")
+    );
+    expect(branchCall[1].headers.Authorization).toBeUndefined();
+  });
+});
+
 describe("GitHubRepoLoader request urls", () => {
   test("github.com requests are byte for byte what they were before", async () => {
     const fetchMock = mockGithubApi({ files: { "README.md": "# hello" } });
@@ -251,7 +398,9 @@ describe("GitHubRepoLoader request urls", () => {
     await loader.init();
     await loader.fetchSingleFile("README.md");
 
-    expect(requestedUrls(fetchMock)).toContain("https://api.github.com/octocat");
+    expect(requestedUrls(fetchMock)).toContain(
+      "https://api.github.com/octocat"
+    );
     expect(requestedUrls(fetchMock)).toContain(
       "https://api.github.com/repos/org/repo/branches?per_page=100&page=0"
     );
@@ -259,6 +408,92 @@ describe("GitHubRepoLoader request urls", () => {
       "https://api.github.com/repos/org/repo/contents/README.md?ref=main"
     );
   });
+
+  test.each(["feature/#42-login", "fix/a&b", "release+1"])(
+    "file requests send the whole branch name %s as the ref",
+    async (branch) => {
+      const fetchMock = mockGithubApi({
+        branches: [{ name: "main" }, { name: branch }],
+        files: { "README.md": "# hello" },
+      });
+      const loader = new GitHubRepoLoader({
+        repo: "https://github.com/org/repo",
+        branch,
+      });
+      await loader.init();
+      await loader.fetchSingleFile("README.md");
+
+      const fileRefs = requestedUrls(fetchMock)
+        .map((url) => new URL(url))
+        .filter(({ pathname }) => pathname.includes("/contents/"))
+        .map(({ searchParams }) => searchParams.get("ref"));
+      expect(fileRefs).toEqual([branch]);
+    }
+  );
+
+  test.each(["feature/#42-login", "fix/a&b", "release+1"])(
+    "repository imports send the whole branch name %s as the ref",
+    async (branch) => {
+      const { GithubRepoLoader: ActualGithubLoader } = jest.requireActual(
+        "../../../../utils/extensions/RepoLoader/GithubRepo/RepoLoader/GithubRepoLoader"
+      );
+      const fetchMock = jest
+        .spyOn(global, "fetch")
+        .mockImplementation(async (url) =>
+          new URL(url).pathname.includes("/contents/")
+            ? jsonResponse([
+                {
+                  type: "file",
+                  path: "README.md",
+                  size: 7,
+                  download_url: "https://raw.example.com/README.md",
+                },
+              ])
+            : { ok: true, status: 200, text: async () => "# hello" }
+        );
+
+      const docs = await new ActualGithubLoader("https://github.com/org/repo", {
+        branch,
+        maxRetries: 0,
+      }).load();
+
+      expect(docs.map((doc) => doc.pageContent)).toEqual(["# hello"]);
+      const listingRefs = requestedUrls(fetchMock)
+        .map((url) => new URL(url))
+        .filter(({ pathname }) => pathname.includes("/contents/"))
+        .map(({ searchParams }) => searchParams.get("ref"));
+      expect(listingRefs).toEqual([branch]);
+    }
+  );
+
+  test.each([
+    ["docs/a#b.md", "docs/a%23b.md"],
+    ["docs/a?b.md", "docs/a%3Fb.md"],
+    ["docs/literal%23.md", "docs/literal%2523.md"],
+    ["docs#v1/a?b.md", "docs%23v1/a%3Fb.md"],
+    ["docs/read me.md", "docs/read%20me.md"],
+  ])(
+    "file requests preserve the path %s",
+    async (filePath, encodedFilePath) => {
+      const branch = "feature/#42-login";
+      const fetchMock = mockGithubApi({
+        branches: [{ name: branch }],
+        files: { [filePath]: "# requested file" },
+      });
+      const loader = new GitHubRepoLoader({
+        repo: "https://github.com/org/repo",
+        branch,
+      });
+      await loader.init();
+
+      await expect(loader.fetchSingleFile(filePath)).resolves.toBe(
+        "# requested file"
+      );
+      expect(requestedUrls(fetchMock)).toContain(
+        `https://api.github.com/repos/org/repo/contents/${encodedFilePath}?ref=feature%2F%2342-login`
+      );
+    }
+  );
 
   test("an Enterprise Server host uses the same endpoint paths under /api/v3", async () => {
     const fetchMock = mockGithubApi({ files: { "README.md": "# hello" } });
@@ -338,7 +573,7 @@ describe("GitHubRepoLoader recursive loader options", () => {
     await loader.init();
     await loader.recursiveLoader();
 
-    const [repoUrl, options] = LCGithubLoader.mock.calls[0];
+    const [repoUrl, options] = GithubLoader.mock.calls[0];
     expect(repoUrl).toBe("https://github.com/org/repo");
     expect(options.baseUrl).toBe("https://github.com");
     expect(options.apiUrl).toBe("https://api.github.com");
@@ -353,7 +588,7 @@ describe("GitHubRepoLoader recursive loader options", () => {
     await loader.init();
     await loader.recursiveLoader();
 
-    const [repoUrl, options] = LCGithubLoader.mock.calls[0];
+    const [repoUrl, options] = GithubLoader.mock.calls[0];
     expect(repoUrl).toBe("https://github.mycompany.com/org/repo");
     expect(options.baseUrl).toBe("https://github.mycompany.com");
     expect(options.apiUrl).toBe("https://github.mycompany.com/api/v3");
@@ -368,10 +603,26 @@ describe("GitHubRepoLoader recursive loader options", () => {
     await loader.init();
     await loader.recursiveLoader();
 
-    const [, options] = LCGithubLoader.mock.calls[0];
+    const [, options] = GithubLoader.mock.calls[0];
     expect(options.baseUrl).toBe("https://octocorp.ghe.com");
     expect(options.apiUrl).toBe("https://api.octocorp.ghe.com");
   });
+
+  test.each(["?tab=readme-ov-file", "#readme"])(
+    "a url copied with %s gives the upstream loader the bare repo url",
+    async (suffix) => {
+      mockGithubApi();
+      const loader = new GitHubRepoLoader({
+        repo: `https://github.com/org/repo${suffix}`,
+        branch: "main",
+      });
+      await loader.init();
+      await loader.recursiveLoader();
+
+      const [repoUrl] = GithubLoader.mock.calls[0];
+      expect(repoUrl).toBe("https://github.com/org/repo");
+    }
+  );
 
   test("recursiveLoader refuses to run before init", async () => {
     const loader = new GitHubRepoLoader({
@@ -562,11 +813,64 @@ describe("GitHubRepoLoader single file decoding", () => {
       branch: "main",
     });
     await loader.init();
+    fetchMock.mockClear();
     return loader.fetchSingleFile("README.md");
   }
 
+  const omittedContent = {
+    type: "file",
+    size: 4234910,
+    encoding: "none",
+    content: "",
+  };
+
+  async function fetchWithMetadata(metadata, rawResponse) {
+    const branch = "docs/v2";
+    fetchMock = mockGithubApi({ branches: [{ name: branch }] });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/acme/demo",
+      branch,
+      accessToken: "ghp_token",
+    });
+    await loader.init();
+    fetchMock.mockClear().mockResolvedValueOnce(jsonResponse(metadata));
+    if (rawResponse) fetchMock.mockResolvedValueOnce(rawResponse);
+    return loader.fetchSingleFile("words.txt");
+  }
+
+  test("requests raw text on the same ref when GitHub omits inline content", async () => {
+    const raw = new Response("café 東京");
+    await expect(fetchWithMetadata(omittedContent, raw)).resolves.toBe(
+      "café 東京"
+    );
+
+    const url =
+      "https://api.github.com/repos/acme/demo/contents/words.txt?ref=docs%2Fv2";
+    expect(requestedUrls(fetchMock)).toEqual([url, url]);
+    const [[, first], [, second]] = fetchMock.mock.calls;
+    expect(second.headers).toEqual({
+      ...first.headers,
+      Authorization: "Bearer ghp_token",
+      Accept: "application/vnd.github.raw+json",
+    });
+  });
+
+  test("returns null without reading a failed raw response as file text", async () => {
+    const raw = new Response("Forbidden", { status: 403 });
+    await expect(fetchWithMetadata(omittedContent, raw)).resolves.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(raw.bodyUsed).toBe(false);
+  });
+
+  test("does not request raw text for an empty file", async () => {
+    const empty = { ...omittedContent, size: 0 };
+    await expect(fetchWithMetadata(empty)).resolves.toBe("");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   test("keeps accented, CJK, and astral characters intact", async () => {
     await expect(fetchFile("café 東京 😀")).resolves.toBe("café 東京 😀");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   test("keeps a multi-byte character whose bytes straddle a base64 line break", async () => {
@@ -577,11 +881,23 @@ describe("GitHubRepoLoader single file decoding", () => {
 
   test("drops a leading byte order mark, as the initial import does", async () => {
     await expect(fetchFile("﻿first line")).resolves.toBe("first line");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   test("leaves plain ascii unchanged", async () => {
     await expect(fetchFile("console.log('hi');")).resolves.toBe(
       "console.log('hi');"
     );
+  });
+
+  test("resolves to null when the file is gone from the repo", async () => {
+    fetchMock = mockGithubApi({ files: {} });
+    const loader = new GitHubRepoLoader({
+      repo: "https://github.com/acme/demo",
+      branch: "main",
+    });
+    await loader.init();
+
+    await expect(loader.fetchSingleFile("README.md")).resolves.toBeNull();
   });
 });

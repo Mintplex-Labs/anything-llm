@@ -47,4 +47,56 @@ function getAudioFileInfo(buffer) {
   return AUDIO_FORMATS.mp3;
 }
 
-module.exports = { getAudioFileInfo };
+const WAV_HEADER_BYTES = 44;
+
+/**
+ * Build the WAV header for 16-bit mono PCM of the given byte length.
+ * @param {number} pcmLength
+ * @param {number} sampleRate
+ * @returns {Buffer}
+ */
+function wavHeader(pcmLength, sampleRate) {
+  const header = Buffer.alloc(WAV_HEADER_BYTES);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcmLength, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcmLength, 40);
+  return header;
+}
+
+/**
+ * Wrap raw 16-bit mono PCM in a WAV header so it can be played back.
+ * @param {Buffer} pcm
+ * @param {number} sampleRate
+ * @returns {Buffer}
+ */
+function pcmToWav(pcm, sampleRate) {
+  return Buffer.concat([wavHeader(pcm.length, sampleRate), pcm]);
+}
+
+/**
+ * @param {string} extension - With leading dot, e.g. ".wav".
+ * @returns {string} Mime type, MP3 when unknown.
+ */
+function mimeFromExtension(extension) {
+  const format = Object.values(AUDIO_FORMATS).find(
+    (format) => format.extension === extension
+  );
+  return (format ?? AUDIO_FORMATS.mp3).mime;
+}
+
+module.exports = {
+  WAV_HEADER_BYTES,
+  getAudioFileInfo,
+  wavHeader,
+  pcmToWav,
+  mimeFromExtension,
+};

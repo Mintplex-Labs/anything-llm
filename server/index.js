@@ -32,6 +32,7 @@ const {
 const { agentFileServerEndpoints } = require("./endpoints/agentFileServer");
 const { experimentalEndpoints } = require("./endpoints/experimental");
 const { browserExtensionEndpoints } = require("./endpoints/browserExtension");
+const { themePalettesEndpoints } = require("./endpoints/themePalettes");
 const { communityHubEndpoints } = require("./endpoints/communityHub");
 const { agentFlowEndpoints } = require("./endpoints/agentFlows");
 const { mcpServersEndpoints } = require("./endpoints/mcpServers");
@@ -49,7 +50,9 @@ const { memoryEndpoints } = require("./endpoints/memory");
 const { httpLogger } = require("./middleware/httpLogger");
 const app = express();
 const apiRouter = express.Router();
-const FILE_LIMIT = "3GB";
+// body-parser buffers the body as one string, so this must stay under
+// V8's max string length (~512MB) or the parse can never succeed.
+const FILE_LIMIT = "500mb";
 const EMBED_BODY_LIMIT = "1mb";
 
 // Only log HTTP requests in development mode and if the ENABLE_HTTP_LOGGER environment variable is set to true
@@ -96,6 +99,7 @@ if (!!process.env.ENABLE_HTTPS) {
 
 app.use("/api", apiRouter);
 systemEndpoints(apiRouter);
+themePalettesEndpoints(apiRouter);
 extensionEndpoints(apiRouter);
 workspaceEndpoints(apiRouter);
 workspaceThreadEndpoints(apiRouter);
@@ -131,6 +135,11 @@ if (process.env.NODE_ENV !== "development") {
   const { MetaGenerator } = require("./utils/boot/MetaGenerator");
   const IndexPage = new MetaGenerator();
 
+  app.get("/manifest.json", async function (_, response) {
+    IndexPage.generateManifest(response);
+    return;
+  });
+
   app.use(
     express.static(path.resolve(__dirname, "public"), {
       extensions: ["js"],
@@ -145,11 +154,6 @@ if (process.env.NODE_ENV !== "development") {
   app.get("/robots.txt", function (_, response) {
     response.type("text/plain");
     response.send("User-agent: *\nDisallow: /").end();
-  });
-
-  app.get("/manifest.json", async function (_, response) {
-    IndexPage.generateManifest(response);
-    return;
   });
 
   app.use("/", function (_, response) {

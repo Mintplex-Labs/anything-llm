@@ -99,7 +99,7 @@ describe("migrateWebBrowsingToDefault", () => {
     const store = mockSettings({
       onboarding_complete: "true",
       default_agent_skills: JSON.stringify(["create-chart"]),
-      disabled_agent_skills: JSON.stringify(["rag-memory"]),
+      disabled_agent_skills: JSON.stringify(["context-search"]),
     });
 
     const ran = await migrateWebBrowsingToDefault();
@@ -107,7 +107,7 @@ describe("migrateWebBrowsingToDefault", () => {
     expect(ran).toBe(true);
     expect(JSON.parse(store.default_agent_skills)).toEqual(["create-chart"]);
     expect(JSON.parse(store.disabled_agent_skills)).toEqual([
-      "rag-memory",
+      "context-search",
       "web-browsing",
     ]);
     expect(store[MIGRATION_LABEL]).toBe("true");

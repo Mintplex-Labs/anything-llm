@@ -11,19 +11,12 @@ export default function Members({ workspace }) {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
   const [workspaceUsers, setWorkspaceUsers] = useState([]);
-  const [adminWorkspace, setAdminWorkspace] = useState(null);
 
   const { isOpen, openModal, closeModal } = useModal();
   useEffect(() => {
     async function fetchData() {
       const _users = await Admin.users();
       const workspaceUsers = await Admin.workspaceUsers(workspace.id);
-      const adminWorkspaces = await Admin.workspaces();
-      setAdminWorkspace(
-        adminWorkspaces.find(
-          (adminWorkspace) => adminWorkspace.id === workspace.id
-        )
-      );
       setWorkspaceUsers(workspaceUsers);
       setUsers(_users);
       setLoading(false);
@@ -83,7 +76,10 @@ export default function Members({ workspace }) {
         <AddMemberModal
           closeModal={closeModal}
           users={users}
-          workspace={adminWorkspace}
+          workspace={{
+            ...workspace,
+            userIds: workspaceUsers.map(({ userId }) => userId),
+          }}
         />
       </Modal>
     </div>

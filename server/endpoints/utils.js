@@ -14,6 +14,9 @@ function utilEndpoints(app) {
   if (!app) return;
 
   app.get("/utils/metrics", async (_, response) => {
+    if (process.env.DISABLE_METRICS_ENDPOINT === "true")
+      return response.sendStatus(404).end();
+
     try {
       const metrics = {
         online: true,
@@ -85,6 +88,11 @@ function utilEndpoints(app) {
 
   const { lemonadeUtilsEndpoints } = require("./utils/lemonadeUtilsEndpoints");
   lemonadeUtilsEndpoints(app);
+
+  const {
+    embeddedLemonadeEndpoints,
+  } = require("../utils/AiProviders/embeddedLemonade/endpoints");
+  embeddedLemonadeEndpoints(app);
 
   const { foundryUtilsEndpoints } = require("./utils/foundryUtilsEndpoints");
   foundryUtilsEndpoints(app);
@@ -233,6 +241,9 @@ function getModelTag() {
       break;
     case "lemonade":
       model = process.env.LEMONADE_LLM_MODEL_PREF;
+      break;
+    case "embedded_lemonade":
+      model = process.env.EMBEDDED_LEMONADE_MODEL_PREF;
       break;
     case "minimax":
       model = process.env.MINIMAX_MODEL_PREF;

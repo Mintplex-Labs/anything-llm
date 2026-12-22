@@ -1,7 +1,6 @@
 // Suppress deprecated content-type warning when sending files via the Telegram bot API.
 // https://github.com/yagop/node-telegram-bot-api/blob/master/doc/usage.md#sending-files
 process.env.NTBA_FIX_350 = 1;
-const TelegramBot = require("node-telegram-bot-api");
 const {
   ExternalCommunicationConnector,
 } = require("../../models/externalCommunicationConnector");
@@ -18,8 +17,13 @@ const {
   denyUser,
   revokeUser,
 } = require("./utils/verification");
-const { BOT_COMMANDS, commandPattern } = require("./utils/commands");
+const {
+  BOT_COMMANDS,
+  commandPattern,
+  isBotCommand,
+} = require("./utils/commands");
 const { handleKeyboardQueryCallback } = require("./utils/navigation");
+const { toolApprovalMessage } = require("./utils/format");
 const {
   downloadTelegramFile,
   transcribeAudio,
@@ -66,7 +70,7 @@ class TelegramBotService {
     "524",
   ];
 
-  /** @type {TelegramBot|null} */
+  /** @type {import("node-telegram-bot-api")|null} */
   #bot = null;
   #config = null;
   #queue = new MessageQueue();
@@ -107,6 +111,7 @@ class TelegramBotService {
 
     // Clear pending updates on startup, keeping only the last message per chat
     // This prevents processing a backlog of messages when the bot restarts.
+    const TelegramBot = require("node-telegram-bot-api");
     this.#bot = new TelegramBot(config.bot_token, { polling: false });
     const lastMessages = await this.#clearPendingUpdates();
     this.#bot.startPolling();
@@ -145,21 +150,16 @@ class TelegramBotService {
   #processPendingMessage(ctx, msg) {
     const text = msg.text || "";
 
-    // Handle commands
-    if (text.startsWith("/")) {
-      const commandMatch = text.match(/^\/(\w+)/);
-      if (!commandMatch) return;
-
-      const commandName = commandMatch[1];
-      const command = BOT_COMMANDS.find((c) => c.command === commandName);
-      if (command) {
-        const handler = command.initHandler();
-        handler(ctx, msg.chat.id, text);
-        return;
-      }
+    const command = BOT_COMMANDS.find((c) =>
+      commandPattern(c.command).test(text)
+    );
+    if (command) {
+      const handler = command.initHandler();
+      handler(ctx, msg.chat.id, text);
+      return;
     }
 
-    // Handle regular messages
+    // Everything else, including slash command presets, goes to the chat.
     this.#handleMessage(ctx, msg);
   }
 
@@ -479,7 +479,8 @@ class TelegramBotService {
     );
 
     this.#bot.on("message", (msg) => {
-      if (msg.text?.startsWith("/")) return;
+      // Bot commands are answered by their onText handlers above.
+      if (isBotCommand(msg.text)) return;
       guard(msg, () => this.#handleMessage(ctx, msg));
     });
 
@@ -609,17 +610,11 @@ class TelegramBotService {
     );
 
     try {
-      const payloadText =
-        payload && Object.keys(payload).length > 0
-          ? `\n\n<b>Parameters:</b>\n<code>${JSON.stringify(payload, null, 2)}</code>`
-          : "";
-
-      const descText = description ? `\n${description}` : "";
-
-      const messageText =
-        `🔧 <b>Tool Approval Required</b>\n\n` +
-        `The agent wants to execute: <b>${skillName}</b>${descText}${payloadText}\n\n` +
-        `Do you want to allow this action?`;
+      const messageText = toolApprovalMessage({
+        skillName,
+        description,
+        payload,
+      });
 
       const keyboard = {
         inline_keyboard: [
@@ -801,6 +796,7 @@ class TelegramBotService {
    */
   static async verifyToken(token) {
     try {
+      const TelegramBot = require("node-telegram-bot-api");
       const bot = new TelegramBot(token, { polling: false });
       const me = await bot.getMe();
       return { valid: true, username: me.username, error: null };

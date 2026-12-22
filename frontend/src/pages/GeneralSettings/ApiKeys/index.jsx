@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import Sidebar from "@/components/SettingsSidebar";
 import { isMobile } from "react-device-detect";
 import * as Skeleton from "react-loading-skeleton";
@@ -10,6 +11,7 @@ import NewApiKeyModal from "./NewApiKeyModal";
 import paths from "@/utils/paths";
 import { userFromStorage } from "@/utils/request";
 import System from "@/models/system";
+import Workspace from "@/models/workspace";
 import Modal from "@/components/lib/Modal";
 import { useModal } from "@/hooks/useModal";
 import CTAButton from "@/components/lib/CTAButton";
@@ -20,12 +22,23 @@ export default function AdminApiKeys() {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [apiKeys, setApiKeys] = useState([]);
+  const [workspaces, setWorkspaces] = useState([]);
+  const [availableScopes, setAvailableScopes] = useState([]);
 
   const fetchExistingKeys = async () => {
     const user = userFromStorage();
     const Model = !!user ? Admin : System;
-    const { apiKeys: foundKeys } = await Model.getApiKeys();
+    // The admin list holds every workspace. Someone who cannot reach every
+    // workspace gets the ones they are a member of.
+    const fetchWorkspaces =
+      !!user && userCan(user, PERMISSIONS.workspacesViewAll)
+        ? Admin.workspaces
+        : Workspace.all;
+    const [{ apiKeys: foundKeys, scopes = [] }, foundWorkspaces] =
+      await Promise.all([Model.getApiKeys(), fetchWorkspaces()]);
     setApiKeys(foundKeys);
+    setWorkspaces(foundWorkspaces);
+    setAvailableScopes(scopes);
     setLoading(false);
   };
 
@@ -38,11 +51,11 @@ export default function AdminApiKeys() {
   };
 
   return (
-    <div className="w-screen h-screen overflow-hidden bg-theme-bg-container flex">
+    <div className="w-screen h-screen overflow-hidden bg-zinc-950 light:bg-slate-50 flex">
       <Sidebar />
       <div
         style={{ height: isMobile ? "100%" : "calc(100% - 32px)" }}
-        className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-theme-bg-secondary w-full h-full overflow-y-scroll p-4 md:p-0"
+        className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-zinc-900 light:bg-white w-full h-full overflow-y-scroll p-4 md:p-0"
       >
         <div className="flex flex-col w-full px-1 md:pl-6 md:pr-[50px] md:py-6 py-16">
           <div className="w-full flex flex-col gap-y-1 pb-6 border-white/10 border-b-2">
@@ -94,6 +107,9 @@ export default function AdminApiKeys() {
                       {t("api.table.key")}
                     </th>
                     <th scope="col" className="px-6 py-3">
+                      {t("api.table.scope")}
+                    </th>
+                    <th scope="col" className="px-6 py-3">
                       {t("api.table.by")}
                     </th>
                     <th scope="col" className="px-6 py-3">
@@ -107,7 +123,7 @@ export default function AdminApiKeys() {
                 <tbody>
                   {apiKeys.length === 0 ? (
                     <tr className="bg-transparent text-theme-text-secondary text-sm font-medium">
-                      <td colSpan="5" className="px-6 py-4 text-center">
+                      <td colSpan="6" className="px-6 py-4 text-center">
                         {t("api.empty")}
                       </td>
                     </tr>
@@ -117,6 +133,9 @@ export default function AdminApiKeys() {
                         key={apiKey.id}
                         apiKey={apiKey}
                         removeApiKey={removeApiKey}
+                        workspaces={workspaces}
+                        availableScopes={availableScopes}
+                        onUpdate={fetchExistingKeys}
                       />
                     ))
                   )}
@@ -129,6 +148,8 @@ export default function AdminApiKeys() {
           <NewApiKeyModal
             closeModal={closeModal}
             onSuccess={fetchExistingKeys}
+            workspaces={workspaces}
+            availableScopes={availableScopes}
           />
         </Modal>
       </div>

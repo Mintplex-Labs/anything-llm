@@ -124,7 +124,7 @@ export default function LMStudioOptions({ settings, showAlert = false }) {
               )}
             </div>
             <input
-              type="url"
+              type="text"
               name="LMStudioBasePath"
               className="border-none bg-theme-settings-input-bg text-white placeholder:text-theme-settings-input-placeholder text-sm rounded-lg focus:outline-primary-button active:outline-primary-button outline-none block w-full p-2.5"
               placeholder="http://localhost:1234/v1"
@@ -145,7 +145,7 @@ export default function LMStudioOptions({ settings, showAlert = false }) {
                 size={18}
                 className="text-theme-text-secondary cursor-pointer"
                 data-tooltip-id="lmstudio-max-tokens"
-                data-tooltip-content="Override the context window limit. Leave empty to auto-detect from the model (defaults to 4096 if detection fails)."
+                data-tooltip-content="A loaded model always uses the context length it was loaded with in LM Studio. This value is only used when that cannot be detected, eg: the model is not loaded yet (defaults to 16384 if empty)."
               />
               <Tooltip
                 id="lmstudio-max-tokens"

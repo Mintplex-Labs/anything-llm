@@ -7,39 +7,44 @@ const fs = require("fs");
 const path = require("path");
 
 const WorkspaceParsedFiles = {
-  create: async function ({
-    filename,
-    workspaceId,
-    userId = null,
-    threadId = null,
-    metadata = null,
-    tokenCountEstimate = 0,
-  }) {
+  /**
+   * Creates several parsed file records in one insert. Nothing is created if any record fails.
+   * @param {{filename: string, workspaceId: number, userId?: number|null, threadId?: number|null, metadata?: string|null, tokenCountEstimate?: number}[]} records
+   * @returns {Promise<{files: import("@prisma/client").workspace_parsed_files[]|null, error: string|null}>}
+   */
+  createMany: async function (records = []) {
     try {
-      const file = await prisma.workspace_parsed_files.create({
-        data: {
-          filename,
-          workspaceId: parseInt(workspaceId),
-          userId: userId ? parseInt(userId) : null,
-          threadId: threadId ? parseInt(threadId) : null,
-          metadata,
-          tokenCountEstimate,
-        },
+      const files = await prisma.workspace_parsed_files.createManyAndReturn({
+        data: records.map(
+          ({
+            filename,
+            workspaceId,
+            userId = null,
+            threadId = null,
+            metadata = null,
+            tokenCountEstimate = 0,
+          }) => ({
+            filename,
+            workspaceId: parseInt(workspaceId),
+            userId: userId ? parseInt(userId) : null,
+            threadId: threadId ? parseInt(threadId) : null,
+            metadata,
+            tokenCountEstimate,
+          })
+        ),
       });
 
-      await EventLogs.logEvent(
-        "workspace_file_uploaded",
-        {
-          filename,
-          workspaceId,
-        },
-        userId
-      );
+      for (const { filename, workspaceId, userId } of files)
+        await EventLogs.logEvent(
+          "workspace_file_uploaded",
+          { filename, workspaceId },
+          userId
+        );
 
-      return { file, error: null };
+      return { files, error: null };
     } catch (error) {
-      console.error("FAILED TO CREATE PARSED FILE RECORD.", error.message);
-      return { file: null, error: error.message };
+      console.error("FAILED TO CREATE PARSED FILE RECORDS.", error.message);
+      return { files: null, error: error.message };
     }
   },
 

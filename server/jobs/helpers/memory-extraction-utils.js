@@ -82,7 +82,7 @@ function groupByUserWorkspace(chats) {
  */
 async function loadLatestChats(userId, workspaceId) {
   const latest = await WorkspaceChats.where(
-    { user_id: userId, workspaceId, include: true },
+    { user_id: userId, workspaceId, include: true, api_session_id: null },
     CHATS_PER_RUN_LIMIT,
     { createdAt: "desc" }
   );

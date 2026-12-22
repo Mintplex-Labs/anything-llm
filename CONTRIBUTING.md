@@ -14,13 +14,15 @@ work on, check the [good first issue](https://github.com/mintplex-labs/anything-
 
 If there's an issue you are interested in working on, please leave a comment on the issue. This will help us avoid duplicate work. Additionally, if you have questions about the issue, please ask them in the issue comments. We are happy to provide guidance on how to approach the issue.
 
+**Do not open PRs for issues labeled `core-team-only`.** That label means the core team is building it, usually because the change touches core behavior or is already in progress. PRs for these issues will be closed without review, however complete they are.
+
 ## Before you start
 
 Keep in mind that we are a small team and have limited resources. We will do our best to review and merge your PRs, but please be patient. Ultimately, **we become the maintainer** of your changes. It is our responsibility to make sure that the changes are working as expected and are of high quality as well as being compatible with the rest of the project both for existing users and for future users & features.
 
 Before you start working on an issue, please read the following so that you don't waste time on something that is not a good fit for the project or is more suitable for a personal fork. We would rather answer a comment on an issue than close a PR after you've spent time on it. Your time is valuable and we appreciate your time and effort to make AnythingLLM better.
 
-0. (most important) If you are making a PR that does not have a corresponding issue, **it will not be merged.** _The only exception to this is language translations._ New features have an additional requirement, see [Feature PRs require prior approval](#feature-prs-require-prior-approval).
+0. (most important) If you are making a PR that does not have a corresponding issue, **it will not be merged.** _The only exception to this is fixes to existing translations._ New languages are a different story, see [New languages are rarely accepted](#new-languages-are-rarely-accepted). New features have an additional requirement, see [Feature PRs require prior approval](#feature-prs-require-prior-approval).
 
 1. If you are modifying the permission system for a new role or something custom, you are likely better off forking the project and building your own version since this is a core part of the project and is only to be maintained by the AnythingLLM team.
 
@@ -29,6 +31,17 @@ Before you start working on an issue, please read the following so that you don'
 3. It is our discretion to merge or not merge a PR. We value every contribution, but we also value the quality of the code and the user experience we envision for the project. It is a fine line to walk when running a project like this and please understand that merging or not merging a PR is not a reflection of the quality of the contribution and is not personal. We will do our best to provide feedback on the PR and help you make the changes necessary to get it merged.
 
 4. **Security** is always important. If you have a security concern, please do not open an issue. Instead, please open a CVE on our designated reporting platform [Huntr](https://huntr.com) or contact us at [team@mintplexlabs.com](mailto:team@mintplexlabs.com).
+
+## New languages are rarely accepted
+
+> [!WARNING]
+> We are being much more selective about new languages. Please open an issue and get a maintainer's approval before you translate anything.
+
+AnythingLLM already ships in more than 30 languages. Every PR that changes UI text has to update every one of them, so each new language slows down every feature we ship. Keeping them all correct has become a real burden.
+
+We will usually say no when most speakers of a language can already use one we support. This applies even if the language is distinct, and even if the translation is complete. If you use AnythingLLM in the browser, its built-in translation is also a fallback.
+
+Fixes and missing keys for languages we already support are always welcome and do not need an issue.
 
 ## Feature PRs require prior approval
 
@@ -43,6 +56,12 @@ The process is:
 3. Only after a maintainer has explicitly said the feature is open for contribution should you open a PR.
 
 **Feature PRs opened without this approval will be closed without review.** The issue stays open for discussion. Closing the PR is not a judgement on your code. It is how we keep the project's direction coherent and protect the small team's review time. If you have an immediate need for a feature that should just belong on a personal fork.
+
+## We do not accept dependency bump PRs
+
+Only the core team changes dependency versions. That includes `package.json` ranges, `yarn.lock` entries, Docker base images, and GitHub Actions versions. Every new release of a package we ship has to be vetted by us first, and a lockfile diff from outside the team is something we cannot safely take on trust.
+
+**PRs and issues whose purpose is to bump a dependency will be closed without review**, whatever CVE or scanner report they cite. If you think a dependency advisory affects AnythingLLM, open a [Discussion](https://github.com/Mintplex-Labs/anything-llm/discussions) and show the code path where AnythingLLM reaches the vulnerable code. If it is an exploitable vulnerability in AnythingLLM itself, follow the security reporting process above instead.
 
 ## Configuring Git
 

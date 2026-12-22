@@ -8,7 +8,7 @@ export default function WorkspaceMemberRow({ user }) {
         <th scope="row" className="px-6 py-4 whitespace-nowrap">
           {user.username}
         </th>
-        <td className="px-6 py-4">{titleCase(user.role)}</td>
+        <td className="px-6 py-4">{user.roleLabel ?? titleCase(user.role)}</td>
         <td className="px-6 py-4">
           {moment(user.lastUpdatedAt).format("lll")}
         </td>

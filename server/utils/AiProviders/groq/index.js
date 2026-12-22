@@ -23,11 +23,6 @@ class GroqLLM {
     });
     this.model =
       modelPreference || process.env.GROQ_MODEL_PREF || "llama-3.1-8b-instant";
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
 
     this.embedder = embedder ?? new NativeEmbedder();
   }
@@ -53,11 +48,14 @@ class GroqLLM {
   }
 
   static promptWindowLimit(modelName) {
-    return MODEL_MAP.get("groq", modelName) ?? 8192;
+    const model = String(modelName ?? "")
+      .split("/")
+      .pop();
+    return MODEL_MAP.get("groq", model) ?? 8192;
   }
 
   promptWindowLimit() {
-    return MODEL_MAP.get("groq", this.model) ?? 8192;
+    return GroqLLM.promptWindowLimit(this.model);
   }
 
   async isValidChatCompletionModel(modelName = "") {
@@ -250,10 +248,9 @@ class GroqLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

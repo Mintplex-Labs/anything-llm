@@ -54,9 +54,16 @@ function toAnthropicFormat(messages) {
  * @param {number} opts.maxTokens - Max output tokens
  * @param {Array} opts.messages - OpenAI-format messages (will be converted)
  * @param {number|undefined} opts.temperature - Temperature value (already processed)
+ * @param {object} [opts.reasoningParams] - Reasoning fields for the body (already validated)
  * @returns {object} Anthropic Messages API params
  */
-function buildAnthropicParams({ model, maxTokens, messages, temperature }) {
+function buildAnthropicParams({
+  model,
+  maxTokens,
+  messages,
+  temperature,
+  reasoningParams = {},
+}) {
   const { system, messages: anthropicMessages } = toAnthropicFormat(messages);
   const params = {
     model,
@@ -65,7 +72,7 @@ function buildAnthropicParams({ model, maxTokens, messages, temperature }) {
   };
   if (system) params.system = system;
   if (temperature !== undefined) params.temperature = temperature;
-  return params;
+  return { ...params, ...reasoningParams };
 }
 
 /**

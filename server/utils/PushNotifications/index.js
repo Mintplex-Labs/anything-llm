@@ -166,9 +166,29 @@ class PushNotifications {
   }
 
   /**
-   * Send a push notification to all subscribed clients.
+   * Remove an invalid subscription from the in-memory map and its storage.
+   * In single user mode the subscription is stored in the primary-subscription.json file.
+   * In multi user mode the subscription is stored in the user's database record.
+   * @param {"primary"|number} to - The subscription to remove.
+   * @returns {Promise<void>}
+   */
+  async #removeSubscription(to) {
+    this.#subscriptions.delete(to);
+
+    if (to === "primary") {
+      if (fs.existsSync(this.primarySubscriptionPath))
+        fs.rmSync(this.primarySubscriptionPath);
+    } else {
+      await User._update(to, { web_push_subscription_config: null });
+    }
+
+    this.#log(`.sendNotification() - Removed subscription for user ${to}`);
+  }
+
+  /**
+   * Send a push notification to a single subscription (the primary user or a specific user).
    * @param {Object} options - The options for the notification.
-   * @param {"primary"|number} [options.to] - The subscription to send the notification to. "all" sends to all subscriptions, "primary" sends to the primary user (single user mode only), a number sends subscription to specific user
+   * @param {"primary"|number} [options.to] - The subscription to send the notification to. "primary" sends to the primary user (single user mode only), a number sends to that specific user
    * @param {PushNotificationPayload} [options.payload] - The payload to send to the clients.
    * @returns {Promise<void>}
    */
@@ -187,7 +207,20 @@ class PushNotifications {
           `.sendNotification() - Delivered (status: ${res.statusCode})`
         );
       })
-      .catch((err) => {
+      .catch(async (err) => {
+        if (err.statusCode === 404 || err.statusCode === 410) {
+          this.#log(
+            `.sendNotification() - Subscription for user ${to} is no longer valid (status: ${err.statusCode})`
+          );
+          try {
+            await this.#removeSubscription(to);
+          } catch (cleanupError) {
+            this.#log(
+              `.sendNotification() - Failed to remove subscription: ${cleanupError.message}`
+            );
+          }
+          return;
+        }
         this.#log(`.sendNotification() - Failed: ${err.message}`);
       });
   }

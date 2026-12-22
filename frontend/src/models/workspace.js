@@ -5,6 +5,28 @@ import WorkspaceThread from "@/models/workspaceThread";
 import { v4 } from "uuid";
 import { ABORT_STREAM_EVENT } from "@/utils/chat";
 
+const SERVER_UNREACHABLE = "Server is not currently reachable.";
+
+/**
+ * Readable error for an upload response whose body is not JSON,
+ * which usually means a reverse proxy answered instead of the server.
+ * @param {Response} response
+ * @returns {string}
+ */
+function uploadErrorMessage(response) {
+  switch (response.status) {
+    case 413:
+      return "File is too large.";
+    case 502:
+    case 503:
+      return SERVER_UNREACHABLE;
+    case 504:
+      return "Server took too long to respond.";
+    default:
+      return `${response.status} ${response.statusText}`.trim();
+  }
+}
+
 const Workspace = {
   workspaceOrderStorageKey: "anythingllm-workspace-order",
   /** The maximum percentage of the context window that can be used for attachments */
@@ -250,10 +272,18 @@ const Workspace = {
 
     return workspaces;
   },
-  bySlug: async function (slug = "") {
-    const workspace = await fetch(`${API_BASE}/workspace/${slug}`, {
-      headers: baseHeaders(),
-    })
+  /**
+   * Get a workspace by its slug.
+   * @param {string} slug
+   * @param {Object} [options]
+   * @param {boolean} [options.includeDocuments=false] - Set true to also load the workspace's documents.
+   * @returns {Promise<Object|null>}
+   */
+  bySlug: async function (slug = "", { includeDocuments = false } = {}) {
+    const workspace = await fetch(
+      `${API_BASE}/workspace/${slug}?includeDocuments=${includeDocuments}`,
+      { headers: baseHeaders() }
+    )
       .then((res) => res.json())
       .then((res) => res.workspace)
       .catch(() => null);
@@ -297,9 +327,13 @@ const Workspace = {
       method: "POST",
       body: formData,
       headers: baseHeaders(),
+    }).catch(() => {
+      throw new Error(SERVER_UNREACHABLE);
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({
+      error: uploadErrorMessage(response),
+    }));
     return { response, data };
   },
   parseFile: async function (slug, formData) {
@@ -307,9 +341,13 @@ const Workspace = {
       method: "POST",
       body: formData,
       headers: baseHeaders(),
+    }).catch(() => {
+      throw new Error(SERVER_UNREACHABLE);
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => ({
+      error: uploadErrorMessage(response),
+    }));
     return { response, data };
   },
 
@@ -389,17 +427,31 @@ const Workspace = {
         return false;
       });
   },
-  ttsMessage: async function (slug, chatId) {
+  /**
+   * Fetch the audio for a chat message.
+   * @param {string} slug
+   * @param {number} chatId
+   * @param {AbortSignal} [signal]
+   * @returns {Promise<{url: string}|{stream: ReadableStream, sampleRate: number}|null>}
+   * an object URL for a finished file, or a stream of raw PCM while it is generated
+   */
+  ttsMessage: async function (slug, chatId, signal = null) {
     return await fetch(`${API_BASE}/workspace/${slug}/tts/${chatId}`, {
       method: "GET",
       cache: "no-cache",
       headers: baseHeaders(),
+      signal,
     })
-      .then((res) => {
-        if (res.ok && res.status !== 204) return res.blob();
-        throw new Error("Failed to fetch TTS.");
+      .then(async (res) => {
+        if (!res.ok || res.status === 204)
+          throw new Error("Failed to fetch TTS.");
+        const type = res.headers.get("Content-Type") || "";
+        if (type.startsWith("audio/pcm")) {
+          const sampleRate = Number(/rate=(\d+)/.exec(type)?.[1]) || 24000;
+          return { stream: res.body, sampleRate };
+        }
+        return { url: URL.createObjectURL(await res.blob()) };
       })
-      .then((blob) => (blob ? URL.createObjectURL(blob) : null))
       .catch(() => {
         return null;
       });

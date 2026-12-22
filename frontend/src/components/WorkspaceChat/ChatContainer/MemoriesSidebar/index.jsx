@@ -2,7 +2,7 @@ import { X } from "@phosphor-icons/react";
 import { useTranslation } from "react-i18next";
 import ChatSidebar from "../ChatSidebar";
 import { MemoriesProvider, useMemoriesContext } from "./MemoriesContext";
-import PersonalizationToggle from "./PersonalizationToggle";
+import AutomaticMemoriesToggle from "./AutomaticMemoriesToggle";
 import MemoryTabs from "./MemoryTabs";
 import MemoryCard from "./MemoryCard";
 import MemoryModal from "./MemoryModal";
@@ -18,15 +18,14 @@ export default function MemoriesSidebar({ workspace }) {
 }
 
 function MemoriesSidebarContent() {
-  const { sidebarOpen, canToggle, enabled } = useMemoriesContext();
+  const { sidebarOpen } = useMemoriesContext();
 
-  if (!canToggle && !enabled) return null;
   return (
     <>
       <ChatSidebar isOpen={sidebarOpen}>
         <SidebarPanel>
           <SidebarHeader />
-          <PersonalizationToggle />
+          <AutomaticMemoriesToggle />
           <MemoryList />
         </SidebarPanel>
       </ChatSidebar>
@@ -47,9 +46,8 @@ function SidebarPanel({ children }) {
 }
 
 function MemoryList() {
-  const { enabled, activeMemories } = useMemoriesContext();
+  const { activeMemories } = useMemoriesContext();
 
-  if (!enabled) return null;
   if (activeMemories.length === 0) {
     return (
       <>
@@ -72,16 +70,9 @@ function MemoryList() {
 }
 
 function MemoryModalWrapper() {
-  const {
-    enabled,
-    modalState,
-    editingMemory,
-    closeModal,
-    handleCreate,
-    handleUpdate,
-  } = useMemoriesContext();
+  const { modalState, editingMemory, closeModal, handleCreate, handleUpdate } =
+    useMemoriesContext();
 
-  if (!enabled) return null;
   return (
     <MemoryModal
       isOpen={modalState.open}

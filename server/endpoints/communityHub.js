@@ -1,6 +1,6 @@
 const { SystemSettings } = require("../models/systemSettings");
 const { validatedRequest } = require("../utils/middleware/validatedRequest");
-const { reqBody } = require("../utils/http");
+const { reqBody, multiUserMode } = require("../utils/http");
 const { CommunityHub } = require("../models/communityHub");
 const {
   communityHubDownloadsEnabled,
@@ -9,16 +9,22 @@ const {
 const { EventLogs } = require("../models/eventLogs");
 const { Telemetry } = require("../models/telemetry");
 const {
-  flexUserRoleValid,
-  ROLES,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../utils/middleware/multiUserProtected");
+const { userCan } = require("../utils/permissions");
+
+const {
+  canAccessSystemSetting,
+  allowedUpdates,
+} = require("../utils/permissions/settingsAccess");
 
 function communityHubEndpoints(app) {
   if (!app) return;
 
   app.get(
     "/community-hub/settings",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.communityHubManage)],
     async (_, response) => {
       try {
         const { connectionKey } = await SystemSettings.hubSettings();
@@ -32,10 +38,15 @@ function communityHubEndpoints(app) {
 
   app.post(
     "/community-hub/settings",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.communityHubManage)],
     async (request, response) => {
       try {
-        const data = reqBody(request);
+        // Anyone but an admin can only change the hub settings here.
+        const data = allowedUpdates(
+          response.locals?.user ?? null,
+          reqBody(request),
+          canAccessSystemSetting
+        );
         const result = await SystemSettings.updateSettings(data);
         if (result.error) throw new Error(result.error);
         response.status(200).json({ success: true, error: null });
@@ -48,7 +59,7 @@ function communityHubEndpoints(app) {
 
   app.get(
     "/community-hub/explore",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.communityHubManage)],
     async (_, response) => {
       try {
         const exploreItems = await CommunityHub.fetchExploreItems();
@@ -66,7 +77,11 @@ function communityHubEndpoints(app) {
 
   app.post(
     "/community-hub/item",
-    [validatedRequest, flexUserRoleValid([ROLES.admin]), communityHubItem],
+    [
+      validatedRequest,
+      flexPermissionValid(PERMISSIONS.communityHubManage),
+      communityHubItem,
+    ],
     async (_request, response) => {
       try {
         response.status(200).json({
@@ -90,11 +105,22 @@ function communityHubEndpoints(app) {
    */
   app.post(
     "/community-hub/apply",
-    [validatedRequest, flexUserRoleValid([ROLES.admin]), communityHubItem],
+    [
+      validatedRequest,
+      flexPermissionValid(PERMISSIONS.communityHubManage),
+      communityHubItem,
+    ],
     async (request, response) => {
       try {
         const { options = {} } = reqBody(request);
         const item = response.locals.bundleItem;
+        if (
+          item?.itemType === "system-prompt" &&
+          multiUserMode(response) &&
+          !userCan(response.locals.user, PERMISSIONS.workspacesManage)
+        )
+          return response.sendStatus(401).end();
+
         const { error: applyError } = await CommunityHub.applyItem(item, {
           ...options,
           currentUser: response.locals?.user,
@@ -131,7 +157,7 @@ function communityHubEndpoints(app) {
     "/community-hub/import",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin]),
+      flexPermissionValid(PERMISSIONS.communityHubManage),
       communityHubItem,
       communityHubDownloadsEnabled,
     ],
@@ -169,7 +195,7 @@ function communityHubEndpoints(app) {
 
   app.get(
     "/community-hub/items",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.communityHubManage)],
     async (_, response) => {
       try {
         const { connectionKey } = await SystemSettings.hubSettings();
@@ -184,7 +210,7 @@ function communityHubEndpoints(app) {
 
   app.post(
     "/community-hub/:communityHubItemType/create",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.communityHubManage)],
     async (request, response) => {
       try {
         const { communityHubItemType } = request.params;

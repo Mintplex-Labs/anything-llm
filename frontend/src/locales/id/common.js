@@ -122,6 +122,7 @@ const TRANSLATIONS = {
       telegram: "Telegram",
     },
     "image-generation": "Pembuatan Gambar",
+    roles: "Peran",
   },
   login: {
     "multi-user": {
@@ -249,12 +250,6 @@ const TRANSLATIONS = {
           "akan memberikan jawaban <b>hanya</b> jika konteks dokumen ditemukan.<br />Anda perlu menggunakan perintah @agent untuk menggunakan alat.",
       },
     },
-    history: {
-      title: "Riwayat Obrolan",
-      "desc-start":
-        "Jumlah obrolan sebelumnya yang akan dimasukkan dalam memori jangka pendek respons.",
-      recommend: "Rekomendasi 20. ",
-    },
     prompt: {
       title: "System Prompt",
       description:
@@ -305,6 +300,23 @@ const TRANSLATIONS = {
     },
     token_limit_reached:
       "Respons telah mencapai batas token keluaran maksimum. Tingkatkan batas token keluaran maksimum untuk model agar dapat menghasilkan respons yang lebih panjang.",
+    no_response: "Model gagal merespons.",
+    agent_session_exited: "Anda telah mengakhiri sesi agen.",
+    history_overflow: {
+      title: "Manajemen Konteks",
+      description:
+        "Apa yang terjadi saat obrolan tidak lagi muat di jendela konteks model.",
+      compact: {
+        title: "Ringkas pesan lama (disarankan)",
+        description:
+          "Pesan lama diganti dengan ringkasan, seperti yang dilakukan /compact.",
+      },
+      prune: {
+        title: "Hapus pesan paling lama",
+        description:
+          "Pesan paling lama tidak disertakan dalam yang diberikan ke model. Tidak ada yang diringkas.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Pengenal basis data vektor",
@@ -352,10 +364,25 @@ const TRANSLATIONS = {
       wait: "-- menunggu model --",
     },
     skill: {
-      rag: {
-        title: "RAG & memori jangka panjang",
+      contextSearch: {
+        title: "Pencarian konteks",
         description:
-          'Izinkan agen memanfaatkan dokumen lokal Anda untuk menjawab kueri atau meminta agen "mengingat" potongan konten untuk pengambilan memori jangka panjang.',
+          "Izinkan agen mencari dokumen tertanam dan memori Anda untuk membantu menjawab kueri, serta menyimpan memori baru saat Anda memintanya.",
+        skills: {
+          "search-documents": {
+            title: "Dokumen tertanam",
+            description: "Cari dokumen yang tertanam di ruang kerja",
+          },
+          "search-memories": {
+            title: "Memori",
+            description: "Cari memori global dan memori ruang kerja Anda",
+          },
+          "save-memory": {
+            title: "Simpan memori",
+            description:
+              "Simpan memori ruang kerja saat Anda meminta agen untuk mengingat sesuatu",
+          },
+        },
       },
       view: {
         title: "Lihat & ringkas dokumen",
@@ -776,6 +803,8 @@ const TRANSLATIONS = {
         title: "Menghasilkan gambar",
         description:
           "Izinkan agen untuk menghasilkan gambar dari percakapan, atau mengedit gambar yang terlampir dalam percakapan, menggunakan penyedia pembuatan gambar yang telah Anda konfigurasi.",
+        noProvider:
+          "Belum ada penyedia pembuatan gambar yang disiapkan, sehingga keterampilan ini akan gagal saat digunakan oleh agen. <a>Siapkan penyedia</a> terlebih dahulu.",
       },
     },
     mcp: {
@@ -851,6 +880,12 @@ const TRANSLATIONS = {
       title: "Branding & Whitelabeling",
       description:
         "White-label instance AnythingLLM Anda dengan branding kustom.",
+      tabs: {
+        identity: "Identitas",
+        colors: "Warna",
+        sidebar: "Bilah sisi",
+        browser: "Peramban web",
+      },
     },
     chat: {
       title: "Obrolan",
@@ -934,6 +969,36 @@ const TRANSLATIONS = {
         description:
           "Matikan fungsi otomatis untuk menggulir ke bagian bawah jendela obrolan saat pesan baru diterima.",
       },
+      palette: {
+        title: "Palet warna",
+        description:
+          "Pilih palet warna. Ini berlaku untuk mode terang maupun gelap.",
+        enforced:
+          "Administrator Anda telah menetapkan palet warna untuk instance ini.",
+        "default-badge": "Bawaan",
+      },
+      "instance-palettes": {
+        title: "Palet warna",
+        description:
+          "Klik palet untuk membuatnya menjadi default bagi semua pengguna pada instance ini. Palet khusus terdiri dari warna utama, yang digunakan untuk mewarnai latar belakang, sidebar, dan konten, serta warna aksen untuk tombol dan tautan.",
+        new: "Palet baru",
+        edit: "Edit palet",
+        delete: "Hapus palet",
+        name: "Nama palet",
+        "name-required": "Berikan nama untuk palet tersebut.",
+        colors: {
+          main: "Warna utama",
+          accent: "Aksen",
+        },
+        "preview-note":
+          'Perubahan ditampilkan di seluruh aplikasi dan disimpan saat Anda mengklik "Selesai".',
+        done: "Selesai",
+        cancel: "Batalkan",
+        enforce: "Terapkan palet warna standar",
+        "enforce-description":
+          "Semua orang dalam instance ini menggunakan palet standar dan tidak dapat mengubahnya.",
+        "save-failed": "Gagal menyimpan palet warna: {{error}}",
+      },
     },
   },
   api: {
@@ -960,6 +1025,35 @@ const TRANSLATIONS = {
         helper:
           "Opsional. Gunakan nama yang mudah dikenali sehingga Anda dapat mengidentifikasi kunci ini nanti.",
       },
+      editTitle: "Edit cakupan kunci API",
+      save: "Simpan",
+      scope: {
+        label: "Cakupan",
+        helper: {
+          full: "Dapat mengakses dan mengelola semua hal di instans ini.",
+          chat: "Mengobrol dengan ruang kerja dan di utas, memulai utas baru, dan membaca riwayat obrolan.",
+          workspace:
+            'Memperbarui atau menghapus ruang kerja beserta dokumen tersemat dan utasnya. Mengobrol memerlukan "Obrolan".',
+          documents:
+            "Mengunggah, membaca, dan mengatur dokumen di penyimpanan dokumen bersama. Kunci yang dibatasi ke ruang kerja tertentu hanya dapat mengunggah ke ruang kerja tersebut.",
+          openai:
+            "Menggunakan endpoint yang kompatibel dengan OpenAI, termasuk Chat completions dengan ruang kerja milik kunci.",
+          embeds: "Mengelola sematan obrolan dan membaca obrolannya.",
+          mcp: 'Menampilkan, memulai, menghentikan, dan menghapus server MCP serta mengaktifkan atau menonaktifkan alatnya. Menambah atau mengedit server memerlukan "Akses penuh".',
+          users:
+            "Mengelola pengguna, undangan, dan keanggotaan ruang kerja. Tidak dapat membuat atau mengubah admin.",
+          sso: "Menerbitkan token masuk yang dapat masuk sebagai pengguna mana pun, termasuk admin. Perlakukan kunci ini seperti kunci akses penuh.",
+        },
+      },
+      workspaces: {
+        label: "Batasi ke ruang kerja tertentu",
+        placeholder: "Pilih ruang kerja",
+        empty: "Tidak ada ruang kerja yang ditemukan",
+        helper:
+          "Jika tidak dibatasi, cakupan kunci berlaku untuk semua ruang kerja.",
+        instanceWide:
+          "Cakupan ini berlaku untuk seluruh instans dan tidak terbatas pada ruang kerja yang dipilih: {{scopes}}",
+      },
     },
     row: {
       copy: "Salin Kunci API",
@@ -967,12 +1061,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Apakah Anda yakin ingin menonaktifkan kunci api ini?\nSetelah Anda melakukannya, kunci ini tidak akan dapat digunakan lagi.\n\nTindakan ini tidak dapat dibatalkan.",
+      edit: "Edit cakupan",
+      noScopes: "Tidak ada cakupan",
+      noWorkspaces: "Tidak ada ruang kerja",
     },
     table: {
       name: "Nama",
       key: "Kunci API",
       by: "Dibuat Oleh",
       created: "Dibuat",
+      scope: "Cakupan",
+    },
+    scopes: {
+      full: "Akses penuh",
+      chat: "Obrolan",
+      workspace: "Ruang Kerja",
+      documents: "Dokumen",
+      openai: "Kompatibel dengan OpenAI",
+      embeds: "Sematan obrolan",
+      mcp: "Server MCP",
+      users: "Pengguna",
+      sso: "SSO",
     },
   },
   llm: {
@@ -991,6 +1100,11 @@ const TRANSLATIONS = {
           'Jika deployment Anda menggunakan model reasoning (o1, o1-mini, o3-mini, dll.), atur ini ke "Reasoning". Jika tidak, permintaan obrolan Anda mungkin gagal.',
         default: "Default",
         reasoning: "Reasoning",
+        agent_api: "API Agen",
+        agent_api_tooltip:
+          "API yang digunakan untuk panggilan agen. Tetap gunakan Chat Completions kecuali deployment Anda memerlukan Responses API (mis. GPT-6 dengan tools). Tidak semua model atau region mendukung Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
       },
     },
   },
@@ -1245,6 +1359,7 @@ const TRANSLATIONS = {
       message: "Pesan",
       response: "Respons",
       at: "Dikirim Pada",
+      feedback: "Umpan balik",
     },
   },
   telegram: {
@@ -1482,10 +1597,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Dokumen",
       "data-connectors": "Konektor Data",
-      "desktop-only":
-        "Mengedit pengaturan ini hanya tersedia di perangkat desktop. Silakan akses halaman ini di desktop Anda untuk melanjutkan.",
-      dismiss: "Abaikan",
-      editing: "Mengedit",
     },
     directory: {
       "my-documents": "Dokumen Saya",
@@ -1507,6 +1618,24 @@ const TRANSLATIONS = {
       save_embed: "Simpan dan Embed",
       "search-results_one": "{{count}} hasil",
       "search-results_other": "{{count}} hasil",
+      "in-workspace": "Di area kerja",
+      "upload-files": "Unggah berkas",
+      "add-link": "Tambahkan tautan",
+      "selected-count_one": "{{count}} telah dipilih",
+      "selected-count_other": "{{count}} telah dipilih",
+      "move-to-folder": "Pindahkan ke folder",
+      "ready-to-embed_one": "{{count}} sudah siap untuk dimasukkan.",
+      "ready-to-embed_other":
+        "File-file {{count}} sudah siap untuk dimasukkan.",
+      "add-to-queue": "Tambahkan ke antrian",
+      staged: "Siap untuk dipasang",
+      pinned: "Ditandai",
+      watching: "Menonton",
+      pin: "Simpan ke area kerja",
+      unpin: "Lepas dari area kerja",
+      watch: "Perhatikan perubahan",
+      unwatch: "Berhentilah mencari perubahan",
+      "remove-from-workspace": "Lepaskan dari area kerja",
     },
     upload: {
       "processor-offline": "Pemroses Dokumen Tidak Tersedia",
@@ -1572,6 +1701,27 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Ringkas obrolan ini untuk mengosongkan jendela konteksnya",
+    compaction: {
+      compact_chat: "Ringkas obrolan untuk menghemat ruang",
+      summarized: "Obrolan diringkas",
+      tokens: "~{{tokens}} token",
+      summarizing: "Meringkas obrolan...",
+      summarizing_step: "Meringkas obrolan ({{step}} dari {{steps}})...",
+      title: "Ringkasan obrolan",
+      description:
+        "Pesan-pesan di atas titik ini masih ditampilkan, tetapi model diberikan ringkasan ini sebagai gantinya.",
+      chats_summarized: "Pesan yang diringkas",
+      tokens_saved: "Token yang dihemat",
+      before: "Sebelum",
+      after: "Setelah",
+      stopped: "Peringkasan dihentikan. Obrolan Anda tidak diubah.",
+      failed: "Obrolan tidak dapat diringkas.",
+    },
+    loading_chat_history: "Memuat riwayat obrolan...",
+    loading_chat_recalling: "Memanggil kembali percakapan kita...",
+    loading_chat_remembering: "Mengingat apa yang kita bicarakan...",
     attachments_processing: "Lampiran sedang diproses. Harap tunggu...",
     send_message: "Kirim pesan",
     attach_file: "Lampirkan berkas ke obrolan ini",
@@ -1674,19 +1824,41 @@ const TRANSLATIONS = {
       batch_submit_all: "Kirim semua",
       batch_next: "Berikutnya",
       answer_skipped: "[pengguna melewatkan]",
+      email: {
+        send_title: "Kirim email",
+        reply_title: "Kirim balasan",
+        draft_title: "Buat draf",
+        draft_reply_title: "Buat draf balasan",
+        update_draft_title: "Perbarui draf",
+        send_draft_title: "Kirim draf",
+        via_provider: "melalui {{provider}}",
+        to: "Kepada:",
+        subject: "Subjek:",
+        add_recipient: "Tambah penerima",
+        remove_recipient: "Hapus {{email}}",
+        edit: "Edit",
+        done: "Selesai",
+        deny: "Tolak",
+        sent_to: "Kepada {{recipients}}",
+        sent: "Terkirim",
+        saved_to: "Draf disimpan · Kepada {{recipients}}",
+        saved: "Draf disimpan",
+        attachment_one: "{{count}} lampiran",
+        attachment_other: "{{count}} lampiran",
+        not_sent_denied: "Tidak terkirim · agen diminta berhenti",
+        not_sent_timeout: "Tidak terkirim · tidak ada respons tepat waktu",
+        not_saved_denied: "Tidak disimpan · agen diminta berhenti",
+        not_saved_timeout: "Tidak disimpan · tidak ada respons tepat waktu",
+        show_preview: "Tampilkan email",
+        hide_preview: "Sembunyikan email",
+      },
     },
     memories: {
       title: "Memori",
-      empty:
-        "Belum ada memori. Setelah Anda berinteraksi dengan chatbot, lebih banyak memori akan terisi atau",
+      empty: "Belum ada memori. Minta agen untuk mengingat sesuatu, atau",
       empty_cta: "buat memori baru",
       tab_workspace: "Ruang Kerja",
       tab_global: "Global",
-      toggle: {
-        label: "Aktifkan Personalisasi",
-        description:
-          "Izinkan asisten Anda mengingat fakta tentang Anda atau ruang kerja ini dan menggunakannya dalam percakapan",
-      },
       auto_extraction: {
         label: "Memori Otomatis",
         description:
@@ -1724,6 +1896,21 @@ const TRANSLATIONS = {
         "Anda akan segera keluar dari obrolan ini, hal ini akan menghentikan model untuk menghasilkan respons dan tidak dapat dipulihkan.",
       cancel: "Batalkan",
       confirm: "Lanjutkan",
+    },
+    context_window: {
+      title: "Jendela konteks",
+      usage: "{{used}} / {{window}} token",
+      estimates: "Jumlah token hanyalah perkiraan.",
+      parts: {
+        system: "System Prompt",
+        tools: "Definisi alat",
+        chat: "Pesan obrolan",
+        files: "File dan dokumen",
+        other: "Lainnya (hasil alat dan pencarian, memori)",
+      },
+      attached_files: "File terlampir ({{count}})",
+      tokens: "{{tokens}} token",
+      no_files: "Tidak ada file terlampir",
     },
   },
   profile_settings: {
@@ -2028,6 +2215,179 @@ const TRANSLATIONS = {
       description:
         "Ini mungkin membutuhkan waktu beberapa saat. Informasi ini akan muncul di sini segera setelah tersedia.",
       aborted: "Pembuatan gambar telah dihentikan.",
+    },
+  },
+  roles: {
+    title: "Peran",
+    description:
+      "Setiap pengguna memiliki satu peran. Peran bawaan tidak dapat diubah. Peran kustom dapat mengobrol di ruang kerja tempat penggunanya ditambahkan, ditambah izin yang Anda pilih. Hanya admin yang dapat mengelola peran. Menghapus peran kustom akan memindahkan penggunanya kembali ke peran Standar.",
+    "new-role": "Peran baru",
+    table: {
+      role: "Peran",
+      permissions: "Izin",
+      users: "Pengguna",
+    },
+    "built-in": "Bawaan",
+    "chat-only": "Hanya obrolan.",
+    edit: "Edit",
+    delete: "Hapus",
+    "delete-confirm": "Yakin ingin menghapus peran {{role}}?",
+    "delete-users-note":
+      "Pengguna dengan peran ini: {{count}}. Mereka akan menjadi pengguna Standar.",
+    "delete-irreversible": "Tindakan ini tidak dapat dibatalkan.",
+    deleted: "Peran dihapus.",
+    builtin: {
+      admin: {
+        label: "Administrator",
+        summary: "Dapat melihat dan melakukan semua hal di seluruh sistem.",
+      },
+      manager: {
+        label: "Manajer",
+        summary:
+          "Memiliki semua izin ruang kerja dan pengguna. Tidak dapat mengubah koneksi LLM, vectorDB, embedding, atau koneksi lainnya.",
+      },
+      default: {
+        label: "Standar",
+        summary:
+          "Hanya dapat mengirim obrolan, dengan lampiran file, di ruang kerja tempat mereka ditambahkan.",
+      },
+    },
+    modal: {
+      "create-title": "Buat peran",
+      "edit-title": "Edit peran {{role}}",
+      name: "Nama peran",
+      "name-placeholder": "Pengunggah dokumen",
+      permissions: "Izin",
+      "permissions-hint":
+        "Pengguna dengan peran ini selalu dapat mengobrol di ruang kerja tempat mereka ditambahkan. Pilih apa lagi yang boleh mereka lakukan.",
+      error: "Error: {{error}}",
+      cancel: "Batal",
+      save: "Simpan peran",
+      create: "Buat peran",
+    },
+    hint: {
+      title: "Izin",
+      chat: "Dapat mengirim obrolan di ruang kerja tempat mereka ditambahkan.",
+      "no-providers":
+        "Tidak dapat mengubah koneksi LLM, vectorDB, embedding, atau koneksi lainnya.",
+    },
+    groups: {
+      workspace: {
+        title: "Ruang kerja dan pengguna",
+        description:
+          "Manajer memiliki semua ini. Pengguna Standar hanya melampirkan file ke obrolan.",
+      },
+      system: {
+        title: "Administrasi sistem",
+        description:
+          "Secara default hanya administrator yang memiliki ini. Berikan dengan hati-hati.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Akses semua ruang kerja",
+        description:
+          "Buka setiap ruang kerja tanpa harus ditambahkan ke dalamnya. Tanpa ini, peran hanya menjangkau ruang kerja tempat pengguna menjadi anggota, dan izin ruang kerja lainnya hanya berlaku di sana.",
+      },
+      workspacesCreate: {
+        title: "Buat ruang kerja",
+        description: "Membuat ruang kerja baru. Pembuatnya menjadi anggota.",
+      },
+      workspacesManage: {
+        title: "Kelola pengaturan ruang kerja",
+        description:
+          "Ubah pengaturan dan prompt ruang kerja, reset basis data vektornya, atau hapus ruang kerja.",
+      },
+      workspacesMembers: {
+        title: "Kelola anggota ruang kerja",
+        description: "Pilih pengguna mana yang menjadi anggota ruang kerja.",
+      },
+      documentsAttach: {
+        title: "Lampirkan file ke obrolan",
+        description:
+          "Lampirkan file dan gambar ke obrolan. File dibaca hanya untuk obrolan tersebut dan tidak ditambahkan ke dokumen ruang kerja. Pengguna Standar memiliki izin ini.",
+      },
+      documentsManage: {
+        title: "Kelola dokumen ruang kerja",
+        description:
+          "Unggah dan embed dokumen ke basis pengetahuan ruang kerja, hapus dokumen, dan gunakan konektor data. Pustaka dokumen bersifat bersama, jadi peran ini melihat setiap dokumen yang diunggah di instance.",
+      },
+      usersManage: {
+        title: "Kelola pengguna",
+        description:
+          "Buat, edit, tangguhkan, dan hapus pengguna. Mereka hanya dapat memberikan peran yang tidak memiliki izin lebih banyak dari miliknya, dan tidak pernah dapat mengubah administrator.",
+      },
+      invitesManage: {
+        title: "Kelola undangan",
+        description: "Buat dan nonaktifkan tautan undangan.",
+      },
+      chatsViewAll: {
+        title: "Lihat semua obrolan",
+        description: "Lihat, ekspor, dan hapus obrolan dari setiap pengguna.",
+      },
+      customizationManage: {
+        title: "Sesuaikan instance",
+        description:
+          "Ubah nama instance, logo, tautan footer, dan pengaturan tampilan lainnya.",
+      },
+      browserExtensionManage: {
+        title: "Gunakan ekstensi browser",
+        description: "Buat dan gunakan kunci API ekstensi browser.",
+      },
+      localModelsManage: {
+        title: "Kelola model bawaan",
+        description:
+          "Unduh dan hapus model untuk mesin LLM bawaan, jika diaktifkan.",
+      },
+      aiProvidersManage: {
+        title: "Kelola penyedia AI",
+        description:
+          "Ubah pengaturan LLM, basis data vektor, embedder, pemecahan teks, pembuatan gambar, suara dan transkripsi, serta model router.",
+        warning:
+          "Ini menentukan ke mana setiap obrolan dan dokumen di instance dikirim, dan menampilkan pengaturan penyedia.",
+      },
+      defaultSystemPromptManage: {
+        title: "Kelola system prompt default",
+        description:
+          "Ubah system prompt yang digunakan ruang kerja baru saat dimulai.",
+      },
+      promptVariablesManage: {
+        title: "Kelola variabel system prompt",
+        description: "Buat, edit, dan hapus variabel system prompt.",
+      },
+      agentSkillsManage: {
+        title: "Kelola keterampilan agen",
+        description:
+          "Aktifkan dan nonaktifkan keterampilan agen untuk instance serta konfigurasinya, dan kelola alur agen, server MCP, dan keterampilan yang diimpor.",
+        warning:
+          "Server MCP dan keterampilan yang diimpor menjalankan kode di server, sehingga ini mendekati akses administrator.",
+      },
+      communityHubManage: {
+        title: "Gunakan Community Hub",
+        description:
+          "Hubungkan instance ke Community Hub dan impor atau publikasikan item.",
+        warning: "Keterampilan agen yang diimpor menjalankan kode di server.",
+      },
+      embedsManage: {
+        title: "Kelola chat embed",
+        description:
+          "Buat, edit, dan hapus widget chat embed untuk ruang kerja mana pun, serta lihat dan ekspor obrolannya.",
+      },
+      eventLogsManage: {
+        title: "Lihat log peristiwa",
+        description: "Lihat dan hapus log peristiwa instance.",
+      },
+      apiKeysManage: {
+        title: "Kelola API key pengembang",
+        description: "Buat dan hapus API key pengembang.",
+        warning:
+          "API key pengembang dapat melakukan semua yang dapat dilakukan administrator, termasuk membuat administrator.",
+      },
+      mobileManage: {
+        title: "Kelola AnythingLLM Mobile",
+        description:
+          "Pasangkan dan hapus perangkat AnythingLLM Mobile. Perangkat yang dipasangkan bertindak sebagai pengguna yang memasangkannya.",
+      },
     },
   },
 };

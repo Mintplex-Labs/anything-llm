@@ -1,7 +1,7 @@
 const { validatedRequest } = require("../../utils/middleware/validatedRequest");
 const {
-  flexUserRoleValid,
-  ROLES,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../../utils/middleware/multiUserProtected");
 const { reqBody } = require("../../utils/http");
 const FoundryModels = require("../../utils/AiProviders/foundry/models");
@@ -11,7 +11,7 @@ function foundryUtilsEndpoints(app) {
 
   app.post(
     "/utils/foundry/capabilities",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.aiProvidersManage)],
     async (request, response) => {
       try {
         const { basePath = null } = reqBody(request);

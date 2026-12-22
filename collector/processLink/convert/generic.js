@@ -1,7 +1,5 @@
 const { v4 } = require("uuid");
-const {
-  PuppeteerWebBaseLoader,
-} = require("langchain/document_loaders/web/puppeteer");
+const { PuppeteerLoader } = require("../../utils/puppeteer");
 const { writeToServerDocuments } = require("../../utils/files");
 const { tokenizeString } = require("../../utils/tokenizer");
 const { default: slugify } = require("slugify");
@@ -9,6 +7,7 @@ const {
   returnResult,
   determineContentType,
   processAsFile,
+  parseContentType,
 } = require("../helpers");
 const {
   loadYouTubeTranscript,
@@ -16,6 +15,9 @@ const {
 const RuntimeSettings = require("../../utils/runtimeSettings");
 const { htmlToMarkdown } = require("../helpers/htmlToMarkdown");
 const { decodePathname } = require("../../utils/url");
+
+const FETCH_TIMEOUT_MS = 30_000;
+const MAX_PAGE_BYTES = 10 * 1024 * 1024;
 
 /**
  * Scrape a generic URL and return the content in the specified format
@@ -55,7 +57,7 @@ async function scrapeGenericUrl({
     });
   else if (processVia === "youtube")
     return await loadYouTubeTranscript(
-      { url: link },
+      { url: link, metadata },
       { parseOnly: saveAsDocument === false }
     );
 
@@ -92,7 +94,7 @@ async function scrapeGenericUrl({
   const data = {
     id: v4(),
     url: "file://" + slugify(filename) + ".html",
-    title: metadata.title || slugify(filename) + ".html",
+    title: metadata.title || `${filename}${url.search}.html`,
     docAuthor: metadata.docAuthor || "no author found",
     description: metadata.description || "No description found.",
     docSource: metadata.docSource || "URL link uploaded by the user.",
@@ -167,7 +169,7 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
       launchConfig.headless = "false";
     }
 
-    const loader = new PuppeteerWebBaseLoader(link, {
+    const loader = new PuppeteerLoader(link, {
       launchOptions: {
         headless: launchConfig.headless,
         ignoreHTTPSErrors: true,
@@ -176,44 +178,15 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
       gotoOptions: {
         waitUntil: "networkidle2",
       },
-      async evaluate(page, browser) {
+      headers: validatedHeaders(headers),
+      async evaluate(page) {
         const innerHTML = await page.evaluate(
           () => document.documentElement.innerHTML
         );
-        await browser.close();
         if (captureAs === "html") return innerHTML;
-        return htmlToMarkdown(innerHTML, link);
+        return htmlToMarkdown(innerHTML, page.url());
       },
     });
-
-    // Override scrape method if headers are available
-    let overrideHeaders = validatedHeaders(headers);
-    if (Object.keys(overrideHeaders).length > 0) {
-      loader.scrape = async function () {
-        const { launch } = await PuppeteerWebBaseLoader.imports();
-        const browser = await launch({
-          headless: "new",
-          defaultViewport: null,
-          ignoreDefaultArgs: ["--disable-extensions"],
-          ...this.options?.launchOptions,
-        });
-        const page = await browser.newPage();
-        await page.setExtraHTTPHeaders(overrideHeaders);
-
-        await page.goto(this.webPath, {
-          timeout: 180000,
-          waitUntil: "networkidle2",
-          ...this.options?.gotoOptions,
-        });
-
-        const bodyHTML = this.options?.evaluate
-          ? await this.options.evaluate(page, browser)
-          : await page.evaluate(() => document.body.innerHTML);
-
-        await browser.close();
-        return bodyHTML;
-      };
-    }
 
     const docs = await loader.load();
     for (const doc of docs) pageContents.push(doc.pageContent);
@@ -226,7 +199,7 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
   }
 
   try {
-    const pageText = await fetch(link, {
+    const response = await fetch(link, {
       method: "GET",
       headers: {
         "Content-Type": "text/plain",
@@ -234,14 +207,47 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/85.0.4183.83 Safari/537.36,gzip(gfe)",
         ...validatedHeaders(headers),
       },
-    }).then((res) => res.text());
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    const pageText = await readPageText(response);
     if (captureAs === "html") return pageText;
-    return htmlToMarkdown(pageText, link);
+    return htmlToMarkdown(pageText, response.url);
   } catch (error) {
     console.error("getPageContent failed to be fetched by any method.", error);
   }
 
   return null;
+}
+
+// Text-like types the fetch fallback reads. Script types are text too, but are
+// refused so a page cannot put raw code into the agent's context.
+const READABLE_CONTENT_TYPE =
+  /^text\/(?!(x-)?(java|ecma)script$)|[+/](xml|json)$/;
+
+/**
+ * Read a fetched page as text, only if it is a text type and no larger than MAX_PAGE_BYTES.
+ * @param {Response} response
+ * @returns {Promise<string>}
+ */
+async function readPageText(response) {
+  try {
+    const contentType = parseContentType(response.headers.get("Content-Type"));
+    if (contentType && !READABLE_CONTENT_TYPE.test(contentType))
+      throw new Error(`Unsupported content type ${contentType}`);
+    if (Number(response.headers.get("Content-Length")) > MAX_PAGE_BYTES)
+      throw new Error("Page is too large");
+
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > MAX_PAGE_BYTES) throw new Error("Page is too large");
+      chunks.push(chunk);
+    }
+    return new TextDecoder().decode(Buffer.concat(chunks));
+  } finally {
+    await response.body?.cancel().catch(() => {});
+  }
 }
 
 module.exports = {

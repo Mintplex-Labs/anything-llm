@@ -124,7 +124,7 @@ function renderHighlightedParts(value, validNames) {
     if (!isVariable.test(part))
       return <React.Fragment key={index}>{part}</React.Fragment>;
 
-    const name = part.slice(2, -1);
+    const name = part.slice(2, -1).split(/[.[]/)[0];
     const highlight = validNames.has(name)
       ? VARIABLE_HIGHLIGHT_CLASS
       : VARIABLE_INVALID_CLASS;

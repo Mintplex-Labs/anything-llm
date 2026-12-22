@@ -1,6 +1,7 @@
 const { OpenAI: OpenAIApi } = require("openai");
 const {
   handleDefaultStreamResponseV2,
+  mergeTrailingUsageChunk,
 } = require("../../helpers/chat/responses");
 const { NativeEmbedder } = require("../../EmbeddingEngines/native");
 const {
@@ -22,37 +23,10 @@ const {
 const {
   temperatureParam,
 } = require("../../agents/aibitat/providers/helpers/tooled");
-
-/**
- * Bedrock's OpenAI-compatible stream reports usage in a final chunk that
- * arrives AFTER the `finish_reason` chunk, but the default stream handler
- * stops reading at the first `finish_reason` and would never see it -
- * leaving metrics to be estimated at one token per visible chunk, which
- * wildly undercounts reasoning models. This holds back only the
- * `finish_reason` chunk and merges the trailing usage chunk into it before
- * yielding, so real usage reaches the handler. Normal token chunks pass
- * through without delay.
- * @param {AsyncIterable<object>} stream
- */
-async function* mergeTrailingUsageChunk(stream) {
-  let held = null;
-  for await (const chunk of stream) {
-    if (held) {
-      const usageOnly =
-        (!chunk?.choices || chunk.choices.length === 0) && !!chunk?.usage;
-      if (usageOnly) held.usage = chunk.usage;
-      yield held;
-      held = null;
-      if (usageOnly) continue;
-    }
-    if (!!chunk?.choices?.[0]?.finish_reason && !chunk?.usage) {
-      held = chunk;
-      continue;
-    }
-    yield chunk;
-  }
-  if (held) yield held;
-}
+const {
+  modelsDevReasoningCapabilities,
+  reasoningParams,
+} = require("../../helpers/reasoningEffort");
 
 class AWSBedrockLLM {
   noSystemPromptModels = [
@@ -88,11 +62,6 @@ class AWSBedrockLLM {
     this.region = process.env.AWS_BEDROCK_LLM_REGION;
 
     const contextWindowLimit = this.promptWindowLimit();
-    this.limits = {
-      history: Math.floor(contextWindowLimit * 0.15),
-      system: Math.floor(contextWindowLimit * 0.15),
-      user: Math.floor(contextWindowLimit * 0.7),
-    };
 
     this.openai = new OpenAIApi({
       apiKey: process.env.AWS_BEDROCK_LLM_API_KEY,
@@ -232,11 +201,30 @@ class AWSBedrockLLM {
     return content;
   }
 
+  /**
+   * Reasoning levels models.dev lists for the model. Bedrock has no models
+   * API that reports them, and models without levels get no controls.
+   * @returns {Promise<{reasoning: 'unknown'|boolean, reasoningOptions: string[]}>}
+   */
+  async getModelCapabilities() {
+    return modelsDevReasoningCapabilities("bedrock", this.model);
+  }
+
+  /**
+   * The request body fields that apply a validated effort on the API this
+   * model is served on.
+   * @param {string|null} reasoningEffort
+   * @returns {object}
+   */
+  #reasoningParams(reasoningEffort = null) {
+    return reasoningParams("bedrock", reasoningEffort, this.model);
+  }
+
   // --- Chat completions ---
 
   async getChatCompletion(
     messages = null,
-    { temperature = this.temperature } = {}
+    { temperature = this.temperature, reasoningEffort = null } = {}
   ) {
     if (!messages?.length)
       throw new Error(
@@ -244,11 +232,15 @@ class AWSBedrockLLM {
       );
 
     if (this.#isAnthropic) {
-      return this.#anthropicChatCompletion(messages, temperature);
+      return this.#anthropicChatCompletion(
+        messages,
+        temperature,
+        reasoningEffort
+      );
     }
 
     if (this.#usesResponsesAPI) {
-      return this.#responsesChatCompletion(messages);
+      return this.#responsesChatCompletion(messages, reasoningEffort);
     }
 
     const result = await LLMPerformanceMonitor.measureAsyncFunction(
@@ -257,6 +249,7 @@ class AWSBedrockLLM {
           model: this.model,
           messages,
           ...this.temperatureParam(temperature),
+          ...this.#reasoningParams(reasoningEffort),
         })
         .catch((e) => {
           this.#log(`Bedrock API Error (getChatCompletion): ${e.message}`, e);
@@ -278,7 +271,7 @@ class AWSBedrockLLM {
 
   async streamGetChatCompletion(
     messages = null,
-    { temperature = this.temperature } = {}
+    { temperature = this.temperature, reasoningEffort = null } = {}
   ) {
     if (!Array.isArray(messages) || messages.length === 0) {
       throw new Error(
@@ -292,6 +285,7 @@ class AWSBedrockLLM {
         maxTokens: this.#maxTokens,
         messages,
         ...this.temperatureParam(temperature),
+        reasoningParams: this.#reasoningParams(reasoningEffort),
       });
       const stream = this.anthropic.messages.stream(params);
       return await LLMPerformanceMonitor.measureStream({
@@ -306,6 +300,7 @@ class AWSBedrockLLM {
     if (this.#usesResponsesAPI) {
       const stream = await this.openai.responses.create({
         ...buildResponsesParams({ model: this.model, messages }),
+        ...this.#reasoningParams(reasoningEffort),
         stream: true,
       });
       return await LLMPerformanceMonitor.measureStream({
@@ -321,6 +316,7 @@ class AWSBedrockLLM {
       model: this.model,
       messages,
       ...this.temperatureParam(temperature),
+      ...this.#reasoningParams(reasoningEffort),
       stream: true,
       stream_options: { include_usage: true },
     });
@@ -343,12 +339,13 @@ class AWSBedrockLLM {
 
   // --- Anthropic non-streaming completion ---
 
-  async #anthropicChatCompletion(messages, temperature) {
+  async #anthropicChatCompletion(messages, temperature, reasoningEffort) {
     const params = buildAnthropicParams({
       model: this.model,
       maxTokens: this.#maxTokens,
       messages,
       ...this.temperatureParam(temperature),
+      reasoningParams: this.#reasoningParams(reasoningEffort),
     });
     const result = await LLMPerformanceMonitor.measureAsyncFunction(
       this.anthropic.messages
@@ -365,7 +362,10 @@ class AWSBedrockLLM {
     const completionTokens = response.usage?.output_tokens ?? 0;
 
     return {
-      textResponse: response.content[0]?.text ?? null,
+      textResponse: response.content
+        .filter((block) => block.type === "text")
+        .map((block) => block.text)
+        .join(""),
       metrics: this.#buildMetrics(
         {
           prompt_tokens: promptTokens,
@@ -380,10 +380,13 @@ class AWSBedrockLLM {
 
   // --- OpenAI Responses API non-streaming completion ---
 
-  async #responsesChatCompletion(messages) {
+  async #responsesChatCompletion(messages, reasoningEffort) {
     const result = await LLMPerformanceMonitor.measureAsyncFunction(
       this.openai.responses
-        .create(buildResponsesParams({ model: this.model, messages }))
+        .create({
+          ...buildResponsesParams({ model: this.model, messages }),
+          ...this.#reasoningParams(reasoningEffort),
+        })
         .catch((e) => {
           this.#log(`Bedrock API Error (getChatCompletion): ${e.message}`, e);
           throw new Error(`AWSBedrock::getChatCompletion failed. ${e.message}`);
@@ -415,8 +418,7 @@ class AWSBedrockLLM {
       prompt_tokens: usage?.prompt_tokens ?? 0,
       completion_tokens: completionTokens,
       total_tokens: usage?.total_tokens ?? 0,
-      outputTps:
-        completionTokens && duration ? completionTokens / (duration / 1000) : 0,
+      outputTps: completionTokens && duration ? completionTokens / duration : 0,
       duration,
       model: this.model,
       provider: this.className,
@@ -434,10 +436,9 @@ class AWSBedrockLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

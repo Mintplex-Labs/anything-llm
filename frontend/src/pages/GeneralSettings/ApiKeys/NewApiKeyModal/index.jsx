@@ -13,23 +13,36 @@ import {
   ModalSecondaryButton,
   ModalInput,
 } from "@/components/lib/Modal";
+import ScopeFields from "../ScopeFields";
+import useScopeForm from "../ScopeFields/useScopeForm";
 
-export default function NewApiKeyModal({ closeModal, onSuccess }) {
+export default function NewApiKeyModal({
+  closeModal,
+  onSuccess,
+  workspaces,
+  availableScopes,
+}) {
   const { t } = useTranslation();
   const [apiKey, setApiKey] = useState(null);
   const [name, setName] = useState("");
+  const { fields, valid: validScopes, payload } = useScopeForm();
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState(null);
   const [copied, setCopied] = useState(false);
 
   const handleCreate = async (e) => {
     setError(null);
     e.preventDefault();
+    if (creating || !validScopes) return;
+    setCreating(true);
     const user = userFromStorage();
     const Model = !!user ? Admin : System;
 
     const { apiKey: newApiKey, error } = await Model.generateApiKey({
       name,
+      ...payload,
     });
+    setCreating(false);
     if (!!newApiKey) {
       setApiKey(newApiKey);
       onSuccess();
@@ -70,6 +83,13 @@ export default function NewApiKeyModal({ closeModal, onSuccess }) {
             onChange={(e) => setName(e.target.value)}
             placeholder={t("api.modal.name.placeholder")}
             hint={t("api.modal.name.helper")}
+          />
+        )}
+        {!apiKey && (
+          <ScopeFields
+            available={availableScopes}
+            workspaces={workspaces}
+            {...fields}
           />
         )}
         {apiKey && (
@@ -116,7 +136,10 @@ export default function NewApiKeyModal({ closeModal, onSuccess }) {
             <ModalSecondaryButton onClick={closeModal} type="button">
               {t("api.modal.cancel")}
             </ModalSecondaryButton>
-            <ModalPrimaryButton type="submit">
+            <ModalPrimaryButton
+              type="submit"
+              disabled={creating || !validScopes}
+            >
               {t("api.modal.create")}
             </ModalPrimaryButton>
           </>

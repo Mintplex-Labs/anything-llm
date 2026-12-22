@@ -37,9 +37,10 @@ const WorkspaceThread = {
       const thread = await prisma.workspace_threads.create({
         data: {
           name: data.name ? String(data.name) : this.defaultName,
-          slug: data.slug
-            ? this.slugify(data.slug, { lowercase: true })
-            : uuidv4(),
+          // Custom slugs keep the caller's casing on purpose. Thread lookups are
+          // exact, case-sensitive matches, so API clients that address a thread
+          // by the slug they supplied would fail to find it if we lowercased it.
+          slug: (data.slug && this.slugify(data.slug)) || uuidv4(),
           user_id: userId ? Number(userId) : null,
           workspace_id: workspace.id,
         },
@@ -92,13 +93,13 @@ const WorkspaceThread = {
   delete: async function (clause = {}) {
     try {
       const { WorkspaceChats } = require("./workspaceChats");
-      // thread_id has no FK relation so chats don't cascade-delete with the thread.
+      // Hide chats without deleting rows so daily message usage is preserved.
       const threads = await prisma.workspace_threads.findMany({
         where: clause,
         select: { id: true },
       });
       if (threads.length > 0)
-        await WorkspaceChats.delete({
+        await WorkspaceChats.markThreadHistoryInvalidV2({
           thread_id: { in: threads.map((thread) => thread.id) },
         });
 

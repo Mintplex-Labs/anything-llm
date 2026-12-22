@@ -1,6 +1,11 @@
 const gmailLib = require("../lib.js");
-const { prepareAttachment, MAX_TOTAL_ATTACHMENT_SIZE } = require("../lib.js");
+const {
+  prepareAttachment,
+  MAX_TOTAL_ATTACHMENT_SIZE,
+  ATTACHMENTS_ENABLED,
+} = require("../lib.js");
 const { humanFileSize } = require("../../../../../helpers");
+const { applyEmailEdits } = require("../../../../../helpers/agents");
 
 module.exports.GmailCreateDraftReply = {
   name: "gmail-create-draft-reply",
@@ -32,14 +37,18 @@ module.exports.GmailCreateDraftReply = {
                 replyAll: true,
               }),
             },
-            {
-              prompt: "Create a draft reply with an attachment",
-              call: JSON.stringify({
-                threadId: "18abc123def",
-                body: "Please find the requested document attached.",
-                attachments: ["/Users/me/Documents/document.pdf"],
-              }),
-            },
+            ...(ATTACHMENTS_ENABLED
+              ? [
+                  {
+                    prompt: "Create a draft reply with an attachment",
+                    call: JSON.stringify({
+                      threadId: "18abc123def",
+                      body: "Please find the requested document attached.",
+                      attachments: ["/Users/me/Documents/document.pdf"],
+                    }),
+                  },
+                ]
+              : []),
           ],
           parameters: {
             $schema: "http://json-schema.org/draft-07/schema#",
@@ -72,12 +81,14 @@ module.exports.GmailCreateDraftReply = {
                 type: "string",
                 description: "HTML version of the reply body. Optional.",
               },
-              attachments: {
-                type: "array",
-                items: { type: "string" },
-                description:
-                  "Array of absolute file paths to attach to the draft reply.",
-              },
+              ...(ATTACHMENTS_ENABLED && {
+                attachments: {
+                  type: "array",
+                  items: { type: "string" },
+                  description:
+                    "Array of absolute file paths to attach to the draft reply.",
+                },
+              }),
             },
             required: ["threadId", "body"],
             additionalProperties: false,
@@ -150,6 +161,11 @@ module.exports.GmailCreateDraftReply = {
                   payload: {
                     threadId,
                     replyAll,
+                    ...(await gmailLib.getReplyContext(threadId, replyAll)),
+                    body,
+                    ...(cc ? { cc } : {}),
+                    ...(bcc ? { bcc } : {}),
+                    ...(htmlBody ? { htmlBody } : {}),
                     attachmentCount: preparedAttachments.length,
                   },
                   description: `Create Gmail draft reply to thread "${threadId}"${replyAll ? " (reply all)" : ""}${attachmentNote}`,
@@ -160,6 +176,12 @@ module.exports.GmailCreateDraftReply = {
                   );
                   return approval.message;
                 }
+
+                ({ body, cc, bcc, htmlBody } = applyEmailEdits(
+                  { body, cc, bcc, htmlBody },
+                  approval.payload
+                ));
+                if (!body) return "Error: 'threadId' and 'body' are required.";
               }
 
               this.super.introspect(

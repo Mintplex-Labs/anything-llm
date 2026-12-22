@@ -7,29 +7,32 @@ const { AgentFlows } = require("../../../utils/agentFlows");
 const { FlowExecutor } = require("../../../utils/agentFlows/executor");
 const { Telemetry } = require("../../../models/telemetry");
 
-/**
- * Mock a stored flow with the given start-block variables, load it as a
- * plugin, and register it against a fake aibitat. Returns the registered
- * function config so tests can inspect the tool schema and call the handler.
- */
-function registerFlowWithVariables(variables) {
+// Load the stored steps through the real plugin and capture the registered tool.
+function registerFlow(steps) {
   jest.spyOn(AgentFlows, "loadFlow").mockReturnValue({
     name: "Test Flow",
     uuid: "test-uuid",
     config: {
       name: "Test Flow",
       description: "A test flow",
-      steps: [{ type: "start", config: { variables } }],
+      steps,
     },
   });
 
   const plugin = AgentFlows.loadFlowPlugin("test-uuid");
   let registered = null;
-  plugin.plugin().setup({
+  const aibitat = {
     function: (config) => (registered = config),
     introspect: jest.fn(),
-  });
-  return registered;
+    handlerProps: { log: jest.fn() },
+    skipHandleExecution: false,
+  };
+  plugin.plugin().setup(aibitat);
+  return { fn: registered, aibitat };
+}
+
+function registerFlowWithVariables(variables) {
+  return registerFlow([{ type: "start", config: { variables } }]).fn;
 }
 
 function mockExecuteFlow(result = null) {
@@ -94,9 +97,7 @@ describe("AgentFlows.loadFlowPlugin - categorized variables", () => {
     const fn = registerFlowWithVariables(variables);
     expect(Object.keys(fn.parameters.properties)).toEqual(["query", "limit"]);
     expect(fn.parameters.required).toEqual(["query"]);
-    expect(fn.parameters.properties.query.description).toBe(
-      "The search query"
-    );
+    expect(fn.parameters.properties.query.description).toBe("The search query");
   });
 
   it("executes with valid args and drops keys for static or unknown variables", async () => {
@@ -159,6 +160,66 @@ describe("AgentFlows.loadFlowPlugin - categorized variables", () => {
   });
 });
 
+describe("AgentFlows.loadFlowPlugin - Direct Output", () => {
+  function apiCall(directOutput) {
+    return {
+      type: "apiCall",
+      config: { method: "GET", url: "https://example.com", directOutput },
+    };
+  }
+
+  beforeEach(() => {
+    jest.spyOn(Telemetry, "sendTelemetry").mockResolvedValue();
+    jest.spyOn(global, "fetch").mockReset();
+  });
+
+  it.each(["false", "0", "null", "true"])(
+    "returns the API body %j directly and skips model processing",
+    async (body) => {
+      fetch.mockResolvedValueOnce(new Response(body));
+      const { fn, aibitat } = registerFlow([apiCall(true)]);
+
+      expect(await fn.handler()).toBe(body);
+      expect(aibitat.skipHandleExecution).toBe(true);
+    }
+  );
+
+  it("hands an empty API body back to the model", async () => {
+    fetch.mockResolvedValueOnce(new Response(""));
+    const { fn, aibitat } = registerFlow([apiCall(true)]);
+
+    await fn.handler();
+    expect(aibitat.skipHandleExecution).toBe(false);
+  });
+
+  it("keeps directOutput in an API response as data and runs the next block", async () => {
+    const first = { directOutput: true, result: "first" };
+    fetch
+      .mockResolvedValueOnce(Response.json(first))
+      .mockResolvedValueOnce(new Response("second"));
+    const { fn, aibitat } = registerFlow([apiCall(false), apiCall(false)]);
+
+    const reply = await fn.handler();
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(reply).results).toEqual([
+      { success: true, result: first },
+      { success: true, result: "second" },
+    ]);
+    expect(aibitat.skipHandleExecution).toBe(false);
+  });
+
+  it("reports a failed API call without enabling direct output", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    fetch.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    const { fn, aibitat } = registerFlow([apiCall(true)]);
+
+    expect(await fn.handler()).toBe(
+      "Flow execution failed: API Call failed: HTTP error! status: 503"
+    );
+    expect(aibitat.skipHandleExecution).toBe(false);
+  });
+});
+
 describe("AgentFlows.loadFlowPlugin - failure reporting", () => {
   it("returns the error of the step that failed, not the first step", async () => {
     const fn = registerFlowWithVariables([]);
@@ -205,6 +266,40 @@ describe("FlowExecutor.executeFlow - variable initialization", () => {
     const result = await executor.executeFlow(flow, { city: "New York" });
     expect(result.success).toBe(true);
     expect(result.variables.city).toBe("New York");
-    expect(result.variables.apiKey).toBe("secret");
+  });
+
+  it("keeps static variables out of the flow result", async () => {
+    const flow = {
+      config: {
+        steps: [
+          {
+            type: "start",
+            config: {
+              variables: [
+                { name: "city", value: "San Francisco", type: "optional" },
+                { name: "apiKey", value: "secret", type: "static" },
+              ],
+            },
+          },
+        ],
+      },
+    };
+
+    const executor = new FlowExecutor();
+    const result = await executor.executeFlow(flow, { city: "New York" });
+    expect(result.variables).toEqual({ city: "New York" });
+    expect(JSON.stringify(result)).not.toContain("secret");
+  });
+
+  it("masks static variable values in status messages", async () => {
+    const introspect = jest.fn();
+    const executor = new FlowExecutor();
+    executor.staticVariables = new Set(["apiKey"]);
+    executor.variables = { apiKey: "secret" };
+    executor.attachLogging(introspect, jest.fn());
+    executor.introspect("Sending body to https://example.com?key=secret");
+    expect(introspect).toHaveBeenCalledWith(
+      "Sending body to https://example.com?key=[redacted]"
+    );
   });
 });

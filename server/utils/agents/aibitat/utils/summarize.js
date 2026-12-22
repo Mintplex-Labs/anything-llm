@@ -1,5 +1,5 @@
 const pluralize = require("pluralize");
-const { getLLMProvider } = require("../../../helpers");
+const { getLLMProvider, stripThinkingFromText } = require("../../../helpers");
 const { TokenManager } = require("../../../helpers/tiktoken");
 const {
   combineAbortSignals,
@@ -21,6 +21,14 @@ const CHUNK_CONTEXT_RATIO = 0.45;
  * @type {number}
  */
 const RUNNING_SUMMARY_RATIO = 0.05;
+
+/**
+ * Fraction of the model's context window the returned key points may use.
+ * The result goes back to the agent as a single tool result, so it has to
+ * leave room for the system prompt, chat history and the agent's reply.
+ * @type {number}
+ */
+const KEY_POINTS_RATIO = 0.2;
 
 /**
  * Number of sections to summarize before pausing to check in with the
@@ -131,11 +139,13 @@ async function summarizeContent({
   const priorPointsTokenLimit = Math.floor(
     contextWindow * RUNNING_SUMMARY_RATIO
   );
+  const keyPointsTokenLimit = Math.floor(contextWindow * KEY_POINTS_RATIO);
 
   const chunks = chunkByTokens(content, tokenManager, chunkTokenLimit);
   introspect(`Content split into ${chunks.length} section(s) to summarize.`);
 
   let keyPoints = "";
+  let reasoningOnlySections = 0;
   for (let i = 0; i < chunks.length; i++) {
     if (abortSignal?.aborted) break;
 
@@ -181,12 +191,32 @@ async function summarizeContent({
       throw error;
     }
 
-    const sectionPoints = (textResponse || "").trim();
+    // Reasoning models (e.g. via Lemonade) can return a <think> block with the
+    // answer; only the points themselves belong in the accumulation.
+    const sectionPoints = stripThinkingFromText(String(textResponse || ""));
+    if (!sectionPoints) {
+      reasoningOnlySections++;
+      continue;
+    }
     keyPoints = keyPoints ? `${keyPoints}\n${sectionPoints}` : sectionPoints;
     introspect(`Captured ${countKeyPoints(keyPoints)} key points so far.`);
   }
 
-  return keyPoints;
+  // The model spent every reply on reasoning (common when the context window
+  // is too small for it to finish thinking) - fail loudly instead of handing
+  // the agent an empty result.
+  if (!keyPoints && reasoningOnlySections > 0)
+    throw new Error(
+      `The model returned only reasoning and no key points for ${pluralize("section", reasoningOnlySections, true)}. Its context window (${contextWindow} tokens) may be too small to summarize this content.`
+    );
+
+  const keyPointTokens = tokenManager.tokensFromString(keyPoints);
+  if (keyPointTokens.length <= keyPointsTokenLimit) return keyPoints;
+
+  introspect(
+    `Key points exceed ${keyPointsTokenLimit} tokens - truncating to fit the context window.`
+  );
+  return `${tokenManager.bytesFromTokens(keyPointTokens.slice(0, keyPointsTokenLimit))}\n\n[Key points were truncated to fit the context window. Later sections of the document are not fully represented.]`;
 }
 
 module.exports = { summarizeContent };

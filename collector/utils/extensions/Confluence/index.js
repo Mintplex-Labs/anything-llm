@@ -201,6 +201,39 @@ async function fetchConfluencePage({
     bypassSSL,
   });
 
+  const pageId = extractConfluencePageId(pageUrl);
+  if (pageId) {
+    const { doc, error } = await loader
+      .fetchPage(pageId)
+      .then((doc) => ({ doc, error: null }))
+      .catch((e) => ({
+        doc: null,
+        error: e.message?.split("Error:")?.[1] || e.message,
+      }));
+
+    if (error) {
+      return {
+        success: false,
+        reason: error,
+        content: null,
+      };
+    }
+
+    if (!doc?.pageContent?.trim()) {
+      return {
+        success: false,
+        reason: "Target page could not be found in Confluence space.",
+        content: null,
+      };
+    }
+
+    return {
+      success: true,
+      reason: null,
+      content: doc.pageContent,
+    };
+  }
+
   const { docs, error } = await loader
     .load()
     .then((docs) => {
@@ -237,6 +270,20 @@ async function fetchConfluencePage({
     reason: null,
     content: targetDocument.pageContent,
   };
+}
+
+/**
+ * Pulls the numeric page ID from a page URL in the loader's format
+ * (`<base>[/wiki]/spaces/<KEY>/pages/<ID>`).
+ * @param {string} pageUrl
+ * @returns {string|null}
+ */
+function extractConfluencePageId(pageUrl) {
+  try {
+    return /\/pages\/(\d+)\/?$/.exec(new URL(pageUrl).pathname)?.[1] ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**

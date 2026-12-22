@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Geplande taken",
     "model-router": "Modelrouter",
     "image-generation": "Afbeelding genereren",
+    roles: "Rollen",
   },
   login: {
     "multi-user": {
@@ -203,12 +204,6 @@ const TRANSLATIONS = {
         title: "Agent",
       },
     },
-    history: {
-      title: "Chatgeschiedenis",
-      "desc-start":
-        "Het aantal vorige chats dat in het kortetermijngeheugen van de reactie wordt opgenomen.",
-      recommend: "Aanbevolen 20. ",
-    },
     prompt: {
       title: "Prompt",
       description:
@@ -260,6 +255,23 @@ const TRANSLATIONS = {
     },
     token_limit_reached:
       "Het antwoord heeft het maximale aantal uitvoertokens bereikt. Verhoog het maximale aantal uitvoertokens van het model om langere antwoorden mogelijk te maken.",
+    no_response: "Model kon niet reageren.",
+    agent_session_exited: "Je hebt de agentsessie beëindigd.",
+    history_overflow: {
+      title: "Contextbeheer",
+      description:
+        "Wat er gebeurt als een chat niet meer in het contextvenster van het model past.",
+      compact: {
+        title: "Oudere berichten samenvatten (aanbevolen)",
+        description:
+          "Oudere berichten worden vervangen door een samenvatting, zoals /compact doet.",
+      },
+      prune: {
+        title: "De oudste berichten weglaten",
+        description:
+          "De oudste berichten worden niet meegegeven aan het model. Er wordt niets samengevat.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Vector database-identificator",
@@ -307,10 +319,27 @@ const TRANSLATIONS = {
       wait: "-- wachten op modellen --",
     },
     skill: {
-      rag: {
-        title: "RAG & langetermijngeheugen",
+      contextSearch: {
+        title: "Contextzoeken",
         description:
-          'Sta de agent toe om je lokale documenten te gebruiken om een vraag te beantwoorden of vraag de agent om stukken inhoud "te onthouden" voor langetermijngeheugenopslag.',
+          "Sta de agent toe om te zoeken in je ingebedde documenten en herinneringen om een vraag te helpen beantwoorden, en om nieuwe herinneringen op te slaan als je daarom vraagt.",
+        skills: {
+          "search-documents": {
+            title: "Ingebedde documenten",
+            description:
+              "Zoek in de documenten die in de werkplek zijn ingebed",
+          },
+          "search-memories": {
+            title: "Herinneringen",
+            description:
+              "Zoek in je wereldwijde herinneringen en die van de werkplek",
+          },
+          "save-memory": {
+            title: "Herinneringen opslaan",
+            description:
+              "Sla een herinnering van de werkplek op als je de agent vraagt iets te onthouden",
+          },
+        },
       },
       view: {
         title: "Documenten bekijken & samenvatten",
@@ -549,7 +578,7 @@ const TRANSLATIONS = {
       outlook: {
         title: "Outlook-connector",
         description:
-          "Laat uw agent in staat zijn om met Microsoft Outlook te communiceren: e-mails zoeken, threads lezen, concepten opstellen, e-mails versturen en uw inbox beheren via de Microsoft Graph API. Raadpleeg de documentatie.",
+          "Laat uw agent in staat zijn om met Microsoft Outlook te communiceren: e-mails zoeken, threads lezen, concepten opstellen, e-mails versturen en uw inbox beheren via de Microsoft Graph API. <a>Raadpleeg de documentatie</a>.",
         multiUserWarning:
           "De integratie met Outlook is niet beschikbaar in de modus voor meerdere gebruikers, vanwege veiligheidsoverwegingen. Om deze functie te gebruiken, moet u de modus voor meerdere gebruikers uitschakelen.",
         configuration: "Outlook-configuratie",
@@ -744,6 +773,8 @@ const TRANSLATIONS = {
         title: "Afbeeldingen genereren",
         description:
           "Laat de agent afbeeldingen genereren op basis van de chat, of bestaande afbeeldingen in het gesprek bewerken, met behulp van uw geconfigureerde dienst voor het genereren van afbeeldingen.",
+        noProvider:
+          "Er is geen provider voor beeldgeneratie ingesteld, dus deze vaardigheid mislukt wanneer de agent hem gebruikt. <a>Stel eerst een provider in</a>.",
       },
     },
     mcp: {
@@ -835,6 +866,35 @@ const TRANSLATIONS = {
         helper:
           "Optioneel. Gebruik een duidelijke naam zodat je deze sleutel later makkelijk kunt herkennen.",
       },
+      editTitle: "Rechten van API-sleutel bewerken",
+      save: "Opslaan",
+      scope: {
+        label: "Rechten",
+        helper: {
+          full: "Heeft toegang tot alles op deze instantie en kan alles beheren.",
+          chat: "Chatten met werkruimten en in threads, nieuwe threads starten en de chatgeschiedenis lezen.",
+          workspace:
+            'Werkruimten, hun ingesloten documenten en hun threads bijwerken of verwijderen. Voor chatten is "Chat" nodig.',
+          documents:
+            "Documenten uploaden, lezen en ordenen in de gedeelde documentopslag. Een sleutel die beperkt is tot bepaalde werkruimten kan alleen naar die werkruimten uploaden.",
+          openai:
+            "De OpenAI-compatibele endpoints gebruiken, inclusief Chat completions met de werkruimten van de sleutel.",
+          embeds: "Chat-embeds beheren en hun chats lezen.",
+          mcp: 'MCP-servers weergeven, starten, stoppen en verwijderen, en hun tools in- of uitschakelen. Een server toevoegen of bewerken vereist "Volledige toegang".',
+          users:
+            "Gebruikers, uitnodigingen en lidmaatschap van werkruimten beheren. Kan geen beheerders aanmaken of wijzigen.",
+          sso: "Inlogtokens uitgeven waarmee je inlogt als elke gebruiker, ook beheerders. Behandel deze sleutel als een sleutel met volledige toegang.",
+        },
+      },
+      workspaces: {
+        label: "Beperken tot specifieke werkruimten",
+        placeholder: "Werkruimten selecteren",
+        empty: "Geen werkruimten gevonden",
+        helper:
+          "Zonder beperking gelden de rechten van de sleutel voor alle werkruimten.",
+        instanceWide:
+          "Deze rechten werken op de hele instantie en zijn niet beperkt tot de geselecteerde werkruimten: {{scopes}}",
+      },
     },
     row: {
       copy: "API-sleutel kopiëren",
@@ -842,12 +902,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Weet je zeker dat je deze API-sleutel wilt uitschakelen?\nDaarna kan deze niet meer worden gebruikt.\n\nDeze actie kan niet ongedaan worden gemaakt.",
+      edit: "Rechten bewerken",
+      noScopes: "Geen rechten",
+      noWorkspaces: "Geen werkruimten",
     },
     table: {
       name: "Naam",
       key: "API-sleutel",
       by: "Aangemaakt Door",
       created: "Aangemaakt",
+      scope: "Rechten",
+    },
+    scopes: {
+      full: "Volledige toegang",
+      chat: "Chat",
+      workspace: "Werkruimten",
+      documents: "Documenten",
+      openai: "OpenAI-compatibel",
+      embeds: "Chat-embeds",
+      mcp: "MCP-servers",
+      users: "Gebruikers",
+      sso: "SSO",
     },
   },
   llm: {
@@ -864,6 +939,11 @@ const TRANSLATIONS = {
         model_type: "Model Type",
         default: "Standaard",
         reasoning: "Redeneren",
+        agent_api: "Agent-API",
+        agent_api_tooltip:
+          "De API die wordt gebruikt voor agentaanroepen. Houd Chat Completions aan, tenzij je deployment de Responses API vereist (bijv. GPT-6 met tools). Niet elk model of elke regio ondersteunt de Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           "Als uw implementatie een redeneermodel gebruikt (o1, o1-mini, o3-mini, enz.), stel dit dan in op 'Redeneren'. Anders kunnen uw chatverzoeken mislukken.",
       },
@@ -941,6 +1021,7 @@ const TRANSLATIONS = {
       message: "Bericht",
       response: "Reactie",
       at: "Verzonden Om",
+      feedback: "Feedback",
     },
   },
   event: {
@@ -1081,10 +1162,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Documenten",
       "data-connectors": "Gegevensconnectoren",
-      "desktop-only":
-        "Het bewerken van deze instellingen is alleen mogelijk op een desktopapparaat. Ga naar deze pagina op uw desktop om verder te gaan.",
-      dismiss: "Afwijzen",
-      editing: "Bewerken",
     },
     directory: {
       "my-documents": "Mijn documenten",
@@ -1106,6 +1183,23 @@ const TRANSLATIONS = {
       "total-documents_other": "{{count}} documenten",
       "search-results_one": "{{count}} uitkomst",
       "search-results_other": "{{count}} resultaten",
+      "in-workspace": "Op het werk",
+      "upload-files": "Bestanden uploaden",
+      "add-link": "Voeg link toe",
+      "selected-count_one": "{{count}} is geselecteerd",
+      "selected-count_other": "{{count}} is geselecteerd",
+      "move-to-folder": "Verplaats naar map",
+      "ready-to-embed_one": "{{count}} bestand is klaar om te integreren",
+      "ready-to-embed_other": "{{count}} bestanden zijn klaar om te integreren",
+      "add-to-queue": "Voeg toe aan de wachtrij",
+      staged: "Bereid om te integreren",
+      pinned: "Aangemerkt",
+      watching: "Kijken",
+      pin: "Toevoegen aan werkruimte",
+      unpin: "Verwijder van het werkgebied",
+      watch: "Houd de ontwikkelingen in de gaten.",
+      unwatch: "Stop met het volgen van veranderingen",
+      "remove-from-workspace": "Verwijder uit de werkruimte",
     },
     upload: {
       "processor-offline": "Documentverwerker niet beschikbaar",
@@ -1184,6 +1278,27 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Vat deze chat samen om het contextvenster vrij te maken.",
+    compaction: {
+      compact_chat: "Vat de chat samen om ruimte vrij te maken",
+      summarized: "Chat samengevat",
+      tokens: "~{{tokens}} tokens",
+      summarizing: "Chat wordt samengevat...",
+      summarizing_step: "Chat wordt samengevat ({{step}} van {{steps}})...",
+      title: "Samenvatting van de chat",
+      description:
+        "De berichten hierboven worden nog steeds weergegeven, maar het model krijgt in plaats daarvan deze samenvatting.",
+      chats_summarized: "Samengevatte chats",
+      tokens_saved: "Bespaarde tokens",
+      before: "Voor",
+      after: "Na",
+      stopped: "Het samenvatten is gestopt. Je chat is niet gewijzigd.",
+      failed: "De chat kon niet worden samengevat.",
+    },
+    loading_chat_history: "Chatgeschiedenis laden...",
+    loading_chat_recalling: "Ons gesprek ophalen...",
+    loading_chat_remembering: "Herinneren waar we het over hadden...",
     send_message: "Een bericht verzenden",
     attach_file: "Een bestand aan deze chat toevoegen",
     text_size: "Tekstgrootte wijzigen.",
@@ -1275,6 +1390,34 @@ const TRANSLATIONS = {
       batch_submit_all: "Verzend alle",
       batch_next: "Volgende",
       answer_skipped: "[gebruiker heeft overgeslagen]",
+      email: {
+        send_title: "E-mail verzenden",
+        reply_title: "Antwoord verzenden",
+        draft_title: "Concept maken",
+        draft_reply_title: "Antwoordconcept maken",
+        update_draft_title: "Concept bijwerken",
+        send_draft_title: "Concept verzenden",
+        via_provider: "via {{provider}}",
+        to: "Aan:",
+        subject: "Onderwerp:",
+        add_recipient: "Ontvanger toevoegen",
+        remove_recipient: "{{email}} verwijderen",
+        edit: "Bewerken",
+        done: "Klaar",
+        deny: "Weigeren",
+        sent_to: "Aan {{recipients}}",
+        sent: "Verzonden",
+        saved_to: "Concept opgeslagen · Aan {{recipients}}",
+        saved: "Concept opgeslagen",
+        attachment_one: "{{count}} bijlage",
+        attachment_other: "{{count}} bijlagen",
+        not_sent_denied: "Niet verzonden · de agent is gevraagd te stoppen",
+        not_sent_timeout: "Niet verzonden · geen tijdig antwoord",
+        not_saved_denied: "Niet opgeslagen · de agent is gevraagd te stoppen",
+        not_saved_timeout: "Niet opgeslagen · geen tijdig antwoord",
+        show_preview: "E-mail tonen",
+        hide_preview: "E-mail verbergen",
+      },
     },
     custom_skills: "Aangepaste vaardigheden",
     agent_flows: "Stroom van agenten",
@@ -1284,16 +1427,10 @@ const TRANSLATIONS = {
     sub_skills: "Specifieke vaardigheden",
     memories: {
       title: "Herinneringen",
-      empty:
-        "Tot nu toe zijn er geen herinneringen. Naarmate je meer interactie hebt met de chatbot, zullen er meer herinneringen worden gevuld.",
+      empty: "Nog geen herinneringen. Vraag de agent iets te onthouden, of",
       empty_cta: "creëer een nieuwe herinnering",
       tab_workspace: "Werkplek",
       tab_global: "Wereldwijd",
-      toggle: {
-        label: "Activeer personalisatie",
-        description:
-          "Laat uw assistent informatie over u of deze werkplek onthouden en deze gebruiken in gesprekken.",
-      },
       auto_extraction: {
         label: "Automatische herinneringen",
         description:
@@ -1340,6 +1477,21 @@ const TRANSLATIONS = {
       cancel: "Annuleren",
       confirm: "Vervolg",
     },
+    context_window: {
+      title: "Contextvenster",
+      usage: "{{used}} / {{window}} tokens",
+      estimates: "Het aantal tokens is een schatting.",
+      parts: {
+        system: "Systeemprompt",
+        tools: "Tooldefinities",
+        chat: "Chatberichten",
+        files: "Bestanden en documenten",
+        other: "Overig (tool- en zoekresultaten, herinneringen)",
+      },
+      attached_files: "Bijgevoegde bestanden ({{count}})",
+      tokens: "{{tokens}} tokens",
+      no_files: "Geen bestanden toegevoegd",
+    },
   },
   profile_settings: {
     edit_account: "Account bewerken",
@@ -1370,6 +1522,12 @@ const TRANSLATIONS = {
       title: "Branding & Whitelabeling",
       description:
         "Geef uw AnythingLLM-instantie een whitelabel met uw eigen branding.",
+      tabs: {
+        identity: "Identiteit",
+        colors: "Kleuren",
+        sidebar: "Zijbalk",
+        browser: "Browser",
+      },
     },
     chat: {
       title: "Chat",
@@ -1452,6 +1610,36 @@ const TRANSLATIONS = {
         title: "Schakel automatische scrollfunctie uit",
         description:
           "Schakel het automatische scrollen naar het einde van de chat uit wanneer er nieuwe berichten worden ontvangen.",
+      },
+      palette: {
+        title: "Kleurenpalet",
+        description:
+          "Kies een kleurenpalet. Dit geldt zowel voor de lichte als de donkere modus.",
+        enforced:
+          "Uw beheerder heeft het kleurenpalet voor deze instantie ingesteld.",
+        "default-badge": "Standaard",
+      },
+      "instance-palettes": {
+        title: "Kleurenpaletten",
+        description:
+          "Klik op een palet om het de standaard te maken voor iedereen in deze instantie. Aangepaste paletten bestaan uit een hoofdkleur, die de achtergrond, zijbalk en inhoud kleurt, en een accentkleur voor knoppen en links.",
+        new: "Nieuw palet",
+        edit: "Palet bewerken",
+        delete: "Palet verwijderen",
+        name: "Naam van het palet",
+        "name-required": "Geef het palet een naam.",
+        colors: {
+          main: "Hoofdkleur",
+          accent: "Accentkleur",
+        },
+        "preview-note":
+          'Wijzigingen worden in de hele app als voorbeeld getoond en opgeslagen wanneer u op "Gereed" klikt.',
+        done: "Gereed",
+        cancel: "Annuleren",
+        enforce: "Standaardpalet afdwingen",
+        "enforce-description":
+          "Iedereen in deze instantie gebruikt het standaardpalet en kan het niet wijzigen.",
+        "save-failed": "Kon de kleurenpaletten niet opslaan: {{error}}",
       },
     },
   },
@@ -2054,6 +2242,182 @@ const TRANSLATIONS = {
       description:
         "Dit kan even duren. Het zal hier verschijnen zodra het klaar is.",
       aborted: "Het genereren van het beeld is afgebroken.",
+    },
+  },
+  roles: {
+    title: "Rollen",
+    description:
+      "Elke gebruiker heeft één rol. De ingebouwde rollen kunnen niet worden gewijzigd. Een aangepaste rol kan chatten in de werkruimten waaraan de gebruikers zijn toegevoegd, plus de rechten die je kiest. Alleen beheerders kunnen rollen beheren. Als je een aangepaste rol verwijdert, worden de gebruikers teruggezet naar de standaardrol.",
+    "new-role": "Nieuwe rol",
+    table: {
+      role: "Rol",
+      permissions: "Rechten",
+      users: "Gebruikers",
+    },
+    "built-in": "Ingebouwd",
+    "chat-only": "Alleen chatten.",
+    edit: "Bewerken",
+    delete: "Verwijderen",
+    "delete-confirm": "Weet je zeker dat je de rol {{role}} wilt verwijderen?",
+    "delete-users-note":
+      "Gebruikers met deze rol: {{count}}. Zij worden standaardgebruikers.",
+    "delete-irreversible": "Deze actie kan niet ongedaan worden gemaakt.",
+    deleted: "Rol verwijderd.",
+    builtin: {
+      admin: {
+        label: "Beheerder",
+        summary: "Kan alles in het systeem zien en doen.",
+      },
+      manager: {
+        label: "Manager",
+        summary:
+          "Heeft alle werkruimte- en gebruikersrechten. Kan LLM-, vectordatabase-, embedder- of andere verbindingen niet wijzigen.",
+      },
+      default: {
+        label: "Standaard",
+        summary:
+          "Kan alleen chats met bestandsbijlagen versturen in werkruimten waaraan ze zijn toegevoegd.",
+      },
+    },
+    modal: {
+      "create-title": "Een rol maken",
+      "edit-title": "Rol {{role}} bewerken",
+      name: "Rolnaam",
+      "name-placeholder": "Documentuploader",
+      permissions: "Rechten",
+      "permissions-hint":
+        "Gebruikers met deze rol kunnen altijd chatten in de werkruimten waaraan ze zijn toegevoegd. Kies wat ze daarnaast kunnen doen.",
+      error: "Fout: {{error}}",
+      cancel: "Annuleren",
+      save: "Rol opslaan",
+      create: "Rol maken",
+    },
+    hint: {
+      title: "Rechten",
+      chat: "Kan chatten in werkruimten waaraan ze zijn toegevoegd.",
+      "no-providers":
+        "Kan LLM-, vectordatabase-, embedder- of andere verbindingen niet wijzigen.",
+    },
+    groups: {
+      workspace: {
+        title: "Werkruimten en gebruikers",
+        description:
+          "Een manager heeft al deze rechten. Een standaardgebruiker voegt alleen bestanden toe aan chats.",
+      },
+      system: {
+        title: "Systeembeheer",
+        description:
+          "Alleen beheerders hebben deze rechten standaard. Geef ze zorgvuldig uit.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Alle werkruimten openen",
+        description:
+          "Elke werkruimte openen zonder eraan toegevoegd te zijn. Zonder dit recht bereikt de rol alleen de werkruimten waarvan een gebruiker lid is, en gelden de andere werkruimterechten alleen daar.",
+      },
+      workspacesCreate: {
+        title: "Werkruimten maken",
+        description: "Nieuwe werkruimten maken. De maker wordt lid.",
+      },
+      workspacesManage: {
+        title: "Werkruimte-instellingen beheren",
+        description:
+          "De instellingen en prompt van een werkruimte wijzigen, de vectordatabase opnieuw instellen of de werkruimte verwijderen.",
+      },
+      workspacesMembers: {
+        title: "Werkruimteleden beheren",
+        description: "Kiezen welke gebruikers bij een werkruimte horen.",
+      },
+      documentsAttach: {
+        title: "Bestanden aan chats toevoegen",
+        description:
+          "Bestanden en afbeeldingen aan een chat toevoegen. Ze worden alleen voor die chat gelezen en niet aan de documenten van de werkruimte toegevoegd. Standaardgebruikers hebben dit recht.",
+      },
+      documentsManage: {
+        title: "Werkruimtedocumenten beheren",
+        description:
+          "Documenten uploaden en in de kennisbank van een werkruimte inbedden, ze verwijderen en datconnectors gebruiken. De documentbibliotheek is gedeeld, dus deze rol ziet elk geüpload document op de instantie.",
+      },
+      usersManage: {
+        title: "Gebruikers beheren",
+        description:
+          "Gebruikers maken, bewerken, opschorten en verwijderen. Ze kunnen alleen rollen toekennen met niet meer rechten dan hun eigen rol, en kunnen nooit een beheerder aanpassen.",
+      },
+      invitesManage: {
+        title: "Uitnodigingen beheren",
+        description: "Uitnodigingslinks maken en deactiveren.",
+      },
+      chatsViewAll: {
+        title: "Alle chats bekijken",
+        description:
+          "De chats van elke gebruiker bekijken, exporteren en verwijderen.",
+      },
+      customizationManage: {
+        title: "De instantie aanpassen",
+        description:
+          "De naam, het logo, de voettekstlinks en andere weergave-instellingen van de instantie wijzigen.",
+      },
+      browserExtensionManage: {
+        title: "De browserextensie gebruiken",
+        description: "Browserextensie-API-sleutels maken en gebruiken.",
+      },
+      localModelsManage: {
+        title: "Ingebouwde modellen beheren",
+        description:
+          "Modellen voor de ingebouwde LLM-engine downloaden en verwijderen, waar die is ingeschakeld.",
+      },
+      aiProvidersManage: {
+        title: "AI-providers beheren",
+        description:
+          "De instellingen voor LLM, vectordatabase, embedder, tekst splitsen, afbeeldingsgeneratie, spraak en transcriptie wijzigen, en modelrouters.",
+        warning:
+          "Dit bepaalt waarheen elke chat en elk document op de instantie wordt gestuurd, en laat de providerinstellingen zien.",
+      },
+      defaultSystemPromptManage: {
+        title: "Standaard systeemprompt beheren",
+        description:
+          "De systeemprompt wijzigen waarmee nieuwe werkruimten beginnen.",
+      },
+      promptVariablesManage: {
+        title: "Systeempromptvariabelen beheren",
+        description: "Systeempromptvariabelen maken, bewerken en verwijderen.",
+      },
+      agentSkillsManage: {
+        title: "Agent Vaardigheden beheren",
+        description:
+          "Agent Vaardigheden voor de instantie aan- en uitzetten en configureren, en agentstromen, MCP-servers en geïmporteerde vaardigheden beheren.",
+        warning:
+          "MCP-servers en geïmporteerde vaardigheden voeren code uit op de server, dus dit komt dicht bij beheerderstoegang.",
+      },
+      communityHubManage: {
+        title: "De Community Hub gebruiken",
+        description:
+          "De instantie verbinden met de Community Hub en items importeren of publiceren.",
+        warning:
+          "Geïmporteerde Agent Vaardigheden voeren code uit op de server.",
+      },
+      embedsManage: {
+        title: "Chat Inbedden beheren",
+        description:
+          "Chat-inbedwidgets voor elke werkruimte maken, bewerken en verwijderen, en hun chats bekijken en exporteren.",
+      },
+      eventLogsManage: {
+        title: "Gebeurtenislogboeken bekijken",
+        description:
+          "De gebeurtenislogboeken van de instantie bekijken en wissen.",
+      },
+      apiKeysManage: {
+        title: "Ontwikkelaar API-sleutels beheren",
+        description: "Ontwikkelaar API-sleutels maken en verwijderen.",
+        warning:
+          "Een ontwikkelaar API-sleutel kan alles wat een beheerder kan, inclusief beheerders aanmaken.",
+      },
+      mobileManage: {
+        title: "AnythingLLM Mobile beheren",
+        description:
+          "AnythingLLM Mobile-apparaten koppelen en verwijderen. Een gekoppeld apparaat handelt als de gebruiker die het heeft gekoppeld.",
+      },
     },
   },
 };

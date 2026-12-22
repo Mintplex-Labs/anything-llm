@@ -1,8 +1,8 @@
 const ImportedPlugin = require("../../utils/agents/imported");
 const { reqBody } = require("../../utils/http");
 const {
-  flexUserRoleValid,
-  ROLES,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../../utils/middleware/multiUserProtected");
 const { validatedRequest } = require("../../utils/middleware/validatedRequest");
 
@@ -11,7 +11,7 @@ function importedAgentPluginEndpoints(app) {
 
   app.post(
     "/experimental/agent-plugins/:hubId/toggle",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.agentSkillsManage)],
     (request, response) => {
       try {
         const { hubId } = request.params;
@@ -29,7 +29,7 @@ function importedAgentPluginEndpoints(app) {
 
   app.post(
     "/experimental/agent-plugins/:hubId/config",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.agentSkillsManage)],
     (request, response) => {
       try {
         const { hubId } = request.params;
@@ -48,7 +48,7 @@ function importedAgentPluginEndpoints(app) {
 
   app.delete(
     "/experimental/agent-plugins/:hubId",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.agentSkillsManage)],
     async (request, response) => {
       try {
         const { hubId } = request.params;

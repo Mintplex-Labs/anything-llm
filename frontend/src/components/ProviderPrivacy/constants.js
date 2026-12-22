@@ -248,6 +248,13 @@ const LLM_PROVIDER_PRIVACY_MAP = {
     ],
     logo: LemonadeLogo,
   },
+  embedded_lemonade: {
+    name: "Built-in",
+    description: [
+      "Your model and chats are only accessible on the server running AnythingLLM.",
+    ],
+    logo: AnythingLLMIcon,
+  },
   omlx: {
     name: "oMLX",
     description: [
@@ -282,11 +289,6 @@ const VECTOR_DB_PROVIDER_PRIVACY_MAP = {
       "Your vectors and document text are stored on your Chroma instance.",
       "Access to your instance is managed by you.",
     ],
-    logo: ChromaLogo,
-  },
-  chromacloud: {
-    name: "Chroma Cloud",
-    policyUrl: "https://www.trychroma.com/privacy",
     logo: ChromaLogo,
   },
   pinecone: {

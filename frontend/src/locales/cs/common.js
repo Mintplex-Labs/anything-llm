@@ -121,6 +121,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Naplánované úlohy",
     "model-router": "Modelový router",
     "image-generation": "Generování obrázků",
+    roles: "Role",
   },
   login: {
     "multi-user": {
@@ -247,12 +248,6 @@ const TRANSLATIONS = {
         title: "Zástupce",
       },
     },
-    history: {
-      title: "Historie chatu",
-      "desc-start":
-        "Počet předchozích chatů, které budou zahrnuty do krátkodobé paměti odpovědi.",
-      recommend: "Doporučeno 20. ",
-    },
     prompt: {
       title: "Systémová výzva",
       description:
@@ -303,6 +298,22 @@ const TRANSLATIONS = {
     },
     token_limit_reached:
       "Odpověď dosáhla maximálního limitu tokenů. Zvyšte maximální počet tokenů, které model může generovat, aby bylo možné získat delší odpovědi.",
+    no_response: "Model nedokázal odpovědět.",
+    agent_session_exited: "Ukončili jste relaci agenta.",
+    history_overflow: {
+      title: "Správa kontextu",
+      description:
+        "Co se stane, když se chat už nevejde do kontextového okna modelu.",
+      compact: {
+        title: "Shrnout starší zprávy (doporučeno)",
+        description:
+          "Starší zprávy se nahradí shrnutím, stejně jako při použití /compact.",
+      },
+      prune: {
+        title: "Vynechat nejstarší zprávy",
+        description: "Nejstarší zprávy se modelu nepředají. Nic se neshrnuje.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identifikátor vektorové databáze",
@@ -350,10 +361,26 @@ const TRANSLATIONS = {
       wait: "-- čekání na modely --",
     },
     skill: {
-      rag: {
-        title: "RAG a dlouhodobá paměť",
+      contextSearch: {
+        title: "Vyhledávání v kontextu",
         description:
-          'Umožněte agentovi využívat vaše místní dokumenty k odpovědi na dotaz nebo požádejte agenta, aby si "zapamatoval" části obsahu pro dlouhodobé načítání.',
+          "Umožněte agentovi prohledávat vložené dokumenty a paměti, aby pomohl zodpovědět dotaz, a ukládat nové paměti, když o to požádáte.",
+        skills: {
+          "search-documents": {
+            title: "Vložené dokumenty",
+            description: "Prohledávat dokumenty vložené do pracovního prostoru",
+          },
+          "search-memories": {
+            title: "Paměti",
+            description:
+              "Prohledávat globální paměti i paměti pracovního prostoru",
+          },
+          "save-memory": {
+            title: "Ukládat paměti",
+            description:
+              "Uložit paměť pracovního prostoru, když agenta požádáte, aby si něco zapamatoval",
+          },
+        },
       },
       view: {
         title: "Zobrazit a shrnout dokumenty",
@@ -782,6 +809,8 @@ const TRANSLATIONS = {
         title: "Generovat obrázky",
         description:
           "Nechte, aby agent generoval obrázky z chatu nebo upravoval obrázky přiložené ke konverzaci pomocí vašeho nakonfigurovaného poskytovatele pro generování obrázků.",
+        noProvider:
+          "Není nastaven žádný poskytovatel generování obrázků, takže tato dovednost selže, když ji agent použije. Nejprve <a>nastavte poskytovatele</a>.",
       },
     },
     mcp: {
@@ -857,6 +886,12 @@ const TRANSLATIONS = {
       title: "Značení a bílé označení",
       description:
         "Bílé označení instance AnythingLLM pomocí vlastního značení.",
+      tabs: {
+        identity: "Identita",
+        colors: "Barvy",
+        sidebar: "Boční panel",
+        browser: "Webový prohlížeč",
+      },
     },
     chat: {
       title: "Chat",
@@ -939,6 +974,34 @@ const TRANSLATIONS = {
         description:
           "Vypněte automatické posouvání dolů v chatu při přijetí nových zpráv.",
       },
+      palette: {
+        title: "Paleta barev",
+        description: "Vyberte barevnou paletu. Platí pro světlý i tmavý režim.",
+        enforced: "Administrátor pro danou instanci nastavil paletu barev.",
+        "default-badge": "Výchozí",
+      },
+      "instance-palettes": {
+        title: "Palety barev",
+        description:
+          "Kliknutím na paletu ji nastavíte jako výchozí pro všechny uživatele v této instanci. Vlastní palety obsahují hlavní barvu, která se použije na pozadí, boční lištu a obsah, a také akcentní barvu pro tlačítka a odkazy.",
+        new: "Nová paleta",
+        edit: "Upravit paletu",
+        delete: "Smazat paletu",
+        name: "Název palety",
+        "name-required": "Přiřaďte paletě název.",
+        colors: {
+          main: "Hlavní barva",
+          accent: "Barva zvýraznění",
+        },
+        "preview-note":
+          "Změny jsou zobrazeny v aplikaci a jsou uloženy, jakmile kliknete na tlačítko „Hotovo“.",
+        done: "Hotovo",
+        cancel: "Zrušit",
+        enforce: "Vynutit výchozí paletu",
+        "enforce-description":
+          "Všichni v této instanci používají výchozí paletu a nemohou ji změnit.",
+        "save-failed": "Palety barev se nepodařilo uložit: {{error}}",
+      },
     },
   },
   api: {
@@ -965,6 +1028,35 @@ const TRANSLATIONS = {
         helper:
           "Volitelné. Použijte přívětivý název, abyste klíč později snadno rozpoznali.",
       },
+      editTitle: "Upravit oprávnění klíče API",
+      save: "Uložit",
+      scope: {
+        label: "Oprávnění",
+        helper: {
+          full: "Může přistupovat ke všemu v této instanci a vše spravovat.",
+          chat: "Chatovat s pracovními prostory a ve vláknech, zakládat nová vlákna a číst historii chatu.",
+          workspace:
+            "Aktualizovat nebo mazat pracovní prostory, jejich vložené dokumenty a vlákna. Pro chatování je potřeba oprávnění „Chat“.",
+          documents:
+            "Nahrávat, číst a třídit dokumenty ve sdíleném úložišti dokumentů. Klíč omezený na konkrétní pracovní prostory může nahrávat jen do nich.",
+          openai:
+            "Používat koncové body kompatibilní s OpenAI, včetně Chat completions v pracovních prostorech klíče.",
+          embeds: "Spravovat vložené chaty a číst jejich konverzace.",
+          mcp: "Vypisovat, spouštět, zastavovat a odebírat servery MCP a zapínat či vypínat jejich nástroje. Přidání nebo úprava serveru vyžaduje „Plný přístup“.",
+          users:
+            "Spravovat uživatele, pozvánky a členství v pracovních prostorech. Nemůže vytvářet ani měnit administrátory.",
+          sso: "Vydávat přihlašovací tokeny, které přihlásí jako libovolného uživatele, včetně administrátorů. Zacházejte s tímto klíčem jako s klíčem s plným přístupem.",
+        },
+      },
+      workspaces: {
+        label: "Omezit na konkrétní pracovní prostory",
+        placeholder: "Vyberte pracovní prostory",
+        empty: "Nebyly nalezeny žádné pracovní prostory",
+        helper:
+          "Bez omezení platí oprávnění klíče pro všechny pracovní prostory.",
+        instanceWide:
+          "Tato oprávnění působí na celou instanci a nejsou omezena na vybrané pracovní prostory: {{scopes}}",
+      },
     },
     row: {
       copy: "Kopírovat API klíč",
@@ -972,12 +1064,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Opravdu chcete deaktivovat tento API klíč?\nPoté už nebude možné jej používat.\n\nTuto akci nelze vrátit zpět.",
+      edit: "Upravit oprávnění",
+      noScopes: "Žádná oprávnění",
+      noWorkspaces: "Žádné pracovní prostory",
     },
     table: {
       name: "Název",
       key: "API klíč",
       by: "Vytvořil",
       created: "Vytvořeno",
+      scope: "Oprávnění",
+    },
+    scopes: {
+      full: "Plný přístup",
+      chat: "Chat",
+      workspace: "Pracovní prostory",
+      documents: "Dokumenty",
+      openai: "Kompatibilní s OpenAI",
+      embeds: "Vložené chaty",
+      mcp: "Servery MCP",
+      users: "Uživatelé",
+      sso: "SSO",
     },
   },
   llm: {
@@ -996,6 +1103,11 @@ const TRANSLATIONS = {
           "Pokud vaše nasazení používá model uvažování (o1, o1-mini, o3-mini atd.), nastavte to na 'Uvažování'. Jinak se vaše požadavky chatu mohou selhat.",
         default: "Výchozí",
         reasoning: "Uvažování",
+        agent_api: "API agenta",
+        agent_api_tooltip:
+          "API používané pro volání agenta. Ponechte Chat Completions, pokud vaše nasazení nevyžaduje Responses API (např. GPT-6 s nástroji). Ne každý model nebo region podporuje Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
       },
     },
   },
@@ -1069,6 +1181,7 @@ const TRANSLATIONS = {
       message: "Zpráva",
       response: "Odpověď",
       at: "Odesláno v",
+      feedback: "Zpětná vazba",
     },
   },
   security: {
@@ -1241,10 +1354,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Dokumenty",
       "data-connectors": "Datové konektory",
-      "desktop-only":
-        "Úprava těchto nastavení je k dispozici pouze na stolním zařízení. Chcete-li pokračovat, přístupujte na tuto stránku na svém stolním počítači.",
-      dismiss: "Odmítnout",
-      editing: "Úprava",
     },
     directory: {
       "my-documents": "Mé dokumenty",
@@ -1266,6 +1375,23 @@ const TRANSLATIONS = {
       "total-documents_other": "{{count}} dokumenty",
       "search-results_one": "{{count}} výsledek",
       "search-results_other": "{{count}} výsledky",
+      "in-workspace": "V pracovním prostředí",
+      "upload-files": "Nahrajte soubory",
+      "add-link": "Přidat odkaz",
+      "selected-count_one": "{{count}} vybráno",
+      "selected-count_other": "{{count}} vybráno",
+      "move-to-folder": "Přesunout do složky",
+      "ready-to-embed_one": "Soubor {{count}} je připraven k vložení.",
+      "ready-to-embed_other": "Soubory {{count}} jsou připraveny k vložení.",
+      "add-to-queue": "Přidat do fronty",
+      staged: "Připraven k vložení",
+      pinned: "Označeno",
+      watching: "Sledování",
+      pin: "Uložení do pracovního prostoru",
+      unpin: "Odstranit z pracovního prostoru",
+      watch: "Sledujte změny",
+      unwatch: "Přestaňte sledovat změny.",
+      "remove-from-workspace": "Odstraňte z pracovní plochy",
     },
     upload: {
       "processor-offline": "Procesor dokumentů nedostupný",
@@ -1331,6 +1457,27 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Shrňte tento chat a uvolněte jeho kontextové okno",
+    compaction: {
+      compact_chat: "Shrnout chat a uvolnit místo",
+      summarized: "Chat byl shrnut",
+      tokens: "~{{tokens}} tokenů",
+      summarizing: "Chat se shrnuje...",
+      summarizing_step: "Chat se shrnuje ({{step}} z {{steps}})...",
+      title: "Shrnutí chatu",
+      description:
+        "Zprávy nad tímto bodem jsou stále zobrazeny, ale model místo nich dostává toto shrnutí.",
+      chats_summarized: "Shrnuté zprávy",
+      tokens_saved: "Ušetřené tokeny",
+      before: "Před",
+      after: "Po",
+      stopped: "Shrnování bylo zastaveno. Váš chat nebyl změněn.",
+      failed: "Chat se nepodařilo shrnout.",
+    },
+    loading_chat_history: "Načítání historie chatu...",
+    loading_chat_recalling: "Obnovuji náš rozhovor...",
+    loading_chat_remembering: "Vzpomínám, o čem jsme mluvili...",
     attachments_processing: "Přílohy se zpracovávají. Prosím čekejte...",
     send_message: "Odeslat zprávu",
     attach_file: "Přiložit soubor k tomuto chatu",
@@ -1419,6 +1566,34 @@ const TRANSLATIONS = {
       batch_submit_all: "Zašlete vše",
       batch_next: "Další",
       answer_skipped: "[uživatel přeskočil]",
+      email: {
+        send_title: "Odeslat e-mail",
+        reply_title: "Odeslat odpověď",
+        draft_title: "Vytvořit koncept",
+        draft_reply_title: "Vytvořit koncept odpovědi",
+        update_draft_title: "Aktualizovat koncept",
+        send_draft_title: "Odeslat koncept",
+        via_provider: "přes {{provider}}",
+        to: "Komu:",
+        subject: "Předmět:",
+        add_recipient: "Přidat příjemce",
+        remove_recipient: "Odebrat {{email}}",
+        edit: "Upravit",
+        done: "Hotovo",
+        deny: "Zamítnout",
+        sent_to: "Komu: {{recipients}}",
+        sent: "Odesláno",
+        saved_to: "Koncept uložen · Komu: {{recipients}}",
+        saved: "Koncept uložen",
+        attachment_one: "Přílohy: {{count}}",
+        attachment_other: "Přílohy: {{count}}",
+        not_sent_denied: "Neodesláno · agentovi bylo řečeno, aby přestal",
+        not_sent_timeout: "Neodesláno · žádná odpověď včas",
+        not_saved_denied: "Neuloženo · agentovi bylo řečeno, aby přestal",
+        not_saved_timeout: "Neuloženo · žádná odpověď včas",
+        show_preview: "Zobrazit e-mail",
+        hide_preview: "Skrýt e-mail",
+      },
     },
     custom_skills: "Vlastní dovednosti",
     agent_flows: "Toky agentů",
@@ -1429,15 +1604,10 @@ const TRANSLATIONS = {
     memories: {
       title: "Paměti",
       empty:
-        "Dosud žádné vzpomínky. Jak budete více komunikovat s chatbotem, budou se postupně objevovat další.",
-      empty_cta: "vytvořit nový paměťový záznam",
+        "Zatím žádné vzpomínky. Požádejte agenta, aby si něco zapamatoval, nebo",
+      empty_cta: "vytvořte nový paměťový záznam",
       tab_workspace: "Pracovní prostor",
       tab_global: "Globální",
-      toggle: {
-        label: "Povolte personalizaci",
-        description:
-          "Nechte svého asistenta, aby si vybavil informace o vás nebo o tomto pracovním prostoru a použil je při konverzaci.",
-      },
       auto_extraction: {
         label: "Automatické vzpomínky",
         description:
@@ -1481,6 +1651,21 @@ const TRANSLATIONS = {
         "Chystáte se tuto konverzaci ukončit. To způsobí zastavení generování odpovědí modelem a není možné ji obnovit.",
       cancel: "Zrušit",
       confirm: "Pokračujte",
+    },
+    context_window: {
+      title: "Kontextové okno",
+      usage: "{{used}} / {{window}} tokenů",
+      estimates: "Počty tokenů jsou odhady.",
+      parts: {
+        system: "Systémová výzva",
+        tools: "Definice nástrojů",
+        chat: "Zprávy v chatu",
+        files: "Soubory a dokumenty",
+        other: "Ostatní (výsledky nástrojů a vyhledávání, vzpomínky)",
+      },
+      attached_files: "Přiložené soubory ({{count}})",
+      tokens: "{{tokens}} tokenů",
+      no_files: "Žádné přiložené soubory",
     },
   },
   profile_settings: {
@@ -2030,6 +2215,179 @@ const TRANSLATIONS = {
       description:
         "To může trvat nějakou dobu. Jakmile bude k dispozici, zobrazí se zde.",
       aborted: "Generování obrázku bylo přerušeno.",
+    },
+  },
+  roles: {
+    title: "Role",
+    description:
+      "Každý uživatel má jednu roli. Vestavěné role nelze měnit. Vlastní role může chatovat v pracovních prostorech, do kterých jsou její uživatelé přidáni, a v oprávněních, která vyberete. Role spravovat mohou pouze správci. Při smazání vlastní role se její uživatelé vrátí do výchozí role.",
+    "new-role": "Nová role",
+    table: {
+      role: "Role",
+      permissions: "Oprávnění",
+      users: "Uživatelé",
+    },
+    "built-in": "Vestavěné",
+    "chat-only": "Pouze chat.",
+    edit: "Upravit",
+    delete: "Smazat",
+    "delete-confirm": "Opravdu chcete smazat roli {{role}}?",
+    "delete-users-note":
+      "Uživatelé s touto rolí: {{count}}. Stanou se výchozími uživateli.",
+    "delete-irreversible": "Tuto akci nelze vrátit zpět.",
+    deleted: "Role byla smazána.",
+    builtin: {
+      admin: {
+        label: "Správce",
+        summary: "Může v systému vidět a dělat všechno.",
+      },
+      manager: {
+        label: "Manažer",
+        summary:
+          "Má všechna oprávnění pro pracovní prostory a uživatele. Nemůže měnit připojení k LLM, vektorové databázi, embeddingu ani další připojení.",
+      },
+      default: {
+        label: "Výchozí",
+        summary:
+          "Může pouze odesílat chaty s přílohami v pracovních prostorech, do kterých je přidán.",
+      },
+    },
+    modal: {
+      "create-title": "Vytvořit roli",
+      "edit-title": "Upravit roli {{role}}",
+      name: "Název role",
+      "name-placeholder": "Nahrávač dokumentů",
+      permissions: "Oprávnění",
+      "permissions-hint":
+        "Uživatelé s touto rolí mohou vždy chatovat v pracovních prostorech, do kterých jsou přidáni. Vyberte, co dalšího mohou dělat.",
+      error: "Chyba: {{error}}",
+      cancel: "Zrušit",
+      save: "Uložit roli",
+      create: "Vytvořit roli",
+    },
+    hint: {
+      title: "Oprávnění",
+      chat: "Může odesílat chaty v pracovních prostorech, do kterých je přidán.",
+      "no-providers":
+        "Nelze měnit připojení k LLM, vektorové databázi, embeddingu ani další připojení.",
+    },
+    groups: {
+      workspace: {
+        title: "Pracovní prostory a uživatelé",
+        description:
+          "Manažer má všechna tato oprávnění. Výchozí uživatel pouze připojuje soubory k chatům.",
+      },
+      system: {
+        title: "Správa systému",
+        description:
+          "Tato oprávnění mají ve výchozím nastavení pouze správci. Udělujte je opatrně.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Přístup do všech pracovních prostorů",
+        description:
+          "Otevřít každý pracovní prostor, aniž by v něm uživatel byl členem. Bez tohoto oprávnění se role dostane pouze do pracovních prostorů, jejichž je uživatel členem, a jeho další oprávnění pro pracovní prostory se uplatní jen tam.",
+      },
+      workspacesCreate: {
+        title: "Vytvářet pracovní prostory",
+        description: "Vytvářet nové pracovní prostory. Tvůrce se stane členem.",
+      },
+      workspacesManage: {
+        title: "Spravovat nastavení pracovního prostoru",
+        description:
+          "Měnit nastavení a výzvu pracovního prostoru, resetovat jeho vektorovou databázi nebo ho smazat.",
+      },
+      workspacesMembers: {
+        title: "Spravovat členy pracovního prostoru",
+        description: "Vybírat, kteří uživatelé patří do pracovního prostoru.",
+      },
+      documentsAttach: {
+        title: "Připojovat soubory k chatům",
+        description:
+          "Připojovat soubory a obrázky k chatu. Jsou čteny pouze pro tento chat a nejsou přidány do dokumentů pracovního prostoru. Výchozí uživatelé toto oprávnění mají.",
+      },
+      documentsManage: {
+        title: "Spravovat dokumenty pracovního prostoru",
+        description:
+          "Nahrávat a vkládat dokumenty do znalostní báze pracovního prostoru, odebírat je a používat konektory dat. Knihovna dokumentů je sdílená, takže tato role vidí každý nahraný dokument v instanci.",
+      },
+      usersManage: {
+        title: "Spravovat uživatele",
+        description:
+          "Vytvářet, upravovat, pozastavovat a mazat uživatele. Mohou přidělovat pouze role, které nemají víc oprávnění než oni sami, a nikdy nemohou zasahovat do správce.",
+      },
+      invitesManage: {
+        title: "Spravovat pozvánky",
+        description: "Vytvářet a deaktivovat odkazy na pozvánky.",
+      },
+      chatsViewAll: {
+        title: "Zobrazit všechny chaty",
+        description: "Zobrazovat, exportovat a mazat chaty všech uživatelů.",
+      },
+      customizationManage: {
+        title: "Přizpůsobit instanci",
+        description:
+          "Měnit název, logo, odkazy v patičce a další nastavení vzhledu instance.",
+      },
+      browserExtensionManage: {
+        title: "Používat rozšíření prohlížeče",
+        description: "Vytvářet a používat klíče API pro rozšíření prohlížeče.",
+      },
+      localModelsManage: {
+        title: "Spravovat vestavěné modely",
+        description:
+          "Stahovat a odebírat modely pro vestavěný engine LLM, pokud je povolen.",
+      },
+      aiProvidersManage: {
+        title: "Spravovat poskytovatele AI",
+        description:
+          "Měnit nastavení LLM, vektorové databáze, embeddingu, dělení textu, generování obrázků, hlasu a přepisu a také směrovače modelů.",
+        warning:
+          "Určuje, kam se posílá každý chat a dokument v instanci, a zpřístupňuje nastavení poskytovatelů.",
+      },
+      defaultSystemPromptManage: {
+        title: "Spravovat výchozí systémovou výzvu",
+        description:
+          "Měnit systémovou výzvu, se kterou začínají nové pracovní prostory.",
+      },
+      promptVariablesManage: {
+        title: "Spravovat proměnné systémové výzvy",
+        description: "Vytvářet, upravovat a mazat proměnné systémové výzvy.",
+      },
+      agentSkillsManage: {
+        title: "Spravovat dovednosti agenta",
+        description:
+          "Zapínat a vypínat dovednosti agenta pro instanci a nastavovat je, a spravovat agentní toky, servery MCP a importované dovednosti.",
+        warning:
+          "Servery MCP a importované dovednosti spouštějí kód na serveru, takže je to téměř přístup správce.",
+      },
+      communityHubManage: {
+        title: "Používat Community Hub",
+        description:
+          "Připojit instanci ke Community Hub a importovat nebo publikovat položky.",
+        warning: "Importované dovednosti agenta spouštějí kód na serveru.",
+      },
+      embedsManage: {
+        title: "Spravovat vložené chaty",
+        description:
+          "Vytvářet, upravovat a mazat widgety vloženého chatu pro libovolný pracovní prostor a zobrazovat a exportovat jejich chaty.",
+      },
+      eventLogsManage: {
+        title: "Zobrazovat protokoly událostí",
+        description: "Zobrazovat a mazat protokoly událostí instance.",
+      },
+      apiKeysManage: {
+        title: "Spravovat API klíče pro vývojáře",
+        description: "Vytvářet a mazat API klíče pro vývojáře.",
+        warning:
+          "API klíč pro vývojáře může dělat cokoli, co správce, včetně vytváření správců.",
+      },
+      mobileManage: {
+        title: "Spravovat AnythingLLM Mobile",
+        description:
+          "Párovat a odebírat zařízení AnythingLLM Mobile. Spárované zařízení jedná jako uživatel, který jej spároval.",
+      },
     },
   },
 };

@@ -69,8 +69,12 @@ class Milvus extends VectorDatabase {
 
   async namespaceCount(_namespace = null) {
     const { client } = await this.connect();
+    const collectionName = this.normalize(_namespace);
+    const { collection_names } = await client.listCollections();
+    if (!collection_names.includes(collectionName)) return 0;
+
     const { data: count } = await client.count({
-      collection_name: this.normalize(_namespace),
+      collection_name: collectionName,
     });
     return Number(count ?? 0);
   }

@@ -74,6 +74,10 @@ const WorkspaceThread = {
       .then((res) => res.ok)
       .catch(() => false);
   },
+  /**
+   * @returns {Promise<Array|null>} the thread's chats, or null if the thread
+   * does not exist (deleted, or never belonged to this user).
+   */
   chatHistory: async function (workspaceSlug, threadSlug) {
     const history = await fetch(
       `${API_BASE}/workspace/${workspaceSlug}/thread/${threadSlug}/chats`,
@@ -82,8 +86,10 @@ const WorkspaceThread = {
         headers: baseHeaders(),
       }
     )
-      .then((res) => res.json())
-      .then((res) => res.history || [])
+      .then((res) => {
+        if (res.status === 404) return null;
+        return res.json().then((res) => res.history || []);
+      })
       .catch(() => []);
     return history;
   },

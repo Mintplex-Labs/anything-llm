@@ -3,7 +3,7 @@ const { Telemetry } = require("../../../../models/telemetry");
 const { v4: uuidv4 } = require("uuid");
 const { safeJsonParse } = require("../../../http");
 const { skillIsAutoApproved } = require("../../../helpers/agents");
-const { ROLES } = require("../../../middleware/multiUserProtected");
+const { PERMISSIONS, userCan } = require("../../../permissions");
 
 /**
  * Toggling an agent's tools mid-session is an admin-only action, mirroring the
@@ -19,7 +19,43 @@ async function userCanToggleTools(userId = null) {
 
   const { User } = require("../../../../models/user");
   const user = await User.get({ id: Number(userId) });
-  return user?.role === ROLES.admin;
+  return userCan(user, PERMISSIONS.agentSkillsManage);
+}
+
+/**
+ * Agent follow-ups arrive over an already-open socket rather than the HTTP chat
+ * routes, so the checks those routes run on every request are repeated here
+ * before each of the agent's turns (including inline /img commands): the user
+ * must still exist, must not be suspended, must still have access to the
+ * workspace, and must be under their 24-hour message limit.
+ * Returns the reason the turn is rejected, otherwise null.
+ * Single-user mode (no userId) always passes without any lookups.
+ * @param {number|null} userId - User id from the agent invocation.
+ * @param {number|null} workspaceId - Workspace id from the agent invocation.
+ * @returns {Promise<string|null>}
+ */
+async function agentTurnRejectionMessage(userId = null, workspaceId = null) {
+  if (!userId) return null;
+  const { SystemSettings } = require("../../../../models/systemSettings");
+  if (!(await SystemSettings.isMultiUserMode())) return null;
+
+  const { User } = require("../../../../models/user");
+  const user = await User.get({ id: Number(userId) });
+  if (!user) return "User no longer exists.";
+  if (user.suspended) return "User is suspended from system";
+
+  if (workspaceId) {
+    const { Workspace } = require("../../../../models/workspace");
+    const workspace = await Workspace.getWithUser(
+      user,
+      { id: Number(workspaceId) },
+      { includeDocuments: false }
+    );
+    if (!workspace) return "Workspace does not exist.";
+  }
+
+  if (await User.canSendChat(user)) return null;
+  return `You have met your maximum 24 hour chat quota of ${user.dailyMessageLimit} chats. Try again later.`;
 }
 
 /**
@@ -38,6 +74,12 @@ const CLARIFICATION_DEFAULT_TIMEOUT_MS = 120 * 1_000; // 2 mins for clarifying q
 // Once the user starts interacting with the clarification card they are present and
 // should not race the clock - this ceiling only exists so an abandoned card cannot hang the turn.
 const CLARIFICATION_ENGAGED_TIMEOUT_MS = 15 * 60 * 1_000; // 15 mins
+// Same ceiling once the user starts editing an email on the tool approval card,
+// but never shorter than the configured approval timeout.
+const TOOL_APPROVAL_ENGAGED_TIMEOUT_MS = Math.max(
+  TOOL_APPROVAL_TIMEOUT_MS,
+  CLARIFICATION_ENGAGED_TIMEOUT_MS
+);
 
 /**
  * Websocket Interface plugin. It prints the messages on the console and asks for feedback
@@ -60,7 +102,30 @@ const WEBSOCKET_BAIL_COMMANDS = [
   "halt",
   "/halt",
   "/reset", // Will not reset but will bail. Powerusers always do this and the LLM responds.
+  "/compact", // Will not compact but will bail. The chat is compacted by the chat request that follows.
 ];
+
+/**
+ * Bail commands that the frontend follows with a chat request for the same
+ * command, which shows its own result in the chat.
+ */
+const SILENT_BAIL_COMMANDS = ["/reset", "/compact"];
+
+/**
+ * Tells the frontend the user ended the agent session with a bail command so
+ * it can note that in the chat. /reset clears the chat right after and
+ * /compact puts its own break in the chat, so they get no notice.
+ * @param {object} socket
+ * @param {string} command - the feedback the user sent
+ */
+function notifySessionExited(socket, command) {
+  if (
+    SILENT_BAIL_COMMANDS.includes(command) ||
+    !WEBSOCKET_BAIL_COMMANDS.includes(command)
+  )
+    return;
+  socket.send(JSON.stringify({ type: "agentSessionExited", content: command }));
+}
 /**
  * Detects the /img slash command (optionally followed by a prompt) so it can be
  * handled inline during an active agent session instead of being handed to the
@@ -77,14 +142,13 @@ function isImageCommand(feedback = "") {
  * resulting card back over the socket. Reuses the same generator and persistence
  * path as the standalone /img chat command so it renders and reloads identically.
  * @param {{aibitat: object, socket: object, message: string}} params
- * @returns {Promise<Array>} generated image attachments to carry into the next agent turn
+ * @returns {Promise<void>}
  */
 async function handleImageCommand({ aibitat, socket, message }) {
   const { generateImage } = require("../../../chats/commands/img");
-  const { generatedImageAttachments } = require("../../../files");
   const { User } = require("../../../../models/user");
   const invocation = aibitat?.handlerProps?.invocation;
-  if (!invocation?.workspace) return [];
+  if (!invocation?.workspace) return;
 
   const user = invocation.user_id
     ? await User.get({ id: invocation.user_id })
@@ -123,8 +187,6 @@ async function handleImageCommand({ aibitat, socket, message }) {
       },
     })
   );
-
-  return generatedImageAttachments(result.outputs);
 }
 
 const websocket = {
@@ -153,6 +215,9 @@ const websocket = {
     return {
       name: this.name,
       setup(aibitat) {
+        const workspaceId =
+          aibitat.handlerProps?.invocation?.workspace_id || null;
+
         aibitat.onError(async (error) => {
           let errorMessage =
             error?.message || "An error occurred while running the agent.";
@@ -217,7 +282,7 @@ const websocket = {
          * @param {string} options.skillName - The name of the skill/tool requesting approval
          * @param {Object} [options.payload={}] - Optional payload data to display to the user
          * @param {string} [options.description] - Optional description of what the skill will do
-         * @returns {Promise<{approved: boolean, message: string}>} - The approval result
+         * @returns {Promise<{approved: boolean, message: string, payload?: object|null}>} - The approval result. `payload` carries any edits the user made on the approval card before approving.
          */
         aibitat.requestToolApproval = async function ({
           skillName,
@@ -260,6 +325,7 @@ const websocket = {
           const requestId = uuidv4();
           return new Promise((resolve) => {
             let timeoutId = null;
+            let held = false;
 
             // Resolve exactly once and tear down every waiter, whichever of the
             // three outcomes lands first: user response, abort, or timeout.
@@ -268,6 +334,17 @@ const websocket = {
               clearTimeout(timeoutId);
               aibitat.emitter.removeListener("abort", abortListener);
               resolve(result);
+            };
+
+            const handleTimeout = (ms) => {
+              console.log(
+                chalk.yellow(`Tool approval request timed out after ${ms}ms`)
+              );
+              settle({
+                approved: false,
+                message:
+                  "Tool approval request timed out. User did not respond in time.",
+              });
             };
 
             // The socket is already gone once the session aborts, so no response
@@ -283,16 +360,32 @@ const websocket = {
             socket.handleToolApproval = (message) => {
               try {
                 const data = safeJsonParse(message, {});
-                if (
-                  data?.type !== "toolApprovalResponse" ||
-                  data?.requestId !== requestId
-                )
+                if (data?.requestId !== requestId) return;
+
+                if (data?.type === "toolApprovalHold") {
+                  if (held) return;
+                  held = true;
+                  clearTimeout(timeoutId);
+                  timeoutId = setTimeout(
+                    () => handleTimeout(TOOL_APPROVAL_ENGAGED_TIMEOUT_MS),
+                    TOOL_APPROVAL_ENGAGED_TIMEOUT_MS
+                  );
                   return;
+                }
+
+                if (data?.type !== "toolApprovalResponse") return;
 
                 if (data.approved) {
+                  const payload =
+                    data.payload &&
+                    typeof data.payload === "object" &&
+                    !Array.isArray(data.payload)
+                      ? data.payload
+                      : null;
                   return settle({
                     approved: true,
                     message: "User approved the tool execution.",
+                    payload,
                   });
                 }
 
@@ -316,18 +409,10 @@ const websocket = {
               })
             );
 
-            timeoutId = setTimeout(() => {
-              console.log(
-                chalk.yellow(
-                  `Tool approval request timed out after ${TOOL_APPROVAL_TIMEOUT_MS}ms`
-                )
-              );
-              settle({
-                approved: false,
-                message:
-                  "Tool approval request timed out. User did not respond in time.",
-              });
-            }, TOOL_APPROVAL_TIMEOUT_MS);
+            timeoutId = setTimeout(
+              () => handleTimeout(TOOL_APPROVAL_TIMEOUT_MS),
+              TOOL_APPROVAL_TIMEOUT_MS
+            );
           });
         };
 
@@ -355,16 +440,34 @@ const websocket = {
             let timeoutId = null;
             let held = false;
 
-            const handleTimeout = (ms) => {
+            const settle = (result) => {
               delete socket.handleClarificationResponse;
-              console.log(
-                chalk.yellow(`Clarification request timed out after ${ms}ms`)
-              );
-              resolve({
+              clearTimeout(timeoutId);
+              aibitat.emitter.removeListener("abort", abortListener);
+              resolve(result);
+            };
+
+            // Abort and timeout both mean no answers will arrive, so both
+            // resolve with every question marked skipped.
+            const settleUnanswered = () =>
+              settle({
                 skipped: false,
                 timedOut: true,
                 answers: questions.map(() => ({ skipped: true, answer: null })),
               });
+
+            // The socket is gone once the session aborts, so settle now instead of
+            // waiting out the timeout.
+            function abortListener() {
+              settleUnanswered();
+            }
+            aibitat.emitter.once("abort", abortListener);
+
+            const handleTimeout = (ms) => {
+              console.log(
+                chalk.yellow(`Clarification request timed out after ${ms}ms`)
+              );
+              settleUnanswered();
             };
 
             socket.handleClarificationResponse = (message) => {
@@ -385,11 +488,8 @@ const websocket = {
 
                 if (data?.type !== "clarificationResponse") return;
 
-                delete socket.handleClarificationResponse;
-                clearTimeout(timeoutId);
-
                 if (data.skipped) {
-                  return resolve({
+                  return settle({
                     skipped: true,
                     timedOut: false,
                     answers: questions.map(() => ({
@@ -407,7 +507,7 @@ const websocket = {
                     answer: a.answer ?? null,
                   };
                 });
-                return resolve({
+                return settle({
                   skipped: false,
                   timedOut: false,
                   answers: normalized,
@@ -448,9 +548,25 @@ const websocket = {
         });
 
         aibitat.onInterrupt(async (node) => {
-          const { feedback, attachments, reasoningEffort } =
-            await socket.askForFeedback(socket, node);
+          const {
+            feedback,
+            attachments,
+            reasoningEffort,
+            timedOut,
+            rejection,
+          } = await socket.askForFeedback(socket, node);
           if (WEBSOCKET_BAIL_COMMANDS.includes(feedback)) {
+            if (!timedOut) notifySessionExited(socket, feedback);
+            socket.close();
+            return;
+          }
+
+          const rejectionMessage =
+            rejection ?? (await agentTurnRejectionMessage(userId, workspaceId));
+          if (rejectionMessage) {
+            socket.send(
+              JSON.stringify({ type: "wssFailure", content: rejectionMessage })
+            );
             socket.close();
             return;
           }
@@ -459,6 +575,7 @@ const websocket = {
           // apply it before the agent's next turn.
           if (reasoningEffort !== undefined)
             await aibitat.updateReasoningEffort?.(reasoningEffort);
+          await aibitat.reloadChatHistory?.();
           await aibitat.continue(feedback, attachments);
         });
 
@@ -467,7 +584,7 @@ const websocket = {
          *
          * @param socket The content to summarize. // AIbitatWebSocket & { receive: any, echo: any }
          * @param node The chat node // { from: string; to: string }
-         * @returns {{ feedback: string, attachments: Array }} The feedback and any attachments.
+         * @returns {Promise<{ feedback: string, attachments: Array, reasoningEffort?: string|null, timedOut?: boolean, rejection?: string }>} The feedback and any attachments. `rejection` is the reason an inline /img command was refused.
          */
         socket.askForFeedback = (socket, node) => {
           socket.awaitResponse = (question = "waiting...") => {
@@ -475,11 +592,6 @@ const websocket = {
 
             return new Promise(function (resolve) {
               let socketTimeout = null;
-              // Images generated via inline /img commands while awaiting feedback
-              // are carried into the next real reply so the agent sees them as
-              // vision context, mirroring how persisted /img images are re-read
-              // at session start.
-              let pendingImageAttachments = [];
               const armTimeout = () => {
                 clearTimeout(socketTimeout);
                 socketTimeout = setTimeout(() => {
@@ -488,7 +600,11 @@ const websocket = {
                       `Client took too long to respond, chat thread is dead after ${SOCKET_TIMEOUT_MS}ms`
                     )
                   );
-                  resolve({ feedback: "exit", attachments: [] });
+                  resolve({
+                    feedback: "exit",
+                    attachments: [],
+                    timedOut: true,
+                  });
                   return;
                 }, SOCKET_TIMEOUT_MS);
               };
@@ -501,13 +617,29 @@ const websocket = {
                 // inline instead of being sent to the agent as a normal prompt.
                 // The agent session stays paused and awaiting the next message.
                 if (isImageCommand(data.feedback)) {
+                  // /img does not go through the agent's turn, so run the same
+                  // user, workspace and quota checks before generating.
+                  const rejection = await agentTurnRejectionMessage(
+                    userId,
+                    workspaceId
+                  );
+                  if (rejection) {
+                    delete socket.handleFeedback;
+                    clearTimeout(socketTimeout);
+                    resolve({
+                      feedback: data.feedback,
+                      attachments: [],
+                      rejection,
+                    });
+                    return;
+                  }
+
                   armTimeout();
-                  const attachments = await handleImageCommand({
+                  await handleImageCommand({
                     aibitat,
                     socket,
                     message: data.feedback,
                   });
-                  pendingImageAttachments.push(...attachments);
                   return;
                 }
 
@@ -515,10 +647,7 @@ const websocket = {
                 clearTimeout(socketTimeout);
                 resolve({
                   feedback: data.feedback,
-                  attachments: [
-                    ...pendingImageAttachments,
-                    ...(data.attachments || []),
-                  ],
+                  attachments: data.attachments || [],
                   // Undefined when the client did not send one, so the
                   // current effort is kept.
                   reasoningEffort: data.reasoningEffort,
@@ -544,5 +673,6 @@ const websocket = {
 module.exports = {
   websocket,
   WEBSOCKET_BAIL_COMMANDS,
+  notifySessionExited,
   toolApprovalTimeoutMs,
 };

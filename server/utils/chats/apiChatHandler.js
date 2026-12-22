@@ -7,9 +7,11 @@ const { writeResponseChunk } = require("../helpers/chat/responses");
 const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
 const {
   chatPrompt,
+  fitChatMessages,
   sourceIdentifier,
   recentChatHistory,
   grepAllSlashCommands,
+  grepUserSlashCommands,
 } = require("./index");
 const {
   EphemeralAgentHandler,
@@ -74,21 +76,24 @@ async function processDocumentAttachments(attachments = []) {
   const parsedDocuments = [];
   for (const attachment of documentAttachments) {
     try {
-      let base64Data = attachment.contentString;
-      const dataUriMatch = base64Data.match(/^data:[^;]+;base64,(.+)$/);
-      if (dataUriMatch) base64Data = dataUriMatch[1];
-
+      const base64Data = attachment.contentString.replace(
+        /^data:[^,]*;base64,/,
+        ""
+      );
       const buffer = Buffer.from(base64Data, "base64");
       const filename = sanitizeFileName(
         normalizePath(attachment.name || `attachment-${uuidv4()}`)
       );
-      const filePath = normalizePath(path.join(hotdirPath, filename));
+      const hotdirFilename = `${uuidv4().split("-")[0]}-${filename}`;
+      const filePath = normalizePath(path.join(hotdirPath, hotdirFilename));
       if (!isWithin(hotdirPath, filePath))
         throw new Error(`Invalid file path for attachment ${filename}`);
       fs.writeFileSync(filePath, buffer);
 
-      const { success, reason, documents } =
-        await Collector.parseDocument(filename);
+      const { success, reason, documents } = await Collector.parseDocument(
+        hotdirFilename,
+        { originalFilename: filename }
+      );
       if (success && documents?.length > 0) parsedDocuments.push(...documents);
       else console.warn(`Failed to parse attachment ${filename}:`, reason);
     } catch (error) {
@@ -266,7 +271,6 @@ async function chatSync({
     });
 
   const VectorDb = getVectorDbClass();
-  const messageLimit = workspace?.openAiHistory || 20;
   const hasVectorizedSpace = await VectorDb.hasNamespace(workspace.slug);
   const embeddingsCount = await VectorDb.namespaceCount(workspace.slug);
 
@@ -310,11 +314,10 @@ async function chatSync({
   let contextTexts = [];
   let sources = [];
   let pinnedDocIdentifiers = [];
-  const { rawHistory, chatHistory } = await recentChatHistory({
+  const { rawHistory, chatHistory, summary } = await recentChatHistory({
     user,
     workspace,
     thread,
-    messageLimit,
     apiSessionId: sessionId,
   });
 
@@ -431,22 +434,29 @@ async function chatSync({
     };
   }
 
-  // Compress & Assemble message to ensure prompt passes token limit with room for response
-  // and build system messages based on inputs and history.
+  // Build the messages for the LLM. When the prompt would not leave room for
+  // a response the chat is compacted, or its oldest history is dropped.
   const systemPrompt = await chatPrompt(workspace, user, {
     prompt: message,
     rawHistory,
+    summary,
   });
-  const messages = await LLMConnector.compressMessages(
-    {
+  const messages = await fitChatMessages({
+    LLMConnector,
+    workspace,
+    user,
+    thread,
+    promptArgs: {
       systemPrompt,
       userPrompt: message,
       contextTexts,
       chatHistory,
       attachments,
     },
-    rawHistory
-  );
+    rawHistory,
+    chatPromptOptions: { prompt: message },
+    compactable: !sessionId,
+  });
 
   // Send the text completion.
   const { textResponse, metrics: completionMetrics } =
@@ -509,8 +519,12 @@ async function chatSync({
  *  thread: import("@prisma/client").workspace_threads|null,
  *  sessionId: string|null,
  *  attachments: { name: string; mime: string; contentString: string }[],
+ *  contextDocuments: { title: string; pageContent: string }[],
+ *  agentEventListener: EphemeralEventListener|null,
+ *  onAgentReady: ((agentHandler: EphemeralAgentHandler) => Promise<void>|void)|null,
+ *  userSlashCommands: boolean,
  *  reset: boolean,
- * }} parameters
+ * }} parameters - userSlashCommands expands only the user's own slash command presets instead of every user's
  * @returns {Promise<VoidFunction>}
  */
 async function streamChat({
@@ -522,6 +536,10 @@ async function streamChat({
   thread = null,
   sessionId = null,
   attachments = [],
+  contextDocuments = [],
+  agentEventListener = null,
+  onAgentReady = null,
+  userSlashCommands = false,
   reset = false,
 }) {
   const uuid = uuidv4();
@@ -554,13 +572,15 @@ async function streamChat({
 
   // Check for and process slash commands
   // Since preset commands are not supported in API calls, we can just process the message here
-  const processedMessage = await grepAllSlashCommands(message);
-  message = processedMessage;
+  message = userSlashCommands
+    ? await grepUserSlashCommands(message, user)
+    : await grepAllSlashCommands(message);
 
   // Document attachments are parsed to text up front so agent and normal chats
   // both receive their contents as context, leaving only images as attachments.
   const { parsedDocuments, imageAttachments } =
     await processDocumentAttachments(attachments);
+  parsedDocuments.push(...contextDocuments);
   attachments = imageAttachments;
 
   if (
@@ -588,9 +608,10 @@ async function streamChat({
     // Establish event listener that emulates websocket calls
     // in Aibitat so that we can keep the same interface in Aibitat
     // but use HTTP.
-    const eventListener = new EphemeralEventListener();
+    const eventListener = agentEventListener ?? new EphemeralEventListener();
     await agentHandler.init();
     await agentHandler.createAIbitat({ handler: eventListener });
+    await onAgentReady?.(agentHandler);
 
     agentHandler.startAgentCluster();
 
@@ -649,7 +670,6 @@ async function streamChat({
   abortConnectorOnClientDisconnect(response, LLMConnector);
 
   const VectorDb = getVectorDbClass();
-  const messageLimit = workspace?.openAiHistory || 20;
   const hasVectorizedSpace = await VectorDb.hasNamespace(workspace.slug);
   const embeddingsCount = await VectorDb.namespaceCount(workspace.slug);
 
@@ -695,11 +715,10 @@ async function streamChat({
   let contextTexts = [];
   let sources = [];
   let pinnedDocIdentifiers = [];
-  const { rawHistory, chatHistory } = await recentChatHistory({
+  const { rawHistory, chatHistory, summary } = await recentChatHistory({
     user,
     workspace,
     thread,
-    messageLimit,
     apiSessionId: sessionId,
   });
 
@@ -823,22 +842,31 @@ async function streamChat({
     return;
   }
 
-  // Compress & Assemble message to ensure prompt passes token limit with room for response
-  // and build system messages based on inputs and history.
+  // Build the messages for the LLM. When the prompt would not leave room for
+  // a response the chat is compacted, or its oldest history is dropped.
   const streamSystemPrompt = await chatPrompt(workspace, user, {
     prompt: message,
     rawHistory,
+    summary,
   });
-  const messages = await LLMConnector.compressMessages(
-    {
+  const messages = await fitChatMessages({
+    LLMConnector,
+    workspace,
+    user,
+    thread,
+    promptArgs: {
       systemPrompt: streamSystemPrompt,
       userPrompt: message,
       contextTexts,
       chatHistory,
       attachments,
     },
-    rawHistory
-  );
+    rawHistory,
+    chatPromptOptions: { prompt: message },
+    compactable: !sessionId,
+  });
+  // The client stopped the request while the chat was being compacted.
+  if (!messages) return;
 
   // If streaming is not explicitly enabled for connector
   // we do regular waiting of a response and send a single chunk.

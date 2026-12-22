@@ -6,6 +6,7 @@ const { default: slugify } = require("slugify");
 const { isValidUrl, safeJsonParse } = require("../utils/http");
 const prisma = require("../utils/prisma");
 const { MetaGenerator } = require("../utils/boot/MetaGenerator");
+const { sanitizeThemePalettes } = require("../utils/themePalettes");
 const { PGVector } = require("../utils/vectorDbProviders/pgvector");
 const { NativeEmbedder } = require("../utils/EmbeddingEngines/native");
 const { getBaseLLMProviderModel } = require("../utils/helpers");
@@ -48,6 +49,7 @@ const SystemSettings = {
     "agent_sql_connections",
     "default_agent_skills",
     "disabled_agent_skills",
+    "disabled_context_search_skills",
     "disabled_filesystem_skills",
     "disabled_create_files_skills",
     "disabled_gmail_skills",
@@ -63,7 +65,6 @@ const SystemSettings = {
     "feature_flags",
     "meta_page_title",
     "meta_page_favicon",
-    "memory_enabled",
     "memory_auto_extraction",
   ],
   supportedFields: [
@@ -77,6 +78,7 @@ const SystemSettings = {
     "agent_search_provider",
     "default_agent_skills",
     "disabled_agent_skills",
+    "disabled_context_search_skills",
     "disabled_filesystem_skills",
     "disabled_create_files_skills",
     "disabled_gmail_skills",
@@ -94,6 +96,7 @@ const SystemSettings = {
     // Meta page customization
     "meta_page_title",
     "meta_page_favicon",
+    "theme_palettes",
 
     // beta feature flags
     "experimental_live_file_sync",
@@ -102,10 +105,10 @@ const SystemSettings = {
     "hub_api_key",
 
     // Memory/Personalization
-    "memory_enabled",
     "memory_auto_extraction",
   ],
   validations: {
+    theme_palettes: (update) => JSON.stringify(sanitizeThemePalettes(update)),
     footer_data: (updates) => {
       try {
         const array = JSON.parse(updates)
@@ -170,6 +173,7 @@ const SystemSettings = {
             "keenable-search",
             "anysearch-search",
             "firecrawl-search",
+            "deepseek-search",
           ].includes(update)
         )
           throw new Error("Invalid SERP provider.");
@@ -191,27 +195,6 @@ const SystemSettings = {
         return JSON.stringify([]);
       }
     },
-    memory_enabled: async (update) => {
-      try {
-        const enabled = String(update) === "true";
-        const {
-          BackgroundService,
-        } = require("../utils/BackgroundWorkers/index.js");
-        const bgService = new BackgroundService();
-        const autoSetting = await SystemSettings.get({
-          label: "memory_auto_extraction",
-        });
-        const autoOn = !autoSetting || autoSetting.value === "true";
-        await bgService.syncMemoryJob(enabled && autoOn);
-        return String(enabled);
-      } catch (e) {
-        console.error(
-          `Failed to run validation function on memory_enabled`,
-          e.message
-        );
-        return String(update);
-      }
-    },
     memory_auto_extraction: async (update) => {
       try {
         const enabled = String(update) === "true";
@@ -219,8 +202,7 @@ const SystemSettings = {
           BackgroundService,
         } = require("../utils/BackgroundWorkers/index.js");
         const bgService = new BackgroundService();
-        const memoriesOn = await SystemSettings.memoriesEnabled();
-        await bgService.syncMemoryJob(memoriesOn && enabled);
+        await bgService.syncMemoryJob(enabled);
         return String(enabled);
       } catch (e) {
         console.error(
@@ -236,6 +218,15 @@ const SystemSettings = {
         return JSON.stringify(skills);
       } catch {
         console.error(`Could not validate disabled agent skills.`);
+        return JSON.stringify([]);
+      }
+    },
+    disabled_context_search_skills: (updates) => {
+      try {
+        const skills = updates.split(",").filter((skill) => !!skill);
+        return JSON.stringify(skills);
+      } catch {
+        console.error(`Could not validate disabled context search skills.`);
         return JSON.stringify([]);
       }
     },
@@ -474,8 +465,7 @@ const SystemSettings = {
       JWTSecret: !!process.env.JWT_SECRET,
       StorageDir: process.env.STORAGE_DIR,
       MultiUserMode: await this.isMultiUserMode(),
-      MemoryEnabled: await this.memoriesEnabled(),
-      MemoryAutoExtraction: await this.memoryAutoExtractionSetting(),
+      MemoryAutoExtraction: await this.autoMemoriesEnabled(),
       DisableTelemetry: process.env.DISABLE_TELEMETRY || "false",
 
       // --------------------------------------------------------
@@ -523,6 +513,11 @@ const SystemSettings = {
       ImageGenerationLlmmanBasePath: process.env.IMAGE_GEN_LLMMAN_BASE_PATH,
       ImageGenerationLlmmanAuthToken: !!process.env.IMAGE_GEN_LLMMAN_AUTH_TOKEN,
       ImageGenerationGeminiApiKey: !!process.env.IMAGE_GEN_GEMINI_API_KEY,
+      ImageGenerationMinimaxApiKey: !!process.env.IMAGE_GEN_MINIMAX_API_KEY,
+      ImageGenerationMinimaxResolution:
+        process.env.IMAGE_GEN_MINIMAX_RESOLUTION || "1K",
+      ImageGenerationMinimaxPromptEnhancement:
+        process.env.IMAGE_GEN_MINIMAX_PROMPT_ENHANCEMENT || "false",
 
       // --------------------------------------------------------
       // VectorDB Provider Selection Settings & Configs
@@ -620,6 +615,7 @@ const SystemSettings = {
       AgentKeenableApiUrl: process.env.AGENT_KEENABLE_API_URL || null,
       AgentAnySearchApiKey: !!process.env.AGENT_ANYSEARCH_API_KEY || null,
       AgentFirecrawlApiKey: !!process.env.AGENT_FIRECRAWL_API_KEY || null,
+      AgentDeepSeekApiKey: !!process.env.AGENT_DEEPSEEK_API_KEY || null,
 
       // --------------------------------------------------------
       // Compliance Settings
@@ -767,34 +763,13 @@ const SystemSettings = {
     }
   },
 
-  memoriesEnabled: async function () {
+  autoMemoriesEnabled: async function () {
     try {
-      const setting = await this.get({ label: "memory_enabled" });
+      const setting = await this.get({ label: "memory_auto_extraction" });
       return setting?.value === "true";
     } catch (error) {
       console.error(error.message);
       return false;
-    }
-  },
-
-  autoMemoriesEnabled: async function () {
-    try {
-      if (!(await this.memoriesEnabled())) return false;
-      const setting = await this.get({ label: "memory_auto_extraction" });
-      return !setting || setting.value === "true";
-    } catch (error) {
-      console.error(error.message);
-      return false;
-    }
-  },
-
-  memoryAutoExtractionSetting: async function () {
-    try {
-      const setting = await this.get({ label: "memory_auto_extraction" });
-      return !setting || setting.value === "true";
-    } catch (error) {
-      console.error(error.message);
-      return true;
     }
   },
 
@@ -852,11 +827,6 @@ const SystemSettings = {
       ChromaApiHeader: process.env.CHROMA_API_HEADER,
       ChromaApiKey: !!process.env.CHROMA_API_KEY,
 
-      // ChromaCloud DB Keys
-      ChromaCloudApiKey: !!process.env.CHROMACLOUD_API_KEY,
-      ChromaCloudTenant: process.env.CHROMACLOUD_TENANT,
-      ChromaCloudDatabase: process.env.CHROMACLOUD_DATABASE,
-
       // Weaviate DB Keys
       WeaviateEndpoint: process.env.WEAVIATE_ENDPOINT,
       WeaviateApiKey: !!process.env.WEAVIATE_API_KEY,
@@ -891,7 +861,7 @@ const SystemSettings = {
     return {
       // OpenAI Keys
       OpenAiKey: !!process.env.OPEN_AI_KEY,
-      OpenAiModelPref: process.env.OPEN_MODEL_PREF || "gpt-4.1-nano",
+      OpenAiModelPref: process.env.OPEN_MODEL_PREF || "gpt-5.6-luna",
 
       // Azure + OpenAI Keys
       AzureOpenAiEndpoint: process.env.AZURE_OPENAI_ENDPOINT,
@@ -901,6 +871,7 @@ const SystemSettings = {
       AzureOpenAiEmbeddingModelPref: process.env.EMBEDDING_MODEL_PREF,
       AzureOpenAiTokenLimit: process.env.AZURE_OPENAI_TOKEN_LIMIT || 4096,
       AzureOpenAiModelType: process.env.AZURE_OPENAI_MODEL_TYPE || "default",
+      AzureOpenAiAgentApi: process.env.AZURE_OPENAI_AGENT_API || "chat",
 
       // Anthropic Keys
       AnthropicApiKey: !!process.env.ANTHROPIC_API_KEY,
@@ -911,7 +882,7 @@ const SystemSettings = {
       // Gemini Keys
       GeminiLLMApiKey: !!process.env.GEMINI_API_KEY,
       GeminiLLMModelPref:
-        process.env.GEMINI_LLM_MODEL_PREF || "gemini-2.0-flash-lite",
+        process.env.GEMINI_LLM_MODEL_PREF || "gemini-3.1-flash-lite",
       GeminiSafetySetting:
         process.env.GEMINI_SAFETY_SETTING || "BLOCK_MEDIUM_AND_ABOVE",
 
@@ -1067,6 +1038,9 @@ const SystemSettings = {
       LemonadeLLMModelPref: process.env.LEMONADE_LLM_MODEL_PREF,
       LemonadeLLMModelTokenLimit:
         process.env.LEMONADE_LLM_MODEL_TOKEN_LIMIT || 8192,
+
+      // Embedded Lemonade Keys
+      ...require("../utils/AiProviders/embeddedLemonade/config").settings(),
 
       // Minimax Keys
       MinimaxApiKey: !!process.env.MINIMAX_API_KEY,

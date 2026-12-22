@@ -5,6 +5,10 @@ const KEY_MAPPING = {
   LLMProvider: {
     envKey: "LLM_PROVIDER",
     checks: [isNotEmpty, supportedLLM],
+    postUpdate: [
+      require("../AiProviders/embeddedLemonade/config")
+        .manageEngineOnProviderChange,
+    ],
   },
   // Model Router Settings
   ModelRouterId: {
@@ -51,6 +55,15 @@ const KEY_MAPPING = {
           : "Invalid model type. Must be one of: default, reasoning.",
     ],
   },
+  AzureOpenAiAgentApi: {
+    envKey: "AZURE_OPENAI_AGENT_API",
+    checks: [
+      (input) =>
+        ["chat", "responses"].includes(input)
+          ? null
+          : "Invalid agent API. Must be one of: chat, responses.",
+    ],
+  },
 
   // Anthropic Settings
   AnthropicApiKey: {
@@ -87,7 +100,7 @@ const KEY_MAPPING = {
   // LMStudio Settings
   LMStudioBasePath: {
     envKey: "LMSTUDIO_BASE_PATH",
-    checks: [isNotEmpty, validLLMExternalBasePath, validDockerizedUrl],
+    checks: [isNotEmpty, validLMStudioBasePath],
   },
   LMStudioModelPref: {
     envKey: "LMSTUDIO_MODEL_PREF",
@@ -266,6 +279,7 @@ const KEY_MAPPING = {
   EmbeddingOutputDimensions: {
     envKey: "EMBEDDING_OUTPUT_DIMENSIONS",
     checks: [],
+    postUpdate: [handleEmbeddingDimensionsReset],
   },
   OllamaEmbeddingBatchSize: {
     envKey: "OLLAMA_EMBEDDING_BATCH_SIZE",
@@ -353,6 +367,18 @@ const KEY_MAPPING = {
     envKey: "IMAGE_GEN_GEMINI_API_KEY",
     checks: [isNotEmpty],
   },
+  ImageGenerationMinimaxApiKey: {
+    envKey: "IMAGE_GEN_MINIMAX_API_KEY",
+    checks: [isNotEmpty],
+  },
+  ImageGenerationMinimaxResolution: {
+    envKey: "IMAGE_GEN_MINIMAX_RESOLUTION",
+    checks: [],
+  },
+  ImageGenerationMinimaxPromptEnhancement: {
+    envKey: "IMAGE_GEN_MINIMAX_PROMPT_ENHANCEMENT",
+    checks: [],
+  },
 
   // Vector Database Selection Settings
   VectorDB: {
@@ -373,20 +399,6 @@ const KEY_MAPPING = {
   ChromaApiKey: {
     envKey: "CHROMA_API_KEY",
     checks: [],
-  },
-
-  // ChromaCloud Options
-  ChromaCloudApiKey: {
-    envKey: "CHROMACLOUD_API_KEY",
-    checks: [isNotEmpty],
-  },
-  ChromaCloudTenant: {
-    envKey: "CHROMACLOUD_TENANT",
-    checks: [isNotEmpty],
-  },
-  ChromaCloudDatabase: {
-    envKey: "CHROMACLOUD_DATABASE",
-    checks: [isNotEmpty],
   },
 
   // Weaviate Options
@@ -704,6 +716,10 @@ const KEY_MAPPING = {
   },
   AgentFirecrawlApiKey: {
     envKey: "AGENT_FIRECRAWL_API_KEY",
+    checks: [],
+  },
+  AgentDeepSeekApiKey: {
+    envKey: "AGENT_DEEPSEEK_API_KEY",
     checks: [],
   },
 
@@ -1044,6 +1060,9 @@ const KEY_MAPPING = {
     checks: [isNotEmpty],
   },
 
+  // Embedded Lemonade Options
+  ...require("../AiProviders/embeddedLemonade/config").ENV_KEYS,
+
   // Lemonade Options
   LemonadeLLMBasePath: {
     envKey: "LEMONADE_LLM_BASE_PATH",
@@ -1117,7 +1136,8 @@ function nonNegative(input = "") {
 
 function isInteger(input = "") {
   if (isNaN(Number(input))) return "Value must be a number";
-  return Number(input);
+  if (!Number.isInteger(Number(input))) return "Value must be a whole number";
+  return null;
 }
 
 function validPort(input = "") {
@@ -1249,6 +1269,7 @@ function supportedLLM(input = "") {
     "privatemode",
     "sambanova",
     "lemonade",
+    ...require("../AiProviders/embeddedLemonade/config").supportedProviders(),
     "minimax",
     "cerebras",
     "omlx",
@@ -1309,7 +1330,6 @@ function supportedEmbeddingModel(input = "") {
 function supportedVectorDB(input = "") {
   const supported = [
     "chroma",
-    "chromacloud",
     "pinecone",
     "lancedb",
     "weaviate",
@@ -1333,6 +1353,7 @@ function supportedImageGenerationProvider(input = "") {
     "localai",
     "llmman",
     "gemini",
+    "minimax",
   ];
   return supported.includes(input)
     ? null
@@ -1361,15 +1382,24 @@ async function validDockerizedUrl(input = "") {
   try {
     const { isPortInUse, getLocalHosts } = require("./portAvailabilityChecker");
     const localInterfaces = getLocalHosts();
-    const url = new URL(input);
-    const hostname = url.hostname.toLowerCase();
+    // A value without a scheme (eg: `localhost:1234`) is checked as http.
+    const address = String(input).trim();
+    const hasScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(address);
+    const url = new URL(hasScheme ? address : `http://${address}`);
+    const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
     const port = parseInt(url.port, 10);
 
     // If not a loopback, skip this check.
     if (!localInterfaces.includes(hostname)) return null;
     if (isNaN(port)) return "Invalid URL: Port is not specified or invalid";
 
-    const isPortAvailableFromDocker = await isPortInUse(port, hostname);
+    const hosts =
+      hostname === "localhost"
+        ? ["127.0.0.1", ...(localInterfaces.includes("::1") ? ["::1"] : [])]
+        : [hostname];
+    const isPortAvailableFromDocker = (
+      await Promise.all(hosts.map((host) => isPortInUse(port, host)))
+    ).every(Boolean);
     if (isPortAvailableFromDocker)
       return "Port is not running a reachable service on loopback address from inside the AnythingLLM container. Please use host.docker.internal (for linux use 172.17.0.1), a real machine ip, or domain to connect to your service.";
   } catch (error) {
@@ -1378,6 +1408,22 @@ async function validDockerizedUrl(input = "") {
   }
 
   return null;
+}
+
+/**
+ * Accepts any value that resolves to an http(s) LM Studio origin, then applies
+ * the Docker loopback check to the resolved URL.
+ */
+async function validLMStudioBasePath(input = "") {
+  const { parseLMStudioBasePath } = require("../AiProviders/lmStudio");
+  const resolved = parseLMStudioBasePath(input);
+  try {
+    if (!["http:", "https:"].includes(new URL(resolved).protocol))
+      return "URL must be an http or https URL.";
+  } catch {
+    return "URL is not a valid URL.";
+  }
+  return await validDockerizedUrl(resolved);
 }
 
 function noRestrictedChars(input = "") {
@@ -1412,6 +1458,22 @@ async function handleVectorStoreReset(key, prevValue, nextValue) {
 }
 
 /**
+ * Resets the vector stores when the embedder output dimensions change, since
+ * existing vectors and the vector cache keep the old dimensions.
+ * Blank, zero or invalid values all mean the model default (see the Gemini and
+ * LocalAI embedders), so switching between them is not a change.
+ */
+async function handleEmbeddingDimensionsReset(key, prevValue, nextValue) {
+  const dimensions = (value) =>
+    !!value && !isNaN(value) && value > 0 ? parseInt(value) : null;
+  if (dimensions(prevValue) === dimensions(nextValue)) return false;
+  console.log(
+    `${key} changed from ${prevValue} to ${nextValue} - resetting ${process.env.VECTOR_DB} namespaces`
+  );
+  return await resetAllVectorStores({ vectorDbKey: process.env.VECTOR_DB });
+}
+
+/**
  * Downloads the embedding model in background if the user has selected a different model
  * - Only supported for the native embedder
  * - Must have the native embedder selected prior (otherwise will download on embed)
@@ -1433,8 +1495,14 @@ async function downloadEmbeddingModelIfRequired(key, prevValue, nextValue) {
  * @returns {string} - An error message if the connection string is invalid, otherwise null.
  */
 async function looksLikePostgresConnectionString(connectionString = null) {
-  if (!connectionString || !connectionString.startsWith("postgresql://"))
-    return "Invalid Postgres connection string. Must start with postgresql://";
+  // node-postgres accepts both URI schemes that libpq documents.
+  if (
+    !connectionString ||
+    !["postgresql://", "postgres://"].some((scheme) =>
+      connectionString.startsWith(scheme)
+    )
+  )
+    return "Invalid Postgres connection string. Must start with postgresql:// or postgres://";
   if (connectionString.includes(" "))
     return "Invalid Postgres connection string. Must not contain spaces.";
   return null;
@@ -1576,6 +1644,9 @@ async function logChangesToEventLog(newValues = {}, userId = null) {
 }
 
 function dumpENV() {
+  // Tests set STORAGE_DIR and keys to temp values; writing them to server/.env
+  // would leak into the dev server, since Prisma loads that file on startup.
+  if (process.env.JEST_WORKER_ID) return true;
   const fs = require("fs");
   const path = require("path");
 
@@ -1607,6 +1678,7 @@ function dumpENV() {
     // Other Configuration Keys
     "DISABLE_VIEW_CHAT_HISTORY",
     "DISABLE_SWAGGER_DOCS",
+    "DISABLE_METRICS_ENDPOINT",
     "WORKSPACE_DELETION_PROTECTION",
     // Simple SSO
     "SIMPLE_SSO_ENABLED",
@@ -1633,6 +1705,8 @@ function dumpENV() {
 
     // Specify Chromium args for collector
     "ANYTHINGLLM_CHROMIUM_ARGS",
+    // Specify the page load timeout for collector
+    "COLLECTOR_PAGE_LOAD_TIMEOUT_MS",
 
     // Allow setting a custom response timeout for Ollama
     "OLLAMA_RESPONSE_TIMEOUT",
@@ -1653,6 +1727,10 @@ function dumpENV() {
     // Allow auto-approval of skills
     "AGENT_AUTO_APPROVED_SKILLS",
 
+    // Allow caching of agent web search and scraping results
+    "AGENT_WEB_CACHE_TTL_MS",
+    "AGENT_WEB_CACHE_MAX_ENTRIES",
+
     // Allow setting a custom fetch timeouts for providers
     "ANYTHINGLLM_FETCH_TIMEOUT",
     "ANYTHINGLLM_MAX_RETRIES",
@@ -1667,6 +1745,7 @@ function dumpENV() {
     "AWS_BEDROCK_LLM_MANTLE_ENDPOINT",
     "AWS_BEDROCK_LLM_RUNTIME_ENDPOINT",
     "AWS_BEDROCK_LLM_CONTROL_ENDPOINT",
+    "AWS_BEDROCK_LLM_MANTLE_OPENAI_ROUTE_PREFIXES",
 
     // Allow setting a delay between Generic OpenAI embedding requests
     "GENERIC_OPEN_AI_EMBEDDING_API_DELAY_MS",

@@ -7,52 +7,43 @@
  */
 function parseCSV(csvString, delimiter = ",") {
   const rows = [];
-  let currentRow = [];
-  let currentField = "";
+  let row = [];
+  let field = "";
   let inQuotes = false;
+
+  const endField = () => {
+    row.push(field.trim());
+    field = "";
+  };
+  const endRow = () => {
+    endField();
+    rows.push(row);
+    row = [];
+  };
 
   for (let i = 0; i < csvString.length; i++) {
     const char = csvString[i];
     const nextChar = csvString[i + 1];
 
     if (inQuotes) {
-      if (char === '"' && nextChar === '"') {
-        currentField += '"';
-        i++;
-      } else if (char === '"') {
-        inQuotes = false;
-      } else {
-        currentField += char;
-      }
+      if (char !== '"') field += char;
+      else if (nextChar === '"') field += csvString[++i];
+      else inQuotes = false;
+    } else if (char === '"' && !field.trim()) {
+      field = "";
+      inQuotes = true;
+    } else if (char === delimiter) {
+      endField();
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && nextChar === "\n") i++;
+      endRow();
     } else {
-      if (char === '"') {
-        inQuotes = true;
-      } else if (char === delimiter) {
-        currentRow.push(currentField.trim());
-        currentField = "";
-      } else if (char === "\r" && nextChar === "\n") {
-        currentRow.push(currentField.trim());
-        rows.push(currentRow);
-        currentRow = [];
-        currentField = "";
-        i++;
-      } else if (char === "\n" || char === "\r") {
-        currentRow.push(currentField.trim());
-        rows.push(currentRow);
-        currentRow = [];
-        currentField = "";
-      } else {
-        currentField += char;
-      }
+      field += char;
     }
   }
 
-  if (currentField || currentRow.length > 0) {
-    currentRow.push(currentField.trim());
-    rows.push(currentRow);
-  }
-
-  return rows.filter((row) => row.some((cell) => cell !== ""));
+  if (field || row.length > 0) endRow();
+  return rows.filter((r) => r.some((cell) => cell !== ""));
 }
 
 /**
@@ -109,14 +100,27 @@ function validateCSVData(data) {
  * @returns {string} Detected delimiter (comma, semicolon, tab, or pipe)
  */
 function detectDelimiter(csvString) {
-  const firstLine = csvString.split(/\r?\n/)[0] || "";
-  const delimiters = [",", ";", "\t", "|"];
+  const counts = new Map([
+    [",", 0],
+    [";", 0],
+    ["\t", 0],
+    ["|", 0],
+  ]);
+  let inQuotes = false;
+
+  for (const char of csvString) {
+    if (char === '"') {
+      inQuotes = !inQuotes;
+      continue;
+    }
+    if (inQuotes) continue;
+    if (char === "\n" || char === "\r") break;
+    if (counts.has(char)) counts.set(char, counts.get(char) + 1);
+  }
+
   let bestDelimiter = ",";
   let maxCount = 0;
-
-  for (const delimiter of delimiters) {
-    const count = (firstLine.match(new RegExp(`\\${delimiter}`, "g")) || [])
-      .length;
+  for (const [delimiter, count] of counts) {
     if (count > maxCount) {
       maxCount = count;
       bestDelimiter = delimiter;
@@ -139,11 +143,44 @@ function fitsInDouble(numericText) {
 }
 
 /**
+ * Date orders a caller can ask for. DMY and MDY fix how NN/NN/YYYY is read;
+ * text keeps every date as text. Any other value, or none, keeps the default
+ * guess (see parseDate).
+ */
+const DATE_FORMATS = ["DMY", "MDY", "text"];
+
+/**
+ * @param {*} dateFormat - The caller's dateFormat option.
+ * @returns {"DMY"|"MDY"|"text"|null} The format, or null for the default guess.
+ */
+function normalizeDateFormat(dateFormat) {
+  if (typeof dateFormat !== "string") return null;
+  const wanted = dateFormat.trim().toLowerCase();
+  return DATE_FORMATS.find((format) => format.toLowerCase() === wanted) ?? null;
+}
+
+/**
+ * Picks the dateFormat for one sheet: the sheet's own when it is a real
+ * format, otherwise the workbook's, otherwise null (the default guess).
+ * @param {Object} [sheetOptions] - The sheet's own options, as the model sent them.
+ * @param {Object} [workbookOptions] - The workbook-wide options.
+ * @returns {"DMY"|"MDY"|"text"|null}
+ */
+function resolveDateFormat(sheetOptions, workbookOptions) {
+  return (
+    normalizeDateFormat(sheetOptions?.dateFormat) ??
+    normalizeDateFormat(workbookOptions?.dateFormat)
+  );
+}
+
+/**
  * Attempts to convert a string value to an appropriate type (number, date, boolean, or string).
  * @param {string} value - The string value to convert
+ * @param {Object} [options]
+ * @param {string} [options.dateFormat] - "DMY", "MDY" or "text"; anything else uses the default guess.
  * @returns {string|number|Date|boolean} The converted value
  */
-function inferCellType(value) {
+function inferCellType(value, { dateFormat } = {}) {
   if (value === "" || value === null || value === undefined) {
     return "";
   }
@@ -154,57 +191,144 @@ function inferCellType(value) {
   if (lowerTrimmed === "true") return true;
   if (lowerTrimmed === "false") return false;
 
-  if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
-    if (!fitsInDouble(trimmed)) return value;
-    const num = parseFloat(trimmed);
-    if (!isNaN(num) && isFinite(num)) {
-      return num;
-    }
+  const num = parseNumber(trimmed);
+  if (num !== null) return num;
+
+  const format = normalizeDateFormat(dateFormat);
+  if (format === "text") return value;
+  return parseDate(trimmed, format) ?? value;
+}
+
+const MINUS = "[-−–]";
+const AMOUNT = "(?:\\d+|\\d{1,3}(?:,\\d{3})+)(?:\\.\\d+)?";
+const CURRENCY_SYMBOL = "(?:[A-Z]{1,3}\\$|[$€£¥₹₩₽₺₪₫₱฿₦₴])";
+const PLAIN_RE = new RegExp(`^${AMOUNT}$`);
+const PERCENT_RE = new RegExp(`^(${AMOUNT})%$`);
+const CURRENCY_BEFORE_RE = new RegExp(
+  `^${CURRENCY_SYMBOL}\\s*(${MINUS}?)(${AMOUNT})$`
+);
+const CURRENCY_AFTER_RE = new RegExp(`^(${AMOUNT})\\s*${CURRENCY_SYMBOL}$`);
+
+/**
+ * Reads a cell as a number the way it would be typed into a spreadsheet:
+ * plain (1234.5), grouped (1,234.5), currency ($1,234.50, US$5, 80 €) or
+ * percent (12.5%). A negative value may carry one sign: a leading minus
+ * (ASCII, U+2212 or an en dash), a minus after a leading currency symbol
+ * ($-5), or accounting parentheses ((450), ($450.00), (5%)). Two signs, as in
+ * -$-5, leave the value as text. A leading plus is accepted on currency and
+ * percent values but not on bare digits, so phone numbers like +15551234567
+ * stay text.
+ * @param {string} text - A trimmed cell value.
+ * @returns {number|null} The number, or null if the value should stay text.
+ */
+function parseNumber(text) {
+  let sign = "";
+  let body = text;
+  const parens = /^\((.*)\)$/.exec(text);
+  if (parens) {
+    sign = "-";
+    body = parens[1];
+  } else if (/^[-+−–]/.test(text)) {
+    sign = text[0] === "+" ? "+" : "-";
+    body = text.slice(1);
   }
 
-  if (/^-?\d{1,3}(,\d{3})*(\.\d+)?$/.test(trimmed)) {
-    if (!fitsInDouble(trimmed)) return value;
-    const num = parseFloat(trimmed.replace(/,/g, ""));
-    if (!isNaN(num) && isFinite(num)) {
-      return num;
+  let amount = null;
+  let scale = 1;
+  let match;
+  if (PLAIN_RE.test(body)) {
+    // Zip codes, IDs and codes like 007 would lose their leading zeros.
+    if (sign === "+" || /^0\d/.test(body)) return null;
+    amount = body;
+  } else if ((match = PERCENT_RE.exec(body))) {
+    amount = match[1];
+    scale = 100;
+  } else if ((match = CURRENCY_BEFORE_RE.exec(body))) {
+    if (match[1]) {
+      if (sign) return null;
+      sign = "-";
     }
+    amount = match[2];
+  } else if ((match = CURRENCY_AFTER_RE.exec(body))) {
+    amount = match[1];
   }
 
-  const currencyMatch = trimmed.match(
-    /^[$€£¥₹]\s*(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)$/
-  );
-  if (currencyMatch) {
-    if (!fitsInDouble(currencyMatch[1])) return value;
-    const num = parseFloat(currencyMatch[1].replace(/,/g, ""));
-    if (!isNaN(num) && isFinite(num)) {
-      return num;
-    }
+  if (amount === null || !fitsInDouble(amount)) return null;
+  const num = parseFloat(amount.replace(/,/g, "")) / scale;
+  if (!isFinite(num)) return null;
+  return sign === "-" ? -num : num;
+}
+
+/**
+ * Parses YYYY-MM-DD, YYYY/MM/DD, and NN/NN/YYYY or NN-NN-YYYY at UTC
+ * midnight. NN/NN/YYYY is read as DD/MM for "DMY" and MM/DD for
+ * "MDY". With no order given it is read as MM/DD unless the first part can
+ * only be a day (13/03/2024). Days that do not exist on the calendar
+ * (2024-02-31, or 05/13/2024 read as DMY) return null instead of rolling over
+ * or being swapped.
+ * @param {string} text - A trimmed cell value.
+ * @param {"DMY"|"MDY"|null} [order=null] - How to read NN/NN/YYYY.
+ * @returns {Date|null}
+ */
+function parseDate(text, order = null) {
+  let match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  if (match) return calendarDate(+match[1], +match[2], +match[3]);
+
+  match = /^(\d{4})\/(\d{2})\/(\d{2})$/.exec(text);
+  if (match) return calendarDate(+match[1], +match[2], +match[3]);
+
+  match = /^(\d{2})([/-])(\d{2})\2(\d{4})$/.exec(text);
+  if (!match) return null;
+  const [first, second, year] = [+match[1], +match[3], +match[4]];
+  if (order === "DMY") return calendarDate(year, second, first);
+  if (order === "MDY") return calendarDate(year, first, second);
+  return first > 12 && second <= 12
+    ? calendarDate(year, second, first)
+    : calendarDate(year, first, second);
+}
+
+/**
+ * @param {number} year
+ * @param {number} month - 1-12
+ * @param {number} day
+ * @returns {Date|null} The date, or null if that day does not exist.
+ */
+function calendarDate(year, month, day) {
+  // ExcelJS turns a Date into a day number from its UTC timestamp, so UTC
+  // midnight keeps the calendar day whatever timezone the server runs in.
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+    ? date
+    : null;
+}
+
+/**
+ * Turns a requested sheet name into one ExcelJS accepts and the workbook does not have yet.
+ * Excel limits names to 31 characters, forbids * ? : \ / [ ] and an apostrophe at either end,
+ * reserves "History", and compares names case-insensitively.
+ * @param {*} name - The requested sheet name
+ * @param {Set<string>} [usedNames] - Lowercased names already in the workbook; the result is added to it
+ * @returns {string} The sheet name to use
+ */
+function resolveSheetName(name, usedNames = new Set()) {
+  const base =
+    String(name ?? "")
+      .replace(/[*?:\\/[\]]/g, "_")
+      .substring(0, 31)
+      .replace(/^'+|'+$/g, "") || "Sheet";
+  const isTaken = (candidate) =>
+    candidate.toLowerCase() === "history" ||
+    usedNames.has(candidate.toLowerCase());
+
+  let sheetName = base;
+  for (let n = 2; isTaken(sheetName); n++) {
+    const suffix = ` (${n})`;
+    sheetName = `${base.substring(0, 31 - suffix.length)}${suffix}`;
   }
-
-  if (/^\d+(\.\d+)?%$/.test(trimmed)) {
-    const num = parseFloat(trimmed) / 100;
-    if (!isNaN(num) && isFinite(num)) {
-      return num;
-    }
-  }
-
-  const datePatterns = [
-    /^\d{4}-\d{2}-\d{2}$/,
-    /^\d{2}\/\d{2}\/\d{4}$/,
-    /^\d{2}-\d{2}-\d{4}$/,
-    /^\d{4}\/\d{2}\/\d{2}$/,
-  ];
-
-  for (const pattern of datePatterns) {
-    if (pattern.test(trimmed)) {
-      const date = new Date(trimmed);
-      if (!isNaN(date.getTime())) {
-        return date;
-      }
-    }
-  }
-
-  return value;
+  usedNames.add(sheetName.toLowerCase());
+  return sheetName;
 }
 
 /**
@@ -347,6 +471,8 @@ module.exports = {
   validateCSVData,
   detectDelimiter,
   inferCellType,
+  resolveDateFormat,
+  resolveSheetName,
   applyBranding,
   autoFitColumns,
   applyHeaderStyle,

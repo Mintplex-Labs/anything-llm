@@ -10,6 +10,8 @@ const {
 const {
   flexUserRoleValid,
   ROLES,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../../utils/middleware/multiUserProtected");
 const { validWorkspaceSlug } = require("../../utils/middleware/validWorkspace");
 const { validatedRequest } = require("../../utils/middleware/validatedRequest");
@@ -44,9 +46,9 @@ function liveSyncEndpoints(app) {
           await EventLogs.logEvent("experimental_feature_enabled", {
             feature: "live_file_sync",
           });
-          DocumentSyncQueue.bootWorkers();
+          await DocumentSyncQueue.bootWorkers();
         } else {
-          DocumentSyncQueue.killWorkers();
+          await DocumentSyncQueue.killWorkers();
         }
 
         response.status(200).json({ liveSyncEnabled: newStatus === "enabled" });
@@ -86,7 +88,7 @@ function liveSyncEndpoints(app) {
     "/workspace/:slug/update-watch-status",
     [
       validatedRequest,
-      flexUserRoleValid([ROLES.admin, ROLES.manager]),
+      flexPermissionValid(PERMISSIONS.documentsManage),
       validWorkspaceSlug,
       featureFlagEnabled(DocumentSyncQueue.featureKey),
     ],

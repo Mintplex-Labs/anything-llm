@@ -3,7 +3,7 @@ const { webScraping } = require("./web-scraping.js");
 const { websocket } = require("./websocket.js");
 const { docSummarizer } = require("./summarize.js");
 const { chatHistory } = require("./chat-history.js");
-const { memory } = require("./memory.js");
+const { contextSearch } = require("./context-search/index.js");
 const { rechart } = require("./rechart.js");
 const { generateImage } = require("./generate-image.js");
 const { sqlAgent } = require("./sql-agent/index.js");
@@ -22,7 +22,7 @@ module.exports = {
   websocket,
   docSummarizer,
   chatHistory,
-  memory,
+  contextSearch,
   rechart,
   generateImage,
   sqlAgent,
@@ -41,7 +41,7 @@ module.exports = {
   [websocket.name]: websocket,
   [docSummarizer.name]: docSummarizer,
   [chatHistory.name]: chatHistory,
-  [memory.name]: memory,
+  [contextSearch.name]: contextSearch,
   [rechart.name]: rechart,
   [generateImage.name]: generateImage,
   [sqlAgent.name]: sqlAgent,

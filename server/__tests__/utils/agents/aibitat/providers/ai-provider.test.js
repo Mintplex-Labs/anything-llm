@@ -18,6 +18,37 @@ class MixinProvider extends InheritMultiple([Provider, UnTooled]) {
   model = "mixin-model";
 }
 
+describe("UnTooled message formatting", () => {
+  test("preserves images when appending tool results to a user message", () => {
+    const provider = new MixinProvider();
+    const image = "data:image/png;base64,aW1hZ2U=";
+    const messages = [
+      {
+        role: "user",
+        content: "Compare this image with the search result",
+        attachments: [{ contentString: image }],
+      },
+      { role: "function", name: "web-search", content: "Search result" },
+      { role: "function", name: "web-scraping", content: "Page content" },
+    ];
+
+    expect(provider.cleanMsgs(messages)).toEqual([
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "Compare this image with the search result" },
+          { type: "image_url", image_url: { url: image } },
+          { type: "text", text: "Search result" },
+          { type: "text", text: "Page content" },
+        ],
+      },
+    ]);
+    expect(messages[0].content).toBe(
+      "Compare this image with the search result"
+    );
+  });
+});
+
 describe("Provider usage tracking", () => {
   test("recordUsage accumulates tokens across multiple completions", () => {
     const provider = new TestProvider();
@@ -54,8 +85,28 @@ describe("Provider usage tracking", () => {
     expect(totals.prompt_tokens).toBe(750);
     expect(totals.completion_tokens).toBe(120);
     expect(totals.total_tokens).toBe(870);
+    // ...except the context size, which is the last completion on its own
+    expect(totals.context_tokens).toBe(460);
     expect(totals.model).toBe("test-model");
     expect(totals.provider).toBe("TestProvider");
+  });
+
+  test("recordToolDefinitions reports the size of a run's tool definitions", () => {
+    const provider = new TestProvider();
+    expect(provider.getCumulativeUsage().tool_tokens).toBeUndefined();
+
+    provider.recordToolDefinitions([
+      {
+        name: "web-browsing",
+        description: "Search the web for up to date information.",
+        parameters: { type: "object", properties: { query: {} } },
+        handler: () => {},
+      },
+    ]);
+    expect(provider.getCumulativeUsage().tool_tokens).toBeGreaterThan(10);
+
+    provider.recordToolDefinitions([]);
+    expect(provider.getCumulativeUsage().tool_tokens).toBeUndefined();
   });
 
   test("resetUsage does not clear the accumulated totals", () => {

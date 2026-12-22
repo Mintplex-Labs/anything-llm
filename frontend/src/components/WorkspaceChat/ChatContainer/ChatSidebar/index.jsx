@@ -61,6 +61,17 @@ export function useMemoriesSidebar() {
   };
 }
 
+export function useCompactionSidebar() {
+  const { activeSidebar, sidebarData, openSidebar, closeSidebar } =
+    useContext(ChatSidebarContext);
+  return {
+    sidebarOpen: activeSidebar === "compaction",
+    compaction: activeSidebar === "compaction" ? sidebarData : null,
+    openSidebar: (compaction) => openSidebar("compaction", compaction),
+    closeSidebar,
+  };
+}
+
 /**
  * Reusable animation wrapper for right-side chat panels.
  * Uses a fixed-width wrapper + GPU-composited translateX so opening/closing

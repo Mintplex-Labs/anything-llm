@@ -7,11 +7,19 @@ const { WorkspaceParsedFiles } = require("../../models/workspaceParsedFiles");
 const { User } = require("../../models/user");
 const { Workspace } = require("../../models/workspace");
 const { WorkspaceChats } = require("../../models/workspaceChats");
+const { WorkspaceChatSummary } = require("../../models/workspaceChatSummary");
+const {
+  afterSummary,
+  chatSummaryBlock,
+  historyChatLimit,
+} = require("../chats/compaction");
+const { fitAgentChatHistory } = require("./historyOverflow");
 const { safeJsonParse } = require("../http");
 const {
   USER_AGENT,
   WORKSPACE_AGENT,
   resolveAgentSkill,
+  skillToolsFromSettings,
 } = require("./defaults");
 const ImportedPlugin = require("./imported");
 const { AgentFlows } = require("../agentFlows");
@@ -86,8 +94,13 @@ class AgentHandler {
     return false;
   }
 
-  async #chatHistory(limit = 10) {
+  async #chatHistory() {
     try {
+      const summary = await WorkspaceChatSummary.latest({
+        workspace: { id: this.invocation.workspace_id },
+        thread: { id: this.invocation.thread_id },
+        user: { id: this.invocation.user_id },
+      });
       const rawHistory = (
         await WorkspaceChats.where(
           {
@@ -96,16 +109,37 @@ class AgentHandler {
             thread_id: this.invocation.thread_id || null,
             api_session_id: null,
             include: true,
+            ...afterSummary(summary),
           },
-          limit,
+          historyChatLimit(this.invocation.workspace),
           { id: "desc" }
         )
       ).reverse();
 
       const { chatHistoryAttachments } = require("../files");
       const agentHistory = [];
+      // The agent's system prompt is built without the conversation, so a
+      // compacted conversation reaches the agent as the opening exchange.
+      if (summary)
+        agentHistory.push(
+          {
+            from: USER_AGENT.name,
+            to: WORKSPACE_AGENT.name,
+            content: chatSummaryBlock(summary),
+            state: "success",
+          },
+          {
+            from: WORKSPACE_AGENT.name,
+            to: USER_AGENT.name,
+            content: "Understood. I will continue from this summary.",
+            state: "success",
+          }
+        );
       rawHistory.forEach((chatLog) => {
         const response = safeJsonParse(chatLog.response, {});
+        // A prompt that never got a response is left out of the agent history -
+        // some providers (ex: Bedrock) reject a blank assistant message.
+        if (!response?.text) return;
         const attachments = chatHistoryAttachments(response);
         agentHistory.push(
           {
@@ -128,6 +162,16 @@ class AgentHandler {
       this.log("Error loading chat history", e.message);
       return [];
     }
+  }
+
+  /**
+   * Reload the visible chat history so regenerated, edited, or deleted chats
+   * drop out, keeping the pending turn `aibitat.continue()` resumes.
+   */
+  async #reloadChatHistory() {
+    const pendingTurn = this.aibitat._chats.at(-1);
+    const history = await this.#chatHistory();
+    this.aibitat._chats = [...history, pendingTurn];
   }
 
   checkSetup() {
@@ -283,6 +327,13 @@ class AgentHandler {
         if (!process.env.LEMONADE_LLM_BASE_PATH)
           throw new Error("Lemonade base path must be provided to use agents.");
         break;
+      case "embedded_lemonade":
+        // lemond is booted on demand by the provider - it only has to be enabled on this instance.
+        if (!require("../AiProviders/embeddedLemonade/config").isEnabled())
+          throw new Error(
+            "The built-in LLM engine is not enabled. Set ENABLE_BUILT_IN_LLM=true when starting the AnythingLLM Docker container."
+          );
+        break;
       case "omlx":
         if (!process.env.OMLX_LLM_BASE_PATH)
           throw new Error("OMLX base path must be provided to use agents.");
@@ -320,7 +371,7 @@ class AgentHandler {
   providerDefault(provider = this.provider) {
     switch (provider) {
       case "openai":
-        return process.env.OPEN_MODEL_PREF ?? "gpt-4.1-nano";
+        return process.env.OPEN_MODEL_PREF ?? "gpt-5.6-luna";
       case "anthropic":
         return process.env.ANTHROPIC_MODEL_PREF ?? "claude-sonnet-4-6";
       case "lmstudio":
@@ -357,7 +408,7 @@ class AgentHandler {
       case "fireworksai":
         return process.env.FIREWORKS_AI_LLM_MODEL_PREF ?? null;
       case "deepseek":
-        return process.env.DEEPSEEK_MODEL_PREF ?? "deepseek-chat";
+        return process.env.DEEPSEEK_MODEL_PREF ?? "deepseek-flash";
       case "litellm":
         return process.env.LITE_LLM_MODEL_PREF ?? null;
       case "moonshotai":
@@ -375,9 +426,9 @@ class AgentHandler {
       case "ppio":
         return process.env.PPIO_MODEL_PREF ?? "qwen/qwen2.5-32b-instruct";
       case "gemini":
-        return process.env.GEMINI_LLM_MODEL_PREF ?? "gemini-2.0-flash-lite";
+        return process.env.GEMINI_LLM_MODEL_PREF ?? "gemini-3.1-flash-lite";
       case "cometapi":
-        return process.env.COMETAPI_LLM_MODEL_PREF ?? "gpt-5-mini";
+        return process.env.COMETAPI_LLM_MODEL_PREF ?? "gpt-6.1-terra";
       case "foundry":
         return process.env.FOUNDRY_MODEL_PREF ?? null;
       case "giteeai":
@@ -392,6 +443,8 @@ class AgentHandler {
         return process.env.SAMBANOVA_LLM_MODEL_PREF ?? null;
       case "lemonade":
         return process.env.LEMONADE_LLM_MODEL_PREF ?? null;
+      case "embedded_lemonade":
+        return process.env.EMBEDDED_LEMONADE_MODEL_PREF ?? null;
       case "omlx":
         return process.env.OMLX_LLM_MODEL_PREF ?? null;
       case "minimax":
@@ -555,6 +608,21 @@ class AgentHandler {
     });
     if (invocation?.closed)
       throw new Error("This agent invocation is already closed");
+    if (invocation && !invocation.workspace)
+      throw new Error("This agent invocation has no valid workspace");
+
+    if (invocation?.user_id) {
+      const user = await User.get({ id: Number(invocation.user_id) });
+      if (!user || user.suspended)
+        throw new Error("User is not permitted to use this agent invocation");
+
+      const workspace = await Workspace.getWithUser(user, {
+        id: invocation.workspace_id,
+      });
+      if (!workspace)
+        throw new Error("User does not have access to this workspace");
+    }
+
     this.invocation = invocation ?? null;
   }
 
@@ -732,8 +800,20 @@ class AgentHandler {
    */
   async #toggleAgentTool({ skill, enabled = true, serverName = null }) {
     if (!skill || !this.aibitat?.agents.has(WORKSPACE_AGENT.name)) return;
-    const { loadable, registered } = resolveAgentSkill(skill, { serverName });
     const agent = () => this.aibitat.agents.get(WORKSPACE_AGENT.name);
+
+    const tools = await skillToolsFromSettings(skill);
+    if (tools) {
+      for (const name of tools.unload) this.aibitat.removeFunction(name);
+      for (const entry of tools.load) {
+        if (!agent().functions.includes(entry)) agent().functions.push(entry);
+        await this.#attachPluginByName(entry, this.#args);
+      }
+      this.log(`Updated the tools of ${skill} mid-session.`);
+      return;
+    }
+
+    const { loadable, registered } = resolveAgentSkill(skill, { serverName });
 
     if (enabled) {
       for (const entry of loadable) {
@@ -893,10 +973,10 @@ class AgentHandler {
     this.#args = args;
     this.aibitat = new AIbitat({
       provider: this.provider ?? "openai",
-      model: this.model ?? "gpt-4.1-nano",
+      model: this.model ?? "gpt-5.6-luna",
       temperature: this.invocation.workspace?.openAiTemp,
       reasoningEffort: await this.#reasoningEffortForRoute(),
-      chats: await this.#chatHistory(20),
+      chats: await this.#chatHistory(),
       handlerProps: {
         invocation: this.invocation,
         log: this.log,
@@ -911,6 +991,25 @@ class AgentHandler {
     // Register callback so the websocket plugin can toggle tools on/off for the
     // running agent mid-session.
     this.aibitat.toggleAgentTool = (payload) => this.#toggleAgentTool(payload);
+
+    // Register callback so the websocket plugin can reload history mid-session.
+    this.aibitat.reloadChatHistory = () => this.#reloadChatHistory();
+
+    // Register callback that compacts the conversation, or drops its oldest
+    // chats, when it no longer fits the model's context window.
+    this.aibitat.fitChatHistory = ({ messages, functions, turnStart }) =>
+      fitAgentChatHistory({
+        aibitat: this.aibitat,
+        messages,
+        functions,
+        turnStart,
+        conversation: {
+          workspace: this.invocation.workspace,
+          thread: { id: this.invocation.thread_id },
+          user: { id: this.invocation.user_id },
+        },
+        reloadChats: () => this.#reloadChatHistory(),
+      });
 
     // Register callback so the websocket plugin can apply the reasoning effort
     // the chat session sends with each message to the agent's next turn.

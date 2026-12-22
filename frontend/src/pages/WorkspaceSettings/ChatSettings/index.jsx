@@ -4,7 +4,7 @@ import showToast from "@/utils/toast";
 import { castToType } from "@/utils/types";
 import { useEffect, useState } from "react";
 import AutosaveForm from "@/components/AutosaveForm";
-import ChatHistorySettings from "./ChatHistorySettings";
+import MessageHistoryOverflow from "./MessageHistoryOverflow";
 import ChatPromptSettings from "./ChatPromptSettings";
 import ChatTemperatureSettings from "./ChatTemperatureSettings";
 import ChatModeSelection from "./ChatModeSelection";
@@ -12,7 +12,7 @@ import WorkspaceLLMSelection from "./WorkspaceLLMSelection";
 import ChatQueryRefusalResponse from "./ChatQueryRefusalResponse";
 
 export default function ChatSettings({ workspace }) {
-  const [settings, setSettings] = useState({});
+  const [settings, setSettings] = useState(null);
   useEffect(() => {
     async function fetchSettings() {
       const _settings = await System.keys();
@@ -38,18 +38,18 @@ export default function ChatSettings({ workspace }) {
     return true;
   };
 
-  if (!workspace) return null;
+  if (!workspace || !settings) return null;
   return (
     <div id="workspace-chat-settings-container" className="relative">
       <AutosaveForm
         onSave={handleUpdate}
         id="chat-settings-form"
-        className="w-1/2 flex flex-col gap-y-[32px]"
+        className="w-full xl:w-1/2 flex flex-col gap-y-[32px]"
       >
         <WorkspaceLLMSelection settings={settings} workspace={workspace} />
         <ChatModeSelection workspace={workspace} />
-        <ChatHistorySettings workspace={workspace} />
         <ChatPromptSettings workspace={workspace} />
+        <MessageHistoryOverflow workspace={workspace} />
         <ChatQueryRefusalResponse workspace={workspace} />
         <ChatTemperatureSettings workspace={workspace} />
       </AutosaveForm>

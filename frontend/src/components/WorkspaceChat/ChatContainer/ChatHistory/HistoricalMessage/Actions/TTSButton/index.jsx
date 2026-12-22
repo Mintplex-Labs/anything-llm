@@ -18,7 +18,7 @@ export default function TTSMessage({ slug, chatId, message }) {
     case "kokoro":
       return (
         <WrapTTS>
-          <AsyncTTSMessage chatId={chatId} slug={slug} />
+          <AsyncTTSMessage key={message} chatId={chatId} slug={slug} />
         </WrapTTS>
       );
     case "piper_local":

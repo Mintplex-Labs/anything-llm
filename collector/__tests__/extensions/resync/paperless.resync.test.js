@@ -82,13 +82,35 @@ describe("resyncPaperlessNgx", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(
       "https://paperless.example.com/api/documents/123/download/",
-      { headers: { Authorization: `Token ${API_TOKEN}` } }
+      expect.objectContaining({
+        headers: { Authorization: `Token ${API_TOKEN}` },
+        signal: expect.any(AbortSignal),
+      })
     );
     expect(status).toHaveBeenCalledWith(200);
     expect(json).toHaveBeenCalledWith({
       success: true,
       content: "re-synced document body",
     });
+  });
+
+  test("keeps the cells of a table in an HTML document apart", async () => {
+    fetchMock.mockResolvedValue(
+      fakeFetchResponse({
+        contentType: "text/html; charset=utf-8",
+        body: "<p>Invoice</p><table><tr><th>Item</th><th>Price</th></tr><tr><td>Rent</td><td>900</td></tr><tr><td>Power</td><td>120</td></tr></table>",
+      })
+    );
+    const chunkSource = buildChunkSource({
+      id: "123",
+      baseUrl: "https://paperless.example.com",
+    });
+    const { response, json } = buildResponse();
+
+    await handler({ chunkSource }, response);
+
+    const { content } = json.mock.calls[0][0];
+    expect(content).toContain("Item | Price\nRent | 900\nPower | 120");
   });
 
   test("preserves a context path and collapses the trailing slash", async () => {
@@ -103,7 +125,10 @@ describe("resyncPaperlessNgx", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       "https://my.domain.com/paperless/api/documents/123/download/",
-      { headers: { Authorization: `Token ${API_TOKEN}` } }
+      expect.objectContaining({
+        headers: { Authorization: `Token ${API_TOKEN}` },
+        signal: expect.any(AbortSignal),
+      })
     );
     expect(json).toHaveBeenCalledWith({
       success: true,
@@ -150,7 +175,10 @@ describe("resyncPaperlessNgx", () => {
     expect(json).toHaveBeenCalledWith({ success: false, content: null });
   });
 
-  test("a network level failure is reported as an unsuccessful resync", async () => {
+  test("a network level failure is retried, then reported as an unsuccessful resync", async () => {
+    // Skip the real backoff delays between attempts
+    jest.spyOn(global, "setTimeout").mockImplementation((fn) => fn());
+    jest.spyOn(console, "warn").mockImplementation(() => {});
     fetchMock.mockRejectedValue(
       new Error("ECONNREFUSED paperless.example.com")
     );
@@ -162,7 +190,7 @@ describe("resyncPaperlessNgx", () => {
 
     await handler({ chunkSource }, response);
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(json).toHaveBeenCalledWith({ success: false, content: null });
   });
 
@@ -182,7 +210,10 @@ describe("resyncPaperlessNgx", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       "https://paperless.example.com/api/documents//download/",
-      { headers: { Authorization: `Token ${API_TOKEN}` } }
+      expect.objectContaining({
+        headers: { Authorization: `Token ${API_TOKEN}` },
+        signal: expect.any(AbortSignal),
+      })
     );
     expect(json).toHaveBeenCalledWith({ success: false, content: null });
   });

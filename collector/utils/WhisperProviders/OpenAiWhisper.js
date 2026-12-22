@@ -8,8 +8,7 @@ class OpenAiWhisper {
     this.openai = new OpenAIApi({
       apiKey: options.openAiKey,
     });
-    this.model = "whisper-1";
-    this.temperature = 0;
+    this.model = "gpt-transcribe";
     this.#log("Initialized.");
   }
 
@@ -22,7 +21,6 @@ class OpenAiWhisper {
       .create({
         file: fs.createReadStream(fullFilePath),
         model: this.model,
-        temperature: this.temperature,
       })
       .then((response) => {
         if (!response) {

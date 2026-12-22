@@ -18,15 +18,20 @@ class GenericOpenAiTTS {
       );
 
     const { OpenAI: OpenAIApi } = require("openai");
+    this.endpoint = process.env.TTS_OPEN_AI_COMPATIBLE_ENDPOINT;
     this.openai = new OpenAIApi({
       apiKey: process.env.TTS_OPEN_AI_COMPATIBLE_KEY || null,
-      baseURL: process.env.TTS_OPEN_AI_COMPATIBLE_ENDPOINT,
+      baseURL: this.endpoint,
     });
     this.model = process.env.TTS_OPEN_AI_COMPATIBLE_MODEL ?? "tts-1";
     this.voice = process.env.TTS_OPEN_AI_COMPATIBLE_VOICE_MODEL ?? "alloy";
     this.#log(
       `Service (${process.env.TTS_OPEN_AI_COMPATIBLE_ENDPOINT}) with model: ${this.model} and voice: ${this.voice}`
     );
+  }
+
+  get cacheKey() {
+    return `generic-openai:${this.endpoint}:${this.model}:${this.voice}`;
   }
 
   #log(text, ...args) {

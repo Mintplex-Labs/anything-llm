@@ -52,23 +52,30 @@ describeValidation("openAiTemp", () => {
   });
 });
 
-describeValidation("openAiHistory", () => {
-  it("defaults to 20 for null or undefined", () => {
-    expect(Workspace.validations.openAiHistory(null)).toBe(20);
-    expect(Workspace.validations.openAiHistory(undefined)).toBe(20);
+describeValidation("messageHistoryOverflow", () => {
+  it.each(["compact", "prune"])("accepts %s", (mode) => {
+    expect(Workspace.validations.messageHistoryOverflow(mode)).toBe(mode);
   });
 
-  it("parses a valid integer", () => {
-    expect(Workspace.validations.openAiHistory("10")).toBe(10);
-    expect(Workspace.validations.openAiHistory(50)).toBe(50);
-  });
+  it.each([null, undefined, "", "summarize", 20])(
+    "stores %p as null, which compacts",
+    (value) => {
+      const stored = Workspace.validations.messageHistoryOverflow(value);
+      expect(stored).toBeNull();
+      expect(
+        Workspace.compactsOnOverflow({ messageHistoryOverflow: stored })
+      ).toBe(true);
+    }
+  );
 
-  it("clamps negative values to 0", () => {
-    expect(Workspace.validations.openAiHistory(-5)).toBe(0);
-  });
-
-  it("defaults to 20 for NaN input", () => {
-    expect(Workspace.validations.openAiHistory("abc")).toBe(20);
+  it("only prunes when the workspace is set to prune", () => {
+    expect(
+      Workspace.compactsOnOverflow({ messageHistoryOverflow: "prune" })
+    ).toBe(false);
+    expect(
+      Workspace.compactsOnOverflow({ messageHistoryOverflow: "compact" })
+    ).toBe(true);
+    expect(Workspace.compactsOnOverflow(null)).toBe(true);
   });
 });
 
@@ -298,11 +305,6 @@ describe("Workspace.validateFields", () => {
     expect(validated).not.toHaveProperty("slug");
     expect(validated).not.toHaveProperty("id");
     expect(validated.name).toBe("Valid Name");
-  });
-
-  it("coerces a null openAiHistory to the default instead of failing", () => {
-    const validated = Workspace.validateFields({ openAiHistory: null });
-    expect(validated.openAiHistory).toBe(20);
   });
 });
 

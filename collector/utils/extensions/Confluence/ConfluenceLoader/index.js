@@ -2,7 +2,7 @@
  * This is a custom implementation of the Confluence langchain loader. There was an issue where
  * code blocks were not being extracted. This is a temporary fix until this issue is resolved.*/
 
-const { htmlToText } = require("html-to-text");
+const { storageFormatToText } = require("./utils");
 
 class ConfluencePagesLoader {
   constructor({
@@ -54,6 +54,25 @@ class ConfluencePagesLoader {
     return pages.map((page) => this.createDocumentFromPage(page));
   }
 
+  async fetchPage(pageId) {
+    const url = `${this.baseUrl}${
+      this.cloud ? "/wiki" : ""
+    }/rest/api/content/${encodeURIComponent(pageId)}?expand=${
+      this.expand
+    },space`;
+    const page = await this.fetchConfluenceData(url);
+    if (
+      !page ||
+      page.type !== "page" ||
+      page.status !== "current" ||
+      (this.spaceKey && page.space?.key !== this.spaceKey) ||
+      !page.body?.storage?.value
+    ) {
+      return null;
+    }
+    return this.createDocumentFromPage(page);
+  }
+
   async fetchConfluenceData(url) {
     try {
       const initialHeaders = {
@@ -100,38 +119,13 @@ class ConfluencePagesLoader {
   }
 
   createDocumentFromPage(page) {
-    // Function to extract code blocks
-    const extractCodeBlocks = (content) => {
-      const codeBlockRegex =
-        /<ac:structured-macro[^>]*\sac:name="code"[^>]*>[\s\S]*?<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>[\s\S]*?<\/ac:structured-macro>/g;
-      const languageRegex =
-        /<ac:parameter ac:name="language">(.*?)<\/ac:parameter>/;
-
-      return content.replace(codeBlockRegex, (match) => {
-        const language = match.match(languageRegex)?.[1] || "";
-        const code =
-          match.match(
-            /<ac:plain-text-body><!\[CDATA\[([\s\S]*?)\]\]><\/ac:plain-text-body>/
-          )?.[1] || "";
-        return `\n\`\`\`${language}\n${code.trim()}\n\`\`\`\n`;
-      });
-    };
-
-    const contentWithCodeBlocks = extractCodeBlocks(page.body.storage.value);
-    const plainTextContent = htmlToText(contentWithCodeBlocks, {
-      wordwrap: false,
-      preserveNewlines: true,
-    });
-    const textWithPreservedStructure = plainTextContent.replace(
-      /\n{3,}/g,
-      "\n\n"
-    );
+    const pageContent = storageFormatToText(page.body.storage.value);
     const pageUrl = `${this.baseUrl}${this.cloud ? "/wiki" : ""}/spaces/${
       this.spaceKey
     }/pages/${page.id}`;
 
     return {
-      pageContent: textWithPreservedStructure,
+      pageContent,
       metadata: {
         id: page.id,
         status: page.status,

@@ -11,6 +11,7 @@ import OpenRouterLogo from "@/media/llmprovider/openrouter.jpeg";
 import LocalAiLogo from "@/media/llmprovider/localai.png";
 import LlmmanLogo from "@/media/llmprovider/llmman.png";
 import GeminiLogo from "@/media/llmprovider/gemini.png";
+import MinimaxLogo from "@/media/llmprovider/minimax.png";
 
 import PreLoader from "@/components/Preloader";
 import OpenAiOptions from "@/components/ImageGenerationSelection/OpenAiOptions";
@@ -20,6 +21,7 @@ import OpenRouterOptions from "@/components/ImageGenerationSelection/OpenRouterO
 import LocalAiOptions from "@/components/ImageGenerationSelection/LocalAiOptions";
 import LlmmanOptions from "@/components/ImageGenerationSelection/LlmmanOptions";
 import GeminiOptions from "@/components/ImageGenerationSelection/GeminiOptions";
+import MinimaxOptions from "@/components/ImageGenerationSelection/MinimaxOptions";
 import ImageGenerationItem from "@/components/ImageGenerationSelection/ImageGenerationItem";
 
 import CTAButton from "@/components/lib/CTAButton";
@@ -77,6 +79,13 @@ const PROVIDERS = [
     options: (settings) => <OpenRouterOptions settings={settings} />,
     description: "Generate images from image models on OpenRouter.",
   },
+  {
+    name: "MiniMax",
+    value: "minimax",
+    logo: MinimaxLogo,
+    options: (settings) => <MinimaxOptions settings={settings} />,
+    description: "Generate and edit images with MiniMax image models.",
+  },
 ];
 
 export default function ImageGenerationPreference() {
@@ -126,12 +135,12 @@ export default function ImageGenerationPreference() {
   );
 
   return (
-    <div className="w-screen h-screen overflow-hidden bg-theme-bg-container flex">
+    <div className="w-screen h-screen overflow-hidden bg-zinc-950 light:bg-slate-50 flex">
       <Sidebar />
       {loading ? (
         <div
           style={{ height: isMobile ? "100%" : "calc(100% - 32px)" }}
-          className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-theme-bg-secondary w-full h-full overflow-y-scroll p-4 md:p-0"
+          className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-zinc-900 light:bg-white w-full h-full overflow-y-scroll p-4 md:p-0"
         >
           <div className="w-full h-full flex justify-center items-center">
             <PreLoader />
@@ -140,7 +149,7 @@ export default function ImageGenerationPreference() {
       ) : (
         <div
           style={{ height: isMobile ? "100%" : "calc(100% - 32px)" }}
-          className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-theme-bg-secondary w-full h-full overflow-y-scroll p-4 md:p-0"
+          className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-zinc-900 light:bg-white w-full h-full overflow-y-scroll p-4 md:p-0"
         >
           <form
             id="image-generation-form"

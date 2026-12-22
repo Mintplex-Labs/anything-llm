@@ -67,6 +67,11 @@ const MODELS_DEV = {
       { type: "budget_tokens", min: 0, max: 24576 },
     ],
     "gemini-small-budget": [{ type: "budget_tokens", min: 2048, max: 4096 }],
+    "gemini-level-and-budget": [
+      { type: "toggle" },
+      { type: "effort", values: ["low", "high"] },
+      { type: "budget_tokens", min: 128, max: 32768 },
+    ],
     "gemma-4-31b-it": [{ type: "toggle" }],
   },
   deepseek: {
@@ -75,6 +80,14 @@ const MODELS_DEV = {
       { type: "effort", values: ["low", "high", "max"] },
     ],
     "deepseek-toggle-only": [{ type: "toggle" }],
+  },
+  // Accepted values confirmed against the live API.
+  mistral: {
+    "mistral-small-2603": [{ type: "effort", values: ["none", "high"] }],
+    "mistral-large-latest": [
+      { type: "effort", values: ["low", "medium", "high"] },
+    ],
+    "zai-glm-5-3": [{ type: "effort", values: ["low", "high", "max"] }],
   },
   openrouter: {
     "openai/gpt-5.1": [
@@ -94,6 +107,27 @@ const MODELS_DEV = {
     "google/gemini-2.5-pro": [{ type: "budget_tokens", min: 128, max: 32768 }],
     // Thinking is mandatory and has no levels.
     "qwen/qwen3-30b-a3b-thinking-2507": [],
+  },
+  bedrock: {
+    "eu.anthropic.claude-haiku-5-5": [
+      { type: "toggle" },
+      { type: "effort", values: ["low", "medium", "high", "xhigh", "max"] },
+    ],
+    "eu.anthropic.claude-haiku-4-5-20251001-v1:0": [
+      { type: "toggle" },
+      { type: "budget_tokens", min: 1024 },
+    ],
+    "openai.gpt-oss-120b": [
+      { type: "effort", values: ["low", "medium", "high"] },
+    ],
+    "google.gemma-4-31b": [{ type: "effort", values: ["none", "high"] }],
+    "us.openai.gpt-6-sol": [
+      {
+        type: "effort",
+        values: ["none", "low", "medium", "high", "xhigh", "max"],
+      },
+    ],
+    "qwen.qwen3-32b-v1:0": [{ type: "toggle" }],
   },
 };
 
@@ -118,8 +152,12 @@ describe("modelsDevReasoningCapabilities", () => {
     ["gemini", "gemini-3.5-flash", ["minimal", "low", "medium", "high"]],
     ["gemini", "gemini-2.5-pro", ["low", "medium", "high"]],
     ["gemini", "gemini-2.5-flash", ["off", "low", "medium", "high"]],
+    ["gemini", "gemini-level-and-budget", ["low", "high"]],
     ["deepseek", "deepseek-flash", ["off", "on", "low", "high", "max"]],
     ["deepseek", "deepseek-toggle-only", ["off", "on"]],
+    ["mistral", "mistral-small-2603", ["off", "high"]],
+    ["mistral", "mistral-large-latest", ["low", "medium", "high"]],
+    ["mistral", "zai-glm-5-3", ["low", "high", "max"]],
     ["openrouter", "openai/gpt-5.1", ["off", "low", "medium", "high"]],
     ["openrouter", "qwen/qwen3-30b-a3b", ["off", "on"]],
     [
@@ -135,6 +173,18 @@ describe("modelsDevReasoningCapabilities", () => {
     // A budget alone gives no levels - OpenRouter's effort-to-budget
     // conversion is not something a model lists.
     ["openrouter", "meituan/longcat-2.0", ["off", "on"]],
+    [
+      "bedrock",
+      "eu.anthropic.claude-haiku-5-5",
+      ["low", "medium", "high", "xhigh", "max"],
+    ],
+    ["bedrock", "openai.gpt-oss-120b", ["low", "medium", "high"]],
+    ["bedrock", "google.gemma-4-31b", ["off", "high"]],
+    [
+      "bedrock",
+      "us.openai.gpt-6-sol",
+      ["off", "low", "medium", "high", "xhigh", "max"],
+    ],
   ])("%s %s offers %j", (provider, model, expected) => {
     expect(modelsDevReasoningCapabilities(provider, model)).toEqual({
       reasoning: true,
@@ -152,6 +202,19 @@ describe("modelsDevReasoningCapabilities", () => {
     }
   );
 
+  // Bedrock has no documented way to send a bare thinking toggle, and the
+  // Messages API rejects an effort for models without effort support.
+  it.each([
+    "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "qwen.qwen3-32b-v1:0",
+    "google.gemma-3-27b-it",
+  ])("offers nothing for Bedrock %s, which lists no levels", (model) => {
+    expect(modelsDevReasoningCapabilities("bedrock", model)).toEqual({
+      reasoning: false,
+      reasoningOptions: [],
+    });
+  });
+
   it("drops levels it has no way to send", () => {
     expect(
       modelsDevReasoningCapabilities("openai", "future-model").reasoningOptions
@@ -165,7 +228,7 @@ describe("modelsDevReasoningCapabilities", () => {
     });
   });
 
-  it("only maps none to off for OpenAI and OpenRouter", () => {
+  it("only maps none to off for OpenAI, OpenRouter, Mistral and Bedrock", () => {
     mockModelsDev({
       deepseek: { x: [{ type: "effort", values: ["none", "low"] }] },
     });
@@ -367,6 +430,18 @@ describe("reasoningParams", () => {
       "gemini-small-budget",
       thinkingConfig({ thinking_budget: 4096, include_thoughts: true }),
     ],
+    [
+      "gemini",
+      "high",
+      "gemini-level-and-budget",
+      thinkingConfig({ thinking_level: "high", include_thoughts: true }),
+    ],
+    [
+      "gemini",
+      "medium",
+      "gemini-level-and-budget",
+      thinkingConfig({ thinking_level: "medium", include_thoughts: true }),
+    ],
     ["ollama", "on", null, { think: true }],
     ["ollama", "off", null, { think: false }],
     ["ollama", "high", null, { think: "high" }],
@@ -393,6 +468,30 @@ describe("reasoningParams", () => {
       null,
       { thinking: { type: "enabled" }, reasoning_effort: "max" },
     ],
+    ["mistral", "on", "mistral-small-2603", { reasoning_effort: "high" }],
+    ["mistral", "off", "mistral-small-2603", { reasoning_effort: "none" }],
+    ["mistral", "low", "mistral-large-4", { reasoning_effort: "low" }],
+    ["mistral", "max", "zai-glm-5-3", { reasoning_effort: "max" }],
+    [
+      "bedrock",
+      "low",
+      "eu.anthropic.claude-haiku-5-5",
+      { output_config: { effort: "low" } },
+    ],
+    [
+      "bedrock",
+      "high",
+      "us.openai.gpt-6-sol",
+      { reasoning: { effort: "high" } },
+    ],
+    [
+      "bedrock",
+      "off",
+      "us.openai.gpt-6-sol",
+      { reasoning: { effort: "none" } },
+    ],
+    ["bedrock", "low", "openai.gpt-oss-120b", { reasoning_effort: "low" }],
+    ["bedrock", "off", "google.gemma-4-31b", { reasoning_effort: "none" }],
   ])("%s %s (%s) -> %j", (provider, effort, model, expected) => {
     expect(reasoningParams(provider, effort, model)).toEqual(expected);
   });
@@ -407,7 +506,13 @@ describe("reasoningParams", () => {
   it.each([null, undefined, ""])(
     "sends nothing when the effort is %j",
     (effort) => {
-      for (const provider of ["openai", "anthropic", "gemini", "deepseek"])
+      for (const provider of [
+        "openai",
+        "anthropic",
+        "gemini",
+        "deepseek",
+        "bedrock",
+      ])
         expect(reasoningParams(provider, effort, "m")).toEqual({});
     }
   );

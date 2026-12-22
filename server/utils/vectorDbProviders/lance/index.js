@@ -75,6 +75,32 @@ class LanceDb extends VectorDatabase {
     return count;
   }
 
+  /**
+   * Compacts every table and deletes versions older than an hour. Newer
+   * versions are kept for searches still reading them. A table that fails,
+   * e.g. on a delete during its compaction, is left for the next run.
+   * @returns {Promise<{optimized: number, skipped: number, bytesRemoved: number}>}
+   */
+  async optimizeTables() {
+    const { client } = await this.connect();
+    const cleanupOlderThan = new Date(Date.now() - 60 * 60 * 1000);
+    const result = { optimized: 0, skipped: 0, bytesRemoved: 0 };
+
+    for (const tableName of await client.tableNames()) {
+      try {
+        const table = await client.openTable(tableName);
+        const { prune } = await table.optimize({ cleanupOlderThan });
+        result.optimized++;
+        result.bytesRemoved += prune.bytesRemoved;
+      } catch (e) {
+        result.skipped++;
+        this.logger(`optimizeTables - skipped ${tableName}:`, e.message);
+      }
+    }
+
+    return result;
+  }
+
   async namespaceCount(_namespace = null) {
     const { client } = await this.connect();
     const exists = await this.namespaceExists(client, _namespace);
@@ -105,7 +131,6 @@ class LanceDb extends VectorDatabase {
     similarityThreshold = 0.25,
     filterIdentifiers = [],
   }) {
-    const reranker = new NativeEmbeddingReranker();
     const collection = await client.openTable(namespace);
     const totalEmbeddings = await this.namespaceCount(namespace);
     const result = {
@@ -120,16 +145,17 @@ class LanceDb extends VectorDatabase {
      * We want to give the reranker a larger number of results to work with.
      *
      * However, we cannot make this boundless as reranking is expensive and time consuming.
-     * So we limit the number of results to a maximum of 50 and a minimum of 10.
+     * So we fetch 10% of the namespace, at least 10 and at least topN (so rerank mode can return
+     * as many chunks as plain search), but never more than 50.
      * This is a good balance between the number of results to rerank and the cost of reranking
      * and ensures workspaces with 10K embeddings will still rerank within a reasonable timeframe on base level hardware.
      *
      * Benchmarks:
      * On Intel Mac: 2.6 GHz 6-Core Intel Core i7 - 20 docs reranked in ~5.2 sec
      */
-    const searchLimit = Math.max(
-      10,
-      Math.min(50, Math.ceil(totalEmbeddings * 0.1))
+    const searchLimit = Math.min(
+      50,
+      Math.max(10, topN, Math.ceil(totalEmbeddings * 0.1))
     );
     const vectorSearchResults = await collection
       .vectorSearch(queryVector)
@@ -137,19 +163,26 @@ class LanceDb extends VectorDatabase {
       .limit(searchLimit)
       .toArray();
 
+    // Drop pinned and below-threshold chunks first so they cannot take the reranker's topK slots.
+    const eligibleResults = vectorSearchResults.filter((item) => {
+      if (this.distanceToSimilarity(item._distance) < similarityThreshold)
+        return false;
+      if (filterIdentifiers.includes(sourceIdentifier(item))) {
+        this.logger(
+          "A source was filtered from context as it's parent document is pinned."
+        );
+        return false;
+      }
+      return true;
+    });
+    if (eligibleResults.length === 0) return result;
+
+    const reranker = new NativeEmbeddingReranker();
     await reranker
-      .rerank(query, vectorSearchResults, { topK: topN })
+      .rerank(query, eligibleResults, { topK: topN })
       .then((rerankResults) => {
         rerankResults.forEach((item) => {
-          if (this.distanceToSimilarity(item._distance) < similarityThreshold)
-            return;
           const { vector: _, ...rest } = item;
-          if (filterIdentifiers.includes(sourceIdentifier(rest))) {
-            this.logger(
-              "A source was filtered from context as it's parent document is pinned."
-            );
-            return;
-          }
           const score =
             item?.rerank_score || this.distanceToSimilarity(item._distance);
 
@@ -247,6 +280,11 @@ class LanceDb extends VectorDatabase {
    * @returns
    */
   async updateOrCreateCollection(client, data = [], namespace) {
+    if (data.some((record) => !record.vector?.length))
+      throw new Error(
+        "Embedder returned an empty vector for one or more chunks. Check your embedding provider and model, then try again."
+      );
+
     const hasNamespace = await this.hasNamespace(namespace);
     if (hasNamespace) {
       const collection = await client.openTable(namespace);
@@ -289,23 +327,34 @@ class LanceDb extends VectorDatabase {
   }
 
   async deleteDocumentFromNamespace(namespace, docId) {
+    return await this.deleteDocumentsFromNamespace(namespace, [docId]);
+  }
+
+  /**
+   * Delete documents from a namespace in batches, since each delete scans the whole table.
+   * @param {string} namespace
+   * @param {string[]} docIds
+   * @returns {Promise<boolean|undefined>}
+   */
+  async deleteDocumentsFromNamespace(namespace, docIds = []) {
     const { client } = await this.connect();
     const exists = await this.namespaceExists(client, namespace);
     if (!exists) {
       this.logger(
-        `deleteDocumentFromNamespace - namespace ${namespace} does not exist.`
+        `deleteDocumentsFromNamespace - namespace ${namespace} does not exist.`
       );
       return;
     }
 
     const { DocumentVectors } = require("../../../models/vectors");
     const table = await client.openTable(namespace);
-    const vectorIds = (await DocumentVectors.where({ docId })).map(
-      (record) => record.vectorId
-    );
+    const vectorIds = (
+      await DocumentVectors.where({ docId: { in: docIds } })
+    ).map((record) => record.vectorId);
 
     if (vectorIds.length === 0) return;
-    await table.delete(`id IN (${vectorIds.map((v) => `'${v}'`).join(",")})`);
+    for (const ids of toChunks(vectorIds, 1000))
+      await table.delete(`id IN (${ids.map((v) => `'${v}'`).join(",")})`);
     return true;
   }
 

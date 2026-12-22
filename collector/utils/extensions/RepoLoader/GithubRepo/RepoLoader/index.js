@@ -32,6 +32,7 @@ class GitHubRepoLoader {
 
   /**
    * Processes a repository URL to ensure it is in the correct format
+   * - keep only the origin and path, dropping any query or hash
    * - remove the .git suffix if present
    * - ensure the url is valid
    * @param {string} repoUrl - The repository URL to process.
@@ -41,9 +42,7 @@ class GitHubRepoLoader {
     if (!repoUrl) return repoUrl;
     try {
       const url = new URL(repoUrl);
-      if (url.pathname.endsWith(".git"))
-        url.pathname = url.pathname.slice(0, -4);
-      return url.toString();
+      return `${url.origin}${url.pathname.replace(/\.git$/, "")}`;
     } catch (e) {
       console.error(
         `[GitHub Loader]: Error processing repository URL ${this.repo}: ${e.message}`
@@ -110,16 +109,22 @@ class GitHubRepoLoader {
     }
   }
 
-  // Ensure the branch provided actually exists
-  // and if it does not or has not been set auto-assign to primary branch.
+  // Ensure the branch provided actually exists and if it does not or has not
+  // been set auto-assign to the repository default branch.
   async #validBranch() {
-    await this.getRepoBranches();
+    await this.#validateAccessToken(); // Ensure API access token is valid for pre-flight
+    await this.#fetchBranches();
     if (!!this.branch && this.branches.includes(this.branch)) return;
 
     console.log(
       "[GitHub Loader]: Branch not set! Auto-assigning to a default branch."
     );
-    this.branch = this.branches.includes("main") ? "main" : "master";
+    const defaultBranch = await this.fetchDefaultBranch();
+    if (defaultBranch) {
+      this.branch = defaultBranch;
+    } else {
+      this.branch = this.branches.includes("main") ? "main" : "master";
+    }
     console.log(`[GitHub Loader]: Branch auto-assigned to ${this.branch}.`);
     return;
   }
@@ -168,16 +173,14 @@ class GitHubRepoLoader {
    */
   async recursiveLoader() {
     if (!this.ready) throw new Error("[GitHub Loader]: not in ready state!");
-    const {
-      GithubRepoLoader: LCGithubLoader,
-    } = require("@langchain/community/document_loaders/web/github");
+    const { GithubRepoLoader: GithubLoader } = require("./GithubRepoLoader");
 
     if (this.accessToken)
       console.log(
         `[GitHub Loader]: Access token set! Recursive loading enabled!`
       );
 
-    const loader = new LCGithubLoader(this.repo, {
+    const loader = new GithubLoader(this.repo, {
       baseUrl: new URL(this.repo).origin,
       apiUrl: this.apiBase,
       branch: this.branch,
@@ -193,8 +196,13 @@ class GitHubRepoLoader {
     return docs;
   }
 
-  // Sort branches to always show either main or master at the top of the result.
-  #branchPrefSort(branches = []) {
+  // Sort branches so the repository default branch is at the top of the result,
+  // since the first branch is the one preselected in the UI. When the default
+  // branch is unknown, main or master is shown at the top instead.
+  #branchPrefSort(branches = [], defaultBranch = null) {
+    if (defaultBranch && branches.includes(defaultBranch))
+      return [defaultBranch, ...branches.filter((b) => b !== defaultBranch)];
+
     const preferredSort = ["main", "master"];
     return branches.reduce((acc, branch) => {
       if (preferredSort.includes(branch)) return [branch, ...acc];
@@ -203,13 +211,49 @@ class GitHubRepoLoader {
   }
 
   /**
-   * Retrieves all branches for the repository.
+   * Retrieves the default branch of the repository from its metadata.
+   * @returns {Promise<string|null>} The default branch name, or null if it could not be resolved.
+   */
+  async fetchDefaultBranch() {
+    return fetch(`${this.apiBase}/repos/${this.author}/${this.project}`, {
+      method: "GET",
+      headers: {
+        ...(this.accessToken
+          ? { Authorization: `Bearer ${this.accessToken}` }
+          : {}),
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    })
+      .then((res) => {
+        if (res.ok) return res.json();
+        throw new Error(`Invalid request to Github API: ${res.statusText}`);
+      })
+      .then((metadata) => metadata?.default_branch || null)
+      .catch((err) => {
+        console.log(`RepoLoader.fetchDefaultBranch`, err);
+        return null;
+      });
+  }
+
+  /**
+   * Retrieves all branches for the repository, with the default branch first.
    * @returns {Promise<string[]>} An array of branch names.
    */
   async getRepoBranches() {
     if (!this.#validGithubUrl() || !this.author || !this.project) return [];
     await this.#validateAccessToken(); // Ensure API access token is valid for pre-flight
+    await this.#fetchBranches();
+    if (this.branches.length === 0) return [];
 
+    const defaultBranch = await this.fetchDefaultBranch();
+    return this.#branchPrefSort(this.branches, defaultBranch);
+  }
+
+  /**
+   * Pages through the branches endpoint and stores every branch name on `this.branches`.
+   * @returns {Promise<void>}
+   */
+  async #fetchBranches() {
     let page = 0;
     let polling = true;
     const branches = [];
@@ -244,7 +288,6 @@ class GitHubRepoLoader {
     }
 
     this.branches = [...new Set(branches.flat())];
-    return this.#branchPrefSort(this.branches);
   }
 
   /**
@@ -254,32 +297,47 @@ class GitHubRepoLoader {
    */
   async fetchSingleFile(sourceFilePath) {
     try {
-      return fetch(
-        `${this.apiBase}/repos/${this.author}/${this.project}/contents/${sourceFilePath}?ref=${this.branch}`,
-        {
+      const encodedFilePath = String(sourceFilePath)
+        .split("/")
+        .map((segment) => encodeURIComponent(segment))
+        .join("/");
+      const url = `${this.apiBase}/repos/${this.author}/${
+        this.project
+      }/contents/${encodedFilePath}?ref=${encodeURIComponent(this.branch)}`;
+      const fetchContents = async (accept) => {
+        const res = await fetch(url, {
           method: "GET",
           headers: {
-            Accept: "application/vnd.github+json",
+            Accept: accept,
             "X-GitHub-Api-Version": "2022-11-28",
             ...(!!this.accessToken
               ? { Authorization: `Bearer ${this.accessToken}` }
               : {}),
           },
-        }
-      )
-        .then((res) => {
-          if (res.ok) return res.json();
-          throw new Error(`Failed to fetch from Github API: ${res.statusText}`);
-        })
-        .then((json) => {
-          if (json.hasOwnProperty("status") || !json.hasOwnProperty("content"))
-            throw new Error(json?.message || "missing content");
-          // TextDecoder also strips a leading BOM, matching the `response.text()`
-          // decode the initial import uses.
-          return new TextDecoder("utf-8").decode(
-            Buffer.from(json.content, "base64")
-          );
         });
+        if (!res.ok)
+          throw new Error(`Failed to fetch from Github API: ${res.statusText}`);
+        return res;
+      };
+
+      const response = await fetchContents("application/vnd.github+json");
+      const json = await response.json();
+      if (json.hasOwnProperty("status") || !json.hasOwnProperty("content"))
+        throw new Error(json?.message || "missing content");
+
+      // GitHub leaves `content` empty (encoding "none") for files over 1 MB,
+      // so those have to be fetched again as raw text.
+      const contentOmitted = json.encoding === "none" && json.size > 0;
+      if (contentOmitted) {
+        const raw = await fetchContents("application/vnd.github.raw+json");
+        return await raw.text();
+      }
+
+      // TextDecoder also strips a leading BOM, matching the `response.text()`
+      // decode the initial import uses.
+      return new TextDecoder("utf-8").decode(
+        Buffer.from(json.content, "base64")
+      );
     } catch (e) {
       console.error(`RepoLoader.fetchSingleFile`, e);
       return null;

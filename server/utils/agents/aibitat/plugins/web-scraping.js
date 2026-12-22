@@ -1,6 +1,7 @@
 const { CollectorApi } = require("../../../collectorApi");
 const Provider = require("../providers/ai-provider");
 const { summarizeContent } = require("../utils/summarize");
+const { webCache } = require("../utils/webCache");
 
 const webScraping = {
   name: "web-scraping",
@@ -98,8 +99,10 @@ const webScraping = {
             this.super.introspect(
               `${this.caller}: Scraping the content of ${url}`
             );
+            const cacheKey = `scrape:${url}`;
+            const cached = webCache.get(cacheKey);
             const { success, content } =
-              await new CollectorApi().getLinkContent(url);
+              cached ?? (await new CollectorApi().getLinkContent(url));
 
             if (!success) {
               this.super.introspect(
@@ -114,6 +117,7 @@ const webScraping = {
               throw new Error("There was no content to be collected or read.");
             }
 
+            if (!cached) webCache.set(cacheKey, { success, content });
             this.reportUrlCitation(url, content);
             const { TokenManager } = require("../../../helpers/tiktoken");
             const tokenEstimate = new TokenManager(

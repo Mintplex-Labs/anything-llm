@@ -64,10 +64,11 @@ class DrupalWiki {
    *
    * @param {number} spaceId
    * @param {import("../../EncryptionWorker").EncryptionWorker} encryptionWorker
-   * @returns {Promise<void>}
+   * @returns {Promise<number>} Number of pages stored.
    */
   async loadAndStoreAllPagesForSpace(spaceId, encryptionWorker) {
     const pageIndex = await this.#getPageIndexForSpace(spaceId);
+    let stored = 0;
     for (const pageId of pageIndex) {
       try {
         const page = await this.loadPage(pageId);
@@ -75,6 +76,7 @@ class DrupalWiki {
         // Pages with an empty body will lead to embedding issues / exceptions
         if (page.processedBody.trim() !== "") {
           this.#storePage(page, encryptionWorker);
+          stored++;
           await this.#downloadAndProcessAttachments(page.id);
         } else {
           console.log(`Skipping page (${page.id}) since it has no content`);
@@ -86,6 +88,7 @@ class DrupalWiki {
         console.error(e);
       }
     }
+    return stored;
   }
 
   /**
@@ -283,6 +286,10 @@ class DrupalWiki {
             maxColumnWidth: Infinity,
           },
         },
+        ...["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
+          selector,
+          options: { uppercase: false },
+        })),
       ],
     });
 
@@ -330,7 +337,7 @@ class DrupalWiki {
         }
 
         require("fs").writeFileSync(localFilePath, Buffer.from(buffer));
-        await processSingleFile(localFilePath);
+        await processSingleFile(path.basename(localFilePath));
       }
     } catch (err) {
       console.error(`Fetching/processing attachments failed:`, err);

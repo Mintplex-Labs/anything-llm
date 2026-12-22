@@ -201,7 +201,7 @@ const SystemPromptVariables = {
       where: { id: Number(id) },
     });
     if (!existingRecord) throw new Error("System prompt variable not found");
-    await this._checkVariableKey(key, false);
+    await this._checkVariableKey(key, String(key) !== existingRecord.key);
 
     return await prisma.system_prompt_variables.update({
       where: { id: existingRecord.id },
@@ -248,8 +248,10 @@ const SystemPromptVariables = {
       const allVariables = await this.getAll(userId);
       const resolved = new Map();
 
-      // Find all variable patterns in the string
-      const matches = str.match(/\{([^}]+)\}/g) || [];
+      // Find all variable patterns in the string. A placeholder holds no
+      // brace, so one written inside other braces ({"name": "{user.name}"})
+      // is matched on its own instead of from the outer opening brace.
+      const matches = str.match(/\{([^{}]+)\}/g) || [];
 
       // Process each match
       for (const match of new Set(matches)) {
@@ -341,7 +343,7 @@ const SystemPromptVariables = {
         }
       }
       return str.replace(
-        /\{([^}]+)\}/g,
+        /\{([^{}]+)\}/g,
         (match) => resolved.get(match) ?? match
       );
     } catch (error) {
@@ -368,6 +370,8 @@ const SystemPromptVariables = {
       throw new Error("Key cannot start with 'user.'");
     if (key.startsWith("system."))
       throw new Error("Key cannot start with 'system.'");
+    if (this.DEFAULT_VARIABLES.some((v) => v.key === key))
+      throw new Error("Key cannot overwrite a reserved system variable");
     if (checkExisting && (await this.get(key)) !== null)
       throw new Error("System prompt variable with this key already exists");
 

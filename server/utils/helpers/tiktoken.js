@@ -1,32 +1,48 @@
 const { getEncodingNameForModel, getEncoding } = require("js-tiktoken");
 
 /**
+ * Encoders by encoding name, shared by every TokenManager. Building one takes
+ * ~200ms and ~33MB, and most models fall back to cl100k_base.
+ * @type {Map<string, import("js-tiktoken").Tiktoken>}
+ */
+const encoders = new Map();
+
+/**
+ * Token counts of long strings, by encoding. A chat counts its whole prompt
+ * several times for each message and its history again on the next one.
+ * The oldest counts are dropped once their strings reach `MAX_CACHED_CHARS`.
+ * @type {Map<string, number>}
+ */
+const tokenCounts = new Map();
+const MIN_CACHED_CHARS = 1_000;
+const MAX_CACHED_CHARS = 4_000_000;
+let cachedChars = 0;
+
+/**
  * @class TokenManager
  *
  * @notice
  * We cannot do estimation of tokens here like we do in the collector
  * because we need to know the model to do it.
- * Other issues are we also do reverse tokenization here for the chat history during cannonballing.
- * So here we are stuck doing the actual tokenization and encoding until we figure out what to do with prompt overflows.
+ * Chat compaction also cuts text by tokens and decodes it again, so we do the
+ * actual tokenization and encoding here.
  */
 class TokenManager {
-  static instance = null;
-  static currentModel = null;
-
   constructor(model = "gpt-3.5-turbo") {
-    if (TokenManager.instance && TokenManager.currentModel === model) {
-      this.log("Returning existing instance for model:", model);
-      return TokenManager.instance;
-    }
-
     this.model = model;
     this.encoderName = this.#getEncodingFromModel(model);
-    this.encoder = getEncoding(this.encoderName);
+  }
 
-    TokenManager.instance = this;
-    TokenManager.currentModel = model;
-    this.log("Initialized new TokenManager instance for model:", model);
-    return this;
+  get encoder() {
+    return TokenManager.#encoderFor(this.encoderName);
+  }
+
+  static #encoderFor(encoderName) {
+    if (!encoders.has(encoderName)) {
+      encoders.set(encoderName, getEncoding(encoderName));
+      TokenManager.prototype.log("Initialized encoder:", encoderName);
+    }
+    return encoders.get(encoderName);
   }
 
   log(text, ...args) {
@@ -73,8 +89,24 @@ class TokenManager {
    * @returns {number}
    */
   countFromString(input = "") {
-    const tokens = this.tokensFromString(input);
-    return tokens.length;
+    const text = String(input);
+    if (text.length < MIN_CACHED_CHARS || text.length > MAX_CACHED_CHARS)
+      return this.tokensFromString(text).length;
+
+    const key = `${this.encoderName}:${text}`;
+    let count = tokenCounts.get(key);
+    if (count === undefined) {
+      count = this.tokensFromString(text).length;
+      cachedChars += key.length;
+    } else tokenCounts.delete(key);
+    tokenCounts.set(key, count);
+
+    for (const [oldest] of tokenCounts) {
+      if (cachedChars <= MAX_CACHED_CHARS) break;
+      tokenCounts.delete(oldest);
+      cachedChars -= oldest.length;
+    }
+    return count;
   }
 
   /**
@@ -92,7 +124,7 @@ class TokenManager {
     if (Array.isArray(input)) {
       const perMessageFactorTokens = input.length * 3;
       const tokensFromContent = input.reduce(
-        (a, b) => a + this.countFromString(b.content),
+        (a, b) => a + this.countFromContent(b.content),
         0
       );
       const diffCoefficient = 5;
@@ -100,6 +132,17 @@ class TokenManager {
     }
 
     throw new Error("Not a supported tokenized format.");
+  }
+
+  /**
+   * Messages with attachments carry an array of content parts. Only the text
+   * parts are counted, because the token cost of an image depends on the provider.
+   * @param {string | object[]} content
+   * @returns {number}
+   */
+  countFromContent(content) {
+    if (!Array.isArray(content)) return this.countFromString(content);
+    return content.reduce((a, part) => a + this.countFromString(part?.text), 0);
   }
 }
 

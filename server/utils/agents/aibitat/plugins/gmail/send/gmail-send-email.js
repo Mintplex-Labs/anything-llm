@@ -1,6 +1,11 @@
 const gmailLib = require("../lib.js");
-const { prepareAttachment, MAX_TOTAL_ATTACHMENT_SIZE } = require("../lib.js");
+const {
+  prepareAttachment,
+  MAX_TOTAL_ATTACHMENT_SIZE,
+  ATTACHMENTS_ENABLED,
+} = require("../lib.js");
 const { humanFileSize } = require("../../../../../helpers");
+const { applyEmailEdits } = require("../../../../../helpers/agents");
 
 module.exports.GmailSendEmail = {
   name: "gmail-send-email",
@@ -33,15 +38,19 @@ module.exports.GmailSendEmail = {
                 cc: "manager@example.com, team@example.com",
               }),
             },
-            {
-              prompt: "Send an email with an attachment",
-              call: JSON.stringify({
-                to: "john@example.com",
-                subject: "Report",
-                body: "Please find the report attached.",
-                attachments: ["/Users/me/Documents/report.pdf"],
-              }),
-            },
+            ...(ATTACHMENTS_ENABLED
+              ? [
+                  {
+                    prompt: "Send an email with an attachment",
+                    call: JSON.stringify({
+                      to: "john@example.com",
+                      subject: "Report",
+                      body: "Please find the report attached.",
+                      attachments: ["/Users/me/Documents/report.pdf"],
+                    }),
+                  },
+                ]
+              : []),
           ],
           parameters: {
             $schema: "http://json-schema.org/draft-07/schema#",
@@ -76,12 +85,14 @@ module.exports.GmailSendEmail = {
                 type: "string",
                 description: "Reply-to email address. Optional.",
               },
-              attachments: {
-                type: "array",
-                items: { type: "string" },
-                description:
-                  "Array of absolute file paths to attach to the email.",
-              },
+              ...(ATTACHMENTS_ENABLED && {
+                attachments: {
+                  type: "array",
+                  items: { type: "string" },
+                  description:
+                    "Array of absolute file paths to attach to the email.",
+                },
+              }),
             },
             required: ["to", "subject", "body"],
             additionalProperties: false,
@@ -174,6 +185,11 @@ module.exports.GmailSendEmail = {
                   payload: {
                     to,
                     subject,
+                    body,
+                    ...(cc ? { cc } : {}),
+                    ...(bcc ? { bcc } : {}),
+                    ...(htmlBody ? { htmlBody } : {}),
+                    ...(replyTo ? { replyTo } : {}),
                     attachmentCount: preparedAttachments.length,
                   },
                   description: `Send email to "${to}" with subject "${subject}"${attachmentNote} - This will send immediately`,
@@ -183,6 +199,14 @@ module.exports.GmailSendEmail = {
                     `${this.caller}: User rejected the ${this.name} request.`
                   );
                   return approval.message;
+                }
+
+                ({ to, subject, body, cc, bcc, htmlBody } = applyEmailEdits(
+                  { to, subject, body, cc, bcc, htmlBody },
+                  approval.payload
+                ));
+                if (!to || !subject) {
+                  return "Error: 'to' and 'subject' are required.";
                 }
               }
 

@@ -16,12 +16,10 @@ const {
   PROVIDER_REASONING_EFFORTS,
   reasoningParams,
 } = require("../../helpers/reasoningEffort");
+const { ContextWindowCache } = require("../../helpers/contextWindowCache");
 
 // Docs: https://github.com/jmorganca/ollama/blob/main/docs/api.md
 class OllamaAILLM {
-  /** @see OllamaAILLM.cacheContextWindows */
-  static modelContextWindows = {};
-
   constructor(embedder = null, modelPreference = null) {
     if (!process.env.OLLAMA_BASE_PATH)
       throw new Error("No Ollama Base Path was set.");
@@ -44,10 +42,8 @@ class OllamaAILLM {
     });
     this.embedder = embedder ?? new NativeEmbedder();
 
-    // Lazy load the limits to avoid blocking the main thread on cacheContextWindows
-    this.limits = null;
-
-    OllamaAILLM.cacheContextWindows(true);
+    // The context window is resolved in assertModelContextLimits; start the lookup now.
+    OllamaAILLM.contextWindows.ensure(this.model);
     this.#log(`initialized with model: ${this.model}`);
   }
 
@@ -60,64 +56,71 @@ class OllamaAILLM {
   }
 
   async assertModelContextLimits() {
-    if (this.limits !== null) return;
-    await OllamaAILLM.cacheContextWindows();
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
+    await OllamaAILLM.contextWindows.ensure(this.model);
     this.#log(
       `model ${this.model} is using a max context window of ${this.promptWindowLimit()}/${OllamaAILLM.maxContextWindow(this.model)} tokens.`
     );
   }
 
+  static #contextClient() {
+    const authToken = process.env.OLLAMA_AUTH_TOKEN;
+    return new Ollama({
+      host: process.env.OLLAMA_BASE_PATH,
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    });
+  }
+
   /**
-   * Cache the context windows for the Ollama models.
-   * This is done once and then cached for the lifetime of the server. This is absolutely necessary to ensure that the context windows are correct.
-   *
-   * This is a convenience to ensure that the context windows are correct and that the user
-   * does not have to manually set the context window for each model.
-   * @param {boolean} force - Force the cache to be refreshed.
-   * @returns {Promise<void>} - A promise that resolves when the cache is refreshed.
+   * Context window of a single model from /api/show.
+   * @returns {Promise<number|null>} null for embedding models.
+   */
+  static async #fetchModelContextWindow(model, client = this.#contextClient()) {
+    const { capabilities = [], model_info = {} } = await client.show({
+      model,
+    });
+    if (capabilities.includes("embedding")) return null;
+    const contextKey = Object.keys(model_info).find((key) =>
+      key.endsWith(".context_length")
+    );
+    return contextKey ? model_info[contextKey] : 4096;
+  }
+
+  /** @see ContextWindowCache */
+  static contextWindows = new ContextWindowCache({
+    connection: () =>
+      `${process.env.OLLAMA_BASE_PATH}|${process.env.OLLAMA_AUTH_TOKEN ?? ""}`,
+    // Ollama resolves an untagged model name to its :latest tag.
+    normalize: (model) =>
+      model.split("/").at(-1).includes(":") ? model : `${model}:latest`,
+    fetchOne: (model) => OllamaAILLM.#fetchModelContextWindow(model),
+    fetchAll: async () => {
+      const client = OllamaAILLM.#contextClient();
+      const { models = [] } = await client.list();
+      const limits = {};
+      await Promise.all(
+        models.map(({ name }) =>
+          OllamaAILLM.#fetchModelContextWindow(name, client)
+            .then((limit) => (limits[name] = limit))
+            .catch((e) =>
+              OllamaAILLM.#slog(
+                `Error caching context window for ${name}`,
+                e.message
+              )
+            )
+        )
+      );
+      return limits;
+    },
+    log: (...args) => OllamaAILLM.#slog(...args),
+  });
+
+  /**
+   * Refresh the context windows of every installed model.
+   * @param {boolean} force - Refresh even if the cached inventory has not expired.
+   * @returns {Promise<void>}
    */
   static async cacheContextWindows(force = false) {
-    try {
-      // Skip if we already have cached context windows and we're not forcing a refresh
-      if (Object.keys(OllamaAILLM.modelContextWindows).length > 0 && !force)
-        return;
-
-      const authToken = process.env.OLLAMA_AUTH_TOKEN;
-      const basePath = process.env.OLLAMA_BASE_PATH;
-      const client = new Ollama({
-        host: basePath,
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
-      });
-
-      const { models } = await client.list().catch(() => ({ models: [] }));
-      if (!models.length) return;
-
-      const infoPromises = models.map((model) =>
-        client
-          .show({ model: model.name })
-          .then((info) => ({ name: model.name, ...info }))
-      );
-      const infos = await Promise.all(infoPromises);
-      infos.forEach((showInfo) => {
-        if (showInfo.capabilities.includes("embedding")) return;
-        const contextWindowKey = Object.keys(showInfo.model_info).find((key) =>
-          key.endsWith(".context_length")
-        );
-        if (!contextWindowKey)
-          return (OllamaAILLM.modelContextWindows[showInfo.name] = 4096);
-        OllamaAILLM.modelContextWindows[showInfo.name] =
-          showInfo.model_info[contextWindowKey];
-      });
-      OllamaAILLM.#slog(`Context windows cached for all models!`);
-    } catch (e) {
-      OllamaAILLM.#slog(`Error caching context windows`, e);
-      return;
-    }
+    await OllamaAILLM.contextWindows.refresh({ force });
   }
 
   #appendContext(contextTexts = []) {
@@ -177,7 +180,7 @@ class OllamaAILLM {
   }
 
   static promptWindowLimit(modelName) {
-    if (Object.keys(OllamaAILLM.modelContextWindows).length === 0) {
+    if (OllamaAILLM.contextWindows.size === 0) {
       this.#slog(
         "No context windows cached - Context window may be inaccurately reported."
       );
@@ -210,9 +213,8 @@ class OllamaAILLM {
   }
 
   static maxContextWindow(modelName = null) {
-    if (Object.keys(OllamaAILLM.modelContextWindows).length === 0 || !modelName)
-      return 4096;
-    return Number(OllamaAILLM.modelContextWindows[modelName]) || 16384;
+    if (OllamaAILLM.contextWindows.size === 0 || !modelName) return 4096;
+    return Number(OllamaAILLM.contextWindows.get(modelName)) || 16384;
   }
 
   async isValidChatCompletionModel(_ = "") {
@@ -252,6 +254,27 @@ class OllamaAILLM {
    * @param {{attachments: import("../../helpers").Attachment[]}} param0
    * @returns
    */
+  /**
+   * Removes the `<think>` reasoning saved inline with earlier assistant replies.
+   * Models that mark reasoning with their own tokens (ex: Gemma 4) copy replayed
+   * tags and write their answer inside a fake trace instead of their real one.
+   * An unclosed `<think>` is removed through the end of the message.
+   * @param {Array<{role: string, content: any}>} messages
+   * @returns {Array<{role: string, content: any}>}
+   */
+  static stripHistoryReasoning(messages = []) {
+    return messages.map((message) => {
+      if (message?.role !== "assistant" || typeof message.content !== "string")
+        return message;
+      return {
+        ...message,
+        content: message.content
+          .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi, "")
+          .trim(),
+      };
+    });
+  }
+
   constructPrompt({
     systemPrompt = "",
     contextTexts = [],
@@ -265,7 +288,11 @@ class OllamaAILLM {
     };
     return [
       prompt,
-      ...formatChatHistory(chatHistory, this.#generateContent, "spread"),
+      ...formatChatHistory(
+        OllamaAILLM.stripHistoryReasoning(chatHistory),
+        this.#generateContent,
+        "spread"
+      ),
       {
         role: "user",
         ...this.#generateContent({ userPrompt, attachments }),
@@ -525,11 +552,10 @@ class OllamaAILLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
+  async compressMessages(promptArgs = {}) {
     await this.assertModelContextLimits();
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

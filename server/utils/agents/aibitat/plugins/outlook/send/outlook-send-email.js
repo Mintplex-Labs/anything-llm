@@ -1,5 +1,10 @@
 const outlookLib = require("../lib.js");
-const { prepareAttachmentsWithValidation, handleSkillError } = outlookLib;
+const {
+  prepareAttachmentsWithValidation,
+  handleSkillError,
+  ATTACHMENTS_ENABLED,
+} = outlookLib;
+const { applyEmailEdits } = require("../../../../../helpers/agents");
 
 module.exports.OutlookSendEmail = {
   name: "outlook-send-email",
@@ -84,12 +89,14 @@ module.exports.OutlookSendEmail = {
                   "Whether the body is HTML content. Defaults to false.",
                 default: false,
               },
-              attachments: {
-                type: "array",
-                items: { type: "string" },
-                description:
-                  "Array of absolute file paths to attach to the email.",
-              },
+              ...(ATTACHMENTS_ENABLED && {
+                attachments: {
+                  type: "array",
+                  items: { type: "string" },
+                  description:
+                    "Array of absolute file paths to attach to the email.",
+                },
+              }),
             },
             required: ["body"],
             additionalProperties: false,
@@ -142,10 +149,22 @@ module.exports.OutlookSendEmail = {
                 const approval = await this.super.requestToolApproval({
                   skillName: this.name,
                   payload: isReply
-                    ? { replyToMessageId, replyAll }
+                    ? {
+                        replyToMessageId,
+                        replyAll,
+                        ...(await outlookLib.getReplyContext(
+                          replyToMessageId,
+                          replyAll
+                        )),
+                        body,
+                        attachmentCount: preparedAttachments.length,
+                      }
                     : {
                         to,
                         subject,
+                        body,
+                        ...(cc ? { cc } : {}),
+                        ...(bcc ? { bcc } : {}),
                         attachmentCount: preparedAttachments.length,
                       },
                   description,
@@ -156,6 +175,15 @@ module.exports.OutlookSendEmail = {
                   );
                   return approval.message;
                 }
+
+                ({ to, subject, body, cc, bcc } = applyEmailEdits(
+                  { to, subject, body, cc, bcc },
+                  approval.payload
+                ));
+                if (!isReply && (!to || !subject)) {
+                  return "Error: 'to' and 'subject' are required for new emails. For replies, provide 'replyToMessageId'.";
+                }
+                if (!body) return "Error: 'body' is required.";
               }
 
               let result;

@@ -106,8 +106,30 @@ function isValidUrl(urlString = "") {
 }
 
 function toValidNumber(number = null, fallback = null) {
-  if (isNaN(Number(number))) return fallback;
-  return Number(number);
+  if (typeof number !== "number" && typeof number !== "string") return fallback;
+  if (typeof number === "string" && number.trim() === "") return fallback;
+  const parsed = Number(number);
+  if (!Number.isFinite(parsed)) return fallback;
+  return parsed;
+}
+
+/**
+ * Parses a caller-supplied integer (query string or JSON body value) and clamps it.
+ * Anything that does not parse to a finite integer returns the fallback, so bad
+ * input never reaches Prisma as NaN, where `take`/`skip` would throw.
+ * @param {any} value - The raw value from the request.
+ * @param {number} fallback - Returned when the value is not an integer.
+ * @param {{min?: number, max?: number}} bounds - Inclusive clamp applied to parsed values.
+ * @returns {number}
+ */
+function toBoundedInt(
+  value,
+  fallback,
+  { min = -Infinity, max = Infinity } = {}
+) {
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
 }
 
 /**
@@ -137,5 +159,6 @@ module.exports = {
   safeJsonParse,
   isValidUrl,
   toValidNumber,
+  toBoundedInt,
   decodeHtmlEntities,
 };

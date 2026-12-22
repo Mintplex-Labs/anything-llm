@@ -6,6 +6,8 @@ const {
   sourceIdentifier,
   recentChatHistory,
   chatPrompt,
+  fitChatMessages,
+  grepUserSlashCommands,
 } = require("../../chats");
 const { fillSourceWindow } = require("../../helpers/chat");
 const { AgentHandler } = require("../../agents");
@@ -14,7 +16,7 @@ const {
   MAX_MSG_LEN,
   CURSOR_CHAR,
 } = require("../constants");
-const { editMessage, sendFormattedMessage } = require("../utils");
+const { editMessage, sendLongFormattedMessage } = require("../utils");
 const { sendVoiceResponse } = require("../utils/media");
 const { safeJsonParse } = require("../../http");
 const { handleAgentResponse } = require("./agent");
@@ -67,18 +69,19 @@ async function streamResponse({
 
   await ctx.bot.sendChatAction(chatId, "typing");
 
+  // Telegram only runs in single-user mode, so the presets are the ones saved
+  // without a user. The prompt is stored as typed, like chats from the web UI.
+  const updatedMessage = await grepUserSlashCommands(message);
   const chatMode = workspace.chatMode || "chat";
-  const messageLimit = workspace?.openAiHistory || 20;
-  const { rawHistory, chatHistory } = await recentChatHistory({
+  const { rawHistory, chatHistory, summary } = await recentChatHistory({
     workspace,
     thread,
-    messageLimit,
   });
 
   if (
     historyIsAgentic(chatMode, chatHistory) ||
     (await AgentHandler.isAgentInvocation({
-      message,
+      message: updatedMessage,
       workspace,
       chatMode: workspace.chatMode ?? "automatic",
     }))
@@ -88,7 +91,7 @@ async function streamResponse({
       chatId,
       workspace,
       thread,
-      message,
+      updatedMessage,
       voiceResponse,
       attachments
     );
@@ -101,7 +104,7 @@ async function streamResponse({
   const { connector: LLMConnector, routingMetadata } =
     await resolveProviderConnector({
       workspace,
-      prompt: message,
+      prompt: updatedMessage,
       thread,
       attachments,
     });
@@ -120,7 +123,7 @@ async function streamResponse({
     error: searchError,
   } = await buildSearchContext({
     workspace,
-    message,
+    message: updatedMessage,
     VectorDb,
     LLMConnector,
     embeddingsCount,
@@ -135,16 +138,19 @@ async function streamResponse({
 
   const contextTexts = [...pinnedContextTexts, ...searchContextTexts];
   const sources = [...pinnedSources, ...searchSources];
-  const messages = await LLMConnector.compressMessages(
-    {
-      systemPrompt: await chatPrompt(workspace),
-      userPrompt: message,
+  const messages = await fitChatMessages({
+    LLMConnector,
+    workspace,
+    thread,
+    promptArgs: {
+      systemPrompt: await chatPrompt(workspace, null, { summary }),
+      userPrompt: updatedMessage,
       contextTexts,
       chatHistory,
       attachments,
     },
-    rawHistory
-  );
+    rawHistory,
+  });
 
   try {
     const { completeText, metrics } = await generateResponse({
@@ -294,7 +300,7 @@ async function generateResponse({
     completeText = textResponse;
     metrics = performanceMetrics || {};
     if (completeText?.length > 0)
-      await sendFormattedMessage(ctx.bot, chatId, completeText);
+      await sendLongFormattedMessage(ctx.bot, chatId, completeText);
   }
 
   metrics = addChatCostToMetrics(metrics, {

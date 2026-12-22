@@ -56,3 +56,10 @@ describe("username validation restrictions", () => {
     expect(() => User.validations.username(false)).not.toThrow();
   });
 });
+
+describe("role casting", () => {
+  it("rejects a role that is not a string instead of coercing it", () => {
+    const role = User.castColumnValue("role", ["admin"]);
+    expect(() => User.validations.role(role)).toThrow(/Invalid role/);
+  });
+});

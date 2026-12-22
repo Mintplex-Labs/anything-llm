@@ -1,11 +1,11 @@
 const { EmbedChats } = require("../models/embedChats");
 const { EmbedConfig } = require("../models/embedConfig");
 const { EventLogs } = require("../models/eventLogs");
-const { reqBody, userFromSession } = require("../utils/http");
+const { reqBody, userFromSession, toBoundedInt } = require("../utils/http");
 const { validEmbedConfigId } = require("../utils/middleware/embedMiddleware");
 const {
-  flexUserRoleValid,
-  ROLES,
+  flexPermissionValid,
+  PERMISSIONS,
 } = require("../utils/middleware/multiUserProtected");
 const { validatedRequest } = require("../utils/middleware/validatedRequest");
 const {
@@ -17,7 +17,7 @@ function embedManagementEndpoints(app) {
 
   app.get(
     "/embeds",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.embedsManage)],
     async (_, response) => {
       try {
         const embeds = await EmbedConfig.whereWithWorkspace({}, null, {
@@ -33,7 +33,7 @@ function embedManagementEndpoints(app) {
 
   app.post(
     "/embeds/new",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.embedsManage)],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -54,7 +54,11 @@ function embedManagementEndpoints(app) {
 
   app.post(
     "/embed/update/:embedId",
-    [validatedRequest, flexUserRoleValid([ROLES.admin]), validEmbedConfigId],
+    [
+      validatedRequest,
+      flexPermissionValid(PERMISSIONS.embedsManage),
+      validEmbedConfigId,
+    ],
     async (request, response) => {
       try {
         const user = await userFromSession(request, response);
@@ -72,7 +76,11 @@ function embedManagementEndpoints(app) {
 
   app.delete(
     "/embed/:embedId",
-    [validatedRequest, flexUserRoleValid([ROLES.admin]), validEmbedConfigId],
+    [
+      validatedRequest,
+      flexPermissionValid(PERMISSIONS.embedsManage),
+      validEmbedConfigId,
+    ],
     async (request, response) => {
       try {
         const { embedId } = request.params;
@@ -92,10 +100,16 @@ function embedManagementEndpoints(app) {
 
   app.post(
     "/embed/chats",
-    [chatHistoryViewable, validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [
+      chatHistoryViewable,
+      validatedRequest,
+      flexPermissionValid(PERMISSIONS.embedsManage),
+    ],
     async (request, response) => {
       try {
-        const { offset = 0, limit = 20 } = reqBody(request);
+        const body = reqBody(request);
+        const offset = toBoundedInt(body.offset, 0, { min: 0 });
+        const limit = toBoundedInt(body.limit, 20, { min: 1 });
         const embedChats = await EmbedChats.whereWithEmbedAndWorkspace(
           {},
           limit,
@@ -114,7 +128,7 @@ function embedManagementEndpoints(app) {
 
   app.delete(
     "/embed/chats/:chatId",
-    [validatedRequest, flexUserRoleValid([ROLES.admin])],
+    [validatedRequest, flexPermissionValid(PERMISSIONS.embedsManage)],
     async (request, response) => {
       try {
         const { chatId } = request.params;

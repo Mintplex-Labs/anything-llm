@@ -4,6 +4,7 @@ import { isMobile } from "react-device-detect";
 import * as Skeleton from "react-loading-skeleton";
 import "react-loading-skeleton/dist/skeleton.css";
 import useQuery from "@/hooks/useQuery";
+import useMultiUserMode from "@/hooks/useMultiUserMode";
 import ChatRow from "./ChatRow";
 import showToast from "@/utils/toast";
 import System from "@/models/system";
@@ -63,7 +64,8 @@ export default function WorkspaceChats() {
     if (!!chats) {
       const { name, mimeType, fileExtension, filenameFunc } =
         exportOptions[exportType];
-      const blob = new Blob([chats], { type: mimeType });
+      const parts = exportType === "csv" ? ["\uFEFF", chats] : [chats];
+      const blob = new Blob(parts, { type: mimeType });
       saveAs(blob, `${filenameFunc()}.${fileExtension}`);
       showToast(`Chats exported successfully as ${name}.`, "success");
     } else {
@@ -117,11 +119,11 @@ export default function WorkspaceChats() {
 
   return (
     <CanViewChatHistory>
-      <div className="w-screen h-screen overflow-hidden bg-theme-bg-container flex">
+      <div className="w-screen h-screen overflow-hidden bg-zinc-950 light:bg-slate-50 flex">
         <Sidebar />
         <div
           style={{ height: isMobile ? "100%" : "calc(100% - 32px)" }}
-          className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-theme-bg-secondary w-full h-full overflow-y-scroll p-4 md:p-0"
+          className="relative md:ml-[2px] md:mr-[16px] md:my-[16px] md:rounded-[16px] bg-zinc-900 light:bg-white w-full h-full overflow-y-scroll p-4 md:p-0"
         >
           <div className="flex flex-col w-full px-1 md:pl-6 md:pr-[50px] md:py-6 py-16">
             <div className="w-full flex flex-col gap-y-1 pb-6 border-white/10 border-b-2">
@@ -202,6 +204,7 @@ function ChatsContainer({
   canNext,
   t,
 }) {
+  const multiUserMode = useMultiUserMode();
   const handlePrevious = () => {
     setOffset(Math.max(offset - 1, 0));
   };
@@ -236,9 +239,11 @@ function ChatsContainer({
             <th scope="col" className="px-6 py-3 rounded-tl-lg">
               {t("recorded.table.id")}
             </th>
-            <th scope="col" className="px-6 py-3">
-              {t("recorded.table.by")}
-            </th>
+            {multiUserMode && (
+              <th scope="col" className="px-6 py-3">
+                {t("recorded.table.by")}
+              </th>
+            )}
             <th scope="col" className="px-6 py-3">
               {t("recorded.table.workspace")}
             </th>

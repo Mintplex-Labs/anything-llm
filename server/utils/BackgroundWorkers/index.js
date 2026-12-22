@@ -42,6 +42,16 @@ class BackgroundService {
       timeout: "6m",
       interval: "9hr",
     },
+    {
+      name: "optimize-lancedb",
+      timeout: "10m",
+      interval: "12hr",
+    },
+    {
+      name: "cleanup-tts-audio",
+      timeout: "7m",
+      interval: "10hr",
+    },
   ];
 
   #memoryJobs = [
@@ -172,7 +182,7 @@ class BackgroundService {
 
   /**
    * Sync the memory extraction job based on current settings.
-   * Called when memory_enabled or memory_auto_extraction changes.
+   * Called when memory_auto_extraction changes.
    * @param {boolean} enabled - The desired state (should the extraction job run?)
    */
   async syncMemoryJob(enabled) {
@@ -190,6 +200,32 @@ class BackgroundService {
       this.#log(`Added and started ${jobName} job`);
     } else if (!enabled && isCurrentlyRunning) {
       this.memoryExtractionEnabled = false;
+      await this.bree.stop(jobName);
+      await this.bree.remove(jobName);
+      this.#log(`Stopped and removed ${jobName} job`);
+    }
+  }
+
+  /**
+   * Sync the document sync (live file sync) job based on current settings.
+   * Called when the experimental_live_file_sync toggle changes.
+   * @param {boolean} enabled - The desired state (should the sync job run?)
+   */
+  async syncDocumentSyncJob(enabled) {
+    if (!this.bree) return;
+
+    const jobName = this.#documentSyncJobs[0].name;
+    const isCurrentlyRunning = this.bree.config.jobs.some(
+      (j) => j.name === jobName
+    );
+
+    if (enabled && !isCurrentlyRunning) {
+      this.documentSyncEnabled = true;
+      await this.bree.add(this.#documentSyncJobs[0]);
+      await this.bree.start(jobName);
+      this.#log(`Added and started ${jobName} job`);
+    } else if (!enabled && isCurrentlyRunning) {
+      this.documentSyncEnabled = false;
       await this.bree.stop(jobName);
       await this.bree.remove(jobName);
       this.#log(`Stopped and removed ${jobName} job`);
@@ -300,7 +336,8 @@ class BackgroundService {
    */
   addScheduledJob(job) {
     this.removeScheduledJob(job.id);
-    const sched = later.parse.cron(job.schedule);
+    const { ScheduledJob } = require("../../models/scheduledJob");
+    const sched = ScheduledJob.parseCron(job.schedule);
     const timer = later.setInterval(() => {
       this.enqueueScheduledJob(job.id);
     }, sched);

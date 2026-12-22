@@ -1,6 +1,11 @@
 const gmailLib = require("../lib.js");
-const { prepareAttachment, MAX_TOTAL_ATTACHMENT_SIZE } = require("../lib.js");
+const {
+  prepareAttachment,
+  MAX_TOTAL_ATTACHMENT_SIZE,
+  ATTACHMENTS_ENABLED,
+} = require("../lib.js");
 const { humanFileSize } = require("../../../../../helpers");
+const { applyEmailEdits } = require("../../../../../helpers/agents");
 
 module.exports.GmailUpdateDraft = {
   name: "gmail-update-draft",
@@ -25,16 +30,20 @@ module.exports.GmailUpdateDraft = {
                 body: "Hi John,\n\nThe meeting has been rescheduled to 3pm.\n\nBest regards",
               }),
             },
-            {
-              prompt: "Update draft with an attachment",
-              call: JSON.stringify({
-                draftId: "r123456",
-                to: "john@example.com",
-                subject: "Report",
-                body: "Please find the updated report attached.",
-                attachments: ["/Users/me/Documents/report.pdf"],
-              }),
-            },
+            ...(ATTACHMENTS_ENABLED
+              ? [
+                  {
+                    prompt: "Update draft with an attachment",
+                    call: JSON.stringify({
+                      draftId: "r123456",
+                      to: "john@example.com",
+                      subject: "Report",
+                      body: "Please find the updated report attached.",
+                      attachments: ["/Users/me/Documents/report.pdf"],
+                    }),
+                  },
+                ]
+              : []),
           ],
           parameters: {
             $schema: "http://json-schema.org/draft-07/schema#",
@@ -69,12 +78,14 @@ module.exports.GmailUpdateDraft = {
                 type: "string",
                 description: "HTML version of the email body. Optional.",
               },
-              attachments: {
-                type: "array",
-                items: { type: "string" },
-                description:
-                  "Array of absolute file paths to attach to the draft.",
-              },
+              ...(ATTACHMENTS_ENABLED && {
+                attachments: {
+                  type: "array",
+                  items: { type: "string" },
+                  description:
+                    "Array of absolute file paths to attach to the draft.",
+                },
+              }),
             },
             required: ["draftId", "to", "subject", "body"],
             additionalProperties: false,
@@ -147,6 +158,10 @@ module.exports.GmailUpdateDraft = {
                     draftId,
                     to,
                     subject,
+                    body,
+                    ...(cc ? { cc } : {}),
+                    ...(bcc ? { bcc } : {}),
+                    ...(htmlBody ? { htmlBody } : {}),
                     attachmentCount: preparedAttachments.length,
                   },
                   description: `Update Gmail draft "${draftId}"${attachmentNote}`,
@@ -156,6 +171,14 @@ module.exports.GmailUpdateDraft = {
                     `${this.caller}: User rejected the ${this.name} request.`
                   );
                   return approval.message;
+                }
+
+                ({ to, subject, body, cc, bcc, htmlBody } = applyEmailEdits(
+                  { to, subject, body, cc, bcc, htmlBody },
+                  approval.payload
+                ));
+                if (!to || !subject) {
+                  return "Error: 'draftId', 'to', and 'subject' are required.";
                 }
               }
 

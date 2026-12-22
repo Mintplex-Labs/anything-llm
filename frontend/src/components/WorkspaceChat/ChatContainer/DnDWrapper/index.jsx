@@ -12,6 +12,8 @@ import {
   useEmbeddingProgress,
 } from "@/EmbeddingProgressContext";
 import pluralize from "pluralize";
+import useUser from "@/hooks/useUser";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 
 export const DndUploaderContext = createContext();
 export const REMOVE_ATTACHMENT_EVENT = "ATTACHMENT_REMOVE";
@@ -66,6 +68,8 @@ export function DnDFileUploaderProvider({
 }
 
 function DnDFileUploader({ workspace, threadSlug, children }) {
+  const { user } = useUser();
+  const canAttach = userCan(user, PERMISSIONS.documentsAttach);
   const mountedRef = useRef(true);
   const [files, setFiles] = useState([]);
   const [ready, setReady] = useState(false);
@@ -174,7 +178,7 @@ function DnDFileUploader({ workspace, threadSlug, children }) {
    */
   async function handlePastedAttachment(event) {
     const { files = [], storageFilename = null } = event.detail;
-    if (!files.length) return;
+    if (!files.length || !canAttach) return;
     const newAccepted = [];
     for (const file of files) {
       if (file.type.startsWith("image/")) {
@@ -266,8 +270,8 @@ function DnDFileUploader({ workspace, threadSlug, children }) {
       formData.append("file", attachment.file, attachment.file.name);
       formData.append("threadSlug", threadSlug || null);
       promises.push(
-        Workspace.parseFile(workspace.slug, formData).then(
-          async ({ response, data }) => {
+        Workspace.parseFile(workspace.slug, formData)
+          .then(async ({ response, data }) => {
             if (!response.ok) {
               const updates = {
                 status: "failed",
@@ -325,8 +329,17 @@ function DnDFileUploader({ workspace, threadSlug, children }) {
                     : { ...prevFile, ...updates }
               )
             );
-          }
-        )
+          })
+          .catch((error) => {
+            // The request itself failed, e.g. the connection dropped.
+            setFiles((prev) =>
+              prev.map((prevFile) =>
+                prevFile.uid !== attachment.uid
+                  ? prevFile
+                  : { ...prevFile, status: "failed", error: error.message }
+              )
+            );
+          })
       );
     }
 
@@ -524,9 +537,11 @@ function DnDFileUploader({ workspace, threadSlug, children }) {
 export default function DnDFileUploaderWrapper({ children }) {
   const { onDrop, ready, dragging, setDragging } =
     useContext(DndUploaderContext);
+  const { user } = useUser();
+  const canAttach = userCan(user, PERMISSIONS.documentsAttach);
   const { getRootProps, getInputProps } = useDropzone({
     onDrop,
-    disabled: !ready,
+    disabled: !ready || !canAttach,
     noClick: true,
     noKeyboard: true,
     onDragEnter: () => setDragging(true),

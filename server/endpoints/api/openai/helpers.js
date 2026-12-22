@@ -44,7 +44,25 @@ function extractAttachments(content) {
     }));
 }
 
+/**
+ * Converts a content-part history message into stored chat history shape
+ * (string content + attachments), since some providers only accept string content.
+ * @param {{role: string, content: string|Array}} message
+ * @returns {{role: string, content: string, attachments?: import("../../../utils/helpers").Attachment[]}}
+ */
+function formatHistoryMessage(message) {
+  if (!Array.isArray(message?.content)) return message;
+  const parts = message.content.filter(Boolean);
+  const attachments = message.role === "user" ? extractAttachments(parts) : [];
+  return {
+    ...message,
+    content: extractTextContent(parts),
+    ...(attachments.length > 0 ? { attachments } : {}),
+  };
+}
+
 module.exports = {
   extractTextContent,
   extractAttachments,
+  formatHistoryMessage,
 };

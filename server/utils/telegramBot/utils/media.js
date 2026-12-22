@@ -50,13 +50,19 @@ async function transcribeAudio(audioBuffer, mimeType = "audio/ogg") {
   const { CollectorApi } = require("../../collectorApi");
   const { hotdirPath } = require("../../files");
 
+  const collector = new CollectorApi();
+  if (!(await collector.online())) {
+    throw new Error(
+      "Voice transcription is unavailable. The collector service is offline."
+    );
+  }
+
   if (!fs.existsSync(hotdirPath)) fs.mkdirSync(hotdirPath, { recursive: true });
 
   const ext = getExtensionFromMime(mimeType);
   const filename = `telegram-voice-${Date.now()}${ext}`;
   fs.writeFileSync(path.join(hotdirPath, filename), audioBuffer);
 
-  const collector = new CollectorApi();
   const result = await collector.parseDocument(filename);
   if (!result?.success || !result.documents?.length) {
     throw new Error(result?.reason || "Failed to transcribe audio.");
@@ -78,18 +84,18 @@ async function documentToText(documentBuffer, originalFilename) {
   const { CollectorApi } = require("../../collectorApi");
   const { hotdirPath } = require("../../files");
 
-  if (!fs.existsSync(hotdirPath)) fs.mkdirSync(hotdirPath, { recursive: true });
-
-  const sanitizedName = originalFilename.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const filename = `telegram-doc-${Date.now()}-${sanitizedName}`;
-  fs.writeFileSync(path.join(hotdirPath, filename), documentBuffer);
-
   const collector = new CollectorApi();
   if (!(await collector.online())) {
     throw new Error(
       "Document processing is unavailable. The collector service is offline."
     );
   }
+
+  if (!fs.existsSync(hotdirPath)) fs.mkdirSync(hotdirPath, { recursive: true });
+
+  const sanitizedName = originalFilename.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const filename = `telegram-doc-${Date.now()}-${sanitizedName}`;
+  fs.writeFileSync(path.join(hotdirPath, filename), documentBuffer);
 
   const result = await collector.parseDocument(filename);
   if (!result?.success || !result.documents?.length) {

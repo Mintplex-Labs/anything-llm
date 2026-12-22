@@ -31,8 +31,15 @@ const MIN_CHATS_TO_PROCESS = 5;
 
     // Discover (user, workspace) groups with unprocessed visible chats.
     // include:true filters out chats deleted via /reset — they must never be summarized.
+    // Only chats visible in the UI count, which in multi-user mode means they have a user.
+    const isMultiUser = await SystemSettings.isMultiUserMode();
     const allUnprocessed = await WorkspaceChats.where(
-      { memoryProcessed: null, include: true },
+      {
+        memoryProcessed: null,
+        include: true,
+        api_session_id: null,
+        ...(isMultiUser ? { user_id: { not: null } } : {}),
+      },
       null,
       { createdAt: "asc" }
     );

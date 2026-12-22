@@ -33,15 +33,24 @@ export default function OpenAiTextToSpeechOptions({ settings }) {
           defaultValue={settings?.TTSOpenAIVoiceModel ?? "alloy"}
           className="border-none bg-theme-settings-input-bg border-gray-500 text-white text-sm rounded-lg block w-full p-2.5"
         >
-          {["alloy", "echo", "fable", "onyx", "nova", "shimmer"].map(
-            (voice) => {
-              return (
-                <option key={voice} value={voice}>
-                  {toProperCase(voice)}
-                </option>
-              );
-            }
-          )}
+          {[
+            "alloy",
+            "ash",
+            "ballad",
+            "cedar",
+            "coral",
+            "echo",
+            "marin",
+            "sage",
+            "shimmer",
+            "verse",
+          ].map((voice) => {
+            return (
+              <option key={voice} value={voice}>
+                {toProperCase(voice)}
+              </option>
+            );
+          })}
         </select>
       </div>
     </div>

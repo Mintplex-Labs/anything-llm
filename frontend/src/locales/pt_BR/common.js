@@ -113,6 +113,7 @@ const TRANSLATIONS = {
     "scheduled-jobs": "Tarefas Agendadas",
     "model-router": "Roteador de modelo",
     "image-generation": "Geração de Imagens",
+    roles: "Funções",
   },
   login: {
     "multi-user": {
@@ -239,12 +240,6 @@ const TRANSLATIONS = {
         title: "Agente",
       },
     },
-    history: {
-      title: "Histórico de Chat",
-      "desc-start":
-        "Número de chats anteriores que serão incluídos na memória de curto prazo.",
-      recommend: "Recomendado: 20. ",
-    },
     prompt: {
       title: "Prompt de Sistema",
       description:
@@ -295,6 +290,23 @@ const TRANSLATIONS = {
     },
     token_limit_reached:
       "A resposta atingiu o limite máximo de tokens de saída. Aumente o limite máximo de tokens de saída do modelo para permitir respostas mais longas.",
+    no_response: "O modelo não conseguiu responder.",
+    agent_session_exited: "Você encerrou a sessão do agente.",
+    history_overflow: {
+      title: "Gerenciamento de contexto",
+      description:
+        "O que acontece quando uma conversa deixa de caber na janela de contexto do modelo.",
+      compact: {
+        title: "Resumir as mensagens mais antigas (recomendado)",
+        description:
+          "As mensagens mais antigas são substituídas por um resumo, como o /compact faz.",
+      },
+      prune: {
+        title: "Descartar as mensagens mais antigas",
+        description:
+          "As mensagens mais antigas não são enviadas ao modelo. Nada é resumido.",
+      },
+    },
   },
   "vector-workspace": {
     identifier: "Identificador do banco de dados",
@@ -342,10 +354,27 @@ const TRANSLATIONS = {
       wait: "-- aguardando modelos --",
     },
     skill: {
-      rag: {
-        title: "RAG & memória longa duração",
+      contextSearch: {
+        title: "Busca de contexto",
         description:
-          'Permite ao agente usar documentos locais para responder suas perguntas ou perguntar ao agente "lembrar" conteúdos de sua memória de longa duração.',
+          "Permite ao agente pesquisar nos seus documentos incorporados e nas suas memórias para ajudar a responder a uma pergunta, e salvar novas memórias quando você pedir.",
+        skills: {
+          "search-documents": {
+            title: "Documentos incorporados",
+            description:
+              "Pesquisa nos documentos incorporados ao espaço de trabalho",
+          },
+          "search-memories": {
+            title: "Memórias",
+            description:
+              "Pesquisa nas suas memórias globais e do espaço de trabalho",
+          },
+          "save-memory": {
+            title: "Salvar memórias",
+            description:
+              "Salva uma memória do espaço de trabalho quando você pede ao agente para lembrar de algo",
+          },
+        },
       },
       view: {
         title: "Visualizar & resumir",
@@ -785,6 +814,8 @@ const TRANSLATIONS = {
         title: "Gerar imagens",
         description:
           "Permita que o agente gere imagens a partir do chat, ou edite as imagens anexadas à conversa, utilizando o provedor de geração de imagens configurado.",
+        noProvider:
+          "Nenhum provedor de geração de imagens está configurado, então esta habilidade falhará quando o agente usá-la. <a>Configure um provedor</a> primeiro.",
       },
     },
     mcp: {
@@ -860,6 +891,12 @@ const TRANSLATIONS = {
     branding: {
       title: "Marca & Etiqueta Branca",
       description: "Personalize sua instância do AnythingLLM com sua marca.",
+      tabs: {
+        identity: "Identidade",
+        colors: "Cores",
+        sidebar: "Barra lateral",
+        browser: "Navegador",
+      },
     },
     chat: {
       title: "Chat",
@@ -937,6 +974,36 @@ const TRANSLATIONS = {
         description:
           "Desative a rolagem automática até o final da conversa quando novas mensagens forem recebidas.",
       },
+      palette: {
+        title: "Paleta de cores",
+        description:
+          "Escolha uma paleta de cores. Isso se aplica tanto ao modo claro quanto ao modo escuro.",
+        enforced:
+          "O administrador definiu a paleta de cores para esta instância.",
+        "default-badge": "Padrão",
+      },
+      "instance-palettes": {
+        title: "Paletas de cores",
+        description:
+          "Clique em uma paleta para torná-la padrão para todos nesta instância. Paletas personalizadas são compostas por uma cor principal, que tinge o fundo, a barra lateral e o conteúdo, e uma cor de destaque para botões e links.",
+        new: "Nova paleta",
+        edit: "Editar paleta",
+        delete: "Excluir paleta",
+        name: "Nome da paleta",
+        "name-required": "Dê um nome para a paleta.",
+        colors: {
+          main: "Cor principal",
+          accent: "Cor de destaque",
+        },
+        "preview-note":
+          'As alterações são exibidas em todo o aplicativo e salvas quando você clica em "Concluído".',
+        done: "Concluído",
+        cancel: "Cancelar",
+        enforce: "Aplicar a paleta padrão",
+        "enforce-description":
+          "Todos nesta instância usam a paleta padrão e não podem alterá-la.",
+        "save-failed": "Falha ao salvar as paletas de cores: {{error}}",
+      },
     },
   },
   api: {
@@ -962,6 +1029,35 @@ const TRANSLATIONS = {
         helper:
           "Opcional. Use um nome amigável para identificar esta chave depois.",
       },
+      editTitle: "Editar escopos da chave de API",
+      save: "Salvar",
+      scope: {
+        label: "Escopos",
+        helper: {
+          full: "Pode acessar e gerenciar tudo nesta instância.",
+          chat: "Conversar com espaços de trabalho e em threads, iniciar novas threads e ler o histórico do chat.",
+          workspace:
+            'Atualizar ou excluir espaços de trabalho, seus documentos incorporados e suas threads. Para conversar é preciso "Chat".',
+          documents:
+            "Enviar, ler e organizar documentos no repositório de documentos compartilhado. Uma chave limitada a espaços de trabalho específicos só pode enviar para esses espaços de trabalho.",
+          openai:
+            "Usar os endpoints compatíveis com OpenAI, incluindo Chat completions com os espaços de trabalho da chave.",
+          embeds: "Gerenciar chats incorporados e ler suas conversas.",
+          mcp: 'Listar, iniciar, parar e remover servidores MCP e ativar ou desativar suas ferramentas. Adicionar ou editar um servidor exige "Acesso total".',
+          users:
+            "Gerenciar usuários, convites e membros dos espaços de trabalho. Não pode criar nem alterar administradores.",
+          sso: "Emitir tokens de login que entram como qualquer usuário, inclusive administradores. Trate esta chave como uma chave de acesso total.",
+        },
+      },
+      workspaces: {
+        label: "Limitar a espaços de trabalho específicos",
+        placeholder: "Selecionar espaços de trabalho",
+        empty: "Nenhum espaço de trabalho encontrado",
+        helper:
+          "Sem limite, os escopos da chave valem para todos os espaços de trabalho.",
+        instanceWide:
+          "Estes escopos atuam na instância inteira e não ficam limitados aos espaços de trabalho selecionados: {{scopes}}",
+      },
     },
     row: {
       copy: "Copiar chave de API",
@@ -969,12 +1065,27 @@ const TRANSLATIONS = {
       unnamed: "--",
       deleteConfirm:
         "Tem certeza de que deseja desativar esta chave de API?\nDepois disso ela não poderá mais ser usada.\n\nEsta ação é irreversível.",
+      edit: "Editar escopos",
+      noScopes: "Sem escopos",
+      noWorkspaces: "Sem espaços de trabalho",
     },
     table: {
       name: "Nome",
       key: "Chave API",
       by: "Criada Por",
       created: "Criada Em",
+      scope: "Escopo",
+    },
+    scopes: {
+      full: "Acesso total",
+      chat: "Chat",
+      workspace: "Espaços de trabalho",
+      documents: "Documentos",
+      openai: "Compatível com OpenAI",
+      embeds: "Chats incorporados",
+      mcp: "Servidores MCP",
+      users: "Usuários",
+      sso: "SSO",
     },
   },
   llm: {
@@ -991,6 +1102,11 @@ const TRANSLATIONS = {
         model_type: "Tipo do Modelo",
         default: "Padrão",
         reasoning: "Raciocínio",
+        agent_api: "API do agente",
+        agent_api_tooltip:
+          "A API usada nas chamadas do agente. Mantenha Chat Completions, a menos que sua implantação exija a Responses API (ex.: GPT-6 com ferramentas). Nem todo modelo ou região oferece suporte à Responses API.",
+        chat_completions: "Chat Completions",
+        responses: "Responses API",
         model_type_tooltip:
           'Se o seu ambiente de uso utiliza um modelo de raciocínio (o1, o1-mini, o3-mini, etc.), defina esta opção como "Raciocínio". Caso contrário, suas solicitações de chat podem falhar.',
       },
@@ -1064,6 +1180,7 @@ const TRANSLATIONS = {
       message: "Mensagem",
       response: "Resposta",
       at: "Enviado Em",
+      feedback: "Feedback",
     },
   },
   event: {
@@ -1212,10 +1329,6 @@ const TRANSLATIONS = {
     manage: {
       documents: "Documentos",
       "data-connectors": "Conectores de Dados",
-      "desktop-only":
-        "Editar estas configurações só está disponível em dispositivos desktop. Acesse esta página em seu desktop para continuar.",
-      dismiss: "Ignorar",
-      editing: "Editando",
     },
     directory: {
       "my-documents": "Meus Documentos",
@@ -1237,6 +1350,24 @@ const TRANSLATIONS = {
       "total-documents_other": "{{count}} documentos",
       "search-results_one": "{{count}} resultado",
       "search-results_other": "{{count}} resultados",
+      "in-workspace": "No ambiente de trabalho",
+      "upload-files": "Enviar arquivos",
+      "add-link": "Adicionar link",
+      "selected-count_one": "{{count}} selecionado",
+      "selected-count_other": "{{count}} selecionado",
+      "move-to-folder": "Mover para a pasta",
+      "ready-to-embed_one": "Arquivo {{count}} pronto para ser incorporado",
+      "ready-to-embed_other":
+        "{{count}} arquivos prontos para serem incorporados",
+      "add-to-queue": "Adicionar à fila",
+      staged: "Pronto para incorporar",
+      pinned: "Destacado",
+      watching: "Assistir",
+      pin: "Salvar no espaço de trabalho",
+      unpin: "Remover da área de trabalho",
+      watch: "Esteja atento a quaisquer alterações.",
+      unwatch: "Pare de procurar por alterações.",
+      "remove-from-workspace": "Remover da área de trabalho",
     },
     upload: {
       "processor-offline": "Processador de documentos Indisponível",
@@ -1302,6 +1433,27 @@ const TRANSLATIONS = {
     },
   },
   chat_window: {
+    preset_compact_description:
+      "Resuma esta conversa para liberar a janela de contexto.",
+    compaction: {
+      compact_chat: "Resumir a conversa para liberar espaço",
+      summarized: "Conversa resumida",
+      tokens: "~{{tokens}} tokens",
+      summarizing: "Resumindo a conversa...",
+      summarizing_step: "Resumindo a conversa ({{step}} de {{steps}})...",
+      title: "Resumo da conversa",
+      description:
+        "As mensagens acima deste ponto ainda são exibidas, mas o modelo recebe este resumo em vez delas.",
+      chats_summarized: "Conversas resumidas",
+      tokens_saved: "Tokens economizados",
+      before: "Antes",
+      after: "Após",
+      stopped: "O resumo foi interrompido. Sua conversa não foi alterada.",
+      failed: "Não foi possível resumir a conversa.",
+    },
+    loading_chat_history: "Carregando histórico do chat...",
+    loading_chat_recalling: "Recuperando nossa conversa...",
+    loading_chat_remembering: "Lembrando do que conversamos...",
     attachments_processing: "Anexos em processamento. Aguarde...",
     send_message: "Enviar mensagem",
     attach_file: "Anexar arquivo ao chat",
@@ -1393,6 +1545,34 @@ const TRANSLATIONS = {
       batch_submit_all: "Enviar todos",
       batch_next: "Próximo",
       answer_skipped: "[usuário pulou]",
+      email: {
+        send_title: "Enviar e-mail",
+        reply_title: "Enviar resposta",
+        draft_title: "Criar rascunho",
+        draft_reply_title: "Criar rascunho de resposta",
+        update_draft_title: "Atualizar rascunho",
+        send_draft_title: "Enviar rascunho",
+        via_provider: "via {{provider}}",
+        to: "Para:",
+        subject: "Assunto:",
+        add_recipient: "Adicionar destinatário",
+        remove_recipient: "Remover {{email}}",
+        edit: "Editar",
+        done: "Concluído",
+        deny: "Recusar",
+        sent_to: "Para {{recipients}}",
+        sent: "Enviado",
+        saved_to: "Rascunho salvo · Para {{recipients}}",
+        saved: "Rascunho salvo",
+        attachment_one: "{{count}} anexo",
+        attachment_other: "{{count}} anexos",
+        not_sent_denied: "Não enviado · o agente foi instruído a parar",
+        not_sent_timeout: "Não enviado · sem resposta a tempo",
+        not_saved_denied: "Não salvo · o agente foi instruído a parar",
+        not_saved_timeout: "Não salvo · sem resposta a tempo",
+        show_preview: "Mostrar e-mail",
+        hide_preview: "Ocultar e-mail",
+      },
     },
     custom_skills: "Habilidades personalizadas",
     agent_flows: "Fluxo de Agentes",
@@ -1403,15 +1583,10 @@ const TRANSLATIONS = {
     memories: {
       title: "Memórias",
       empty:
-        "Até agora, não há lembranças. Após você interagir mais com o chatbot, novas lembranças serão criadas ou",
+        "Ainda não há lembranças. Você pode pedir ao agente para lembrar de algo ou",
       empty_cta: "criar uma nova memória",
       tab_workspace: "Espaço de trabalho",
       tab_global: "Global",
-      toggle: {
-        label: "Ativar a personalização",
-        description:
-          "Permita que seu assistente lembre-se de fatos sobre você ou sobre este ambiente de trabalho e utilize essas informações em conversas.",
-      },
       auto_extraction: {
         label: "Memórias Automáticas",
         description:
@@ -1455,6 +1630,21 @@ const TRANSLATIONS = {
         "Você está prestes a sair deste bate-papo. Isso impedirá que o modelo gere uma resposta e não poderá ser recuperado.",
       cancel: "Cancelar",
       confirm: "Continue",
+    },
+    context_window: {
+      title: "Janela de contexto",
+      usage: "{{used}} / {{window}} tokens",
+      estimates: "Os números de tokens são estimativas.",
+      parts: {
+        system: "Prompt do sistema",
+        tools: "Definições de ferramentas",
+        chat: "Mensagens da conversa",
+        files: "Arquivos e documentos",
+        other: "Outros (ferramentas e resultados de pesquisa, memórias)",
+      },
+      attached_files: "Arquivos anexados ({{count}})",
+      tokens: "{{tokens}} tokens",
+      no_files: "Nenhum arquivo anexado",
     },
   },
   profile_settings: {
@@ -2026,6 +2216,180 @@ const TRANSLATIONS = {
       description:
         "Isso pode demorar um pouco. Assim que estiver pronto, aparecerá aqui.",
       aborted: "A geração de imagem foi interrompida.",
+    },
+  },
+  roles: {
+    title: "Funções",
+    description:
+      "Cada usuário tem uma função. As funções integradas não podem ser alteradas. Uma função personalizada pode conversar nos workspaces aos quais seus usuários foram adicionados, além das permissões que você escolher. Somente administradores podem gerenciar funções. Excluir uma função personalizada move seus usuários de volta para a função padrão.",
+    "new-role": "Nova função",
+    table: {
+      role: "Função",
+      permissions: "Permissões",
+      users: "Usuários",
+    },
+    "built-in": "Integrada",
+    "chat-only": "Somente chat.",
+    edit: "Editar",
+    delete: "Excluir",
+    "delete-confirm": "Tem certeza de que deseja excluir a função {{role}}?",
+    "delete-users-note":
+      "Usuários com esta função: {{count}}. Eles se tornarão usuários padrão.",
+    "delete-irreversible": "Esta ação é irreversível.",
+    deleted: "Função excluída.",
+    builtin: {
+      admin: {
+        label: "Administrador",
+        summary: "Pode ver e fazer tudo no sistema.",
+      },
+      manager: {
+        label: "Gerente",
+        summary:
+          "Possui todas as permissões de workspace e de usuário. Não pode alterar conexões de LLM, vectorDB, vinculador ou outras.",
+      },
+      default: {
+        label: "Padrão",
+        summary:
+          "Pode apenas enviar chats, com anexos de arquivo, nos workspaces aos quais foi adicionado.",
+      },
+    },
+    modal: {
+      "create-title": "Criar função",
+      "edit-title": "Editar função {{role}}",
+      name: "Nome da função",
+      "name-placeholder": "Enviador de documentos",
+      permissions: "Permissões",
+      "permissions-hint":
+        "Usuários com esta função sempre podem conversar nos workspaces aos quais são adicionados. Escolha o que mais eles podem fazer.",
+      error: "Erro: {{error}}",
+      cancel: "Cancelar",
+      save: "Salvar função",
+      create: "Criar função",
+    },
+    hint: {
+      title: "Permissões",
+      chat: "Pode enviar chats nos workspaces aos quais foi adicionado.",
+      "no-providers":
+        "Não pode alterar conexões de LLM, vectorDB, vinculador ou outras.",
+    },
+    groups: {
+      workspace: {
+        title: "Workspaces e usuários",
+        description:
+          "Um gerente possui todas estas permissões. Um usuário padrão apenas anexa arquivos aos chats.",
+      },
+      system: {
+        title: "Administração do sistema",
+        description:
+          "Somente administradores possuem estas permissões por padrão. Conceda-as com cuidado.",
+      },
+    },
+    permission: {
+      workspacesViewAll: {
+        title: "Acessar todos os workspaces",
+        description:
+          "Abrir qualquer workspace sem ser adicionado a ele. Sem isso, a função alcança apenas os workspaces dos quais o usuário é membro, e suas outras permissões de workspace se aplicam apenas a eles.",
+      },
+      workspacesCreate: {
+        title: "Criar workspaces",
+        description: "Criar novos workspaces. O criador se torna membro.",
+      },
+      workspacesManage: {
+        title: "Gerenciar configurações do workspace",
+        description:
+          "Alterar as configurações e o prompt de um workspace, redefinir seu banco de dados vetorial (vectorDB) ou excluí-lo.",
+      },
+      workspacesMembers: {
+        title: "Gerenciar membros do workspace",
+        description: "Escolher quais usuários pertencem a um workspace.",
+      },
+      documentsAttach: {
+        title: "Anexar arquivos aos chats",
+        description:
+          "Anexar arquivos e imagens a um chat. Eles são lidos apenas para esse chat e não são adicionados aos documentos do workspace. Usuários padrão têm esta permissão.",
+      },
+      documentsManage: {
+        title: "Gerenciar documentos do workspace",
+        description:
+          "Enviar e incorporar documentos à base de conhecimento de um workspace, removê-los e usar conectores de dados. A biblioteca de documentos é compartilhada, então esta função vê todos os documentos enviados na instância.",
+      },
+      usersManage: {
+        title: "Gerenciar usuários",
+        description:
+          "Criar, editar, suspender e excluir usuários. Eles só podem conceder funções que não tenham mais permissões do que as suas, e nunca podem alterar um administrador.",
+      },
+      invitesManage: {
+        title: "Gerenciar convites",
+        description: "Criar e desativar links de convite.",
+      },
+      chatsViewAll: {
+        title: "Ver todos os chats",
+        description: "Ver, exportar e excluir os chats de todos os usuários.",
+      },
+      customizationManage: {
+        title: "Personalizar a instância",
+        description:
+          "Alterar o nome, o logo, os links do rodapé e outras configurações de aparência da instância.",
+      },
+      browserExtensionManage: {
+        title: "Usar a extensão de navegador",
+        description: "Criar e usar chaves de API da extensão de navegador.",
+      },
+      localModelsManage: {
+        title: "Gerenciar modelos integrados",
+        description:
+          "Baixar e remover modelos do mecanismo de LLM integrado, quando ele estiver ativado.",
+      },
+      aiProvidersManage: {
+        title: "Gerenciar provedores de IA",
+        description:
+          "Alterar as configurações de LLM, banco de dados vetorial (vectorDB), vinculador, divisão de texto, geração de imagens, voz e transcrição, e roteadores de modelos.",
+        warning:
+          "Isso define para onde cada chat e documento da instância é enviado e expõe as configurações dos provedores.",
+      },
+      defaultSystemPromptManage: {
+        title: "Gerenciar o prompt de sistema padrão",
+        description:
+          "Alterar o prompt de sistema com o qual novos workspaces começam.",
+      },
+      promptVariablesManage: {
+        title: "Gerenciar variáveis do prompt de sistema",
+        description: "Criar, editar e excluir variáveis do prompt de sistema.",
+      },
+      agentSkillsManage: {
+        title: "Gerenciar habilidades de agente",
+        description:
+          "Ativar e desativar habilidades de agente para a instância e configurá-las, além de gerenciar fluxos de agente, servidores MCP e habilidades importadas.",
+        warning:
+          "Servidores MCP e habilidades importadas executam código no servidor, então isso equivale quase a acesso de administrador.",
+      },
+      communityHubManage: {
+        title: "Usar o Community Hub",
+        description:
+          "Conectar a instância ao Community Hub e importar ou publicar itens.",
+        warning:
+          "Habilidades de agente importadas executam código no servidor.",
+      },
+      embedsManage: {
+        title: "Gerenciar embeds de chat",
+        description:
+          "Criar, editar e excluir widgets de embed de chat para qualquer workspace, além de ver e exportar seus chats.",
+      },
+      eventLogsManage: {
+        title: "Ver logs de eventos",
+        description: "Ver e limpar os logs de eventos da instância.",
+      },
+      apiKeysManage: {
+        title: "Gerenciar chaves de API de desenvolvedor",
+        description: "Criar e excluir chaves de API de desenvolvedor.",
+        warning:
+          "Uma chave de API de desenvolvedor pode fazer tudo o que um administrador pode, incluindo criar administradores.",
+      },
+      mobileManage: {
+        title: "Gerenciar AnythingLLM Mobile",
+        description:
+          "Parear e remover dispositivos AnythingLLM Mobile. Um dispositivo pareado age como o usuário que o pareou.",
+      },
     },
   },
 };

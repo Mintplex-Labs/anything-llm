@@ -104,11 +104,6 @@ class TogetherAiLLM {
     this.maxTokens = process.env.TOGETHER_AI_MAX_TOKENS
       ? toValidNumber(process.env.TOGETHER_AI_MAX_TOKENS, null)
       : null;
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
 
     this.embedder = !embedder ? new NativeEmbedder() : embedder;
     this.log(
@@ -280,10 +275,9 @@ class TogetherAiLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 

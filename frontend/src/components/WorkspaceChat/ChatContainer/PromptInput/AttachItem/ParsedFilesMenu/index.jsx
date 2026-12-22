@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { PERMISSIONS, userCan } from "@/utils/permissions";
 import { X, CircleNotch, Warning } from "@phosphor-icons/react";
 import Workspace from "@/models/workspace";
 import { nFormatter } from "@/utils/numbers";
@@ -6,6 +8,7 @@ import showToast from "@/utils/toast";
 import pluralize from "pluralize";
 import { PARSED_FILE_ATTACHMENT_REMOVED_EVENT } from "../../../DnDWrapper";
 import useUser from "@/hooks/useUser";
+import ContextBreakdown from "../ContextBreakdown";
 
 export default function ParsedFilesMenu({
   onEmbeddingChange,
@@ -15,12 +18,16 @@ export default function ParsedFilesMenu({
   currentTokens,
   setCurrentTokens,
   contextWindow,
+  contextUsage = null,
+  setContextUsage,
+  onCompact = null,
   isLoading,
   workspaceSlug,
   threadSlug = null,
 }) {
+  const { t } = useTranslation();
   const { user } = useUser();
-  const canEmbed = !user || user.role !== "default";
+  const canEmbed = userCan(user, PERMISSIONS.documentsManage);
   const initialContextWindowLimitExceeded =
     contextWindow &&
     currentTokens >= contextWindow * Workspace.maxContextWindowLimit;
@@ -47,10 +54,9 @@ export default function ParsedFilesMenu({
         detail: { document: file },
       })
     );
-    const { currentContextTokenCount } = await Workspace.getParsedFiles(
-      workspaceSlug,
-      threadSlug
-    );
+    const { currentContextTokenCount, contextUsage: latestUsage = null } =
+      await Workspace.getParsedFiles(workspaceSlug, threadSlug);
+    setContextUsage?.(latestUsage);
     const newContextWindowLimitExceeded =
       contextWindow &&
       currentContextTokenCount >=
@@ -81,10 +87,9 @@ export default function ParsedFilesMenu({
         )
       );
       setFiles([]);
-      const { currentContextTokenCount } = await Workspace.getParsedFiles(
-        workspaceSlug,
-        threadSlug
-      );
+      const { currentContextTokenCount, contextUsage: latestUsage = null } =
+        await Workspace.getParsedFiles(workspaceSlug, threadSlug);
+      setContextUsage?.(latestUsage);
       setCurrentTokens(currentContextTokenCount);
       setContextWindowLimitExceeded(
         currentContextTokenCount >=
@@ -109,9 +114,16 @@ export default function ParsedFilesMenu({
 
   return (
     <div className="flex flex-col gap-2 p-2">
-      <div className="flex items-center justify-between">
+      <ContextBreakdown
+        contextUsage={contextUsage}
+        contextWindow={contextWindow}
+        onCompact={onCompact}
+      />
+      <div className="flex items-center justify-between pt-1">
         <div className="text-sm font-medium text-theme-text-primary">
-          Current Context ({files.length} files)
+          {t("chat_window.context_window.attached_files", {
+            count: files.length,
+          })}
         </div>
         <div
           // If the user cannot see the embed CTA, show a tooltip
@@ -129,8 +141,9 @@ export default function ParsedFilesMenu({
           <div
             className={`text-xs ${contextWindowLimitExceeded ? "text-orange-600" : "text-theme-text-secondary"}`}
           >
-            {nFormatter(currentTokens)} /{" "}
-            {contextWindow ? nFormatter(contextWindow) : "--"} tokens
+            {t("chat_window.context_window.tokens", {
+              tokens: nFormatter(currentTokens),
+            })}
           </div>
         </div>
       </div>
@@ -192,7 +205,7 @@ export default function ParsedFilesMenu({
         )}
         {!isLoading && files.length === 0 && (
           <div className="text-xs text-theme-text-secondary text-center py-2">
-            No files found
+            {t("chat_window.context_window.no_files")}
           </div>
         )}
       </div>

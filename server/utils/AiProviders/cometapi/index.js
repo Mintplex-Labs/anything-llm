@@ -39,20 +39,15 @@ class CometApiLLM {
       },
     });
     this.model =
-      modelPreference || process.env.COMETAPI_LLM_MODEL_PREF || "gpt-5-mini";
-    this.limits = {
-      history: this.promptWindowLimit() * 0.15,
-      system: this.promptWindowLimit() * 0.15,
-      user: this.promptWindowLimit() * 0.7,
-    };
-
-    this.embedder = embedder ?? new NativeEmbedder();
-    this.timeout = this.#parseTimeout();
+      modelPreference || process.env.COMETAPI_LLM_MODEL_PREF || "gpt-6.1-terra";
 
     if (!fs.existsSync(cacheFolder))
       fs.mkdirSync(cacheFolder, { recursive: true });
     this.cacheModelPath = path.resolve(cacheFolder, "models.json");
     this.cacheAtPath = path.resolve(cacheFolder, ".cached_at");
+
+    this.embedder = embedder ?? new NativeEmbedder();
+    this.timeout = this.#parseTimeout();
 
     this.log(`Loaded with model: ${this.model}`);
   }
@@ -381,10 +376,9 @@ class CometApiLLM {
     return await this.embedder.embedChunks(textChunks);
   }
 
-  async compressMessages(promptArgs = {}, rawHistory = []) {
-    const { messageArrayCompressor } = require("../../helpers/chat");
-    const messageArray = this.constructPrompt(promptArgs);
-    return await messageArrayCompressor(this, messageArray, rawHistory);
+  async compressMessages(promptArgs = {}) {
+    const { messageHistoryManager } = require("../../helpers/chat");
+    return messageHistoryManager(this, promptArgs);
   }
 }
 
@@ -392,12 +386,13 @@ class CometApiLLM {
  * Fetches available models from CometAPI and filters out non-chat models
  * Based on cometapi.md specifications
  */
-async function fetchCometApiModels() {
+async function fetchCometApiModels(providedApiKey = null) {
+  const apiKey = providedApiKey || process.env.COMETAPI_LLM_API_KEY || null;
   return await fetch(`https://api.cometapi.com/v1/models`, {
     method: "GET",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.COMETAPI_LLM_API_KEY}`,
+      ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
     },
   })
     .then((res) => res.json())
