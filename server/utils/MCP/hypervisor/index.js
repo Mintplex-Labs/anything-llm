@@ -10,6 +10,21 @@ const {
 } = require("../identity");
 
 /**
+ * Detect the MCP spec's session invalidation signal: the server answered HTTP
+ * 404 for a request carrying the `mcp-session-id` it no longer knows. The SDK
+ * reports streamable HTTP failures as errors with the HTTP status in `code`
+ * and a "Streamable HTTP error" message prefix (issue #7879).
+ * @param {Error} error
+ * @returns {boolean}
+ */
+function isDroppedSessionError(error) {
+  return (
+    error?.code === 404 &&
+    /streamable http error/i.test(String(error?.message ?? ""))
+  );
+}
+
+/**
  * @typedef {'stdio' | 'http'} MCPServerTypes
  */
 
@@ -48,6 +63,13 @@ class MCPHypervisor {
   mcpLoadingResults = {};
   #booted = false;
   #bootPromise = null;
+  /**
+   * In-flight session recoveries keyed by server name, so concurrent calls
+   * that hit the same dropped session share one reconnect instead of racing
+   * each other with parallel starts.
+   * @type { { [key: string]: Promise<import("@modelcontextprotocol/sdk/client/index.js").Client | null> } }
+   */
+  #sessionRecoveries = {};
 
   constructor() {
     if (MCPHypervisor._instance) return MCPHypervisor._instance;
@@ -309,6 +331,103 @@ class MCPHypervisor {
       return { success: false, error: e.message };
     }
   }
+  /**
+   * Run a request against an MCP server, recovering the session when the
+   * server answers HTTP 404 for our `mcp-session-id`. Per the MCP session
+   * management spec, that 404 means the server dropped the session (restart,
+   * redeploy) and the client MUST re-initialize - streamable HTTP transports
+   * stay open through such a restart, so nothing else notices the drop.
+   * The replacement session is shared by concurrent callers that fail at the
+   * same moment, and the request runs once more on the new client. A second
+   * dropped-session error is surfaced instead of retried again.
+   * @param {string} name - The name of the MCP server
+   * @param {(mcp: import("@modelcontextprotocol/sdk/client/index.js").Client) => Promise<any>} run - The request to run against the (possibly renewed) client
+   * @returns {Promise<any>} - Whatever `run` resolved to
+   */
+  async withSessionRecovery(name, run) {
+    const mcp = this.mcps[name];
+    if (!mcp) throw new Error(`MCP server ${name} is not currently running`);
+
+    let droppedSession;
+    try {
+      return await run(mcp);
+    } catch (error) {
+      droppedSession = error;
+      if (!this.#isRecoverableFailure(name, error)) throw error;
+      this.log(
+        `${name} - session dropped (${error?.code === 404 ? "HTTP 404" : "connection closed mid-recovery"}), starting a new session`
+      );
+    }
+
+    const recovered = await this.#recoverSession(name);
+    // Surface the caller's own dropped-session error when recovery could not
+    // start - the server stayed down and that is the honest failure.
+    if (!recovered) throw droppedSession;
+    return run(recovered);
+  }
+
+  /**
+   * Whether a failed request should trigger (or join) a session recovery:
+   * the spec's dropped-session 404, or a request that died because a
+   * recovery already in flight closed its transport. The latter is safe to
+   * retry because a server rejects every stale-session request before
+   * running a tool, so those requests cannot have executed.
+   * @param {string} name - The name of the MCP server
+   * @param {Error} error - The failure the request ended with
+   * @returns {boolean}
+   */
+  #isRecoverableFailure(name, error) {
+    if (isDroppedSessionError(error)) return true;
+    if (!this.#sessionRecoveries[name]) return false;
+    return (
+      error?.code === -32000 ||
+      error?.name === "AbortError" ||
+      /connection closed/i.test(String(error?.message ?? ""))
+    );
+  }
+
+  /**
+   * Replace a server's client whose session the remote no longer recognizes
+   * with a fresh connection. Concurrent recoveries for the same server share
+   * one attempt. Resolves to the new client, or null when the server could
+   * not be started again - callers then surface their original error.
+   * @param {string} name - The name of the MCP server
+   * @returns {Promise<import("@modelcontextprotocol/sdk/client/index.js").Client | null>}
+   */
+  #recoverSession(name) {
+    this.#sessionRecoveries[name] ??= this.#recoverSessionNow(name).finally(
+      () => {
+        delete this.#sessionRecoveries[name];
+      }
+    );
+    return this.#sessionRecoveries[name];
+  }
+
+  async #recoverSessionNow(name) {
+    const stale = this.mcps[name];
+    if (stale) {
+      this.log(`${name} - dropping stale MCP client`);
+      const childProcess = stale.transport?._process;
+      if (childProcess) childProcess.kill("SIGTERM");
+      // Forget the client before closing it: HTTP transports fire onclose
+      // synchronously and the close handler would otherwise mark the server
+      // as crashed while it is in fact being recovered.
+      if (this.mcps[name] === stale) delete this.mcps[name];
+      try {
+        stale.transport?.close();
+      } catch {}
+    }
+
+    const started = await this.startMCPServer(name);
+    if (!started.success) {
+      this.log(
+        `Failed to recover MCP server session: ${name} - ${started.error}`
+      );
+      return null;
+    }
+    return this.mcps[name] ?? null;
+  }
+
   /**
    * Prune a single MCP server by its server name
    * @param {string} name - The name of the MCP server to prune

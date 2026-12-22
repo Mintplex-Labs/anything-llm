@@ -85,7 +85,9 @@ class MCPCompatibilityLayer extends MCPHypervisor {
     let tools;
     try {
       tools = await withMCPIdentity(identity, () =>
-        listAllMCPTools(mcp, identity?._meta)
+        this.withSessionRecovery(name, (client) =>
+          listAllMCPTools(client, identity?._meta)
+        )
       );
     } catch (error) {
       this.log(`Failed to list tools for MCP server ${name}:`, error);
@@ -146,14 +148,16 @@ class MCPCompatibilityLayer extends MCPHypervisor {
                       `Executing MCP server: ${name} with ${JSON.stringify(args, null, 2)}`
                     );
                     const result = await withMCPIdentity(identity, () =>
-                      currentMcp.callTool(
-                        {
-                          name: tool.name,
-                          arguments: args,
-                          ...(identity && { _meta: identity._meta }),
-                        },
-                        undefined,
-                        { timeout: mcpLayer.getToolCallTimeout(name) }
+                      mcpLayer.withSessionRecovery(name, (client) =>
+                        client.callTool(
+                          {
+                            name: tool.name,
+                            arguments: args,
+                            ...(identity && { _meta: identity._meta }),
+                          },
+                          undefined,
+                          { timeout: mcpLayer.getToolCallTimeout(name) }
+                        )
                       )
                     );
                     aibitat.handlerProps.log(
@@ -228,8 +232,20 @@ class MCPCompatibilityLayer extends MCPHypervisor {
       // it crashes the entire list, so a single bad server would hide every
       // other server. Keep the server visible with its error instead.
       try {
-        const online = await isMCPServerReachable(mcp);
-        const tools = (online ? await listAllMCPTools(mcp) : []).filter(
+        // ping() and listTools() run under session recovery: a streamable
+        // server that restarted answers 404 for the old session, gets a new
+        // one, and shows up as running again instead of permanently down.
+        const { online, tools: listed } = await this.withSessionRecovery(
+          name,
+          async (client) => {
+            const online = await isMCPServerReachable(client);
+            return {
+              online,
+              tools: online ? await listAllMCPTools(client) : [],
+            };
+          }
+        );
+        const tools = listed.filter(
           (tool) => !tool.name.startsWith("handle_mcp_connection_mcp_")
         );
         servers.push({
@@ -239,7 +255,7 @@ class MCPCompatibilityLayer extends MCPHypervisor {
           tools,
           error: null,
           process: {
-            pid: mcp.transport?.pid ?? null,
+            pid: this.mcps[name]?.transport?.pid ?? null,
           },
         });
       } catch (error) {
@@ -450,7 +466,9 @@ class MCPCompatibilityLayer extends MCPHypervisor {
 
       let tools;
       try {
-        tools = await listAllMCPTools(mcp);
+        tools = await this.withSessionRecovery(serverName, (client) =>
+          listAllMCPTools(client)
+        );
       } catch (error) {
         return fail(
           `Failed to list tools for MCP server ${serverName}: ${error.message}`
