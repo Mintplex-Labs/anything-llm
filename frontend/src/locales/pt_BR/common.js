@@ -2026,7 +2026,7 @@ const TRANSLATIONS = {
       "Os roteadores de modelo permitem que você defina regras para rotear automaticamente mensagens de bate-papo para diferentes provedores e modelos de LLM com base em condições específicas.",
     table: {
       name: "Nome",
-      fallback: "Plano de contingência\nAlternativa\nSolução alternativa",
+      fallback: "Alternativa",
       rules: "Regras",
       workspaces: "Espaços de trabalho",
     },

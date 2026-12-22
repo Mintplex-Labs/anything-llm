@@ -1096,8 +1096,7 @@ const TRANSLATIONS = {
         azure_service_endpoint: "Azure pakalpojuma gala punkts",
         api_key: "API atslēņa",
         chat_deployment_name: "Izvietošanas nosaukums",
-        chat_model_token_limit:
-          'Žurnāla "The Guardian" raksts "How to build a sustainable city" ("Kā izveidot ilgtspējīgu pilsētu")\n\n\nŽurnāla "The Guardian" raksts "How to build a sustainable city" ("Kā izveidot ilgtspējīgu pilsētu")',
+        chat_model_token_limit: "Tērzēšanas modeļa tokenu limits",
         model_type: "Modeļa veids",
         default: "Standarta",
         reasoning: "Pamatojums",

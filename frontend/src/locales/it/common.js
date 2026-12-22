@@ -1517,7 +1517,7 @@ const TRANSLATIONS = {
     edit_account: "Modifica account",
     profile_picture: "Immagine del profilo",
     remove_profile_picture: "Rimuovi la foto del profilo",
-    username: "Username\n\n<|start_pad|>\nNome utente",
+    username: "Nome utente",
     new_password: "Nuova password",
     password_description: "La password deve essere lunga almeno 8 caratteri.",
     cancel: "Annulla",
@@ -1530,7 +1530,7 @@ const TRANSLATIONS = {
     profile_updated: "Profilo aggiornato.",
     failed_update_user: "Errore nell'aggiornamento dell'utente: {{error}}",
     account: "Account",
-    support: "Support\n\n\nAssistenza",
+    support: "Assistenza",
     signout: "Esci",
   },
   customization: {
@@ -1581,7 +1581,7 @@ const TRANSLATIONS = {
           "Abilita o disabilita la barra di scorrimento nella finestra di chat.",
       },
       "support-email": {
-        title: "Support Email\n\nSupport Email",
+        title: "Email di assistenza",
         description:
           "Definisci l'indirizzo email di supporto che sarà disponibile per gli utenti quando necessitano di assistenza.",
       },
@@ -1757,8 +1757,7 @@ const TRANSLATIONS = {
           "Il tuo flusso di lavoro è stato pubblicato nella Community Hub!",
         success_thank_you: "Grazie per aver condiviso con la comunità!",
         view_on_hub: "Visualizza su Community Hub",
-        modal_title:
-          "Publish Agent Flow\n\nPubblica il flusso di lavoro per gli agenti.",
+        modal_title: "Pubblica il flusso dell'agente",
         name_label: "Nome",
         name_description:
           "Questo è il nome visualizzato per il tuo flusso di lavoro.",
@@ -1807,8 +1806,7 @@ const TRANSLATIONS = {
         private_description: "I comandi privati sono visibili solo a te.",
         publish_button: "Pubblica su Community Hub",
         submitting: "Pubblicazione...",
-        prompt_label:
-          "Scrivi un breve testo che descriva le caratteristiche principali di un'azienda che opera nel settore dell'energia rinnovabile.\n\nScrivi un breve testo che descriva le caratteristiche principali di un'azienda che opera nel settore dell'energia rinnovabile.\n\nUn'azienda operante nel settore dell'energia rinnovabile si distingue per diversi aspetti chiave. Innanzitutto, si concentra sullo sviluppo e l'implementazione di soluzioni innovative per la produzione di energia da fonti rinnovabili, come l'energia solare, eolica, idroelettrica e geotermica. In secondo luogo, l'azienda è impegnata nella ricerca e nello sviluppo di nuove tecnologie per migliorare l'efficienza e l'affidabilità di questi sistemi. Inoltre, pone grande attenzione alla sostenibilità ambientale, cercando di ridurre al minimo l'impatto ambientale delle proprie attività. Infine, l'azienda opera nel rispetto delle normative e degli standard di sicurezza, garantendo la sicurezza e la qualità dei propri prodotti e servizi.\n\nUn'azienda operante nel settore dell'energia rinnovabile si distingue per diversi aspetti chiave. Innanzitutto, si concentra sullo sviluppo e l'implementazione di soluzioni innovative per la produzione di energia da fonti rinnovabili, come l'energia solare, eolica, idroelettrica e geotermica. In secondo luogo, l'azienda è impegnata nella ricerca e nello sviluppo di nuove tecnologie per migliorare l'efficienza e l'affidabilità di questi sistemi. Inoltre, pone grande attenzione alla sostenibilità ambientale, cercando di ridurre al minimo l'impatto ambientale delle proprie attività. Infine, l'azienda opera nel rispetto delle normative e degli standard di sicurezza, garantendo la sicurezza e la qualità dei propri prodotti e servizi.",
+        prompt_label: "Prompt",
         prompt_description:
           "Questo è il comando che verrà utilizzato quando il comando con la barra verrà attivato.",
         prompt_placeholder: "Inserisci la tua richiesta qui...",
