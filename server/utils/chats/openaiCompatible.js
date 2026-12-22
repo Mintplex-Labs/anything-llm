@@ -9,6 +9,11 @@ const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
 
 const { PassThrough } = require("stream");
 
+function countUserTurns(history) {
+  // The endpoint passes the current user prompt separately from history.
+  return history.filter((message) => message.role === "user").length + 1;
+}
+
 async function chatSync({
   workspace,
   systemPrompt = null,
@@ -30,9 +35,7 @@ async function chatSync({
         rawHistory: history,
         chatHistory: history,
       },
-      // Do not +1 to this, since OAI message history ends in a user message
-      // and does not need to re-include an uncounted user message.
-      messageCountOverride: history.length,
+      messageCountOverride: countUserTurns(history),
     });
 
   const VectorDb = getVectorDbClass();
@@ -245,9 +248,7 @@ async function streamChat({
         rawHistory: history,
         chatHistory: history,
       },
-      // Do not +1 to this, since OAI message history ends in a user message
-      // and does not need to re-include an uncounted user message.
-      messageCountOverride: history.length,
+      messageCountOverride: countUserTurns(history),
     });
 
   // A disconnected client (aborted request, closed connection) should stop the
