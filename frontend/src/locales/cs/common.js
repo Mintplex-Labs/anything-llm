@@ -122,6 +122,7 @@ const TRANSLATIONS = {
     "model-router": "Modelový router",
     "image-generation": "Generování obrázků",
     roles: "Role",
+    "retention-policy": "Zásady uchovávání",
   },
   login: {
     "multi-user": {
@@ -314,6 +315,10 @@ const TRANSLATIONS = {
         description: "Nejstarší zprávy se modelu nepředají. Nic se neshrnuje.",
       },
     },
+    retention_prompt_removed:
+      "Tento prompt byl odstraněn podle zásad uchovávání nastavených vaším správcem.",
+    retention_response_removed:
+      "Tento chat byl odstraněn podle zásad uchovávání nastavených vaším správcem.",
   },
   "vector-workspace": {
     identifier: "Identifikátor vektorové databáze",
@@ -2388,6 +2393,72 @@ const TRANSLATIONS = {
         description:
           "Párovat a odebírat zařízení AnythingLLM Mobile. Spárované zařízení jedná jako uživatel, který jej spároval.",
       },
+    },
+  },
+  retention: {
+    title: "Zásady uchovávání",
+    description:
+      "Zvolte, jak dlouho se uchovává historie chatů a protokoly událostí. Jednou denně se vše starší než nastavená lhůta trvale odstraní. Dokud některou sekci nezapnete, nic se neodstraňuje.",
+    "load-failed": "Zásady uchovávání se nepodařilo načíst.",
+    saved: "Zásady uchovávání byly uloženy.",
+    "save-failed": "Zásady uchovávání se nepodařilo uložit: {{error}}",
+    expiry: {
+      label: "Lhůta",
+      invalid: "Lhůta musí být celé číslo, od 1 dne do 100 let.",
+      units: {
+        days: "Dny",
+        weeks: "Týdny",
+        months: "Měsíce",
+        years: "Roky",
+      },
+      days_one: "{{count}} den",
+      days_other: "{{count}} dní",
+    },
+    chats: {
+      title: "Historie chatů",
+      description:
+        "Platí pro všechny chaty v pracovních prostorech, včetně vláken, chatů z relací API, chatů vymazaných nebo smazaných uživatelem a chatů z vloženého widgetu.",
+      enable: "Odstraňovat staré chaty",
+      "expiry-hint": "Chaty starší než tato lhůta se odstraní.",
+      mode: {
+        label: "Způsob uchovávání",
+        truncate: "Vyprázdnit (doporučeno)",
+        "truncate-hint":
+          "Vymaže prompt, odpověď, zdroje a přílohy. Chat zůstane jako prázdný záznam, takže využití a metriky stále sedí.",
+        delete: "Smazat",
+        "delete-hint":
+          "Smaže celý záznam chatu, včetně chatů, které byly dříve vyprázdněny.",
+      },
+      "memories-note":
+        "Paměti uložené z chatů se neodstraňují. Uživatelé si své paměti spravují sami.",
+    },
+    "event-logs": {
+      title: "Protokoly událostí",
+      description:
+        "Protokoly událostí zaznamenávají akce, jako jsou přihlášení, nahrání dokumentů a změny nastavení.",
+      enable: "Odstraňovat staré protokoly událostí",
+      "expiry-hint": "Protokoly událostí starší než tato lhůta se smažou.",
+    },
+    confirm: {
+      title: "Uložit zásady uchovávání?",
+      "chats-truncate":
+        "Chaty starší než {{expiry}} budou při příštím spuštění vyprázdněny.",
+      "chats-delete":
+        "Chaty starší než {{expiry}} budou při příštím spuštění smazány.",
+      "event-logs":
+        "Protokoly událostí starší než {{expiry}} budou při příštím spuštění smazány.",
+      irreversible: "Tuto akci nelze vrátit zpět.",
+      counting: "Počítá se, co příští spuštění odstraní...",
+      "count-failed": "Nepodařilo se spočítat, co příští spuštění odstraní.",
+      "affected-chats_one": "Chaty, které příští spuštění odstraní: {{count}}.",
+      "affected-chats_other":
+        "Chaty, které příští spuštění odstraní: {{count}}.",
+      "affected-event-logs_one":
+        "Záznamy událostí, které příští spuštění odstraní: {{count}}.",
+      "affected-event-logs_other":
+        "Záznamy událostí, které příští spuštění odstraní: {{count}}.",
+      cancel: "Zrušit",
+      confirm: "Uložit zásady",
     },
   },
 };

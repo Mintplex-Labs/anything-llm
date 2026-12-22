@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Przykładowy router",
     "image-generation": "Generowanie obrazów",
     roles: "Role",
+    "retention-policy": "Polityka retencji",
   },
   login: {
     "multi-user": {
@@ -307,6 +308,10 @@ const TRANSLATIONS = {
           "Najstarsze wiadomości nie są przekazywane modelowi. Nic nie jest podsumowywane.",
       },
     },
+    retention_prompt_removed:
+      "Ten prompt został usunięty zgodnie z polityką retencji Twojego administratora.",
+    retention_response_removed:
+      "Ten czat został usunięty zgodnie z polityką retencji Twojego administratora.",
   },
   "vector-workspace": {
     identifier: "Identyfikator wektorowej bazy danych",
@@ -2419,6 +2424,74 @@ const TRANSLATIONS = {
         description:
           "Parowanie i usuwanie urządzeń AnythingLLM Mobile. Sparowane urządzenie działa jako użytkownik, który je sparował.",
       },
+    },
+  },
+  retention: {
+    title: "Polityka retencji",
+    description:
+      "Wybierz, jak długo przechowywane są historia czatów i dzienniki zdarzeń. Raz dziennie wszystko, co jest starsze niż ustawiony okres, jest trwale usuwane. Nic nie jest usuwane, dopóki nie włączysz sekcji.",
+    "load-failed": "Nie udało się wczytać polityki retencji.",
+    saved: "Zapisano politykę retencji.",
+    "save-failed": "Nie udało się zapisać polityki retencji: {{error}}",
+    expiry: {
+      label: "Okres przechowywania",
+      invalid: "Okres musi być liczbą całkowitą, od 1 dnia do 100 lat.",
+      units: {
+        days: "Dni",
+        weeks: "Tygodnie",
+        months: "Miesiące",
+        years: "Lata",
+      },
+      days_one: "{{count}} dzień",
+      days_other: "{{count}} dni",
+    },
+    chats: {
+      title: "Historia czatów",
+      description:
+        "Dotyczy wszystkich czatów w obszarach roboczych, w tym wątków, czatów z sesji API, czatów wyczyszczonych lub usuniętych przez użytkownika oraz czatów z osadzonego widżetu.",
+      enable: "Usuwaj stare czaty",
+      "expiry-hint": "Czaty starsze niż ten okres są usuwane.",
+      mode: {
+        label: "Sposób retencji",
+        truncate: "Opróżnij (zalecane)",
+        "truncate-hint":
+          "Usuwa prompt, odpowiedź, źródła i załączniki. Czat pozostaje jako pusty rekord, dzięki czemu użycie i metryki nadal się zgadzają.",
+        delete: "Usuń",
+        "delete-hint":
+          "Usuwa cały rekord czatu, w tym czaty opróżnione wcześniej.",
+      },
+      "memories-note":
+        "Wspomnienia zapisane z czatów nie są usuwane. Użytkownicy sami zarządzają swoimi wspomnieniami.",
+    },
+    "event-logs": {
+      title: "Dzienniki zdarzeń",
+      description:
+        "Dzienniki zdarzeń rejestrują działania takie jak logowania, przesyłanie dokumentów i zmiany ustawień.",
+      enable: "Usuwaj stare dzienniki zdarzeń",
+      "expiry-hint": "Dzienniki zdarzeń starsze niż ten okres są usuwane.",
+    },
+    confirm: {
+      title: "Zapisać politykę retencji?",
+      "chats-truncate":
+        "Czaty starsze niż {{expiry}} zostaną opróżnione przy następnym uruchomieniu.",
+      "chats-delete":
+        "Czaty starsze niż {{expiry}} zostaną usunięte przy następnym uruchomieniu.",
+      "event-logs":
+        "Dzienniki zdarzeń starsze niż {{expiry}} zostaną usunięte przy następnym uruchomieniu.",
+      irreversible: "Tego nie można cofnąć.",
+      counting: "Liczenie tego, co usunie następne uruchomienie...",
+      "count-failed":
+        "Nie udało się policzyć, co usunie następne uruchomienie.",
+      "affected-chats_one":
+        "Czaty, które usunie następne uruchomienie: {{count}}.",
+      "affected-chats_other":
+        "Czaty, które usunie następne uruchomienie: {{count}}.",
+      "affected-event-logs_one":
+        "Wpisy dziennika zdarzeń, które usunie następne uruchomienie: {{count}}.",
+      "affected-event-logs_other":
+        "Wpisy dziennika zdarzeń, które usunie następne uruchomienie: {{count}}.",
+      cancel: "Anuluj",
+      confirm: "Zapisz politykę",
     },
   },
 };

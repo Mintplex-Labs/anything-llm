@@ -111,6 +111,7 @@ const TRANSLATIONS = {
     "model-router": "模型路由器",
     "image-generation": "圖像生成",
     roles: "角色",
+    "retention-policy": "保留原則",
   },
   login: {
     "multi-user": {
@@ -259,6 +260,8 @@ const TRANSLATIONS = {
         description: "最早的訊息不會提供給模型，也不會產生總結。",
       },
     },
+    retention_prompt_removed: "依據管理員的保留原則，此提示已被移除。",
+    retention_response_removed: "依據管理員的保留原則，此對話已被移除。",
   },
   "vector-workspace": {
     identifier: "向量資料庫識別碼",
@@ -2248,6 +2251,64 @@ const TRANSLATIONS = {
         description:
           "配對及移除 AnythingLLM Mobile 裝置。已配對的裝置會以配對它的使用者身分運作。",
       },
+    },
+  },
+  retention: {
+    title: "保留原則",
+    description:
+      "選擇對話紀錄與事件記錄的保留時間。系統每天一次永久移除超過期限的內容。在您啟用某個區段之前，不會移除任何內容。",
+    "load-failed": "無法載入保留原則。",
+    saved: "保留原則已儲存。",
+    "save-failed": "無法儲存保留原則：{{error}}",
+    expiry: {
+      label: "期限",
+      invalid: "期限必須是整數，範圍為 1 天到 100 年。",
+      units: {
+        days: "天",
+        weeks: "週",
+        months: "個月",
+        years: "年",
+      },
+      days_one: "{{count}} 天",
+      days_other: "{{count}} 天",
+    },
+    chats: {
+      title: "對話紀錄",
+      description:
+        "適用於所有工作區對話，包括討論串、API 工作階段對話、使用者已清除或刪除的對話，以及嵌入小工具的對話。",
+      enable: "移除舊對話",
+      "expiry-hint": "超過此期限的對話將被移除。",
+      mode: {
+        label: "保留方式",
+        truncate: "清空內容（建議）",
+        "truncate-hint":
+          "清除提示、回覆、來源與附件。對話會保留為一筆空白紀錄，使用量與指標仍然正確。",
+        delete: "刪除",
+        "delete-hint": "刪除整筆對話紀錄，包括先前已清空內容的對話。",
+      },
+      "memories-note":
+        "從對話中儲存的回憶不會被移除。使用者自行管理自己的回憶。",
+    },
+    "event-logs": {
+      title: "事件記錄",
+      description: "事件記錄會記下登入、文件上傳與設定變更等操作。",
+      enable: "移除舊事件記錄",
+      "expiry-hint": "超過此期限的事件記錄將被刪除。",
+    },
+    confirm: {
+      title: "要儲存保留原則嗎？",
+      "chats-truncate": "超過 {{expiry}} 的對話將在下次執行時被清空內容。",
+      "chats-delete": "超過 {{expiry}} 的對話將在下次執行時被刪除。",
+      "event-logs": "超過 {{expiry}} 的事件記錄將在下次執行時被刪除。",
+      irreversible: "此操作無法復原。",
+      counting: "正在計算下次執行將移除的內容...",
+      "count-failed": "無法計算下次執行將移除的內容。",
+      "affected-chats_one": "下次執行將移除 {{count}} 則對話。",
+      "affected-chats_other": "下次執行將移除 {{count}} 則對話。",
+      "affected-event-logs_one": "下次執行將移除 {{count}} 筆事件記錄。",
+      "affected-event-logs_other": "下次執行將移除 {{count}} 筆事件記錄。",
+      cancel: "取消",
+      confirm: "儲存原則",
     },
   },
 };

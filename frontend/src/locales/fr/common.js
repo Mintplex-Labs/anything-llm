@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "model-router": "Routeur modèle",
     "image-generation": "Génération d'images",
     roles: "Rôles",
+    "retention-policy": "Politique de rétention",
   },
   login: {
     "multi-user": {
@@ -271,6 +272,10 @@ const TRANSLATIONS = {
           "Les messages les plus anciens ne sont plus transmis au modèle. Rien n'est résumé.",
       },
     },
+    retention_prompt_removed:
+      "Ce prompt a été supprimé en raison de la politique de rétention de votre administrateur.",
+    retention_response_removed:
+      "Ce chat a été supprimé en raison de la politique de rétention de votre administrateur.",
   },
   "vector-workspace": {
     identifier: "Identifiant de la base de données vectorielle",
@@ -2429,6 +2434,76 @@ const TRANSLATIONS = {
         description:
           "Associer et supprimer des appareils AnythingLLM Mobile. Un appareil associé agit comme l'utilisateur qui l'a associé.",
       },
+    },
+  },
+  retention: {
+    title: "Politique de rétention",
+    description:
+      "Choisissez combien de temps l'historique des chats et les journaux d'événements sont conservés. Une fois par jour, tout ce qui dépasse le délai est supprimé définitivement. Rien n'est supprimé tant que vous n'activez pas une section.",
+    "load-failed": "Impossible de charger la politique de rétention.",
+    saved: "Politique de rétention enregistrée.",
+    "save-failed":
+      "Impossible d'enregistrer la politique de rétention : {{error}}",
+    expiry: {
+      label: "Délai",
+      invalid: "Le délai doit être un nombre entier, de 1 jour à 100 ans.",
+      units: {
+        days: "Jours",
+        weeks: "Semaines",
+        months: "Mois",
+        years: "Années",
+      },
+      days_one: "{{count}} jour",
+      days_other: "{{count}} jours",
+    },
+    chats: {
+      title: "Historique des chats",
+      description:
+        "S'applique à tous les chats des espaces de travail, y compris les fils, les chats de session API, les chats effacés ou supprimés par un utilisateur et les chats du widget intégré.",
+      enable: "Supprimer les anciens chats",
+      "expiry-hint": "Les chats plus anciens que ce délai sont supprimés.",
+      mode: {
+        label: "Comportement de rétention",
+        truncate: "Vider (recommandé)",
+        "truncate-hint":
+          "Efface le prompt, la réponse, les sources et les pièces jointes. Le chat reste sous forme d'enregistrement vide afin que l'utilisation et les métriques restent exactes.",
+        delete: "Supprimer",
+        "delete-hint":
+          "Supprime l'enregistrement complet du chat, y compris les chats qui ont été vidés auparavant.",
+      },
+      "memories-note":
+        "Les souvenirs enregistrés à partir des chats ne sont pas supprimés. Chaque utilisateur gère ses propres souvenirs.",
+    },
+    "event-logs": {
+      title: "Journaux d'événements",
+      description:
+        "Les journaux d'événements enregistrent des actions comme les connexions, les téléversements de documents et les modifications de paramètres.",
+      enable: "Supprimer les anciens journaux d'événements",
+      "expiry-hint":
+        "Les journaux d'événements plus anciens que ce délai sont supprimés.",
+    },
+    confirm: {
+      title: "Enregistrer la politique de rétention ?",
+      "chats-truncate":
+        "Les chats de plus de {{expiry}} seront vidés lors de la prochaine exécution.",
+      "chats-delete":
+        "Les chats de plus de {{expiry}} seront supprimés lors de la prochaine exécution.",
+      "event-logs":
+        "Les journaux d'événements de plus de {{expiry}} seront supprimés lors de la prochaine exécution.",
+      irreversible: "Cette action est irréversible.",
+      counting: "Calcul de ce que la prochaine exécution supprimerait...",
+      "count-failed":
+        "Impossible de calculer ce que la prochaine exécution supprimerait.",
+      "affected-chats_one":
+        "La prochaine exécution supprimerait {{count}} chat.",
+      "affected-chats_other":
+        "La prochaine exécution supprimerait {{count}} chats.",
+      "affected-event-logs_one":
+        "La prochaine exécution supprimerait {{count}} journal d'événements.",
+      "affected-event-logs_other":
+        "La prochaine exécution supprimerait {{count}} journaux d'événements.",
+      cancel: "Annuler",
+      confirm: "Enregistrer la politique",
     },
   },
 };

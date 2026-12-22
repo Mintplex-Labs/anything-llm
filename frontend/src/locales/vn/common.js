@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Bộ định tuyến mô hình",
     "image-generation": "Tạo ảnh",
     roles: "Vai trò",
+    "retention-policy": "Chính sách lưu giữ",
   },
   login: {
     "multi-user": {
@@ -271,6 +272,10 @@ const TRANSLATIONS = {
           "Các tin nhắn cũ nhất không được gửi cho mô hình. Không có gì được tóm tắt.",
       },
     },
+    retention_prompt_removed:
+      "Câu lệnh này đã bị xóa theo chính sách lưu giữ của quản trị viên.",
+    retention_response_removed:
+      "Cuộc trò chuyện này đã bị xóa theo chính sách lưu giữ của quản trị viên.",
   },
   "vector-workspace": {
     identifier: "Định danh cơ sở dữ liệu vector",
@@ -2392,6 +2397,73 @@ const TRANSLATIONS = {
         description:
           "Ghép nối và gỡ thiết bị AnythingLLM Mobile. Thiết bị đã ghép nối hoạt động như người dùng đã ghép nối nó.",
       },
+    },
+  },
+  retention: {
+    title: "Chính sách lưu giữ",
+    description:
+      "Chọn thời gian lưu giữ lịch sử trò chuyện và nhật ký sự kiện. Mỗi ngày một lần, mọi thứ cũ hơn thời hạn sẽ bị xóa vĩnh viễn. Không có gì bị xóa cho đến khi bạn bật một mục.",
+    "load-failed": "Không thể tải chính sách lưu giữ.",
+    saved: "Đã lưu chính sách lưu giữ.",
+    "save-failed": "Không thể lưu chính sách lưu giữ: {{error}}",
+    expiry: {
+      label: "Thời hạn",
+      invalid: "Thời hạn phải là số nguyên, từ 1 ngày đến 100 năm.",
+      units: {
+        days: "Ngày",
+        weeks: "Tuần",
+        months: "Tháng",
+        years: "Năm",
+      },
+      days_one: "{{count}} ngày",
+      days_other: "{{count}} ngày",
+    },
+    chats: {
+      title: "Lịch sử trò chuyện",
+      description:
+        "Áp dụng cho mọi cuộc trò chuyện trong không gian làm việc, bao gồm các luồng, trò chuyện qua phiên API, trò chuyện đã bị người dùng dọn hoặc xóa và trò chuyện từ widget nhúng.",
+      enable: "Xóa các cuộc trò chuyện cũ",
+      "expiry-hint": "Các cuộc trò chuyện cũ hơn thời hạn này sẽ bị xóa.",
+      mode: {
+        label: "Cách lưu giữ",
+        truncate: "Làm trống nội dung (khuyến nghị)",
+        "truncate-hint":
+          "Xóa câu lệnh, câu trả lời, nguồn và tệp đính kèm. Cuộc trò chuyện vẫn còn dưới dạng bản ghi trống để số liệu sử dụng và chỉ số vẫn khớp.",
+        delete: "Xóa",
+        "delete-hint":
+          "Xóa toàn bộ bản ghi trò chuyện, kể cả những cuộc trò chuyện đã được làm trống trước đó.",
+      },
+      "memories-note":
+        "Các kỷ niệm đã lưu từ cuộc trò chuyện không bị xóa. Người dùng tự quản lý kỷ niệm của mình.",
+    },
+    "event-logs": {
+      title: "Nhật ký sự kiện",
+      description:
+        "Nhật ký sự kiện ghi lại các hành động như đăng nhập, tải tài liệu lên và thay đổi cài đặt.",
+      enable: "Xóa nhật ký sự kiện cũ",
+      "expiry-hint": "Nhật ký sự kiện cũ hơn thời hạn này sẽ bị xóa.",
+    },
+    confirm: {
+      title: "Lưu chính sách lưu giữ?",
+      "chats-truncate":
+        "Các cuộc trò chuyện cũ hơn {{expiry}} sẽ được làm trống ở lần chạy tiếp theo.",
+      "chats-delete":
+        "Các cuộc trò chuyện cũ hơn {{expiry}} sẽ bị xóa ở lần chạy tiếp theo.",
+      "event-logs":
+        "Nhật ký sự kiện cũ hơn {{expiry}} sẽ bị xóa ở lần chạy tiếp theo.",
+      irreversible: "Không thể hoàn tác thao tác này.",
+      counting: "Đang đếm những gì lần chạy tiếp theo sẽ xóa...",
+      "count-failed": "Không thể đếm những gì lần chạy tiếp theo sẽ xóa.",
+      "affected-chats_one":
+        "Lần chạy tiếp theo sẽ xóa {{count}} cuộc trò chuyện.",
+      "affected-chats_other":
+        "Lần chạy tiếp theo sẽ xóa {{count}} cuộc trò chuyện.",
+      "affected-event-logs_one":
+        "Lần chạy tiếp theo sẽ xóa {{count}} mục nhật ký sự kiện.",
+      "affected-event-logs_other":
+        "Lần chạy tiếp theo sẽ xóa {{count}} mục nhật ký sự kiện.",
+      cancel: "Hủy",
+      confirm: "Lưu chính sách",
     },
   },
 };

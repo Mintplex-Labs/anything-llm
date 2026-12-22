@@ -122,6 +122,7 @@ const TRANSLATIONS = {
     },
     "image-generation": "Generiranje slika",
     roles: "Uloge",
+    "retention-policy": "Pravila zadržavanja",
   },
   login: {
     "multi-user": {
@@ -318,6 +319,10 @@ const TRANSLATIONS = {
           "Najstarije poruke ne šalju se modelu. Ništa se ne sažima.",
       },
     },
+    retention_prompt_removed:
+      "Ovaj je upit uklonjen zbog pravila zadržavanja vašeg administratora.",
+    retention_response_removed:
+      "Ovaj je razgovor uklonjen zbog pravila zadržavanja vašeg administratora.",
   },
   "vector-workspace": {
     identifier: "Identifikator vektorske baze podataka",
@@ -2386,6 +2391,74 @@ const TRANSLATIONS = {
         description:
           "Povezuje i uklanja uređaje s AnythingLLM Mobile. Povezani uređaj djeluje kao korisnik koji ga je povezao.",
       },
+    },
+  },
+  retention: {
+    title: "Pravila zadržavanja",
+    description:
+      "Odaberite koliko se dugo čuvaju povijest razgovora i zapisnici događaja. Jednom dnevno sve što je starije od roka trajno se uklanja. Ništa se ne uklanja dok ne uključite neki odjeljak.",
+    "load-failed": "Pravila zadržavanja nije moguće učitati.",
+    saved: "Pravila zadržavanja su spremljena.",
+    "save-failed": "Pravila zadržavanja nije moguće spremiti: {{error}}",
+    expiry: {
+      label: "Rok",
+      invalid: "Rok mora biti cijeli broj, od 1 dana do 100 godina.",
+      units: {
+        days: "Dani",
+        weeks: "Tjedni",
+        months: "Mjeseci",
+        years: "Godine",
+      },
+      days_one: "{{count}} dana",
+      days_other: "{{count}} dana",
+    },
+    chats: {
+      title: "Povijest razgovora",
+      description:
+        "Primjenjuje se na sve razgovore u radnim prostorima, uključujući niti, razgovore iz API sesija, razgovore koje je korisnik očistio ili izbrisao te razgovore iz ugrađenog widgeta.",
+      enable: "Ukloni stare razgovore",
+      "expiry-hint": "Razgovori stariji od ovog roka uklanjaju se.",
+      mode: {
+        label: "Način zadržavanja",
+        truncate: "Isprazni (preporučeno)",
+        "truncate-hint":
+          "Briše upit, odgovor, izvore i privitke. Razgovor ostaje kao prazan zapis kako bi se korištenje i metrike i dalje zbrajali.",
+        delete: "Izbriši",
+        "delete-hint":
+          "Briše cijeli zapis razgovora, uključujući razgovore koji su ranije ispražnjeni.",
+      },
+      "memories-note":
+        "Memorije spremljene iz razgovora ne uklanjaju se. Korisnici sami upravljaju svojim memorijama.",
+    },
+    "event-logs": {
+      title: "Zapisnici događaja",
+      description:
+        "Zapisnici događaja bilježe radnje poput prijava, prijenosa dokumenata i promjena postavki.",
+      enable: "Ukloni stare zapisnike događaja",
+      "expiry-hint": "Zapisnici događaja stariji od ovog roka brišu se.",
+    },
+    confirm: {
+      title: "Spremiti pravila zadržavanja?",
+      "chats-truncate":
+        "Razgovori stariji od {{expiry}} bit će ispražnjeni pri sljedećem pokretanju.",
+      "chats-delete":
+        "Razgovori stariji od {{expiry}} bit će izbrisani pri sljedećem pokretanju.",
+      "event-logs":
+        "Zapisnici događaja stariji od {{expiry}} bit će izbrisani pri sljedećem pokretanju.",
+      irreversible: "Ovo se ne može poništiti.",
+      counting: "Brojanje onoga što bi sljedeće pokretanje uklonilo...",
+      "count-failed":
+        "Nije moguće izbrojati što bi sljedeće pokretanje uklonilo.",
+      "affected-chats_one":
+        "Razgovori koje bi sljedeće pokretanje uklonilo: {{count}}.",
+      "affected-chats_other":
+        "Razgovori koje bi sljedeće pokretanje uklonilo: {{count}}.",
+      "affected-event-logs_one":
+        "Zapisi događaja koje bi sljedeće pokretanje uklonilo: {{count}}.",
+      "affected-event-logs_other":
+        "Zapisi događaja koje bi sljedeće pokretanje uklonilo: {{count}}.",
+      cancel: "Odustani",
+      confirm: "Spremi pravila",
     },
   },
 };

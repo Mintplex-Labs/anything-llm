@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Router dei modelli",
     "image-generation": "Generazione di immagini",
     roles: "Ruoli",
+    "retention-policy": "Criterio di conservazione",
   },
   login: {
     "multi-user": {
@@ -273,6 +274,10 @@ const TRANSLATIONS = {
           "I messaggi più vecchi non vengono forniti al modello. Non viene riassunto nulla.",
       },
     },
+    retention_prompt_removed:
+      "Questo prompt è stato rimosso in base al criterio di conservazione del tuo amministratore.",
+    retention_response_removed:
+      "Questa chat è stata rimossa in base al criterio di conservazione del tuo amministratore.",
   },
   "vector-workspace": {
     identifier: "Identificatore del database vettoriale",
@@ -2444,6 +2449,77 @@ const TRANSLATIONS = {
         description:
           "Associa e rimuovi i dispositivi AnythingLLM Mobile. Un dispositivo associato agisce come l'utente che lo ha associato.",
       },
+    },
+  },
+  retention: {
+    title: "Criterio di conservazione",
+    description:
+      "Scegli per quanto tempo conservare la cronologia delle chat e i log degli eventi. Una volta al giorno, tutto ciò che supera la scadenza viene rimosso definitivamente. Non viene rimosso nulla finché non attivi una sezione.",
+    "load-failed": "Impossibile caricare il criterio di conservazione.",
+    saved: "Criterio di conservazione salvato.",
+    "save-failed":
+      "Impossibile salvare il criterio di conservazione: {{error}}",
+    expiry: {
+      label: "Scadenza",
+      invalid:
+        "La scadenza deve essere un numero intero, da 1 giorno a 100 anni.",
+      units: {
+        days: "Giorni",
+        weeks: "Settimane",
+        months: "Mesi",
+        years: "Anni",
+      },
+      days_one: "{{count}} giorno",
+      days_other: "{{count}} giorni",
+    },
+    chats: {
+      title: "Cronologia delle chat",
+      description:
+        "Si applica a tutte le chat delle aree di lavoro, inclusi i thread, le chat delle sessioni API, le chat cancellate o eliminate da un utente e le chat del widget incorporato.",
+      enable: "Rimuovi le chat vecchie",
+      "expiry-hint": "Le chat più vecchie di questa scadenza vengono rimosse.",
+      mode: {
+        label: "Comportamento di conservazione",
+        truncate: "Svuota (consigliato)",
+        "truncate-hint":
+          "Cancella il prompt, la risposta, le fonti e gli allegati. La chat resta come record vuoto, così utilizzo e metriche continuano a tornare.",
+        delete: "Elimina",
+        "delete-hint":
+          "Elimina l'intero record della chat, incluse le chat svuotate in precedenza.",
+      },
+      "memories-note":
+        "I ricordi salvati dalle chat non vengono rimossi. Ogni utente gestisce i propri ricordi.",
+    },
+    "event-logs": {
+      title: "Log degli eventi",
+      description:
+        "I log degli eventi registrano azioni come accessi, caricamenti di documenti e modifiche alle impostazioni.",
+      enable: "Rimuovi i log degli eventi vecchi",
+      "expiry-hint":
+        "I log degli eventi più vecchi di questa scadenza vengono eliminati.",
+    },
+    confirm: {
+      title: "Salvare il criterio di conservazione?",
+      "chats-truncate":
+        "Le chat più vecchie di {{expiry}} verranno svuotate alla prossima esecuzione.",
+      "chats-delete":
+        "Le chat più vecchie di {{expiry}} verranno eliminate alla prossima esecuzione.",
+      "event-logs":
+        "I log degli eventi più vecchi di {{expiry}} verranno eliminati alla prossima esecuzione.",
+      irreversible: "Questa operazione non può essere annullata.",
+      counting: "Conteggio di ciò che la prossima esecuzione rimuoverebbe...",
+      "count-failed":
+        "Impossibile contare ciò che la prossima esecuzione rimuoverebbe.",
+      "affected-chats_one":
+        "La prossima esecuzione rimuoverebbe {{count}} chat.",
+      "affected-chats_other":
+        "La prossima esecuzione rimuoverebbe {{count}} chat.",
+      "affected-event-logs_one":
+        "La prossima esecuzione rimuoverebbe {{count}} log degli eventi.",
+      "affected-event-logs_other":
+        "La prossima esecuzione rimuoverebbe {{count}} log degli eventi.",
+      cancel: "Annulla",
+      confirm: "Salva criterio",
     },
   },
 };

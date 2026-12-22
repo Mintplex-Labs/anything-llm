@@ -121,6 +121,7 @@ const TRANSLATIONS = {
     "model-router": "Modelio maršrutizatorius",
     "image-generation": "Vaizdų kūrimas",
     roles: "Vaidmenys",
+    "retention-policy": "Saugojimo politika",
   },
   login: {
     "multi-user": {
@@ -314,6 +315,10 @@ const TRANSLATIONS = {
           "Seniausios žinutės neįtraukiamos į tai, ką gauna modelis. Niekas neapibendrinama.",
       },
     },
+    retention_prompt_removed:
+      "Ši užklausa pašalinta pagal jūsų administratoriaus saugojimo politiką.",
+    retention_response_removed:
+      "Šis pokalbis pašalintas pagal jūsų administratoriaus saugojimo politiką.",
   },
   "vector-workspace": {
     identifier: "Vektorių duomenų bazės identifikatorius",
@@ -2398,6 +2403,74 @@ const TRANSLATIONS = {
         description:
           "Susieti ir pašalinti AnythingLLM mobiliuosius įrenginius. Susietas įrenginys veikia kaip vartotojas, kuris jį susiejo.",
       },
+    },
+  },
+  retention: {
+    title: "Saugojimo politika",
+    description:
+      "Pasirinkite, kiek laiko saugoma pokalbių istorija ir įvykių žurnalas. Kartą per dieną viskas, kas senesnė už nustatytą terminą, pašalinama visam laikui. Niekas nešalinama, kol neįjungiate kurios nors skilties.",
+    "load-failed": "Nepavyko įkelti saugojimo politikos.",
+    saved: "Saugojimo politika išsaugota.",
+    "save-failed": "Nepavyko išsaugoti saugojimo politikos: {{error}}",
+    expiry: {
+      label: "Terminas",
+      invalid:
+        "Terminas turi būti sveikasis skaičius, nuo 1 dienos iki 100 metų.",
+      units: {
+        days: "Dienos",
+        weeks: "Savaitės",
+        months: "Mėnesiai",
+        years: "Metai",
+      },
+      days_one: "{{count}} d.",
+      days_other: "{{count}} d.",
+    },
+    chats: {
+      title: "Pokalbių istorija",
+      description:
+        "Taikoma visiems darbo sričių pokalbiams, įskaitant gijas, API sesijų pokalbius, naudotojo išvalytus ar ištrintus pokalbius ir įterpto valdiklio pokalbius.",
+      enable: "Šalinti senus pokalbius",
+      "expiry-hint": "Pokalbiai, senesni už šį terminą, pašalinami.",
+      mode: {
+        label: "Saugojimo būdas",
+        truncate: "Ištuštinti (rekomenduojama)",
+        "truncate-hint":
+          "Ištrina užklausą, atsakymą, šaltinius ir priedus. Pokalbis lieka kaip tuščias įrašas, todėl naudojimo duomenys ir metrikos išlieka tikslūs.",
+        delete: "Ištrinti",
+        "delete-hint":
+          "Ištrina visą pokalbio įrašą, įskaitant anksčiau ištuštintus pokalbius.",
+      },
+      "memories-note":
+        "Iš pokalbių išsaugotos atmintys nešalinamos. Naudotojai savo atmintis tvarko patys.",
+    },
+    "event-logs": {
+      title: "Įvykių žurnalas",
+      description:
+        "Įvykių žurnale fiksuojami tokie veiksmai kaip prisijungimai, dokumentų įkėlimai ir nustatymų pakeitimai.",
+      enable: "Šalinti senus įvykių žurnalo įrašus",
+      "expiry-hint": "Įvykių žurnalo įrašai, senesni už šį terminą, ištrinami.",
+    },
+    confirm: {
+      title: "Išsaugoti saugojimo politiką?",
+      "chats-truncate":
+        "Pokalbiai, senesni nei {{expiry}}, bus ištuštinti per kitą vykdymą.",
+      "chats-delete":
+        "Pokalbiai, senesni nei {{expiry}}, bus ištrinti per kitą vykdymą.",
+      "event-logs":
+        "Įvykių žurnalo įrašai, senesni nei {{expiry}}, bus ištrinti per kitą vykdymą.",
+      irreversible: "Šio veiksmo negalima atšaukti.",
+      counting: "Skaičiuojama, ką pašalintų kitas vykdymas...",
+      "count-failed": "Nepavyko suskaičiuoti, ką pašalintų kitas vykdymas.",
+      "affected-chats_one":
+        "Pokalbių, kuriuos pašalintų kitas vykdymas: {{count}}.",
+      "affected-chats_other":
+        "Pokalbių, kuriuos pašalintų kitas vykdymas: {{count}}.",
+      "affected-event-logs_one":
+        "Įvykių žurnalo įrašų, kuriuos pašalintų kitas vykdymas: {{count}}.",
+      "affected-event-logs_other":
+        "Įvykių žurnalo įrašų, kuriuos pašalintų kitas vykdymas: {{count}}.",
+      cancel: "Atšaukti",
+      confirm: "Išsaugoti politiką",
     },
   },
 };

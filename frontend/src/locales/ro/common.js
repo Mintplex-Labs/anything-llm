@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Model de router",
     "image-generation": "Generarea de imagini",
     roles: "Roluri",
+    "retention-policy": "Politică de retenție",
   },
   login: {
     "multi-user": {
@@ -308,6 +309,10 @@ const TRANSLATIONS = {
           "Cele mai vechi mesaje nu sunt trimise modelului. Nimic nu este rezumat.",
       },
     },
+    retention_prompt_removed:
+      "Acest prompt a fost eliminat din cauza politicii de retenție a administratorului tău.",
+    retention_response_removed:
+      "Această conversație a fost eliminată din cauza politicii de retenție a administratorului tău.",
   },
   vector: {
     title: "Baza de date vectorială",
@@ -2423,6 +2428,76 @@ const TRANSLATIONS = {
         description:
           "Asociază și elimină dispozitive AnythingLLM Mobile. Un dispozitiv asociat acționează ca utilizatorul care l-a asociat.",
       },
+    },
+  },
+  retention: {
+    title: "Politică de retenție",
+    description:
+      "Alege cât timp sunt păstrate istoricul conversațiilor și jurnalele de evenimente. O dată pe zi, tot ce depășește termenul este eliminat definitiv. Nimic nu este eliminat până când activezi o secțiune.",
+    "load-failed": "Politica de retenție nu a putut fi încărcată.",
+    saved: "Politica de retenție a fost salvată.",
+    "save-failed": "Politica de retenție nu a putut fi salvată: {{error}}",
+    expiry: {
+      label: "Termen",
+      invalid:
+        "Termenul trebuie să fie un număr întreg, de la 1 zi la 100 de ani.",
+      units: {
+        days: "Zile",
+        weeks: "Săptămâni",
+        months: "Luni",
+        years: "Ani",
+      },
+      days_one: "{{count}} zi",
+      days_other: "{{count}} zile",
+    },
+    chats: {
+      title: "Istoricul conversațiilor",
+      description:
+        "Se aplică tuturor conversațiilor din spațiile de lucru, inclusiv firelor de discuție, conversațiilor din sesiuni API, conversațiilor golite sau șterse de un utilizator și conversațiilor din widgetul încorporat.",
+      enable: "Elimină conversațiile vechi",
+      "expiry-hint":
+        "Conversațiile mai vechi decât acest termen sunt eliminate.",
+      mode: {
+        label: "Comportament de retenție",
+        truncate: "Golește (recomandat)",
+        "truncate-hint":
+          "Șterge promptul, răspunsul, sursele și atașamentele. Conversația rămâne ca o înregistrare goală, astfel încât utilizarea și metricile să rămână corecte.",
+        delete: "Șterge",
+        "delete-hint":
+          "Șterge întreaga înregistrare a conversației, inclusiv conversațiile care au fost golite anterior.",
+      },
+      "memories-note":
+        "Amintirile salvate din conversații nu sunt eliminate. Utilizatorii își gestionează singuri amintirile.",
+    },
+    "event-logs": {
+      title: "Jurnale de evenimente",
+      description:
+        "Jurnalele de evenimente înregistrează acțiuni precum autentificări, încărcări de documente și modificări ale setărilor.",
+      enable: "Elimină jurnalele de evenimente vechi",
+      "expiry-hint":
+        "Jurnalele de evenimente mai vechi decât acest termen sunt șterse.",
+    },
+    confirm: {
+      title: "Salvezi politica de retenție?",
+      "chats-truncate":
+        "Conversațiile mai vechi de {{expiry}} vor fi golite la următoarea rulare.",
+      "chats-delete":
+        "Conversațiile mai vechi de {{expiry}} vor fi șterse la următoarea rulare.",
+      "event-logs":
+        "Jurnalele de evenimente mai vechi de {{expiry}} vor fi șterse la următoarea rulare.",
+      irreversible: "Această acțiune nu poate fi anulată.",
+      counting: "Se numără ce ar elimina următoarea rulare...",
+      "count-failed": "Nu s-a putut număra ce ar elimina următoarea rulare.",
+      "affected-chats_one":
+        "Conversații pe care le-ar elimina următoarea rulare: {{count}}.",
+      "affected-chats_other":
+        "Conversații pe care le-ar elimina următoarea rulare: {{count}}.",
+      "affected-event-logs_one":
+        "Jurnale de evenimente pe care le-ar elimina următoarea rulare: {{count}}.",
+      "affected-event-logs_other":
+        "Jurnale de evenimente pe care le-ar elimina următoarea rulare: {{count}}.",
+      cancel: "Anulează",
+      confirm: "Salvează politica",
     },
   },
 };

@@ -111,6 +111,7 @@ const TRANSLATIONS = {
     "model-router": "型号路由器",
     "image-generation": "图像生成",
     roles: "角色",
+    "retention-policy": "保留策略",
   },
   login: {
     "multi-user": {
@@ -296,6 +297,8 @@ const TRANSLATIONS = {
         description: "最早的消息不会提供给模型，也不会生成总结。",
       },
     },
+    retention_prompt_removed: "根据管理员的保留策略，此提示已被移除。",
+    retention_response_removed: "根据管理员的保留策略，此对话已被移除。",
   },
   "vector-workspace": {
     identifier: "向量数据库标识符",
@@ -2251,6 +2254,63 @@ const TRANSLATIONS = {
         description:
           "配对和移除 AnythingLLM Mobile 设备。已配对的设备以配对它的用户身份运行。",
       },
+    },
+  },
+  retention: {
+    title: "保留策略",
+    description:
+      "选择聊天记录和事件日志的保留时长。系统每天一次永久移除超过期限的内容。在您启用某个部分之前，不会移除任何内容。",
+    "load-failed": "无法加载保留策略。",
+    saved: "保留策略已保存。",
+    "save-failed": "无法保存保留策略：{{error}}",
+    expiry: {
+      label: "期限",
+      invalid: "期限必须是整数，范围为 1 天到 100 年。",
+      units: {
+        days: "天",
+        weeks: "周",
+        months: "个月",
+        years: "年",
+      },
+      days_one: "{{count}} 天",
+      days_other: "{{count}} 天",
+    },
+    chats: {
+      title: "聊天记录",
+      description:
+        "适用于所有工作区对话，包括线程、API 会话对话、用户已清空或删除的对话，以及嵌入小组件的对话。",
+      enable: "移除旧对话",
+      "expiry-hint": "超过此期限的对话将被移除。",
+      mode: {
+        label: "保留方式",
+        truncate: "清空内容（推荐）",
+        "truncate-hint":
+          "清除提示、回复、来源和附件。对话会保留为一条空记录，使用量和指标仍然准确。",
+        delete: "删除",
+        "delete-hint": "删除整条对话记录，包括之前已清空内容的对话。",
+      },
+      "memories-note": "从对话中保存的回忆不会被移除。用户自行管理自己的回忆。",
+    },
+    "event-logs": {
+      title: "事件日志",
+      description: "事件日志记录登录、文档上传和设置更改等操作。",
+      enable: "移除旧事件日志",
+      "expiry-hint": "超过此期限的事件日志将被删除。",
+    },
+    confirm: {
+      title: "保存保留策略？",
+      "chats-truncate": "超过 {{expiry}} 的对话将在下次运行时被清空内容。",
+      "chats-delete": "超过 {{expiry}} 的对话将在下次运行时被删除。",
+      "event-logs": "超过 {{expiry}} 的事件日志将在下次运行时被删除。",
+      irreversible: "此操作无法撤销。",
+      counting: "正在统计下次运行将移除的内容...",
+      "count-failed": "无法统计下次运行将移除的内容。",
+      "affected-chats_one": "下次运行将移除 {{count}} 条对话。",
+      "affected-chats_other": "下次运行将移除 {{count}} 条对话。",
+      "affected-event-logs_one": "下次运行将移除 {{count}} 条事件日志。",
+      "affected-event-logs_other": "下次运行将移除 {{count}} 条事件日志。",
+      cancel: "取消",
+      confirm: "保存策略",
     },
   },
 };

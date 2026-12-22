@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "model-router": "Mudel: reiting",
     "image-generation": "Pildi genereerimine",
     roles: "Rollid",
+    "retention-policy": "Säilituspoliitika",
   },
   login: {
     "multi-user": {
@@ -305,6 +306,10 @@ const TRANSLATIONS = {
           "Vanimaid sõnumeid mudelile ei anta. Midagi ei võeta kokku.",
       },
     },
+    retention_prompt_removed:
+      "See viip eemaldati sinu administraatori säilituspoliitika tõttu.",
+    retention_response_removed:
+      "See vestlus eemaldati sinu administraatori säilituspoliitika tõttu.",
   },
   "vector-workspace": {
     identifier: "Vektoriandmebaasi identifikaator",
@@ -2346,6 +2351,74 @@ const TRANSLATIONS = {
         description:
           "Seo ja eemalda AnythingLLM Mobile'i seadmeid. Seotud seade tegutseb selle kasutajana, kes seadme seostas.",
       },
+    },
+  },
+  retention: {
+    title: "Säilituspoliitika",
+    description:
+      "Vali, kui kaua vestluste ajalugu ja sündmuste logisid säilitatakse. Kord päevas eemaldatakse jäädavalt kõik, mis on tähtajast vanem. Midagi ei eemaldata enne, kui lülitad mõne jaotise sisse.",
+    "load-failed": "Säilituspoliitikat ei õnnestunud laadida.",
+    saved: "Säilituspoliitika salvestatud.",
+    "save-failed": "Säilituspoliitikat ei õnnestunud salvestada: {{error}}",
+    expiry: {
+      label: "Tähtaeg",
+      invalid: "Tähtaeg peab olema täisarv, 1 päevast 100 aastani.",
+      units: {
+        days: "Päevad",
+        weeks: "Nädalad",
+        months: "Kuud",
+        years: "Aastad",
+      },
+      days_one: "{{count}} päev",
+      days_other: "{{count}} päeva",
+    },
+    chats: {
+      title: "Vestluste ajalugu",
+      description:
+        "Kehtib kõigile tööruumide vestlustele, sealhulgas lõimedele, API seansside vestlustele, kasutaja tühjendatud või kustutatud vestlustele ja manustatud vidina vestlustele.",
+      enable: "Eemalda vanad vestlused",
+      "expiry-hint": "Sellest tähtajast vanemad vestlused eemaldatakse.",
+      mode: {
+        label: "Säilitamise viis",
+        truncate: "Tühjenda (soovitatav)",
+        "truncate-hint":
+          "Kustutab viiba, vastuse, allikad ja manused. Vestlus jääb alles tühja kirjena, nii et kasutus ja mõõdikud klapivad endiselt.",
+        delete: "Kustuta",
+        "delete-hint":
+          "Kustutab kogu vestluse kirje, sealhulgas varem tühjendatud vestlused.",
+      },
+      "memories-note":
+        "Vestlustest salvestatud mälestusi ei eemaldata. Kasutajad haldavad oma mälestusi ise.",
+    },
+    "event-logs": {
+      title: "Sündmuste logid",
+      description:
+        "Sündmuste logid salvestavad tegevusi, nagu sisselogimised, dokumentide üleslaadimised ja seadete muudatused.",
+      enable: "Eemalda vanad sündmuste logid",
+      "expiry-hint": "Sellest tähtajast vanemad sündmuste logid kustutatakse.",
+    },
+    confirm: {
+      title: "Kas salvestada säilituspoliitika?",
+      "chats-truncate":
+        "Vestlused, mis on vanemad kui {{expiry}}, tühjendatakse järgmisel käivitamisel.",
+      "chats-delete":
+        "Vestlused, mis on vanemad kui {{expiry}}, kustutatakse järgmisel käivitamisel.",
+      "event-logs":
+        "Sündmuste logid, mis on vanemad kui {{expiry}}, kustutatakse järgmisel käivitamisel.",
+      irreversible: "Seda ei saa tagasi võtta.",
+      counting: "Loendatakse, mida järgmine käivitamine eemaldaks...",
+      "count-failed":
+        "Ei õnnestunud loendada, mida järgmine käivitamine eemaldaks.",
+      "affected-chats_one":
+        "Järgmine käivitamine eemaldaks {{count}} vestluse.",
+      "affected-chats_other":
+        "Järgmine käivitamine eemaldaks {{count}} vestlust.",
+      "affected-event-logs_one":
+        "Järgmine käivitamine eemaldaks {{count}} sündmuste logi kirje.",
+      "affected-event-logs_other":
+        "Järgmine käivitamine eemaldaks {{count}} sündmuste logi kirjet.",
+      cancel: "Tühista",
+      confirm: "Salvesta poliitika",
     },
   },
 };

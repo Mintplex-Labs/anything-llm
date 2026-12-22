@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "model-router": "Roteador de modelo",
     "image-generation": "Geração de Imagens",
     roles: "Funções",
+    "retention-policy": "Política de retenção",
   },
   login: {
     "multi-user": {
@@ -307,6 +308,10 @@ const TRANSLATIONS = {
           "As mensagens mais antigas não são enviadas ao modelo. Nada é resumido.",
       },
     },
+    retention_prompt_removed:
+      "Este prompt foi removido devido à política de retenção do seu administrador.",
+    retention_response_removed:
+      "Este chat foi removido devido à política de retenção do seu administrador.",
   },
   "vector-workspace": {
     identifier: "Identificador do banco de dados",
@@ -2390,6 +2395,73 @@ const TRANSLATIONS = {
         description:
           "Parear e remover dispositivos AnythingLLM Mobile. Um dispositivo pareado age como o usuário que o pareou.",
       },
+    },
+  },
+  retention: {
+    title: "Política de retenção",
+    description:
+      "Escolha por quanto tempo o histórico de chats e os logs de eventos são mantidos. Uma vez por dia, tudo o que for mais antigo que o prazo é removido definitivamente. Nada é removido até que você ative uma seção.",
+    "load-failed": "Não foi possível carregar a política de retenção.",
+    saved: "Política de retenção salva.",
+    "save-failed": "Não foi possível salvar a política de retenção: {{error}}",
+    expiry: {
+      label: "Prazo",
+      invalid: "O prazo deve ser um número inteiro, de 1 dia a 100 anos.",
+      units: {
+        days: "Dias",
+        weeks: "Semanas",
+        months: "Meses",
+        years: "Anos",
+      },
+      days_one: "{{count}} dia",
+      days_other: "{{count}} dias",
+    },
+    chats: {
+      title: "Histórico de chats",
+      description:
+        "Aplica-se a todos os chats dos workspaces, incluindo threads, chats de sessão da API, chats limpos ou excluídos por um usuário e chats do widget incorporado.",
+      enable: "Remover chats antigos",
+      "expiry-hint": "Chats mais antigos que este prazo são removidos.",
+      mode: {
+        label: "Comportamento de retenção",
+        truncate: "Esvaziar (recomendado)",
+        "truncate-hint":
+          "Apaga o prompt, a resposta, as fontes e os anexos. O chat permanece como um registro vazio para que o uso e as métricas continuem corretos.",
+        delete: "Excluir",
+        "delete-hint":
+          "Exclui o registro inteiro do chat, incluindo chats que foram esvaziados antes.",
+      },
+      "memories-note":
+        "As memórias salvas a partir dos chats não são removidas. Cada usuário gerencia suas próprias memórias.",
+    },
+    "event-logs": {
+      title: "Logs de eventos",
+      description:
+        "Os logs de eventos registram ações como logins, envios de documentos e alterações de configurações.",
+      enable: "Remover logs de eventos antigos",
+      "expiry-hint":
+        "Logs de eventos mais antigos que este prazo são excluídos.",
+    },
+    confirm: {
+      title: "Salvar a política de retenção?",
+      "chats-truncate":
+        "Chats com mais de {{expiry}} serão esvaziados na próxima execução.",
+      "chats-delete":
+        "Chats com mais de {{expiry}} serão excluídos na próxima execução.",
+      "event-logs":
+        "Logs de eventos com mais de {{expiry}} serão excluídos na próxima execução.",
+      irreversible: "Isso não pode ser desfeito.",
+      counting: "Contando o que a próxima execução removeria...",
+      "count-failed":
+        "Não foi possível contar o que a próxima execução removeria.",
+      "affected-chats_one": "A próxima execução removeria {{count}} chat.",
+      "affected-chats_other": "A próxima execução removeria {{count}} chats.",
+      "affected-event-logs_one":
+        "A próxima execução removeria {{count}} log de eventos.",
+      "affected-event-logs_other":
+        "A próxima execução removeria {{count}} logs de eventos.",
+      cancel: "Cancelar",
+      confirm: "Salvar política",
     },
   },
 };

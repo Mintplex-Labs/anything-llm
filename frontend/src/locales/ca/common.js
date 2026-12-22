@@ -122,6 +122,7 @@ const TRANSLATIONS = {
     "model-router": "Rúter de model",
     "image-generation": "Generació d'imatges",
     roles: "Rols",
+    "retention-policy": "Política de retenció",
   },
   login: {
     "multi-user": {
@@ -318,6 +319,10 @@ const TRANSLATIONS = {
           "Els missatges més antics no s'envien al model. No es resumeix res.",
       },
     },
+    retention_prompt_removed:
+      "Aquest missatge s'ha eliminat a causa de la política de retenció del teu administrador.",
+    retention_response_removed:
+      "Aquest xat s'ha eliminat a causa de la política de retenció del teu administrador.",
   },
   "vector-workspace": {
     identifier: "Identificador de la base de dades vectorial",
@@ -2424,6 +2429,73 @@ const TRANSLATIONS = {
         description:
           "Vincula i elimina dispositius AnythingLLM Mobile. Un dispositiu vinculat actua com l'usuari que l'ha vinculat.",
       },
+    },
+  },
+  retention: {
+    title: "Política de retenció",
+    description:
+      "Tria durant quant de temps es conserven l'historial de xats i els registres d'esdeveniments. Un cop al dia, tot el que superi el termini s'elimina definitivament. No s'elimina res fins que activis una secció.",
+    "load-failed": "No s'ha pogut carregar la política de retenció.",
+    saved: "Política de retenció desada.",
+    "save-failed": "No s'ha pogut desar la política de retenció: {{error}}",
+    expiry: {
+      label: "Termini",
+      invalid: "El termini ha de ser un nombre enter, d'1 dia a 100 anys.",
+      units: {
+        days: "Dies",
+        weeks: "Setmanes",
+        months: "Mesos",
+        years: "Anys",
+      },
+      days_one: "{{count}} dia",
+      days_other: "{{count}} dies",
+    },
+    chats: {
+      title: "Historial de xats",
+      description:
+        "S'aplica a tots els xats dels espais de treball, inclosos els fils, els xats de sessions de l'API, els xats que un usuari ha esborrat o eliminat i els xats del widget incrustat.",
+      enable: "Elimina els xats antics",
+      "expiry-hint": "Els xats més antics que aquest termini s'eliminen.",
+      mode: {
+        label: "Comportament de retenció",
+        truncate: "Buida (recomanat)",
+        "truncate-hint":
+          "Esborra el missatge, la resposta, les fonts i els fitxers adjunts. El xat es conserva com un registre buit perquè l'ús i les mètriques continuïn quadrant.",
+        delete: "Elimina",
+        "delete-hint":
+          "Elimina el registre complet del xat, inclosos els xats que s'havien buidat abans.",
+      },
+      "memories-note":
+        "Els records desats a partir dels xats no s'eliminen. Cada usuari gestiona els seus propis records.",
+    },
+    "event-logs": {
+      title: "Registres d'esdeveniments",
+      description:
+        "Els registres d'esdeveniments recullen accions com inicis de sessió, pujades de documents i canvis de configuració.",
+      enable: "Elimina els registres d'esdeveniments antics",
+      "expiry-hint":
+        "Els registres d'esdeveniments més antics que aquest termini s'eliminen.",
+    },
+    confirm: {
+      title: "Vols desar la política de retenció?",
+      "chats-truncate":
+        "Els xats de més de {{expiry}} es buidaran en la pròxima execució.",
+      "chats-delete":
+        "Els xats de més de {{expiry}} s'eliminaran en la pròxima execució.",
+      "event-logs":
+        "Els registres d'esdeveniments de més de {{expiry}} s'eliminaran en la pròxima execució.",
+      irreversible: "Aquesta acció no es pot desfer.",
+      counting: "S'està comptant què eliminaria la pròxima execució...",
+      "count-failed":
+        "No s'ha pogut comptar què eliminaria la pròxima execució.",
+      "affected-chats_one": "La pròxima execució eliminaria {{count}} xat.",
+      "affected-chats_other": "La pròxima execució eliminaria {{count}} xats.",
+      "affected-event-logs_one":
+        "La pròxima execució eliminaria {{count}} registre d'esdeveniments.",
+      "affected-event-logs_other":
+        "La pròxima execució eliminaria {{count}} registres d'esdeveniments.",
+      cancel: "Cancel·la",
+      confirm: "Desa la política",
     },
   },
 };

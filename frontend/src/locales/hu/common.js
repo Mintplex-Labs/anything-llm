@@ -123,6 +123,7 @@ const TRANSLATIONS = {
       telegram: "Telegram",
     },
     roles: "Szerepkörök",
+    "retention-policy": "Megőrzési szabályzat",
   },
   login: {
     "multi-user": {
@@ -316,6 +317,10 @@ const TRANSLATIONS = {
           "A legrégebbi üzeneteket a modell nem kapja meg. Semmi nem kerül összefoglalásra.",
       },
     },
+    retention_prompt_removed:
+      "Ezt a promptot a rendszergazda megőrzési szabályzata miatt eltávolítottuk.",
+    retention_response_removed:
+      "Ezt a csevegést a rendszergazda megőrzési szabályzata miatt eltávolítottuk.",
   },
   "vector-workspace": {
     identifier: "Vektoradatbázis-azonosító",
@@ -2390,6 +2395,75 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM Mobile eszközök párosítása és eltávolítása. A párosított eszköz annak a felhasználónak nevében működik, aki párosította.",
       },
+    },
+  },
+  retention: {
+    title: "Megőrzési szabályzat",
+    description:
+      "Válaszd ki, mennyi ideig őrződjenek meg a csevegési előzmények és az eseménynaplók. Naponta egyszer minden, ami a megőrzési időnél régebbi, véglegesen törlődik. Semmi sem törlődik, amíg be nem kapcsolsz egy szakaszt.",
+    "load-failed": "A megőrzési szabályzatot nem sikerült betölteni.",
+    saved: "A megőrzési szabályzat mentve.",
+    "save-failed": "A megőrzési szabályzatot nem sikerült menteni: {{error}}",
+    expiry: {
+      label: "Megőrzési idő",
+      invalid:
+        "A megőrzési időnek egész számnak kell lennie, 1 naptól 100 évig.",
+      units: {
+        days: "Nap",
+        weeks: "Hét",
+        months: "Hónap",
+        years: "Év",
+      },
+      days_one: "{{count}} napnál",
+      days_other: "{{count}} napnál",
+    },
+    chats: {
+      title: "Csevegési előzmények",
+      description:
+        "Minden munkaterület-csevegésre vonatkozik, beleértve a szálakat, az API-munkamenetek csevegéseit, a felhasználó által kiürített vagy törölt csevegéseket és a beágyazott widget csevegéseit.",
+      enable: "Régi csevegések eltávolítása",
+      "expiry-hint": "Az ennél régebbi csevegések eltávolításra kerülnek.",
+      mode: {
+        label: "Megőrzési viselkedés",
+        truncate: "Kiürítés (ajánlott)",
+        "truncate-hint":
+          "Törli a promptot, a választ, a forrásokat és a mellékleteket. A csevegés üres rekordként megmarad, így a használati adatok és a mérőszámok továbbra is pontosak.",
+        delete: "Törlés",
+        "delete-hint":
+          "A teljes csevegési rekordot törli, a korábban kiürített csevegéseket is.",
+      },
+      "memories-note":
+        "A csevegésekből mentett emlékek nem törlődnek. A felhasználók maguk kezelik az emlékeiket.",
+    },
+    "event-logs": {
+      title: "Eseménynaplók",
+      description:
+        "Az eseménynaplók olyan műveleteket rögzítenek, mint a bejelentkezések, a dokumentumfeltöltések és a beállítások módosításai.",
+      enable: "Régi eseménynaplók eltávolítása",
+      "expiry-hint": "Az ennél régebbi eseménynaplók törlődnek.",
+    },
+    confirm: {
+      title: "Mented a megőrzési szabályzatot?",
+      "chats-truncate":
+        "A(z) {{expiry}} régebbi csevegések a következő futáskor kiürülnek.",
+      "chats-delete":
+        "A(z) {{expiry}} régebbi csevegések a következő futáskor törlődnek.",
+      "event-logs":
+        "A(z) {{expiry}} régebbi eseménynaplók a következő futáskor törlődnek.",
+      irreversible: "Ez nem vonható vissza.",
+      counting: "Számolás: mit távolítana el a következő futás...",
+      "count-failed":
+        "Nem sikerült megszámolni, mit távolítana el a következő futás.",
+      "affected-chats_one":
+        "A következő futás {{count}} csevegést távolítana el.",
+      "affected-chats_other":
+        "A következő futás {{count}} csevegést távolítana el.",
+      "affected-event-logs_one":
+        "A következő futás {{count}} eseménynapló-bejegyzést távolítana el.",
+      "affected-event-logs_other":
+        "A következő futás {{count}} eseménynapló-bejegyzést távolítana el.",
+      cancel: "Mégse",
+      confirm: "Szabályzat mentése",
     },
   },
 };

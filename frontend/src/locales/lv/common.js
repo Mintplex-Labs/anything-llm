@@ -114,6 +114,7 @@ const TRANSLATIONS = {
     "model-router": "Modeļa routers",
     "image-generation": "Attēlu ģenerēšana",
     roles: "Lomas",
+    "retention-policy": "Glabāšanas politika",
   },
   login: {
     "multi-user": {
@@ -307,6 +308,10 @@ const TRANSLATIONS = {
           "Vecākie ziņojumi netiek nodoti modelim. Nekas netiek apkopots.",
       },
     },
+    retention_prompt_removed:
+      "Šī uzvedne tika noņemta saskaņā ar jūsu administratora glabāšanas politiku.",
+    retention_response_removed:
+      "Šī saruna tika noņemta saskaņā ar jūsu administratora glabāšanas politiku.",
   },
   "vector-workspace": {
     identifier: "Vektoru datubāzes identifikators",
@@ -2405,6 +2410,74 @@ const TRANSLATIONS = {
         description:
           "Savienot pārī un noņemt AnythingLLM Mobile ierīces. Savienota ierīce darbojas kā lietotājs, kurš to savienoja pārī.",
       },
+    },
+  },
+  retention: {
+    title: "Glabāšanas politika",
+    description:
+      "Izvēlieties, cik ilgi tiek glabāta sarunu vēsture un notikumu žurnāli. Reizi dienā viss, kas ir vecāks par noteikto termiņu, tiek neatgriezeniski noņemts. Nekas netiek noņemts, kamēr neieslēdzat kādu sadaļu.",
+    "load-failed": "Neizdevās ielādēt glabāšanas politiku.",
+    saved: "Glabāšanas politika saglabāta.",
+    "save-failed": "Neizdevās saglabāt glabāšanas politiku: {{error}}",
+    expiry: {
+      label: "Termiņš",
+      invalid: "Termiņam jābūt veselam skaitlim, no 1 dienas līdz 100 gadiem.",
+      units: {
+        days: "Dienas",
+        weeks: "Nedēļas",
+        months: "Mēneši",
+        years: "Gadi",
+      },
+      days_one: "{{count}} dienu",
+      days_other: "{{count}} dienām",
+    },
+    chats: {
+      title: "Sarunu vēsture",
+      description:
+        "Attiecas uz visām darba telpu sarunām, tostarp pavedieniem, API sesiju sarunām, lietotāja notīrītām vai dzēstām sarunām un iegultā logrīka sarunām.",
+      enable: "Noņemt vecās sarunas",
+      "expiry-hint": "Sarunas, kas vecākas par šo termiņu, tiek noņemtas.",
+      mode: {
+        label: "Glabāšanas veids",
+        truncate: "Iztukšot (ieteicams)",
+        "truncate-hint":
+          "Izdzēš uzvedni, atbildi, avotus un pielikumus. Saruna paliek kā tukšs ieraksts, tāpēc lietojuma dati un metrikas joprojām sakrīt.",
+        delete: "Dzēst",
+        "delete-hint":
+          "Izdzēš visu sarunas ierakstu, tostarp sarunas, kas iepriekš tika iztukšotas.",
+      },
+      "memories-note":
+        "No sarunām saglabātie atgādinājumi netiek noņemti. Lietotāji savus atgādinājumus pārvalda paši.",
+    },
+    "event-logs": {
+      title: "Notikumu žurnāli",
+      description:
+        "Notikumu žurnāli reģistrē tādas darbības kā pieteikšanās, dokumentu augšupielādes un iestatījumu izmaiņas.",
+      enable: "Noņemt vecos notikumu žurnālus",
+      "expiry-hint":
+        "Notikumu žurnāli, kas vecāki par šo termiņu, tiek dzēsti.",
+    },
+    confirm: {
+      title: "Vai saglabāt glabāšanas politiku?",
+      "chats-truncate":
+        "Sarunas, kas vecākas par {{expiry}}, nākamajā izpildes reizē tiks iztukšotas.",
+      "chats-delete":
+        "Sarunas, kas vecākas par {{expiry}}, nākamajā izpildes reizē tiks dzēstas.",
+      "event-logs":
+        "Notikumu žurnāli, kas vecāki par {{expiry}}, nākamajā izpildes reizē tiks dzēsti.",
+      irreversible: "Šo darbību nevar atsaukt.",
+      counting: "Tiek skaitīts, ko noņemtu nākamā izpildes reize...",
+      "count-failed": "Neizdevās saskaitīt, ko noņemtu nākamā izpildes reize.",
+      "affected-chats_one":
+        "Sarunas, ko noņemtu nākamā izpildes reize: {{count}}.",
+      "affected-chats_other":
+        "Sarunas, ko noņemtu nākamā izpildes reize: {{count}}.",
+      "affected-event-logs_one":
+        "Notikumu žurnāla ieraksti, ko noņemtu nākamā izpildes reize: {{count}}.",
+      "affected-event-logs_other":
+        "Notikumu žurnāla ieraksti, ko noņemtu nākamā izpildes reize: {{count}}.",
+      cancel: "Atcelt",
+      confirm: "Saglabāt politiku",
     },
   },
 };

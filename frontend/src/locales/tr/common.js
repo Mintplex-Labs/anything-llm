@@ -115,6 +115,7 @@ const TRANSLATIONS = {
     "model-router": "Model Yönlendirici",
     "image-generation": "Görsel Oluşturma",
     roles: "Roller",
+    "retention-policy": "Saklama Politikası",
   },
   login: {
     "multi-user": {
@@ -271,6 +272,10 @@ const TRANSLATIONS = {
           "En eski mesajlar modele verilenlerin dışında bırakılır. Hiçbir şey özetlenmez.",
       },
     },
+    retention_prompt_removed:
+      "Bu istem, yöneticinizin saklama politikası nedeniyle kaldırıldı.",
+    retention_response_removed:
+      "Bu sohbet, yöneticinizin saklama politikası nedeniyle kaldırıldı.",
   },
   "vector-workspace": {
     identifier: "Vektör veritabanı tanımlayıcısı",
@@ -2405,6 +2410,75 @@ const TRANSLATIONS = {
         description:
           "AnythingLLM Mobil cihazlarını eşleştirin ve kaldırın. Eşleştirilmiş bir cihaz, onu eşleştiren kullanıcı gibi davranır.",
       },
+    },
+  },
+  retention: {
+    title: "Saklama Politikası",
+    description:
+      "Sohbet geçmişinin ve olay kayıtlarının ne kadar süre saklanacağını seçin. Günde bir kez, saklama süresini aşan her şey kalıcı olarak kaldırılır. Bir bölümü etkinleştirene kadar hiçbir şey kaldırılmaz.",
+    "load-failed": "Saklama politikası yüklenemedi.",
+    saved: "Saklama politikası kaydedildi.",
+    "save-failed": "Saklama politikası kaydedilemedi: {{error}}",
+    expiry: {
+      label: "Saklama süresi",
+      invalid:
+        "Saklama süresi, 1 gün ile 100 yıl arasında bir tam sayı olmalıdır.",
+      units: {
+        days: "Gün",
+        weeks: "Hafta",
+        months: "Ay",
+        years: "Yıl",
+      },
+      days_one: "{{count}} günden",
+      days_other: "{{count}} günden",
+    },
+    chats: {
+      title: "Sohbet geçmişi",
+      description:
+        "İleti dizileri, API oturumu sohbetleri, bir kullanıcının temizlediği veya sildiği sohbetler ve gömülü widget sohbetleri dahil tüm çalışma alanı sohbetleri için geçerlidir.",
+      enable: "Eski sohbetleri kaldır",
+      "expiry-hint": "Bu süreden eski sohbetler kaldırılır.",
+      mode: {
+        label: "Saklama davranışı",
+        truncate: "İçeriği boşalt (önerilir)",
+        "truncate-hint":
+          "İstemi, yanıtı, kaynakları ve ekleri siler. Sohbet boş bir kayıt olarak kalır, böylece kullanım ve metrikler doğru kalmaya devam eder.",
+        delete: "Sil",
+        "delete-hint":
+          "Daha önce içeriği boşaltılmış sohbetler dahil, sohbet kaydının tamamını siler.",
+      },
+      "memories-note":
+        "Sohbetlerden kaydedilen anılar kaldırılmaz. Kullanıcılar anılarını kendileri yönetir.",
+    },
+    "event-logs": {
+      title: "Olay kayıtları",
+      description:
+        "Olay kayıtları; oturum açma, belge yükleme ve ayar değişiklikleri gibi işlemleri kaydeder.",
+      enable: "Eski olay kayıtlarını kaldır",
+      "expiry-hint": "Bu süreden eski olay kayıtları silinir.",
+    },
+    confirm: {
+      title: "Saklama politikası kaydedilsin mi?",
+      "chats-truncate":
+        "{{expiry}} eski sohbetlerin içeriği bir sonraki çalıştırmada boşaltılacak.",
+      "chats-delete":
+        "{{expiry}} eski sohbetler bir sonraki çalıştırmada silinecek.",
+      "event-logs":
+        "{{expiry}} eski olay kayıtları bir sonraki çalıştırmada silinecek.",
+      irreversible: "Bu işlem geri alınamaz.",
+      counting: "Bir sonraki çalıştırmanın neleri kaldıracağı sayılıyor...",
+      "count-failed":
+        "Bir sonraki çalıştırmanın neleri kaldıracağı sayılamadı.",
+      "affected-chats_one":
+        "Bir sonraki çalıştırma {{count}} sohbeti kaldıracak.",
+      "affected-chats_other":
+        "Bir sonraki çalıştırma {{count}} sohbeti kaldıracak.",
+      "affected-event-logs_one":
+        "Bir sonraki çalıştırma {{count}} olay kaydını kaldıracak.",
+      "affected-event-logs_other":
+        "Bir sonraki çalıştırma {{count}} olay kaydını kaldıracak.",
+      cancel: "İptal",
+      confirm: "Politikayı kaydet",
     },
   },
 };
