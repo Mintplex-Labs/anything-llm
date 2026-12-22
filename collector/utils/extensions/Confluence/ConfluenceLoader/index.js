@@ -82,20 +82,57 @@ class ConfluencePagesLoader {
       const authHeader = this.authorizationHeader;
       if (authHeader) initialHeaders.Authorization = authHeader;
 
-      // If SSL bypass is enabled, set the NODE_TLS_REJECT_UNAUTHORIZED environment variable
-      if (this.bypassSSL) process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-      const response = await fetch(url, { headers: initialHeaders });
-      if (!response.ok) {
-        throw new Error(
-          `Failed to fetch ${url} from Confluence: ${response.status}`
-        );
+      if (!this.bypassSSL) {
+        const response = await fetch(url, { headers: initialHeaders });
+        if (!response.ok) {
+          throw new Error(
+            `Failed to fetch ${url} from Confluence: ${response.status}`
+          );
+        }
+        return await response.json();
       }
-      return await response.json();
+
+      // Scope self-signed/internal TLS bypass to this request only rather than
+      // mutating process.env.NODE_TLS_REJECT_UNAUTHORIZED across concurrent jobs.
+      const http = require("http");
+      const https = require("https");
+      const parsed = new URL(url);
+      const client = parsed.protocol === "https:" ? https : http;
+      const agent =
+        parsed.protocol === "https:"
+          ? new https.Agent({ rejectUnauthorized: false })
+          : undefined;
+
+      try {
+        const { statusCode, body } = await new Promise((resolve, reject) => {
+          const req = client.request(
+            parsed,
+            { method: "GET", headers: initialHeaders, agent },
+            (res) => {
+              let data = "";
+              res.setEncoding("utf8");
+              res.on("data", (chunk) => (data += chunk));
+              res.on("end", () =>
+                resolve({ statusCode: res.statusCode || 0, body: data })
+              );
+            }
+          );
+          req.on("error", reject);
+          req.end();
+        });
+
+        if (statusCode < 200 || statusCode >= 300) {
+          throw new Error(
+            `Failed to fetch ${url} from Confluence: ${statusCode}`
+          );
+        }
+        return JSON.parse(body);
+      } finally {
+        if (agent) agent.destroy();
+      }
     } catch (error) {
       this.log("Error:", error);
       throw new Error(error.message);
-    } finally {
-      if (this.bypassSSL) process.env.NODE_TLS_REJECT_UNAUTHORIZED = "1";
     }
   }
 
