@@ -178,6 +178,10 @@ const Role = {
       const data = {};
       if (Object.hasOwn(updates, "label")) {
         data.label = this.validations.label(updates.label);
+        if (!this.isValidName(this.nameFromLabel(data.label)))
+          throw new Error(
+            "Role name must contain letters or numbers and cannot be the name of a built-in role"
+          );
         await this.checkLabelFree(data.label, Number(id));
       }
       if (Object.hasOwn(updates, "permissions"))
