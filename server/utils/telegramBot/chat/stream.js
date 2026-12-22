@@ -143,13 +143,18 @@ async function streamResponse({
     workspace,
     thread,
     promptArgs: {
-      systemPrompt: await chatPrompt(workspace, null, { summary }),
+      systemPrompt: await chatPrompt(workspace, null, {
+        prompt: updatedMessage,
+        rawHistory,
+        summary,
+      }),
       userPrompt: updatedMessage,
       contextTexts,
       chatHistory,
       attachments,
     },
     rawHistory,
+    chatPromptOptions: { prompt: updatedMessage },
   });
 
   try {
