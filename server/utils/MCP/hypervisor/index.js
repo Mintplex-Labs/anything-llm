@@ -7,6 +7,7 @@ const {
   forwardIdentityFields,
   identityFetch,
   stripReservedHeaders,
+  withoutMCPIdentity,
 } = require("../identity");
 
 /**
@@ -70,6 +71,14 @@ class MCPHypervisor {
    * @type { { [key: string]: Promise<import("@modelcontextprotocol/sdk/client/index.js").Client | null> } }
    */
   #sessionRecoveries = {};
+  /**
+   * Transports retired by a session recovery, keyed by server name. They
+   * stay open for in-flight requests until the grace timer closes them -
+   * and are tracked so pruneMCPServer(s) can close them sooner and a
+   * reload never leaves one reconnecting in the background.
+   * @type { Map<string, Set<import("@modelcontextprotocol/sdk/shared/transport.js").Transport>> }
+   */
+  #retiredTransports = new Map();
 
   constructor() {
     if (MCPHypervisor._instance) return MCPHypervisor._instance;
@@ -426,15 +435,23 @@ class MCPHypervisor {
       // of being aborted into a retry that would execute a tool twice.
       // The transport is unregistered, so no new request can land on it;
       // close it once one tool-call timeout has given in-flight requests
-      // room to finish.
+      // room to finish. Tracking it lets pruneMCPServer(s) close it sooner
+      // - a reload must not leave it reconnecting in the background.
+      const retired = this.#retiredTransports.get(name) ?? new Set();
+      retired.add(stale.transport);
+      this.#retiredTransports.set(name, retired);
       setTimeout(() => {
+        // pruneMCPServer(s) may have closed it already; closing twice would
+        // only fire onclose and log again.
+        const set = this.#retiredTransports.get(name);
+        if (!set?.delete(stale.transport)) return;
         try {
           stale.transport?.close();
         } catch {}
       }, this.getToolCallTimeout(name)).unref();
     }
 
-    const started = await this.startMCPServer(name);
+    const started = await withoutMCPIdentity(() => this.startMCPServer(name));
     if (!started.success) {
       this.log(
         `Failed to recover MCP server session: ${name} - ${started.error}`
@@ -450,10 +467,17 @@ class MCPHypervisor {
    * @returns {boolean} - True if the MCP server was pruned, false otherwise
    */
   pruneMCPServer(name) {
-    if (!name || !this.mcps[name]) return true;
+    if (!name) return true;
 
     this.log(`Pruning MCP server: ${name}`);
     const mcp = this.mcps[name];
+    if (!mcp) {
+      // Nothing running, but a session recovery may have retired a
+      // transport that is still finishing in-flight requests - close it
+      // so it does not keep reconnecting in the background.
+      this.#closeRetiredTransports(name);
+      return true;
+    }
     if (!mcp.transport) return true;
     const childProcess = mcp.transport._process;
     if (childProcess) childProcess.kill("SIGTERM");
@@ -466,7 +490,24 @@ class MCPHypervisor {
     mcp.transport.close();
 
     delete this.mcps[name];
+    this.#closeRetiredTransports(name);
     return true;
+  }
+
+  /**
+   * Close the transports a session recovery retired for one server.
+   * @param {string} name - The name of the MCP server
+   * @returns {void}
+   */
+  #closeRetiredTransports(name) {
+    const retired = this.#retiredTransports.get(name);
+    if (!retired) return;
+    for (const transport of retired) {
+      try {
+        transport?.close();
+      } catch {}
+    }
+    this.#retiredTransports.delete(name);
   }
 
   /**
@@ -489,6 +530,16 @@ class MCPHypervisor {
       mcp.transport.close();
       mcp.close();
     }
+    // Transports retired by session recoveries may still be finishing
+    // in-flight requests - close them too, so a reload leaves nothing
+    // reconnecting in the background.
+    for (const retired of this.#retiredTransports.values())
+      for (const transport of retired) {
+        try {
+          transport?.close();
+        } catch {}
+      }
+    this.#retiredTransports.clear();
     this.mcps = {};
     this.mcpLoadingResults = {};
     this.#booted = false;

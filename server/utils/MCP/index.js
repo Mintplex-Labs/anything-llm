@@ -74,8 +74,9 @@ class MCPCompatibilityLayer extends MCPHypervisor {
    * @returns {Promise<{name: string, description: string, plugin: Function}[]|null>} Array of plugin configurations or null if not found
    */
   async convertServerToolsToPlugins(name, aibitat = null) {
-    const mcp = this.mcps[name];
-    if (!mcp) return null;
+    // No pre-check on this.mcps[name]: a session recovery may have
+    // unregistered the client moments ago, and withSessionRecovery waits
+    // for that recovery instead of failing the listing.
 
     const identity = await resolveMCPIdentity(
       this.getForwardIdentityFields(name),
@@ -134,11 +135,6 @@ class MCPCompatibilityLayer extends MCPHypervisor {
                 handler: async function (args = {}) {
                   try {
                     const mcpLayer = new MCPCompatibilityLayer();
-                    const currentMcp = mcpLayer.mcps[name];
-                    if (!currentMcp)
-                      throw new Error(
-                        `MCP server ${name} is not currently running`
-                      );
 
                     aibitat.handlerProps.log(
                       `Executing MCP server: ${name}:${tool.name} with args:`,

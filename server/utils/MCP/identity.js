@@ -151,6 +151,18 @@ function withMCPIdentity(identity, fn) {
 }
 
 /**
+ * Run an MCP request outside any identity context. Session-level setup -
+ * initializing the shared client and its long-lived SSE stream - must never
+ * inherit the calling user's identity, even when triggered from inside one.
+ * @template T
+ * @param {() => Promise<T>} fn
+ * @returns {Promise<T>}
+ */
+function withoutMCPIdentity(fn) {
+  return requestIdentity.exit(fn);
+}
+
+/**
  * `fetch` for MCP HTTP transports - adds the identity headers of the MCP call
  * currently in flight, if any.
  * @param {string|URL} url
@@ -188,6 +200,7 @@ module.exports = {
   forwardIdentityFields,
   resolveMCPIdentity,
   withMCPIdentity,
+  withoutMCPIdentity,
   identityFetch,
   stripReservedHeaders,
 };
