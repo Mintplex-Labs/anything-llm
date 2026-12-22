@@ -210,6 +210,10 @@ function reasoningParams(provider, effort = null, model = null) {
       if (toggle)
         return { thinking: { type: effort === "on" ? "enabled" : "disabled" } };
       return { thinking: { type: "enabled" }, reasoning_effort: effort };
+    case "privatemode":
+      // Accepted levels differ per model - see PrivatemodeLLM.getModelCapabilities.
+      // Privatemode's OpenAI-compatible field; "none" turns reasoning off.
+      return { reasoning_effort: effort === "off" ? "none" : effort };
     default:
       return {};
   }

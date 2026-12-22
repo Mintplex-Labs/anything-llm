@@ -13,7 +13,7 @@ const { PrivatemodeLLM } = require("../../../AiProviders/privatemode/index.js");
 /**
  * The agent provider for the Privatemode provider.
  */
-class PrivatemodelProvider extends InheritMultiple([Provider, UnTooled]) {
+class PrivatemodeProvider extends InheritMultiple([Provider, UnTooled]) {
   model;
 
   constructor(config = {}) {
@@ -24,7 +24,7 @@ class PrivatemodelProvider extends InheritMultiple([Provider, UnTooled]) {
       baseURL: PrivatemodeLLM.parseBasePath(
         process.env.PRIVATEMODE_LLM_BASE_PATH
       ),
-      apiKey: null,
+      apiKey: process.env.PRIVATEMODE_LLM_API_KEY ?? null,
     });
 
     this._client = client;
@@ -162,4 +162,4 @@ class PrivatemodelProvider extends InheritMultiple([Provider, UnTooled]) {
   }
 }
 
-module.exports = PrivatemodelProvider;
+module.exports = PrivatemodeProvider;
