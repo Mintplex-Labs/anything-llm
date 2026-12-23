@@ -1,6 +1,7 @@
 const { v4: uuidv4 } = require("uuid");
 const { DocumentManager } = require("../DocumentManager");
 const { WorkspaceChats } = require("../../models/workspaceChats");
+const { WorkspaceParsedFiles } = require("../../models/workspaceParsedFiles");
 const { getVectorDbClass, resolveProviderConnector } = require("../helpers");
 const { addChatCostToMetrics } = require("../helpers/modelPricing");
 const { writeResponseChunk } = require("../helpers/chat/responses");
@@ -340,7 +341,11 @@ async function chatSync({
       });
     });
 
-  parsedDocuments.forEach((doc) => {
+  // Files attached to the thread are included the same way the web chat does.
+  const threadFiles = thread
+    ? await WorkspaceParsedFiles.getContextFiles(workspace, thread, user)
+    : [];
+  [...threadFiles, ...parsedDocuments].forEach((doc) => {
     if (doc.pageContent) {
       contextTexts.push(doc.pageContent);
       const { pageContent, ...metadata } = doc;
@@ -747,7 +752,11 @@ async function streamChat({
       });
     });
 
-  parsedDocuments.forEach((doc) => {
+  // Files attached to the thread are included the same way the web chat does.
+  const threadFiles = thread
+    ? await WorkspaceParsedFiles.getContextFiles(workspace, thread, user)
+    : [];
+  [...threadFiles, ...parsedDocuments].forEach((doc) => {
     if (doc.pageContent) {
       contextTexts.push(doc.pageContent);
       const { pageContent, ...metadata } = doc;
