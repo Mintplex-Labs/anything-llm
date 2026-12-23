@@ -56,6 +56,10 @@ jest.mock("../../../models/workspace", () => ({
     where: jest.fn(async ({ slug }) =>
       WORKSPACES.filter((workspace) => slug.in.includes(workspace.slug))
     ),
+    // Only user 3 is a member, and only of workspace 1.
+    userCanReach: jest.fn(
+      async (user, workspaceId) => user.id === 3 && workspaceId === 1
+    ),
   },
 }));
 jest.mock("../../../models/workspaceThread", () => ({
@@ -77,6 +81,7 @@ jest.mock("../../../models/user", () => ({
       { id: 3, username: "target", role: "default" },
       { id: 4, username: "boss", role: "admin" },
       { id: 5, username: "ops", role: "ops" },
+      { id: 6, username: "outsider", role: "default" },
     ]),
   },
 }));
@@ -561,6 +566,29 @@ describe("validApiKey", () => {
       expect(await embed(scoped(["workspace"]), ["docs/b.json"])).toBe(200);
       expect(await embed({ scope: null }, ["docs/b.json"])).toBe(200);
     });
+
+    it.each([
+      "/v1/workspace/granted/thread/new",
+      "/v1/workspace/granted/thread/thread/chat",
+      "/v1/workspace/granted/thread/thread/stream-chat",
+    ])(
+      "lets a scoped key act only as a non-admin member of the workspace on %s",
+      async (path) => {
+        const send = (key, userId) =>
+          call(key, "POST", path, { userId }).then(({ status }) => status);
+        const key = limited(["chat"]);
+        expect(await send(key, undefined)).toBe(200);
+        expect(await send(key, 3)).toBe(200);
+        expect(await send(key, 4)).toBe(403);
+        expect(await send(key, 5)).toBe(403);
+        expect(await send(key, 6)).toBe(403);
+        for (const userId of [4, 5, 6])
+          expect(await send({ scope: null }, userId)).toBe(200);
+
+        mockMultiUser.mockResolvedValue(false);
+        expect(await send(key, 4)).toBe(200);
+      }
+    );
   });
 
   describe("document uploads", () => {

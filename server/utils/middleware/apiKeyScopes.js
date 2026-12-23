@@ -65,7 +65,7 @@ const WORKSPACE_LOOKUPS = {
 /**
  * Extra conditions a scoped key must meet on a route. Full access keys skip
  * them. Each resolves to a Denial, or to null when the request may continue.
- * @type {Object<string, (request: import("express").Request, apiKey: import("../../models/apiKeys").ApiKeyRecord) => Denial|null>}
+ * @type {Object<string, (request: import("express").Request, apiKey: import("../../models/apiKeys").ApiKeyRecord, response: import("express").Response) => Denial|null>}
  */
 const CHECKS = {
   // The shared document store holds every workspace's files, so a key limited
@@ -129,6 +129,22 @@ const CHECKS = {
           "This api key is limited to specific workspaces and can only add documents that are already in one of them."
         );
   },
+
+  // A thread chat with a userId runs as that user: their memories and prompt
+  // variables go into the prompt and the chat is saved as theirs. A scoped key
+  // can only do that for a user of the workspace who is not an admin.
+  actsAsWorkspaceUser: async (request, _apiKey, response) => {
+    const userId = bodyField(request, "userId");
+    if (!userId || !response.locals.multiUserMode) return null;
+
+    const user = await User.get({ id: Number(userId) });
+    if (!user) return null;
+    if (await isAdminTierRole(user.role))
+      return deny(403, "Only a full access api key can act as an admin.");
+    return (await Workspace.userCanReach(user, response.locals.workspace.id))
+      ? null
+      : deny(403, "This user cannot access this workspace.");
+  },
 };
 
 /**
@@ -184,6 +200,7 @@ const EMBED = rule(SCOPES.embeds, {
   notFound: "Embed not found",
 });
 const CHAT_OR_WORKSPACE = [SCOPES.chat, SCOPES.workspace];
+const AS_WORKSPACE_USER = { checks: [CHECKS.actsAsWorkspaceUser] };
 
 /**
  * What a key needs to call each developer API route, keyed by method and
@@ -221,18 +238,24 @@ const ROUTE_SCOPES = {
 
   // A chat key can open a thread and chat in it. Renaming or deleting a thread
   // changes the workspace, so those need the workspace scope.
-  "POST /v1/workspace/:slug/thread/new": rule(CHAT_OR_WORKSPACE, IN_WORKSPACE),
+  "POST /v1/workspace/:slug/thread/new": rule(
+    CHAT_OR_WORKSPACE,
+    IN_WORKSPACE,
+    AS_WORKSPACE_USER
+  ),
   "GET /v1/workspace/:slug/thread/:threadSlug/chats": rule(
     CHAT_OR_WORKSPACE,
     IN_WORKSPACE
   ),
   "POST /v1/workspace/:slug/thread/:threadSlug/chat": rule(
     SCOPES.chat,
-    IN_WORKSPACE
+    IN_WORKSPACE,
+    AS_WORKSPACE_USER
   ),
   "POST /v1/workspace/:slug/thread/:threadSlug/stream-chat": rule(
     SCOPES.chat,
-    IN_WORKSPACE
+    IN_WORKSPACE,
+    AS_WORKSPACE_USER
   ),
   "POST /v1/workspace/:slug/thread/:threadSlug/update": rule(
     SCOPES.workspace,
@@ -403,10 +426,11 @@ async function loadTargetUser(request, response, rule) {
 /**
  * @returns {Promise<Denial|null>} The first check a scoped key fails
  */
-async function runChecks(request, apiKey, checks = []) {
+async function runChecks(request, response, checks = []) {
+  const { apiKey } = response.locals;
   if (ApiKey.isFullAccess(apiKey)) return null;
   for (const check of checks) {
-    const denial = await check(request, apiKey);
+    const denial = await check(request, apiKey, response);
     if (denial) return denial;
   }
   return null;
@@ -437,7 +461,7 @@ async function authorize(request, response) {
     if (denial) return denial;
   }
 
-  const denial = await runChecks(request, apiKey, rule.checks);
+  const denial = await runChecks(request, response, rule.checks);
   if (denial) return denial;
 
   return rule.user ? loadTargetUser(request, response, rule) : null;
