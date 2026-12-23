@@ -177,6 +177,8 @@ class LanceDb extends VectorDatabase {
     });
     if (eligibleResults.length === 0) return result;
 
+    // Vector search returns nearest first, so when the reranker is unavailable
+    // (e.g. its model cannot be downloaded) the closest chunks are used as-is.
     let rerankResults;
     try {
       const reranker = new NativeEmbeddingReranker();
@@ -184,9 +186,10 @@ class LanceDb extends VectorDatabase {
         topK: topN,
       });
     } catch (error) {
-      const message = "Failed to rerank search results.";
-      this.logger(message, error);
-      return { ...result, message };
+      this.logger(
+        `[WARNING] Reranking failed - falling back to vector similarity scores for this search. Reason: ${error.message}`
+      );
+      rerankResults = eligibleResults.slice(0, topN);
     }
 
     for (const item of rerankResults) {
@@ -511,7 +514,7 @@ class LanceDb extends VectorDatabase {
     return {
       contextTexts,
       sources: this.curateSources(sources),
-      message: result.message ?? false,
+      message: false,
     };
   }
 

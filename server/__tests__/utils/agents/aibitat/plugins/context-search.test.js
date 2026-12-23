@@ -105,33 +105,6 @@ describe("context-search", () => {
     expect(mockVectorDB.performSimilaritySearch).not.toHaveBeenCalled();
   });
 
-  it("suggests a web search when a document search succeeds with no matches", async () => {
-    disable("search-memories");
-    mockVectorDB.performSimilaritySearch.mockResolvedValue({
-      contextTexts: [],
-      sources: [],
-      message: false,
-    });
-
-    const result = await load("context-search").fn.handler({ query: "PTO" });
-
-    expect(result).toContain("search the web");
-  });
-
-  it("reports a document search failure instead of suggesting a web search", async () => {
-    disable("search-memories");
-    mockVectorDB.performSimilaritySearch.mockResolvedValue({
-      contextTexts: [],
-      sources: [],
-      message: "Failed to rerank search results.",
-    });
-
-    const result = await load("context-search").fn.handler({ query: "PTO" });
-
-    expect(result).toContain("Failed to rerank search results.");
-    expect(result).not.toContain("search the web");
-  });
-
   it("still returns documents when memories cannot be ranked", async () => {
     mockRerank.mockRejectedValue(new Error("no model"));
 

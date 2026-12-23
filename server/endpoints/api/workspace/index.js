@@ -947,7 +947,6 @@ function apiWorkspaceEndpoints(app) {
           topN: parseTopN(),
           rerank: workspace?.vectorSearchMode === "rerank",
         });
-        if (results.message) return response.sendStatus(500);
 
         response.status(200).json({
           results: results.sources.map((source) => ({

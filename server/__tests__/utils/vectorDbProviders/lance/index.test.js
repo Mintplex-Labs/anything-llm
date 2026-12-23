@@ -58,13 +58,13 @@ describe("LanceDb.performSimilaritySearch with reranking", () => {
     expect(mockRerank).not.toHaveBeenCalled();
   });
 
-  it("reports a reranker failure without falling back to vector scores", async () => {
+  it("falls back to vector similarity scores when the reranker fails", async () => {
     mockRerank.mockRejectedValue(new Error("inference failed"));
 
     await expect(search([1, 0])).resolves.toEqual({
-      contextTexts: [],
-      sources: [],
-      message: expect.stringMatching(/rerank/i),
+      contextTexts: ["B"],
+      sources: [expect.objectContaining({ text: "B", score: 1 })],
+      message: false,
     });
   });
 });
