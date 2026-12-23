@@ -9,8 +9,13 @@ const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
 
 const { PassThrough } = require("stream");
 
+/**
+ * Which user turn the current prompt is, for model routing rules.
+ * History holds only prior messages, so the current prompt adds one.
+ * @param {{role: string}[]} history
+ * @returns {number}
+ */
 function countUserTurns(history) {
-  // The endpoint passes the current user prompt separately from history.
   return history.filter((message) => message.role === "user").length + 1;
 }
 
