@@ -1,6 +1,40 @@
 const MCPHypervisor = require("./hypervisor");
 const { resolveMCPIdentity, withMCPIdentity } = require("./identity");
 
+/**
+ * True when a Streamable HTTP server answered 404 to a request of an open
+ * session: the server has dropped the session and a new one is needed.
+ * @param {unknown} error
+ * @returns {boolean}
+ */
+function isExpiredSessionError(error) {
+  const {
+    StreamableHTTPError,
+  } = require("@modelcontextprotocol/sdk/client/streamableHttp.js");
+  return error instanceof StreamableHTTPError && error.code === 404;
+}
+
+/**
+ * Run an operation with the client of an MCP server. If the server has
+ * dropped the session, start a new session and run the operation once more.
+ * @template T
+ * @param {MCPHypervisor} layer - The MCP layer that owns the server
+ * @param {string} name - The name of the MCP server
+ * @param {import("@modelcontextprotocol/sdk/client/index.js").Client} client - The client to use first
+ * @param {(client: import("@modelcontextprotocol/sdk/client/index.js").Client) => Promise<T>} operation
+ * @returns {Promise<T>}
+ */
+async function withSessionRecovery(layer, name, client, operation) {
+  try {
+    return await operation(client);
+  } catch (error) {
+    if (!isExpiredSessionError(error)) throw error;
+    const newClient = await layer.restartExpiredSession(name, client);
+    if (!newClient) throw error;
+    return await operation(newClient);
+  }
+}
+
 // JSON-RPC "Method not found". A server that does not implement `ping`
 // answers with this code, which still proves it is alive.
 const JSONRPC_METHOD_NOT_FOUND = -32601;
@@ -85,7 +119,9 @@ class MCPCompatibilityLayer extends MCPHypervisor {
     let tools;
     try {
       tools = await withMCPIdentity(identity, () =>
-        listAllMCPTools(mcp, identity?._meta)
+        withSessionRecovery(this, name, mcp, (client) =>
+          listAllMCPTools(client, identity?._meta)
+        )
       );
     } catch (error) {
       this.log(`Failed to list tools for MCP server ${name}:`, error);
@@ -146,14 +182,20 @@ class MCPCompatibilityLayer extends MCPHypervisor {
                       `Executing MCP server: ${name} with ${JSON.stringify(args, null, 2)}`
                     );
                     const result = await withMCPIdentity(identity, () =>
-                      currentMcp.callTool(
-                        {
-                          name: tool.name,
-                          arguments: args,
-                          ...(identity && { _meta: identity._meta }),
-                        },
-                        undefined,
-                        { timeout: mcpLayer.getToolCallTimeout(name) }
+                      withSessionRecovery(
+                        mcpLayer,
+                        name,
+                        currentMcp,
+                        (client) =>
+                          client.callTool(
+                            {
+                              name: tool.name,
+                              arguments: args,
+                              ...(identity && { _meta: identity._meta }),
+                            },
+                            undefined,
+                            { timeout: mcpLayer.getToolCallTimeout(name) }
+                          )
                       )
                     );
                     aibitat.handlerProps.log(
@@ -228,8 +270,17 @@ class MCPCompatibilityLayer extends MCPHypervisor {
       // it crashes the entire list, so a single bad server would hide every
       // other server. Keep the server visible with its error instead.
       try {
-        const online = await isMCPServerReachable(mcp);
-        const tools = (online ? await listAllMCPTools(mcp) : []).filter(
+        const { online, listed, client } = await withSessionRecovery(
+          this,
+          name,
+          mcp,
+          async (client) => {
+            const online = await isMCPServerReachable(client);
+            const listed = online ? await listAllMCPTools(client) : [];
+            return { online, listed, client };
+          }
+        );
+        const tools = listed.filter(
           (tool) => !tool.name.startsWith("handle_mcp_connection_mcp_")
         );
         servers.push({
@@ -239,7 +290,7 @@ class MCPCompatibilityLayer extends MCPHypervisor {
           tools,
           error: null,
           process: {
-            pid: mcp.transport?.pid ?? null,
+            pid: client.transport?.pid ?? null,
           },
         });
       } catch (error) {

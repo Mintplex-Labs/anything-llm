@@ -30,6 +30,8 @@ const {
  */
 class MCPHypervisor {
   static _instance;
+  /** In-flight session restarts by server name, see restartExpiredSession. */
+  #sessionRestarts = {};
   /**
    * The path to the JSON file containing the MCP server definitions.
    * @type {string}
@@ -308,6 +310,32 @@ class MCPHypervisor {
 
       return { success: false, error: e.message };
     }
+  }
+
+  /**
+   * Start a new session for an HTTP MCP server that no longer knows ours.
+   * A Streamable HTTP server answers 404 to a request with an unknown
+   * Mcp-Session-Id (after a restart, a redeploy or an idle timeout), and the
+   * MCP spec says the client must then start a new session.
+   * Calls that fail at the same time share one restart.
+   * @param {string} name - The name of the MCP server
+   * @param {import("@modelcontextprotocol/sdk/client/index.js").Client} expiredClient - The client whose session the server dropped
+   * @returns {Promise<import("@modelcontextprotocol/sdk/client/index.js").Client|null>} The client with the new session, or null if the server did not start
+   */
+  async restartExpiredSession(name, expiredClient) {
+    if (this.mcps[name] !== expiredClient) return this.mcps[name] ?? null;
+
+    this.#sessionRestarts[name] ??= (async () => {
+      this.log(`MCP server ${name} dropped the session - starting a new one.`);
+      // Remove the client first so its onclose handler does not mark the server as crashed.
+      delete this.mcps[name];
+      await expiredClient.close().catch(() => {});
+      await this.startMCPServer(name);
+      return this.mcps[name] ?? null;
+    })().finally(() => {
+      delete this.#sessionRestarts[name];
+    });
+    return this.#sessionRestarts[name];
   }
   /**
    * Prune a single MCP server by its server name

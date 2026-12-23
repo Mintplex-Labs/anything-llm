@@ -548,3 +548,153 @@ server.connect(new StdioServerTransport());`
     TIMEOUT
   );
 });
+
+describe("MCPCompatibilityLayer expired HTTP session", () => {
+  const { randomUUID } = require("crypto");
+  const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
+  const {
+    StreamableHTTPServerTransport,
+  } = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
+
+  let storageDir;
+  let mcpLayer;
+
+  /**
+   * In-process Streamable HTTP MCP server with one `echo` tool.
+   * `forgetSessions()` drops every session, as a restart or an idle timeout
+   * does: the server then answers 404 to requests with the old session id.
+   */
+  async function startStreamableTestServer() {
+    let sessions = {};
+    const httpServer = http.createServer((req, res) => {
+      let body = "";
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", async () => {
+        const sessionId = req.headers["mcp-session-id"];
+        let transport = sessionId && sessions[sessionId];
+        if (sessionId && !transport) {
+          res.writeHead(404, { "content-type": "application/json" }).end(
+            JSON.stringify({
+              jsonrpc: "2.0",
+              id: null,
+              error: { code: -32600, message: "Session not found" },
+            })
+          );
+          return;
+        }
+        if (!transport) {
+          transport = new StreamableHTTPServerTransport({
+            sessionIdGenerator: () => randomUUID(),
+            onsessioninitialized: (id) => (sessions[id] = transport),
+          });
+          const server = new McpServer({ name: "http-test", version: "1.0.0" });
+          server.tool("echo", "Echoes", async () => ({
+            content: [{ type: "text", text: "ok" }],
+          }));
+          await server.connect(transport);
+        }
+        await transport.handleRequest(
+          req,
+          res,
+          body ? JSON.parse(body) : undefined
+        );
+      });
+    });
+    await new Promise((resolve) => httpServer.listen(0, resolve));
+    return {
+      url: `http://localhost:${httpServer.address().port}/mcp`,
+      forgetSessions: () => (sessions = {}),
+      stop: () => {
+        httpServer.closeAllConnections();
+        httpServer.close();
+      },
+    };
+  }
+
+  /** Builds the agent plugin of one MCP tool and returns its handler. */
+  async function toolHandler(serverName, toolName) {
+    const plugins = await mcpLayer.convertServerToolsToPlugins(serverName);
+    const plugin = plugins.find((p) => p.name === `${serverName}-${toolName}`);
+    let handler;
+    plugin.plugin().setup({
+      function: (definition) => (handler = definition.handler),
+      handlerProps: { log: () => {} },
+      introspect: () => {},
+    });
+    return handler;
+  }
+
+  beforeEach(() => {
+    storageDir = fs.mkdtempSync(path.join(os.tmpdir(), "mcp-session-"));
+    process.env.STORAGE_DIR = storageDir;
+    MCPCompatibilityLayer._instance = undefined;
+    MCPHypervisor._instance = undefined;
+    jest.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    if (mcpLayer) mcpLayer.pruneMCPServers();
+    MCPCompatibilityLayer._instance = undefined;
+    MCPHypervisor._instance = undefined;
+    mcpLayer = undefined;
+    delete process.env.STORAGE_DIR;
+    fs.rmSync(storageDir, { recursive: true, force: true });
+    jest.restoreAllMocks();
+  });
+
+  async function bootWith(url) {
+    fs.mkdirSync(path.join(storageDir, "plugins"), { recursive: true });
+    fs.writeFileSync(
+      path.join(storageDir, "plugins", "anythingllm_mcp_servers.json"),
+      JSON.stringify({ mcpServers: { remote: { type: "streamable", url } } })
+    );
+    mcpLayer = new MCPCompatibilityLayer();
+    await mcpLayer.bootMCPServers();
+  }
+
+  it("starts a new session when a tool call gets 404 for the old one", async () => {
+    const server = await startStreamableTestServer();
+    try {
+      await bootWith(server.url);
+      const echo = await toolHandler("remote", "echo");
+      expect(await echo({})).toBe("ok");
+
+      server.forgetSessions();
+
+      expect(await echo({})).toBe("ok");
+      expect(await echo({})).toBe("ok");
+    } finally {
+      server.stop();
+    }
+  });
+
+  it("starts a new session when listing tools gets 404 for the old one", async () => {
+    const server = await startStreamableTestServer();
+    try {
+      await bootWith(server.url);
+      server.forgetSessions();
+
+      const plugins = await mcpLayer.convertServerToolsToPlugins("remote");
+
+      expect(plugins?.map((p) => p.name)).toEqual(["remote-echo"]);
+    } finally {
+      server.stop();
+    }
+  });
+
+  it("shows the server as running in the MCP panel after its session expired", async () => {
+    const server = await startStreamableTestServer();
+    try {
+      await bootWith(server.url);
+      server.forgetSessions();
+
+      const [status] = await mcpLayer.servers();
+
+      expect(status.running).toBe(true);
+      expect(status.error).toBeNull();
+      expect(status.tools.map((t) => t.name)).toEqual(["echo"]);
+    } finally {
+      server.stop();
+    }
+  });
+});
