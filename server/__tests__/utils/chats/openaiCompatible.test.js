@@ -78,6 +78,32 @@ describe('OpenAICompatibleChat', () => {
     };
   });
 
+  describe.each(['chatSync', 'streamChat'])('%s model routing', (method) => {
+    test.each([
+      [[], 1],
+      [['user', 'assistant'], 2],
+      [['user', 'user'], 3],
+      [['user', 'assistant', 'user', 'assistant'], 3],
+      [['user', 'user', 'assistant', 'tool', 'assistant'], 3],
+    ])('counts prior user messages in %j plus the current prompt', async (roles, count) => {
+      const history = roles.map((role) => ({ role, content: 'Previous message' }));
+      await OpenAICompatibleChat[method]({
+        workspace: mockWorkspace,
+        response: mockResponse,
+        systemPrompt: 'You are a helpful assistant',
+        history,
+        prompt: 'Next question',
+      });
+
+      expect(resolveProviderConnector).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messageCountOverride: count,
+          chatHistoryOverride: { rawHistory: history, chatHistory: history },
+        })
+      );
+    });
+  });
+
   describe('chatSync', () => {
     test('should handle OpenAI vision multimodal messages', async () => {
       const multiModalPrompt = [
