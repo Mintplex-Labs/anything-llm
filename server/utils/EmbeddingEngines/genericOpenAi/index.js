@@ -155,7 +155,19 @@ class GenericOpenAiEmbedder {
       // will be incomplete.
       if (error)
         throw new Error(`GenericOpenAI Failed to embed: ${error.message}`);
-      allResults.push(...(data || []));
+      if (!Array.isArray(data) || data.length !== chunk.length)
+        throw new Error(
+          `GenericOpenAI expected ${chunk.length} embeddings, received ${Array.isArray(data) ? data.length : 0}.`
+        );
+
+      // Indices restart at zero for each request. Some compatible providers
+      // omit them entirely, in which case we keep the response order.
+      if (data.some((row) => row?.index !== undefined)) {
+        data.sort((a, b) => a?.index - b?.index);
+        if (data.some((row, i) => row?.index !== i))
+          throw new Error("GenericOpenAI returned invalid embedding indices.");
+      }
+      allResults.push(...data);
       reportEmbeddingProgress(allResults.length, textChunks.length);
       if (this.apiRequestDelay) await this.runDelay();
     }
