@@ -61,8 +61,20 @@ function formatHistoryMessage(message) {
   };
 }
 
+/**
+ * Converts OpenAI's `reasoning_effort` to our effort levels, where "none" is "off".
+ * Whether the model supports the level is checked later - see resolveReasoningEffort.
+ * @param {any} reasoningEffort - The `reasoning_effort` value from the request body
+ * @returns {string|null}
+ */
+function formatReasoningEffort(reasoningEffort = null) {
+  if (typeof reasoningEffort !== "string") return null;
+  return reasoningEffort === "none" ? "off" : reasoningEffort;
+}
+
 module.exports = {
   extractTextContent,
   extractAttachments,
   formatHistoryMessage,
+  formatReasoningEffort,
 };

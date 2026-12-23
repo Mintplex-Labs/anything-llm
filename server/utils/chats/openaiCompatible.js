@@ -3,6 +3,10 @@ const { DocumentManager } = require("../DocumentManager");
 const { WorkspaceChats } = require("../../models/workspaceChats");
 const { getVectorDbClass, resolveProviderConnector } = require("../helpers");
 const { addChatCostToMetrics } = require("../helpers/modelPricing");
+const {
+  resolveReasoningEffort,
+  usesModelRouter,
+} = require("../helpers/reasoningEffort");
 const { writeResponseChunk } = require("../helpers/chat/responses");
 const { chatPrompt, sourceIdentifier } = require("./index");
 const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
@@ -16,8 +20,11 @@ async function chatSync({
   prompt = null,
   attachments = [],
   temperature = null,
+  reasoningEffort = null,
 }) {
   const uuid = uuidv4();
+  // The model router picks the model per message, so no effort is applied.
+  if (usesModelRouter(workspace)) reasoningEffort = null;
   const chatMode = workspace?.chatMode ?? "automatic";
 
   const { connector: LLMConnector, routingMetadata } =
@@ -176,7 +183,12 @@ async function chatSync({
 
   // Send the text completion.
   const { textResponse, metrics: completionMetrics } =
-    await LLMConnector.getChatCompletion(messages);
+    await LLMConnector.getChatCompletion(messages, {
+      reasoningEffort: await resolveReasoningEffort(
+        LLMConnector,
+        reasoningEffort
+      ),
+    });
   const metrics = addChatCostToMetrics(completionMetrics, {
     routingMetadata,
     workspace,
@@ -231,8 +243,11 @@ async function streamChat({
   prompt = null,
   attachments = [],
   temperature = null,
+  reasoningEffort = null,
 }) {
   const uuid = uuidv4();
+  // The model router picks the model per message, so no effort is applied.
+  if (usesModelRouter(workspace)) reasoningEffort = null;
   const chatMode = workspace?.chatMode ?? "automatic";
 
   const { connector: LLMConnector, routingMetadata } =
@@ -424,11 +439,18 @@ async function streamChat({
     attachments,
   });
 
+  const options = {
+    reasoningEffort: await resolveReasoningEffort(
+      LLMConnector,
+      reasoningEffort
+    ),
+  };
+
   let completeText;
   let metrics;
   if (!LLMConnector.streamingEnabled()) {
     const { textResponse, metrics: completionMetrics } =
-      await LLMConnector.getChatCompletion(messages);
+      await LLMConnector.getChatCompletion(messages, options);
     completeText = textResponse;
     metrics = addChatCostToMetrics(completionMetrics, {
       routingMetadata,
@@ -444,7 +466,10 @@ async function streamChat({
       error: false,
     });
   } else {
-    const stream = await LLMConnector.streamGetChatCompletion(messages);
+    const stream = await LLMConnector.streamGetChatCompletion(
+      messages,
+      options
+    );
     completeText = await LLMConnector.handleStream(
       responseInterceptor,
       stream,

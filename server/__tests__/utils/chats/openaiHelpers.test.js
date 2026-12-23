@@ -1,5 +1,5 @@
 /* eslint-env jest, node */
-const { extractTextContent, extractAttachments } = require('../../../endpoints/api/openai/helpers');
+const { extractTextContent, extractAttachments, formatReasoningEffort } = require('../../../endpoints/api/openai/helpers');
 
 describe('OpenAI Helper Functions', () => {
   describe('extractTextContent', () => {
@@ -123,6 +123,16 @@ describe('OpenAI Helper Functions', () => {
         }
       ];
       expect(extractAttachments(content)).toEqual([]);
+    });
+  });
+  describe('formatReasoningEffort', () => {
+    test.each([
+      ['none', 'off'],
+      ['low', 'low'],
+      [undefined, null],
+      [3, null],
+    ])('should convert %p to %p', (value, expected) => {
+      expect(formatReasoningEffort(value)).toBe(expected);
     });
   });
 });
