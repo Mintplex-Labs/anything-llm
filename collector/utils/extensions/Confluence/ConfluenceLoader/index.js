@@ -82,20 +82,80 @@ class ConfluencePagesLoader {
       const authHeader = this.authorizationHeader;
       if (authHeader) initialHeaders.Authorization = authHeader;
 
-      // If SSL bypass is enabled, set the NODE_TLS_REJECT_UNAUTHORIZED environment variable
-      if (this.bypassSSL) process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-      const response = await fetch(url, { headers: initialHeaders });
-      if (!response.ok) {
-        throw new Error(
-          `Failed to fetch ${url} from Confluence: ${response.status}`
-        );
+      if (!this.bypassSSL) {
+        const response = await fetch(url, { headers: initialHeaders });
+        if (!response.ok) {
+          throw new Error(
+            `Failed to fetch ${url} from Confluence: ${response.status}`
+          );
+        }
+        return await response.json();
       }
-      return await response.json();
+
+      // The TLS bypass lives on this request's own agent, so certificate
+      // verification stays on for every other request in the process.
+      const http = require("http");
+      const https = require("https");
+      const agent = new https.Agent({ rejectUnauthorized: false });
+      const request = (target, headers) =>
+        new Promise((resolve, reject) => {
+          const isHttps = target.protocol === "https:";
+          const req = (isHttps ? https : http).request(
+            target,
+            { method: "GET", headers, agent: isHttps ? agent : undefined },
+            (res) => {
+              let data = "";
+              res.setEncoding("utf8");
+              res.on("data", (chunk) => (data += chunk));
+              res.on("end", () =>
+                resolve({
+                  statusCode: res.statusCode || 0,
+                  location: res.headers.location,
+                  body: data,
+                })
+              );
+            }
+          );
+          req.on("error", reject);
+          req.end();
+        });
+
+      try {
+        let target = new URL(url);
+        let headers = initialHeaders;
+        let response = await request(target, headers);
+
+        // Follow redirects the way fetch does, and keep the credentials off
+        // any other origin.
+        for (
+          let hops = 0;
+          hops < 20 &&
+          [301, 302, 303, 307, 308].includes(response.statusCode) &&
+          response.location;
+          hops++
+        ) {
+          const next = new URL(response.location, target);
+          if (next.origin !== target.origin) {
+            headers = { ...headers };
+            delete headers.Authorization;
+          }
+          target = next;
+          response = await request(target, headers);
+        }
+
+        const { statusCode, body } = response;
+        if (statusCode < 200 || statusCode >= 300) {
+          throw new Error(
+            `Failed to fetch ${url} from Confluence: ${statusCode}`
+          );
+        }
+        return JSON.parse(body);
+      } finally {
+        if (agent) agent.destroy();
+      }
     } catch (error) {
       this.log("Error:", error);
       throw new Error(error.message);
-    } finally {
-      if (this.bypassSSL) process.env.NODE_TLS_REJECT_UNAUTHORIZED = "1";
     }
   }
 

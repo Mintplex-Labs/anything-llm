@@ -38,6 +38,7 @@ jest.mock("../../../utils/chats/index", () => ({
   chatPrompt: jest.fn(),
   sourceIdentifier: jest.fn(),
   recentChatHistory: jest.fn(),
+  fitChatMessages: jest.fn(),
   grepAllSlashCommands: jest.fn(async (message) => message),
 }));
 jest.mock("../../../utils/helpers", () => ({
@@ -90,6 +91,13 @@ jest.mock("../../../utils/agents/ephemeral", () => {
 });
 
 const { ApiChatHandler } = require("../../../utils/chats/apiChatHandler");
+const {
+  chatPrompt,
+  recentChatHistory,
+  fitChatMessages,
+} = require("../../../utils/chats/index");
+const { DocumentManager } = require("../../../utils/DocumentManager");
+const { capabilityCache } = require("../../../utils/helpers/reasoningEffort");
 const { WorkspaceChats } = require("../../../models/workspaceChats");
 const {
   getVectorDbClass,
@@ -441,4 +449,145 @@ describe("ApiChatHandler @agent persistence", () => {
       );
     });
   });
+});
+
+describe("ApiChatHandler reasoning effort", () => {
+  /** An LLM connector whose model supports only the given levels. */
+  function connectorSupporting(reasoningOptions, { streaming = false } = {}) {
+    return {
+      model: "test-model",
+      promptWindowLimit: () => 8000,
+      getModelCapabilities: jest.fn(async () => ({
+        reasoning: reasoningOptions.length > 0,
+        reasoningOptions,
+      })),
+      streamingEnabled: () => streaming,
+      getChatCompletion: jest.fn(async () => ({
+        textResponse: "hello",
+        metrics: {},
+      })),
+      streamGetChatCompletion: jest.fn(async () => ({ metrics: {} })),
+      handleStream: jest.fn(async () => "hello"),
+    };
+  }
+
+  function useConnector(connector) {
+    resolveProviderConnector.mockResolvedValue({
+      connector,
+      routingMetadata: null,
+    });
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    capabilityCache.clear();
+    jest.spyOn(console, "log").mockImplementation(() => {});
+    EphemeralAgentHandler.isAgentInvocation.mockResolvedValue(false);
+    WorkspaceChats.new.mockResolvedValue({ chat: { id: 123 } });
+    getVectorDbClass.mockReturnValue({
+      hasNamespace: jest.fn().mockResolvedValue(false),
+      namespaceCount: jest.fn().mockResolvedValue(0),
+    });
+    recentChatHistory.mockResolvedValue({ rawHistory: [], chatHistory: [] });
+    DocumentManager.mockImplementation(() => ({
+      pinnedDocs: async () => [],
+    }));
+    chatPrompt.mockResolvedValue("system prompt");
+    fitChatMessages.mockResolvedValue([{ role: "user", content: "hi" }]);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  /** Sends one chat through each developer API path and returns the options the LLM got. */
+  const PATHS = {
+    chatSync: async (args) => {
+      await ApiChatHandler.chatSync({ workspace, message: "hi", ...args });
+    },
+    "streamChat, streaming": async (args, connector) => {
+      connector.streamingEnabled = () => true;
+      await ApiChatHandler.streamChat({
+        response: { on: jest.fn() },
+        workspace,
+        message: "hi",
+        ...args,
+      });
+    },
+    "streamChat, not streaming": async (args) => {
+      await ApiChatHandler.streamChat({
+        response: { on: jest.fn() },
+        workspace,
+        message: "hi",
+        ...args,
+      });
+    },
+  };
+
+  function sentOptions(connector) {
+    const call =
+      connector.getChatCompletion.mock.calls[0] ??
+      connector.streamGetChatCompletion.mock.calls[0];
+    return call[1];
+  }
+
+  describe.each(Object.keys(PATHS))("%s", (path) => {
+    it("sends a reasoning effort the model supports", async () => {
+      const connector = connectorSupporting(["low", "high"]);
+      useConnector(connector);
+      await PATHS[path]({ mode: "chat", reasoningEffort: "low" }, connector);
+      expect(sentOptions(connector).reasoningEffort).toBe("low");
+    });
+
+    it.each([
+      ["a level the model does not support", "max"],
+      ["an unknown value", "ultra"],
+      ["a value that is not a string", 3],
+    ])("drops %s", async (_, reasoningEffort) => {
+      const connector = connectorSupporting(["low", "high"]);
+      useConnector(connector);
+      await PATHS[path]({ mode: "chat", reasoningEffort }, connector);
+      expect(sentOptions(connector).reasoningEffort).toBeNull();
+    });
+
+    it("sends no effort through the model router", async () => {
+      const connector = connectorSupporting(["low", "high"]);
+      useConnector(connector);
+      await PATHS[path](
+        {
+          workspace: { ...workspace, chatProvider: "anythingllm-router" },
+          mode: "chat",
+          reasoningEffort: "low",
+        },
+        connector
+      );
+      expect(sentOptions(connector).reasoningEffort).toBeNull();
+      expect(connector.getModelCapabilities).not.toHaveBeenCalled();
+    });
+
+    it("behaves as before when no effort is sent", async () => {
+      const connector = connectorSupporting(["low", "high"]);
+      useConnector(connector);
+      await PATHS[path]({ mode: "chat" }, connector);
+      expect(sentOptions(connector).reasoningEffort).toBeNull();
+      expect(connector.getModelCapabilities).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each(["chatSync", "streamChat"])(
+    "%s hands the requested effort to the agent, which validates it",
+    async (method) => {
+      EphemeralAgentHandler.isAgentInvocation.mockResolvedValue(true);
+      ephemeralMocks.waitForClose.mockResolvedValue(agentResult);
+      ephemeralMocks.streamAgentEvents.mockResolvedValue(agentResult);
+      await ApiChatHandler[method]({
+        response: {},
+        workspace,
+        message: "@agent hi",
+        mode: "chat",
+        reasoningEffort: "low",
+      });
+      expect(EphemeralAgentHandler).toHaveBeenCalledWith(
+        expect.objectContaining({ reasoningEffort: "low" })
+      );
+    }
+  );
 });

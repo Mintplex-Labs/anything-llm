@@ -177,27 +177,30 @@ class LanceDb extends VectorDatabase {
     });
     if (eligibleResults.length === 0) return result;
 
-    const reranker = new NativeEmbeddingReranker();
-    await reranker
-      .rerank(query, eligibleResults, { topK: topN })
-      .then((rerankResults) => {
-        rerankResults.forEach((item) => {
-          const { vector: _, ...rest } = item;
-          const score =
-            item?.rerank_score || this.distanceToSimilarity(item._distance);
-
-          result.contextTexts.push(rest.text);
-          result.sourceDocuments.push({
-            ...rest,
-            score,
-          });
-          result.scores.push(score);
-        });
-      })
-      .catch((e) => {
-        this.logger(e);
-        this.logger("rerankedSimilarityResponse", e.message);
+    // Vector search returns nearest first, so when the reranker is unavailable
+    // (e.g. its model cannot be downloaded) the closest chunks are used as-is.
+    let rerankResults;
+    try {
+      const reranker = new NativeEmbeddingReranker();
+      rerankResults = await reranker.rerank(query, eligibleResults, {
+        topK: topN,
       });
+    } catch (error) {
+      this.logger(
+        `[WARNING] Reranking failed - falling back to vector similarity scores for this search. Reason: ${error.message}`
+      );
+      rerankResults = eligibleResults.slice(0, topN);
+    }
+
+    for (const item of rerankResults) {
+      const { vector: _, ...rest } = item;
+      const score =
+        item.rerank_score || this.distanceToSimilarity(item._distance);
+
+      result.contextTexts.push(rest.text);
+      result.sourceDocuments.push({ ...rest, score });
+      result.scores.push(score);
+    }
 
     return result;
   }
