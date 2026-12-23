@@ -180,6 +180,29 @@ describe("creating a role", () => {
       (await Role.update(role.id, { label: "field team" })).error
     ).toBeNull();
   });
+
+  it.each(["admin", "Manager", "default", "All", "Admin!", "!!!", "a!"])(
+    "refuses to rename a role to the reserved or invalid label %s",
+    async (badLabel) => {
+      const { role } = await Role.create({ label: "Reviewers" });
+      const { role: updated, error } = await Role.update(role.id, {
+        label: badLabel,
+      });
+      expect(updated).toBeNull();
+      expect(error).toMatch(/built-in role/);
+      expect((await Role.get({ id: role.id })).label).toBe("Reviewers");
+    }
+  );
+
+  it("allows renaming a role to a valid non-Latin label", async () => {
+    const { role } = await Role.create({ label: "Reviewers" });
+    const { role: updated, error } = await Role.update(role.id, {
+      label: "编辑组",
+    });
+    expect(error).toBeNull();
+    expect(updated.label).toBe("编辑组");
+    expect(updated.name).toBe("reviewers");
+  });
 });
 
 describe("deleting a role", () => {
