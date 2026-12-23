@@ -266,6 +266,12 @@ const SidebarOptions = ({ user = null, t }) => (
               flex: true,
               permission: PERMISSIONS.aiProvidersManage,
             },
+            {
+              btnText: t("settings.model-pricing"),
+              href: paths.settings.modelPricing(),
+              flex: true,
+              roles: ["admin"],
+            },
           ]}
         />
         <Option
