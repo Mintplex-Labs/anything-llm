@@ -214,6 +214,7 @@ model workspace_chats {
   lastUpdatedAt  DateTime @default(now())
   feedbackScore   Boolean?
   memoryProcessed Boolean? @map("memory_processed")
+  truncatedAt     DateTime?
   users           users?   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
   @@index([workspaceId, thread_id, api_session_id])
@@ -319,6 +320,7 @@ model embed_chats {
   usersId                Int?
   feedbackScore          Boolean?
   createdAt              DateTime      @default(now())
+  truncatedAt            DateTime?
   embed_config           embed_configs @relation(fields: [embed_id], references: [id], onDelete: Cascade)
   users                  users?        @relation(fields: [usersId], references: [id])
 

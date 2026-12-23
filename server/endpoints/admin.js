@@ -40,6 +40,19 @@ const {
 const {
   workspaceDeletionProtection,
 } = require("../utils/middleware/workspaceDeletionProtection");
+const { previewRetentionPolicy } = require("../utils/retention");
+
+/**
+ * @param {import("../utils/retention").RetentionPolicy} policy
+ * @returns {Record<string, string|number>|{error: string}} the policy as settings, or why it is not valid
+ */
+function validRetentionSettings(policy) {
+  try {
+    return SystemSettings.retentionSettingsFrom(policy);
+  } catch (e) {
+    return { error: e.message };
+  }
+}
 
 function adminEndpoints(app) {
   if (!app) return;
@@ -641,6 +654,71 @@ function adminEndpoints(app) {
       } catch (e) {
         console.error(e);
         response.sendStatus(500).end();
+      }
+    }
+  );
+
+  app.get(
+    "/admin/retention-policy",
+    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    async (_request, response) => {
+      try {
+        const policy = await SystemSettings.retentionPolicy();
+        return response.status(200).json({ policy });
+      } catch (e) {
+        console.error(e);
+        return response.sendStatus(500);
+      }
+    }
+  );
+
+  app.post(
+    "/admin/retention-policy",
+    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    async (request, response) => {
+      try {
+        const user = await userFromSession(request, response);
+        const settings = validRetentionSettings(reqBody(request));
+        if (settings.error)
+          return response
+            .status(400)
+            .json({ success: false, error: settings.error });
+
+        const { success, error } =
+          await SystemSettings._updateSettings(settings);
+        if (!success) return response.status(500).json({ success, error });
+
+        await EventLogs.logEvent(
+          "retention_policy_updated",
+          SystemSettings.retentionPolicyFrom(settings),
+          user?.id
+        );
+        return response.status(200).json({ success: true, error: null });
+      } catch (e) {
+        console.error(e);
+        return response.sendStatus(500);
+      }
+    }
+  );
+
+  // How many rows the next run of the retention-policy job would remove
+  // under the policy in the body, which does not have to be saved yet.
+  app.post(
+    "/admin/retention-policy/preview",
+    [validatedRequest, strictMultiUserRoleValid([ROLES.admin])],
+    async (request, response) => {
+      try {
+        const settings = validRetentionSettings(reqBody(request));
+        if (settings.error)
+          return response.status(400).json({ error: settings.error });
+
+        const affected = await previewRetentionPolicy(
+          SystemSettings.retentionPolicyFrom(settings)
+        );
+        return response.status(200).json({ affected, error: null });
+      } catch (e) {
+        console.error(e);
+        return response.sendStatus(500);
       }
     }
   );

@@ -81,6 +81,7 @@ const TRANSLATIONS = {
     invites: "Invites",
     users: "Users",
     roles: "Roles",
+    "retention-policy": "Retention Policy",
     workspaces: "Workspaces",
     "workspace-chats": "Workspace Chats",
     customization: "Customization",
@@ -293,6 +294,72 @@ const TRANSLATIONS = {
       },
     },
   },
+  retention: {
+    title: "Retention Policy",
+    description:
+      "Choose how long chat history and event logs are kept. Once a day, anything older than the expiry is removed for good. Nothing is removed until you enable a section.",
+    "load-failed": "Could not load the retention policy.",
+    saved: "Retention policy saved.",
+    "save-failed": "Could not save the retention policy: {{error}}",
+    expiry: {
+      label: "Expiry",
+      invalid: "Expiry must be a whole number, from 1 day to 100 years.",
+      units: {
+        days: "Days",
+        weeks: "Weeks",
+        months: "Months",
+        years: "Years",
+      },
+      days_one: "{{count}} day",
+      days_other: "{{count}} days",
+    },
+    chats: {
+      title: "Chat history",
+      description:
+        "Applies to every workspace chat, including threads, API session chats, chats that were cleared or deleted by a user, and embed widget chats.",
+      enable: "Remove old chats",
+      "expiry-hint": "Chats older than this are removed.",
+      mode: {
+        label: "Retention behavior",
+        truncate: "Truncate (recommended)",
+        "truncate-hint":
+          "Wipes the prompt, the response, sources and attachments. The chat stays as an empty record so usage and metrics still add up.",
+        delete: "Delete",
+        "delete-hint":
+          "Deletes the whole chat record, including chats that were truncated before.",
+      },
+      "memories-note":
+        "Memories that were saved from chats are not removed. Users manage their memories on their own.",
+    },
+    "event-logs": {
+      title: "Event logs",
+      description:
+        "Event logs record actions like logins, document uploads and settings changes.",
+      enable: "Remove old event logs",
+      "expiry-hint": "Event logs older than this are deleted.",
+    },
+    confirm: {
+      title: "Save retention policy?",
+      "chats-truncate":
+        "Chats older than {{expiry}} will be truncated on the next run.",
+      "chats-delete":
+        "Chats older than {{expiry}} will be deleted on the next run.",
+      "event-logs":
+        "Event logs older than {{expiry}} will be deleted on the next run.",
+      irreversible: "This can't be undone.",
+      counting: "Counting what the next run would remove...",
+      "count-failed": "Could not count what the next run would remove.",
+      "affected-chats_one": "{{count}} chat would be removed by the next run.",
+      "affected-chats_other":
+        "{{count}} chats would be removed by the next run.",
+      "affected-event-logs_one":
+        "{{count}} event log would be removed by the next run.",
+      "affected-event-logs_other":
+        "{{count}} event logs would be removed by the next run.",
+      cancel: "Cancel",
+      confirm: "Save policy",
+    },
+  },
   login: {
     "multi-user": {
       welcome: "Welcome",
@@ -464,6 +531,10 @@ const TRANSLATIONS = {
         "You are in query mode, which only uses information from your documents. Switch to chat mode for more flexible conversations, or click here to visit our documentation to learn more about chat modes.",
     },
     no_response: "Model failed to respond.",
+    retention_prompt_removed:
+      "This prompt was removed due to your admin's retention policy.",
+    retention_response_removed:
+      "This chat was removed due to your admin's retention policy.",
     agent_session_exited: "You ended the agent session.",
     token_limit_reached:
       "Response hit the max output token limit. Increase the model's max output tokens to allow longer responses.",

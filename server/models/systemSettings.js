@@ -14,6 +14,12 @@ const {
   ConnectionStringParser,
 } = require("../utils/agents/aibitat/plugins/sql-agent/SQLConnectors/utils");
 
+/** What the retention policy does with an expired chat. The first is the default. */
+const RETENTION_MODES = ["truncate", "delete"];
+const DEFAULT_RETENTION_DAYS = 90;
+/** 100 years. Keeps the cutoff date of the retention policy a valid date. */
+const MAX_RETENTION_DAYS = 36500;
+
 function isNullOrNaN(value) {
   if (value === null) return true;
   return isNaN(value);
@@ -445,6 +451,31 @@ const SystemSettings = {
         return SystemSettings.saneDefaultSystemPrompt;
       return String(prompt.trim());
     },
+    // Takes the stored "true" as well: _updateSettings validates the settings
+    // retentionSettingsFrom already validated.
+    retention_chats_enabled: (enabled) =>
+      String(enabled === true || enabled === "true"),
+    retention_chats_days: (value) => {
+      const days = ["number", "string"].includes(typeof value)
+        ? Number(value)
+        : NaN;
+      if (!Number.isInteger(days) || days < 1 || days > MAX_RETENTION_DAYS)
+        throw new Error(
+          `Retention expiry must be a whole number of days from 1 to ${MAX_RETENTION_DAYS}.`
+        );
+      return days;
+    },
+    retention_chats_mode: (mode) => {
+      if (!RETENTION_MODES.includes(mode))
+        throw new Error(
+          `Retention behavior must be one of: ${RETENTION_MODES.join(", ")}.`
+        );
+      return mode;
+    },
+    retention_event_logs_enabled: (enabled) =>
+      SystemSettings.validations.retention_chats_enabled(enabled),
+    retention_event_logs_days: (value) =>
+      SystemSettings.validations.retention_chats_days(value),
   },
   currentSettings: async function () {
     const { hasVectorCachedFiles } = require("../utils/files");
@@ -771,6 +802,70 @@ const SystemSettings = {
       console.error(error.message);
       return false;
     }
+  },
+
+  /**
+   * Validates a retention policy and returns it as the settings it is stored as.
+   * @param {import("../utils/retention").RetentionPolicy} policy
+   * @returns {Record<string, string|number>} value by setting label
+   * @throws {Error} when the expiry or the behavior is not valid
+   */
+  retentionSettingsFrom: function (policy = {}) {
+    return {
+      retention_chats_enabled: this.validations.retention_chats_enabled(
+        policy?.chats?.enabled
+      ),
+      retention_chats_days: this.validations.retention_chats_days(
+        policy?.chats?.days
+      ),
+      retention_chats_mode: this.validations.retention_chats_mode(
+        policy?.chats?.mode
+      ),
+      retention_event_logs_enabled:
+        this.validations.retention_event_logs_enabled(
+          policy?.eventLogs?.enabled
+        ),
+      retention_event_logs_days: this.validations.retention_event_logs_days(
+        policy?.eventLogs?.days
+      ),
+    };
+  },
+
+  /**
+   * Reads a retention policy out of its settings. A setting that was never
+   * saved reads as disabled, with the default expiry and behavior.
+   * @param {Record<string, string|number>} settings - value by setting label
+   * @returns {import("../utils/retention").RetentionPolicy}
+   */
+  retentionPolicyFrom: function (settings = {}) {
+    return {
+      chats: {
+        enabled: String(settings.retention_chats_enabled) === "true",
+        days: Number(settings.retention_chats_days ?? DEFAULT_RETENTION_DAYS),
+        mode: settings.retention_chats_mode ?? RETENTION_MODES[0],
+      },
+      eventLogs: {
+        enabled: String(settings.retention_event_logs_enabled) === "true",
+        days: Number(
+          settings.retention_event_logs_days ?? DEFAULT_RETENTION_DAYS
+        ),
+      },
+    };
+  },
+
+  /**
+   * The retention policy the retention-policy job enforces.
+   * @returns {Promise<import("../utils/retention").RetentionPolicy>}
+   */
+  retentionPolicy: async function () {
+    const settings = await this.where({
+      label: { startsWith: "retention_" },
+    });
+    return this.retentionPolicyFrom(
+      Object.fromEntries(
+        settings.map((setting) => [setting.label, setting.value])
+      )
+    );
   },
 
   isOnboardingComplete: async function () {

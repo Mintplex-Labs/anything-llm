@@ -2,6 +2,10 @@ const { v4: uuidv4 } = require("uuid");
 const moment = require("moment");
 const { isAbortError } = require("../abortSignals");
 const { safeJsonParse } = require("../../http");
+const {
+  REMOVED_PROMPT_NOTICE,
+  REMOVED_RESPONSE_NOTICE,
+} = require("../../retention/notices");
 
 /**
  * Extract reasoning content from a message or delta, checking all known field names.
@@ -251,6 +255,33 @@ function convertToChatHistory(history = []) {
       continue;
     }
 
+    // The retention policy wiped this chat. Both messages are still returned
+    // so the conversation keeps its shape, with a notice in place of content.
+    if (record.truncatedAt) {
+      formattedHistory.push([
+        {
+          role: "user",
+          content: REMOVED_PROMPT_NOTICE,
+          sentAt: moment(createdAt).unix(),
+          attachments: [],
+          chatId: id,
+          retentionRemoved: true,
+        },
+        {
+          type: data?.type || "chart",
+          role: "assistant",
+          content: REMOVED_RESPONSE_NOTICE,
+          sources: [],
+          chatId: id,
+          sentAt: moment(createdAt).unix(),
+          feedbackScore,
+          metrics: data?.metrics || {},
+          retentionRemoved: true,
+        },
+      ]);
+      continue;
+    }
+
     formattedHistory.push([
       {
         role: "user",
@@ -336,6 +367,10 @@ function convertToPromptHistory(history = []) {
       );
       continue;
     }
+
+    // A chat wiped by the retention policy has nothing to send, and the notice
+    // shown in its place must never reach the LLM.
+    if (record.truncatedAt) continue;
 
     // A prompt that never got a response (failed or abandoned) stays visible
     // in the thread but is left out of the history sent to the LLM - some
