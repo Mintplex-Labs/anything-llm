@@ -548,6 +548,21 @@ describe("ApiChatHandler reasoning effort", () => {
       expect(sentOptions(connector).reasoningEffort).toBeNull();
     });
 
+    it("sends no effort through the model router", async () => {
+      const connector = connectorSupporting(["low", "high"]);
+      useConnector(connector);
+      await PATHS[path](
+        {
+          workspace: { ...workspace, chatProvider: "anythingllm-router" },
+          mode: "chat",
+          reasoningEffort: "low",
+        },
+        connector
+      );
+      expect(sentOptions(connector).reasoningEffort).toBeNull();
+      expect(connector.getModelCapabilities).not.toHaveBeenCalled();
+    });
+
     it("behaves as before when no effort is sent", async () => {
       const connector = connectorSupporting(["low", "high"]);
       useConnector(connector);

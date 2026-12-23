@@ -3,7 +3,10 @@ const { DocumentManager } = require("../DocumentManager");
 const { WorkspaceChats } = require("../../models/workspaceChats");
 const { getVectorDbClass, resolveProviderConnector } = require("../helpers");
 const { addChatCostToMetrics } = require("../helpers/modelPricing");
-const { resolveReasoningEffort } = require("../helpers/reasoningEffort");
+const {
+  resolveReasoningEffort,
+  usesModelRouter,
+} = require("../helpers/reasoningEffort");
 const { writeResponseChunk } = require("../helpers/chat/responses");
 const { chatPrompt, sourceIdentifier } = require("./index");
 const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
@@ -20,6 +23,8 @@ async function chatSync({
   reasoningEffort = null,
 }) {
   const uuid = uuidv4();
+  // The model router picks the model per message, so no effort is applied.
+  if (usesModelRouter(workspace)) reasoningEffort = null;
   const chatMode = workspace?.chatMode ?? "automatic";
 
   const { connector: LLMConnector, routingMetadata } =
@@ -241,6 +246,8 @@ async function streamChat({
   reasoningEffort = null,
 }) {
   const uuid = uuidv4();
+  // The model router picks the model per message, so no effort is applied.
+  if (usesModelRouter(workspace)) reasoningEffort = null;
   const chatMode = workspace?.chatMode ?? "automatic";
 
   const { connector: LLMConnector, routingMetadata } =

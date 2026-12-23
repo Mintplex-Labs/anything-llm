@@ -5,7 +5,10 @@ const { getVectorDbClass, resolveProviderConnector } = require("../helpers");
 const { addChatCostToMetrics } = require("../helpers/modelPricing");
 const { writeResponseChunk } = require("../helpers/chat/responses");
 const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
-const { resolveReasoningEffort } = require("../helpers/reasoningEffort");
+const {
+  resolveReasoningEffort,
+  usesModelRouter,
+} = require("../helpers/reasoningEffort");
 const {
   chatPrompt,
   fitChatMessages,
@@ -156,6 +159,8 @@ async function chatSync({
   reasoningEffort = null,
 }) {
   const uuid = uuidv4();
+  // The model router picks the model per message, so no effort is applied.
+  if (usesModelRouter(workspace)) reasoningEffort = null;
   const chatMode = mode ?? workspace?.chatMode ?? "automatic";
 
   // If the user wants to reset the chat history we do so pre-flight
@@ -553,6 +558,8 @@ async function streamChat({
   reasoningEffort = null,
 }) {
   const uuid = uuidv4();
+  // The model router picks the model per message, so no effort is applied.
+  if (usesModelRouter(workspace)) reasoningEffort = null;
   const chatMode = mode ?? workspace?.chatMode ?? "automatic";
 
   // If the user wants to reset the chat history we do so pre-flight

@@ -289,7 +289,8 @@ describe('OpenAICompatibleChat', () => {
       ['sends a level the model supports', 'low', 'low'],
       ['drops a level the model does not support', 'max', null],
       ['sends no level when none is requested', undefined, null],
-    ])('%s', async (_, reasoningEffort, expected) => {
+      ['sends no level through the model router', 'low', null, 'anythingllm-router'],
+    ])('%s', async (_, reasoningEffort, expected, chatProvider = null) => {
       capabilityCache.clear();
       mockLLMConnector.model = 'test-model';
       mockLLMConnector.streamingEnabled.mockReturnValue(streaming);
@@ -299,7 +300,7 @@ describe('OpenAICompatibleChat', () => {
       });
 
       await OpenAICompatibleChat[chat]({
-        workspace: mockWorkspace,
+        workspace: { ...mockWorkspace, chatProvider },
         response: mockResponse,
         prompt: 'Hello world',
         systemPrompt: 'You are a helpful assistant',
