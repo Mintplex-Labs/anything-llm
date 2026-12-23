@@ -817,9 +817,26 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Crea tasques programades",
+        title: "Tasques programades",
         description:
-          'Permet que l\'agent creï tasques programades recurrents a partir del missatge (per exemple, "cada dia de dilluny a les 9 del matí, resumeix la meva caixa de correu i envia un correu electrònic"). Només disponible en mode per a un usuari.',
+          'Permet que l\'agent creï tasques programades recurrents a partir del missatge (per exemple, "cada dia de dilluny a les 9 del matí, resumeix la meva caixa de correu i envia un correu electrònic"), les executi sota demanda i en llegeixi els resultats. Només disponible en mode per a un usuari.',
+        skills: {
+          create: {
+            title: "Crea una tasca programada",
+            description:
+              "Crea una tasca nova que executa una indicació de manera programada",
+          },
+          read: {
+            title: "Llegeix les tasques programades",
+            description:
+              "Llista les tasques i llegeix els resultats de les seves execucions",
+          },
+          run: {
+            title: "Executa una tasca programada",
+            description:
+              "Executa una tasca immediatament, fora de la seva programació",
+          },
+        },
       },
       generateImage: {
         title: "Generar imatges",
@@ -2049,6 +2066,10 @@ const TRANSLATIONS = {
       timed_out: "Ha expirat el temps",
       running: "Correu",
       queued: "En la fila d'espera",
+    },
+    runCard: {
+      title: "Execució de tasca programada",
+      viewRun: "Mostra l'execució",
     },
   },
   "model-router": {

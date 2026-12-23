@@ -799,9 +799,25 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Ierīkojiet periodiskas darbības",
+        title: "Plānotas darba uzdevumi",
         description:
-          'Ļauj aģentam izveidot atkārtotus plānotus darbus no čata (piemēram, "katru darba dienu plkst. 9:00 nosūtīt man savu e-pasta kopsavilkumu un nosūtīt ziņu"). Pieejams tikai vienam lietotājam.',
+          'Ļauj aģentam izveidot atkārtotus plānotus darbus no čata (piemēram, "katru darba dienu plkst. 9:00 nosūtīt man savu e-pasta kopsavilkumu un nosūtīt ziņu"), palaist tos pēc pieprasījuma un lasīt to rezultātus. Pieejams tikai vienam lietotājam.',
+        skills: {
+          create: {
+            title: "Izveidot plānotu darbu",
+            description:
+              "Izveidot jaunu darbu, kas izpilda uzvedni pēc grafika",
+          },
+          read: {
+            title: "Lasīt plānotos darbus",
+            description:
+              "Parādīt darbu sarakstu un lasīt to izpildes rezultātus",
+          },
+          run: {
+            title: "Palaist plānotu darbu",
+            description: "Palaist darbu uzreiz, ārpus tā grafika",
+          },
+        },
       },
       generateImage: {
         title: "Izveidot attēlus",
@@ -2035,6 +2051,10 @@ const TRANSLATIONS = {
       timed_out: "Laiks esot beidzies",
       running: "Skriešana",
       queued: "Iekļauts rindā",
+    },
+    runCard: {
+      title: "Plānota darba izpilde",
+      viewRun: "Skatīt izpildi",
     },
   },
   "model-router": {

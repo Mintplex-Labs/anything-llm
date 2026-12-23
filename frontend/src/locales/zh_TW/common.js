@@ -709,9 +709,23 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "建立排程工作",
+        title: "排程工作",
         description:
-          "允許經理根據聊天內容，設定重複執行的工作（例如：「每天早上9點，請自動整理我的收件匣並將摘要發送至我的電子郵件」）。僅適用於單一使用者模式。",
+          "允許經理根據聊天內容，設定重複執行的工作（例如：「每天早上9點，請自動整理我的收件匣並將摘要發送至我的電子郵件」），隨需執行這些工作並讀取其結果。僅適用於單一使用者模式。",
+        skills: {
+          create: {
+            title: "建立排程工作",
+            description: "建立一個依排程執行提示詞的新工作",
+          },
+          read: {
+            title: "讀取排程工作",
+            description: "列出工作並讀取其執行結果",
+          },
+          run: {
+            title: "執行排程工作",
+            description: "不受排程限制，立即執行工作",
+          },
+        },
       },
       generateImage: {
         title: "產生圖像",
@@ -1899,6 +1913,10 @@ const TRANSLATIONS = {
       timed_out: "時間到",
       running: "執行中",
       queued: "排隊中",
+    },
+    runCard: {
+      title: "排程工作執行",
+      viewRun: "檢視執行記錄",
     },
   },
   "model-router": {

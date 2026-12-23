@@ -808,9 +808,25 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Twórz zdefiniowane harmonogramy zadań",
+        title: "Zaplanowane zadania",
         description:
-          "Umożliw agentowi tworzenie powtarzalnych zadań w harmonogramie bezpośrednio z czatu (np. „codziennie w poniedziałek o 9:00, podsumuj zawartość mojej skrzynki pocztowej i wyślij mi e-mail”). Funkcja dostępna tylko w trybie dla jednego użytkownika.",
+          "Umożliw agentowi tworzenie powtarzalnych zadań w harmonogramie bezpośrednio z czatu (np. „codziennie w poniedziałek o 9:00, podsumuj zawartość mojej skrzynki pocztowej i wyślij mi e-mail”), uruchamianie ich na żądanie i odczytywanie ich wyników. Funkcja dostępna tylko w trybie dla jednego użytkownika.",
+        skills: {
+          create: {
+            title: "Utwórz zaplanowane zadanie",
+            description:
+              "Utwórz nowe zadanie, które uruchamia instrukcję według harmonogramu",
+          },
+          read: {
+            title: "Odczytaj zaplanowane zadania",
+            description:
+              "Wyświetl listę zadań i odczytaj wyniki ich uruchomień",
+          },
+          run: {
+            title: "Uruchom zaplanowane zadanie",
+            description: "Uruchom zadanie od razu, poza jego harmonogramem",
+          },
+        },
       },
       generateImage: {
         title: "Generuj obrazy",
@@ -2044,6 +2060,10 @@ const TRANSLATIONS = {
       timed_out: "Czas wymarł",
       running: "Bieganie",
       queued: "W kolejce",
+    },
+    runCard: {
+      title: "Uruchomienie zaplanowanego zadania",
+      viewRun: "Wyświetl uruchomienie",
     },
   },
   "model-router": {

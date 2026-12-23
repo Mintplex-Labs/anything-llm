@@ -780,9 +780,26 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Créer des tâches planifiées",
+        title: "Tâches planifiées",
         description:
-          "Permettez à l'agent de créer des tâches planifiées récurrentes à partir des conversations (par exemple : « tous les jours ouvrables à 9h, résumez ma boîte de réception et envoyez-moi un e-mail »). Fonctionnalité disponible uniquement en mode utilisateur unique.",
+          "Permettez à l'agent de créer des tâches planifiées récurrentes à partir des conversations (par exemple : « tous les jours ouvrables à 9h, résumez ma boîte de réception et envoyez-moi un e-mail »), de les exécuter à la demande et de lire leurs résultats. Fonctionnalité disponible uniquement en mode utilisateur unique.",
+        skills: {
+          create: {
+            title: "Créer une tâche planifiée",
+            description:
+              "Créer une nouvelle tâche qui exécute une requête selon une planification",
+          },
+          read: {
+            title: "Lire les tâches planifiées",
+            description:
+              "Lister les tâches et lire les résultats de leurs exécutions",
+          },
+          run: {
+            title: "Exécuter une tâche planifiée",
+            description:
+              "Exécuter une tâche immédiatement, en dehors de sa planification",
+          },
+        },
       },
       generateImage: {
         title: "Générer des images",
@@ -2054,6 +2071,10 @@ const TRANSLATIONS = {
       timed_out: "Temps écoulé",
       running: "Course à pied",
       queued: "En attente",
+    },
+    runCard: {
+      title: "Exécution d'une tâche planifiée",
+      viewRun: "Afficher l'exécution",
     },
   },
   "model-router": {

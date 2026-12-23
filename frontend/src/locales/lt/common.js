@@ -801,9 +801,25 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Sukurkite nurodytus užduotis",
+        title: "Planuotos užduotys",
         description:
-          "Leiskite agentui kurti nuolatinės užduotės iš pokalbio (pvz., „kasdien, 9 val., peržiūrėkite mano pašto dėžę ir siųskite man el. laišką“). Šis funkcijomis galima naudotis tik vieno vartotojo režimu.",
+          "Leiskite agentui kurti nuolatinės užduotės iš pokalbio (pvz., „kasdien, 9 val., peržiūrėkite mano pašto dėžę ir siųskite man el. laišką“), paleisti jas pagal poreikį ir skaityti jų rezultatus. Šis funkcijomis galima naudotis tik vieno vartotojo režimu.",
+        skills: {
+          create: {
+            title: "Sukurti planuotą užduotį",
+            description:
+              "Sukurti naują užduotį, kuri vykdo instrukciją pagal tvarkaraštį",
+          },
+          read: {
+            title: "Skaityti planuotas užduotis",
+            description:
+              "Pateikti užduočių sąrašą ir skaityti jų paleidimų rezultatus",
+          },
+          run: {
+            title: "Paleisti planuotą užduotį",
+            description: "Paleisti užduotį iš karto, ne pagal jos tvarkaraštį",
+          },
+        },
       },
       generateImage: {
         title: "Sukurti vaizdus",
@@ -2026,6 +2042,10 @@ const TRANSLATIONS = {
       timed_out: "Laikas baigėsi",
       running: "Bėgimas",
       queued: "Apsisukęs",
+    },
+    runCard: {
+      title: "Planuotos užduoties paleidimas",
+      viewRun: "Peržiūrėti paleidimą",
     },
   },
   "model-router": {

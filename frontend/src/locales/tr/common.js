@@ -771,9 +771,25 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Zamanlanmış görev oluştur",
+        title: "Zamanlanmış Görevler",
         description:
-          'Ajanın sohbetten otomatik yinelenen görevler oluşturmasına izin verin (ör. "her hafta içi saat 09:00\'da gelen kutumu özetle ve bana e-postayla gönder"). Yalnızca tek kullanıcılı modda kullanılabilir.',
+          'Ajanın sohbetten otomatik yinelenen görevler oluşturmasına, bunları istendiğinde çalıştırmasına ve sonuçlarını okumasına izin verin (ör. "her hafta içi saat 09:00\'da gelen kutumu özetle ve bana e-postayla gönder"). Yalnızca tek kullanıcılı modda kullanılabilir.',
+        skills: {
+          create: {
+            title: "Zamanlanmış Görev Oluştur",
+            description:
+              "Bir istemi zamanlamaya göre çalıştıran yeni bir görev oluşturur",
+          },
+          read: {
+            title: "Zamanlanmış Görevleri Oku",
+            description:
+              "Görevleri listeler ve çalıştırmalarının sonuçlarını okur",
+          },
+          run: {
+            title: "Zamanlanmış Görevi Çalıştır",
+            description: "Bir görevi zamanlamasının dışında hemen çalıştırır",
+          },
+        },
       },
       generateImage: {
         title: "Görseller oluştur",
@@ -2031,6 +2047,10 @@ const TRANSLATIONS = {
       timed_out: "Zaman aşımı",
       running: "Çalışıyor",
       queued: "Sırada",
+    },
+    runCard: {
+      title: "Zamanlanmış görev çalıştırması",
+      viewRun: "Çalıştırmayı görüntüle",
     },
   },
   "model-router": {

@@ -801,9 +801,23 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Vytvořte naplánované úlohy",
+        title: "Naplánované úkoly",
         description:
-          "Umožněte zástupci vytvářet opakující se plánované úkoly přímo z chatu (například „každý pracovní den v 9:00 shrňte obsah mé schránky a zašlete mi e-mail“). Tato funkce je dostupná pouze v režimu pro jednoho uživatele.",
+          "Umožněte zástupci vytvářet opakující se plánované úkoly přímo z chatu (například „každý pracovní den v 9:00 shrňte obsah mé schránky a zašlete mi e-mail“), spouštět je na vyžádání a číst jejich výsledky. Tato funkce je dostupná pouze v režimu pro jednoho uživatele.",
+        skills: {
+          create: {
+            title: "Vytvořit naplánovaný úkol",
+            description: "Vytvoří nový úkol, který spouští výzvu podle plánu",
+          },
+          read: {
+            title: "Číst naplánované úkoly",
+            description: "Vypíše úkoly a přečte výsledky jejich běhů",
+          },
+          run: {
+            title: "Spustit naplánovaný úkol",
+            description: "Spustí úkol okamžitě, mimo jeho plán",
+          },
+        },
       },
       generateImage: {
         title: "Generovat obrázky",
@@ -2018,6 +2032,10 @@ const TRANSLATIONS = {
       timed_out: "Časový limit dosáhl",
       running: "Běh",
       queued: "Na čekací listině",
+    },
+    runCard: {
+      title: "Běh naplánovaného úkolu",
+      viewRun: "Zobrazit běh",
     },
   },
   "model-router": {

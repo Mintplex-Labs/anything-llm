@@ -413,9 +413,25 @@ const TRANSLATIONS = {
           "Omogućite vašem agentu da koristi SQL za odgovaranje na vaša pitanja povezivanjem s raznim pružateljima SQL baza podataka.",
       },
       scheduledJob: {
-        title: "Stvaranje zakazanih zadataka",
+        title: "Zakazani zadaci",
         description:
-          'Dopustite agentu da stvara ponavljajuće zakazane zadatke iz razgovora (npr. "svaki radni dan u 9 sati sažmi mi pristiglu poštu i pošalji mi e-mail"). Dostupno samo u načinu s jednim korisnikom.',
+          'Dopustite agentu da stvara ponavljajuće zakazane zadatke iz razgovora (npr. "svaki radni dan u 9 sati sažmi mi pristiglu poštu i pošalji mi e-mail"), pokreće ih na zahtjev i čita njihove rezultate. Dostupno samo u načinu s jednim korisnikom.',
+        skills: {
+          create: {
+            title: "Stvori zakazani zadatak",
+            description:
+              "Stvori novi zadatak koji pokreće upit prema rasporedu",
+          },
+          read: {
+            title: "Čitaj zakazane zadatke",
+            description:
+              "Izlistaj zadatke i pročitaj rezultate njihovih izvođenja",
+          },
+          run: {
+            title: "Pokreni zakazani zadatak",
+            description: "Pokreni zadatak odmah, izvan njegova rasporeda",
+          },
+        },
       },
       filesystem: {
         title: "Pristup datotečnom sustavu",
@@ -2195,6 +2211,10 @@ const TRANSLATIONS = {
         spreadsheet: "Proračunska tablica",
         generic: "Datoteka",
       },
+    },
+    runCard: {
+      title: "Izvođenje zakazanog zadatka",
+      viewRun: "Pregledaj izvođenje",
     },
   },
   imageGeneration: {

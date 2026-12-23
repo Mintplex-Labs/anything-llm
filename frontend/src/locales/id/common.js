@@ -410,9 +410,24 @@ const TRANSLATIONS = {
           "Aktifkan agen Anda untuk dapat memanfaatkan SQL untuk menjawab pertanyaan Anda dengan menghubungkan ke berbagai penyedia basis data SQL.",
       },
       scheduledJob: {
-        title: "Buat pekerjaan terjadwal",
+        title: "Pekerjaan Terjadwal",
         description:
-          'Izinkan agen untuk membuat Pekerjaan Terjadwal berulang dari obrolan (mis. "setiap hari kerja jam 9 pagi ringkas kotak masuk saya dan emailkan ke saya"). Hanya tersedia dalam mode pengguna tunggal.',
+          'Izinkan agen untuk membuat Pekerjaan Terjadwal berulang dari obrolan (mis. "setiap hari kerja jam 9 pagi ringkas kotak masuk saya dan emailkan ke saya"), menjalankannya sesuai permintaan, dan membaca hasilnya. Hanya tersedia dalam mode pengguna tunggal.',
+        skills: {
+          create: {
+            title: "Buat Pekerjaan Terjadwal",
+            description:
+              "Buat pekerjaan baru yang menjalankan prompt sesuai jadwal",
+          },
+          read: {
+            title: "Baca Pekerjaan Terjadwal",
+            description: "Tampilkan daftar pekerjaan dan baca hasil prosesnya",
+          },
+          run: {
+            title: "Jalankan Pekerjaan Terjadwal",
+            description: "Jalankan pekerjaan saat itu juga, di luar jadwalnya",
+          },
+        },
       },
       filesystem: {
         title: "Akses Sistem Berkas",
@@ -2197,6 +2212,10 @@ const TRANSLATIONS = {
         spreadsheet: "Spreadsheet",
         generic: "Berkas",
       },
+    },
+    runCard: {
+      title: "Proses pekerjaan terjadwal",
+      viewRun: "Lihat proses",
     },
   },
   imageGeneration: {

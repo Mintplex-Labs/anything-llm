@@ -782,9 +782,23 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Loo planeeritud ülesandeid",
+        title: "Planeeritud tööd",
         description:
-          'Lase esindajal luua korduvad, planeeritud ülesanded vestluse kaudu (nt " iga tööpäeva kell 9 kokkuvõta minu postkasti ja saada mulle e-posti"). Saadav ainult ühe kasutaja režiimis.',
+          'Lase esindajal luua korduvad, planeeritud ülesanded vestluse kaudu (nt " iga tööpäeva kell 9 kokkuvõta minu postkasti ja saada mulle e-posti"), käivitada neid nõudmisel ja lugeda nende tulemusi. Saadav ainult ühe kasutaja režiimis.',
+        skills: {
+          create: {
+            title: "Loo planeeritud töö",
+            description: "Loo uus töö, mis käivitab prompti ajakava alusel",
+          },
+          read: {
+            title: "Loe planeeritud töid",
+            description: "Kuva tööde loend ja loe nende käivituste tulemusi",
+          },
+          run: {
+            title: "Käivita planeeritud töö",
+            description: "Käivita töö kohe, väljaspool selle ajakava",
+          },
+        },
       },
       generateImage: {
         title: "Loo pildid",
@@ -1977,6 +1991,10 @@ const TRANSLATIONS = {
       timed_out: "Aja täitunud",
       running: "Jooksmine",
       queued: "Ootel",
+    },
+    runCard: {
+      title: "Planeeritud töö käivitus",
+      viewRun: "Vaata käivitust",
     },
   },
   "model-router": {
