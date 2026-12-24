@@ -182,7 +182,9 @@ async function chatSync({
   // Build the messages for the LLM. The oldest chat history is dropped when
   // the prompt would not leave room for a response.
   const messages = await LLMConnector.compressMessages({
-    systemPrompt: systemPrompt ?? (await chatPrompt(workspace)),
+    systemPrompt:
+      systemPrompt ??
+      (await chatPrompt(workspace, null, { prompt: String(prompt) })),
     userPrompt: String(prompt),
     contextTexts,
     chatHistory: history,
@@ -438,7 +440,9 @@ async function streamChat({
   // Build the messages for the LLM. The oldest chat history is dropped when
   // the prompt would not leave room for a response.
   const messages = await LLMConnector.compressMessages({
-    systemPrompt: systemPrompt ?? (await chatPrompt(workspace)),
+    systemPrompt:
+      systemPrompt ??
+      (await chatPrompt(workspace, null, { prompt: String(prompt) })),
     userPrompt: String(prompt),
     contextTexts,
     chatHistory: history,
