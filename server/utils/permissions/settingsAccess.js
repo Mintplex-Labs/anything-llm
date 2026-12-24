@@ -21,6 +21,7 @@ const AGENT_SETTINGS = [
   "disabled_context_search_skills",
   "disabled_filesystem_skills",
   "disabled_create_files_skills",
+  "disabled_scheduled_jobs_skills",
   "disabled_gmail_skills",
   "gmail_agent_config",
   "disabled_google_calendar_skills",

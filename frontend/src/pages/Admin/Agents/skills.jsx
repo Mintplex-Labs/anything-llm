@@ -9,6 +9,7 @@ import CreateFileSkillPanel from "./CreateFileSkillPanel";
 import GMailSkillPanel from "./GMailSkillPanel";
 import GoogleCalendarSkillPanel from "./GoogleCalendarSkillPanel";
 import OutlookSkillPanel from "./OutlookSkillPanel";
+import ScheduledJobsSkillPanel from "./ScheduledJobsSkillPanel";
 import {
   MagnifyingGlass,
   File,
@@ -127,11 +128,11 @@ export const getConfigurableSkills = (
     component: AgentSQLConnectorSelection,
     skill: "sql-agent",
   },
-  "create-scheduled-job": {
+  "scheduled-jobs-agent": {
     title: t("agent.skill.scheduledJob.title"),
     description: t("agent.skill.scheduledJob.description"),
-    component: GenericSkillPanel,
-    skill: "create-scheduled-job",
+    component: ScheduledJobsSkillPanel,
+    skill: "scheduled-jobs-agent",
     icon: CalendarCheck,
     image: ScheduledJobsImage,
     mode: ["singleUserOnly"],

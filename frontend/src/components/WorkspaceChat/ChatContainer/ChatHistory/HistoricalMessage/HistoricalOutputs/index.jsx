@@ -2,6 +2,7 @@ import { memo } from "react";
 import FileDownloadCard from "../../FileDownloadCard";
 import ImageGenerationCard from "../../ImageGenerationCard";
 import ScheduledJobCreatedCard from "../../ScheduledJobCreatedCard";
+import ScheduledJobRunCard from "../../ScheduledJobRunCard";
 
 function HistoricalOutputs({ outputs = [] }) {
   if (!outputs || outputs.length === 0) return null;
@@ -15,6 +16,8 @@ function HistoricalOutputs({ outputs = [] }) {
           return <ImageGenerationCard key={key} props={cardProps} />;
         if (output.type === "scheduledJobCreated")
           return <ScheduledJobCreatedCard key={key} props={cardProps} />;
+        if (output.type === "scheduledJobRun")
+          return <ScheduledJobRunCard key={key} props={cardProps} />;
         return <FileDownloadCard key={key} props={cardProps} />;
       })}
     </div>

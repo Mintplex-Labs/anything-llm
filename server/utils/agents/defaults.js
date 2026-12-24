@@ -15,7 +15,7 @@ const DEFAULT_SKILLS = [
 ];
 
 // Skills that must never be injected when the instance is running in multi-user mode.
-const SINGLE_USER_ONLY_SKILLS = new Set(["create-scheduled-job"]);
+const SINGLE_USER_ONLY_SKILLS = new Set(["scheduled-jobs-agent"]);
 
 /**
  * Configuration for agent skills that require availability checks and disabled sub-skill lists.
@@ -46,6 +46,10 @@ const SKILL_FILTER_CONFIG = {
     getAvailability: async () =>
       require("./aibitat/plugins/google-calendar/lib").GoogleCalendarBridge.isToolAvailable(),
     disabledSettingKey: "disabled_google_calendar_skills",
+  },
+  "scheduled-jobs-agent": {
+    getAvailability: () => true,
+    disabledSettingKey: "disabled_scheduled_jobs_skills",
   },
 };
 

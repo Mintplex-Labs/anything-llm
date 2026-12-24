@@ -173,7 +173,7 @@ function shiftWeekdayField(dow, dayShift) {
 
 /**
  * Move every run of a 5-field cron expression by a number of minutes. Mirrors
- * shiftCron in server/utils/agents/aibitat/plugins/create-scheduled-job/cronUtils.js.
+ * shiftCron in server/utils/agents/aibitat/plugins/scheduled-jobs/cronUtils.js.
  *
  * Returns null when no single expression has the moved runs: the moved
  * minute and hour values no longer combine into exactly the moved runs, or

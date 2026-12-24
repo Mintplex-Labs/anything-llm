@@ -6,6 +6,7 @@ const setupTelemetry = require("../telemetry");
 const eagerLoadContextWindows = require("./eagerLoadContextWindows");
 const markOnboarded = require("./markOnboarded");
 const migrateWebBrowsingToDefault = require("./migrateWebBrowsingToDefault");
+const migrateScheduledJobsSkill = require("./migrateScheduledJobsSkill");
 const { PushNotifications } = require("../PushNotifications");
 const { TelegramBotService } = require("../telegramBot");
 
@@ -34,6 +35,7 @@ function bootSSL(app, port = 3001) {
       .listen(port, async () => {
         await migrateWebBrowsingToDefault(); // must run before markOnboarded() so a fresh instance is not mistaken for an existing one.
         await markOnboarded();
+        await migrateScheduledJobsSkill();
         await setupTelemetry();
         new CommunicationKey(true);
         new EncryptionManager();
@@ -68,6 +70,7 @@ function bootHTTP(app, port = 3001) {
     .listen(port, async () => {
       await migrateWebBrowsingToDefault(); // must run before markOnboarded() so a fresh instance is not mistaken for an existing one.
       await markOnboarded();
+      await migrateScheduledJobsSkill();
       await setupTelemetry();
       new CommunicationKey(true);
       new EncryptionManager();
