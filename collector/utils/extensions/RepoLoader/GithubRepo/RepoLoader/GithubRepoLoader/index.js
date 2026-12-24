@@ -280,7 +280,7 @@ class GithubRepoLoader {
 
   /**
    * Binary files are always ignored. ignorePaths, when set, take precedence over ignoreFiles.
-   * A folder matched by ignorePaths is ignored as a whole, so it is not listed.
+   * Folders matched by ignorePaths are skipped entirely, so their contents are never fetched.
    * @param {string} path
    * @param {string} fileType - "file" | "dir" | "symlink" | "submodule"
    * @returns {boolean}
@@ -290,7 +290,7 @@ class GithubRepoLoader {
       return true;
     }
     if (this.ignore !== undefined) {
-      // The trailing slash lets folder-only patterns such as "docs/" match.
+      // Folders get a trailing slash so folder-only patterns such as "docs/" match them.
       return this.ignore.ignores(fileType === "dir" ? `${path}/` : path);
     }
     return (
