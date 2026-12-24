@@ -2,11 +2,13 @@ const fs = require("fs/promises");
 const os = require("os");
 const path = require("path");
 
-const filesystem = require(path.resolve(
-  __dirname,
-  "../../../../../..",
-  "utils/agents/aibitat/plugins/filesystem/lib.js"
-));
+const filesystem = require(
+  path.resolve(
+    __dirname,
+    "../../../../../..",
+    "utils/agents/aibitat/plugins/filesystem/lib.js"
+  )
+);
 
 // fs.realpath fails with errors like EISDIR on every directory of some
 // filesystems (e.g. Windows RAM drives mounted with OSFMount), even though the
@@ -22,12 +24,15 @@ describe("FilesystemManager.validatePath when fs.realpath fails", () => {
     );
 
   const enoentError = (p) =>
-    Object.assign(new Error(`ENOENT: no such file or directory, realpath '${p}'`), {
-      code: "ENOENT",
-      errno: -2,
-      syscall: "realpath",
-      path: p,
-    });
+    Object.assign(
+      new Error(`ENOENT: no such file or directory, realpath '${p}'`),
+      {
+        code: "ENOENT",
+        errno: -2,
+        syscall: "realpath",
+        path: p,
+      }
+    );
 
   beforeAll(async () => {
     await filesystem.ensureInitialized();
@@ -60,7 +65,7 @@ describe("FilesystemManager.validatePath when fs.realpath fails", () => {
     const dir = path.join(allowedRoot, "validatepath-jest", "with-symlink");
     await fs.mkdir(dir, { recursive: true });
     const link = path.join(dir, "escape");
-    await fs.symlink(outsideDir, link);
+    await fs.symlink(outsideDir, link, "dir");
 
     jest.spyOn(fs, "realpath").mockRejectedValue(eisdirError(link));
 
@@ -130,14 +135,14 @@ describe("FilesystemManager.validatePath when fs.realpath fails", () => {
     const dir = path.join(allowedRoot, "validatepath-jest", "real-symlink");
     await fs.mkdir(dir, { recursive: true });
     const link = path.join(dir, "escape");
-    await fs.symlink(outsideDir, link);
+    await fs.symlink(outsideDir, link, "dir");
 
     await expect(filesystem.validatePath(link)).rejects.toThrow(
       /symlink target outside allowed directories/
     );
   });
 
-  test("missing child under a symlinked parent still denies outside parents", async () => {
+  test("missing child under a symlinked parent is denied with the outside-parent error", async () => {
     const dir = path.join(allowedRoot, "validatepath-jest", "parent-symlink");
     await fs.mkdir(dir, { recursive: true });
     const link = path.join(dir, "escape");
