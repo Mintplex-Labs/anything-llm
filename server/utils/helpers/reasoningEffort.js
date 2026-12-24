@@ -210,6 +210,8 @@ function reasoningParams(provider, effort = null, model = null) {
       if (toggle)
         return { thinking: { type: effort === "on" ? "enabled" : "disabled" } };
       return { thinking: { type: "enabled" }, reasoning_effort: effort };
+    case "privatemode":
+      return { reasoning_effort: effort === "off" ? "none" : effort };
     default:
       return {};
   }

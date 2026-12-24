@@ -1026,6 +1026,7 @@ const SystemSettings = {
 
       // Privatemode Keys
       PrivateModeBasePath: process.env.PRIVATEMODE_LLM_BASE_PATH,
+      PrivateModeApiKey: !!process.env.PRIVATEMODE_LLM_API_KEY,
       PrivateModeModelPref: process.env.PRIVATEMODE_LLM_MODEL_PREF,
 
       // SambaNova Keys

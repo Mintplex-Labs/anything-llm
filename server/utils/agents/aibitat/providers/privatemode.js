@@ -8,32 +8,46 @@ const {
   temperatureParam,
 } = require("./helpers/tooled.js");
 const { RetryError } = require("../error.js");
+const { reasoningParams } = require("../../../helpers/reasoningEffort");
 const { PrivatemodeLLM } = require("../../../AiProviders/privatemode/index.js");
 
 /**
  * The agent provider for the Privatemode provider.
  */
-class PrivatemodelProvider extends InheritMultiple([Provider, UnTooled]) {
+class PrivatemodeProvider extends InheritMultiple([Provider, UnTooled]) {
   model;
 
   constructor(config = {}) {
-    const { model = process.env.PRIVATEMODE_LLM_MODEL_PREF } = config;
+    const {
+      model = process.env.PRIVATEMODE_LLM_MODEL_PREF,
+      reasoningEffort = null,
+    } = config;
     super();
     this.providerTag = "privatemode";
     const client = new OpenAI({
       baseURL: PrivatemodeLLM.parseBasePath(
         process.env.PRIVATEMODE_LLM_BASE_PATH
       ),
-      apiKey: null,
+      apiKey: process.env.PRIVATEMODE_LLM_API_KEY ?? null,
     });
 
     this._client = client;
     this.model = model;
+    this.reasoningEffort = reasoningEffort;
     this.verbose = true;
   }
 
   get client() {
     return this._client;
+  }
+
+  /**
+   * The reasoning portion of the request body. The effort is validated against
+   * the model before the provider is built, so it only needs mapping here.
+   * @returns {object}
+   */
+  get reasoningConfig() {
+    return reasoningParams("privatemode", this.reasoningEffort, this.model);
   }
 
   get supportsAgentStreaming() {
@@ -45,6 +59,7 @@ class PrivatemodelProvider extends InheritMultiple([Provider, UnTooled]) {
       .create({
         model: this.model,
         ...temperatureParam(this.temperature),
+        ...this.reasoningConfig,
         messages,
         user: this.executingUserId,
       })
@@ -64,6 +79,7 @@ class PrivatemodelProvider extends InheritMultiple([Provider, UnTooled]) {
     return await this.client.chat.completions.create({
       model: this.model,
       ...temperatureParam(this.temperature),
+      ...this.reasoningConfig,
       stream: true,
       messages,
       user: this.executingUserId,
@@ -162,4 +178,4 @@ class PrivatemodelProvider extends InheritMultiple([Provider, UnTooled]) {
   }
 }
 
-module.exports = PrivatemodelProvider;
+module.exports = PrivatemodeProvider;
