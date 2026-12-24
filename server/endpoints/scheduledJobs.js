@@ -154,8 +154,8 @@ function scheduledJobEndpoints(app) {
           errorMessage = "Schedule is required";
         } else if (!ScheduledJob.isValidCron(schedule)) {
           errorMessage = "Invalid cron expression";
-        } else if (tools?.length > 0 && !Array.isArray(tools)) {
-          errorMessage = "Tools must be an array";
+        } else if (!ScheduledJob.isValidTools(tools)) {
+          errorMessage = "Tools must be an array of strings";
         }
         if (errorMessage)
           return response.status(400).json({
@@ -227,7 +227,14 @@ function scheduledJobEndpoints(app) {
 
         if (name !== undefined) updates.name = String(name).trim();
         if (prompt !== undefined) updates.prompt = String(prompt).trim();
-        if (tools !== undefined) updates.tools = tools;
+        if (tools !== undefined) {
+          if (!ScheduledJob.isValidTools(tools)) {
+            return response
+              .status(400)
+              .json({ job: null, error: "Tools must be an array of strings" });
+          }
+          updates.tools = tools;
+        }
         if (enabled !== undefined) updates.enabled = Boolean(enabled);
         if (schedule !== undefined) {
           if (!ScheduledJob.isValidCron(schedule)) {
