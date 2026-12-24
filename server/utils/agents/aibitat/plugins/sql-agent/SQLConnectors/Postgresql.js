@@ -1,5 +1,19 @@
 const pgSql = require("pg");
 
+// date and timestamp have no time zone, but pg parses them as midnight/local time
+// on this server, so the day can change once the rows are serialized as UTC.
+// Read them (and their arrays) as text instead. timestamptz keeps its own parser.
+const PARSE_AS = {
+  1082: 25, // date -> text
+  1114: 25, // timestamp -> text
+  1182: 1009, // date[] -> text[]
+  1115: 1009, // timestamp[] -> text[]
+};
+const types = {
+  getTypeParser: (oid, format) =>
+    pgSql.types.getTypeParser(PARSE_AS[oid] ?? oid, format),
+};
+
 class PostgresSQLConnector {
   #connected = false;
   constructor(
@@ -13,6 +27,7 @@ class PostgresSQLConnector {
     this.schema = config.schema || "public";
     this._client = new pgSql.Client({
       connectionString: this.connectionString,
+      types,
     });
   }
 
