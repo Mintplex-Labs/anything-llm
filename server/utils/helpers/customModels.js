@@ -463,7 +463,7 @@ async function getGroqSTTModels(_apiKey = null) {
   ).filter((model) => model.id.includes("whisper"));
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.GROQ_STT_API_KEY = apiKey;
+  if (models.length > 0 && !!apiKey) process.env.STT_GROQ_API_KEY = apiKey;
   return { models, error: null };
 }
 
