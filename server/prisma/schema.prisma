@@ -210,6 +210,7 @@ model workspace_chats {
   user_id        Int?
   thread_id      Int? // No relation to prevent whole table migration
   api_session_id String? // String identifier for only the dev API to partition chats in any mode.
+  forked         Boolean  @default(false) // Copy of a prior chat made by the thread fork endpoint, not a message the user sent.
   createdAt      DateTime @default(now())
   lastUpdatedAt  DateTime @default(now())
   feedbackScore   Boolean?

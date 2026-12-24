@@ -438,6 +438,7 @@ const User = {
     const { WorkspaceChats } = require("./workspaceChats");
     const currentChatCount = await WorkspaceChats.count({
       user_id: user.id,
+      forked: false, // Copies made by thread forks are not messages the user sent.
       createdAt: {
         gte: new Date(new Date() - 24 * 60 * 60 * 1000), // 24 hours
       },
