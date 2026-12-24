@@ -2367,6 +2367,11 @@ const TRANSLATIONS = {
         description:
           "Carica e incorpora documenti nella base di conoscenza di un'area di lavoro, rimuovili e usa i connettori dati. La libreria dei documenti è condivisa, quindi questo ruolo vede ogni documento caricato sull'istanza.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Gestisci utenti",
         description:

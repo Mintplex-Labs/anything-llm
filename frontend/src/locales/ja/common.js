@@ -2304,6 +2304,11 @@ const TRANSLATIONS = {
         description:
           "ワークスペースのナレッジベースにドキュメントをアップロードして埋め込み、削除し、データコネクタを使用します。ドキュメントライブラリは共有されるため、このロールはインスタンス上のアップロード済みのすべてのドキュメントを見ることができます。",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "ユーザーを管理",
         description:

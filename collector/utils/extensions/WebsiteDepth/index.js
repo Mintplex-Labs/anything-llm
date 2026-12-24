@@ -254,12 +254,15 @@ async function bulkScrapePages(links, outFolderPath) {
         token_count_estimate: tokenizeString(content),
       };
 
-      writeToServerDocuments({
+      const doc = writeToServerDocuments({
         data,
         filename: `${slugify(filename)}-${data.id}`,
         destinationOverride: outFolderPath,
       });
-      scrapedData.push(data);
+      scrapedData.push({
+        ...data,
+        ...(doc?.location ? { location: doc.location } : {}),
+      });
 
       console.log(`Successfully scraped ${link}.`);
     } catch (error) {

@@ -56,6 +56,7 @@ class DrupalWiki {
     this.baseUrl = baseUrl;
     this.accessToken = accessToken;
     this.storagePath = this.#prepareStoragePath(baseUrl);
+    this.storedDocpaths = [];
   }
 
   /**
@@ -207,11 +208,12 @@ class DrupalWiki {
     console.log(
       `[DrupalWiki Loader]: Saving page '${page.title}' (${page.id}) to '${this.storagePath}/${fileName}'`
     );
-    writeToServerDocuments({
+    const stored = writeToServerDocuments({
       data,
       filename: fileName,
       destinationOverride: this.storagePath,
     });
+    if (stored?.location) this.storedDocpaths.push(stored.location);
   }
 
   /**

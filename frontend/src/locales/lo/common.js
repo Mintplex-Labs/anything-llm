@@ -2211,6 +2211,11 @@ const TRANSLATIONS = {
         description:
           "ອັບໂຫລດ ແລະ embed ເອກະສານເຂົ້າໃນຖານຄວາມຮູ້ຂອງພື້ນທີ່ເຮັດວຽກ, ລຶບເອກະສານ ແລະ ນຳໃຊ້ data connector. ຄັງເອກະສານຖືກແບ່ງປັນກັນ ດັ່ງນັ້ນບົດບາດນີ້ຈະເຫັນເອກະສານທີ່ອັບໂຫລດທັງໝົດໃນລະບົບ.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "ຈັດການຜູ້ໃຊ້",
         description:

@@ -2344,6 +2344,11 @@ const TRANSLATIONS = {
         description:
           "Încarcă și încorporează documente în baza de cunoștințe a unui spațiu de lucru, le elimină și folosește conectorii de date. Biblioteca de documente este comună, deci acest rol vede fiecare document încărcat pe instanță.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Gestionează utilizatorii",
         description:

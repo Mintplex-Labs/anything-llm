@@ -2269,6 +2269,11 @@ const TRANSLATIONS = {
         description:
           "워크스페이스의 지식 베이스에 문서를 업로드하고 임베드하며, 문서를 삭제하고 데이터 커넥터를 사용합니다. 문서 라이브러리는 공유되므로 이 역할은 인스턴스에 업로드된 모든 문서를 볼 수 있습니다.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "사용자 관리",
         description:

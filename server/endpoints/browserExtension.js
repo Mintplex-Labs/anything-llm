@@ -3,6 +3,7 @@ const { Workspace } = require("../models/workspace");
 const { WorkspaceThread } = require("../models/workspaceThread");
 const { BrowserExtensionApiKey } = require("../models/browserExtensionApiKey");
 const { Document } = require("../models/documents");
+const { DocumentUpload } = require("../models/documentUploads");
 const {
   validBrowserExtensionApiKey,
 } = require("../utils/middleware/validBrowserExtensionApiKey");
@@ -140,6 +141,7 @@ function browserExtensionEndpoints(app) {
           return;
         }
 
+        await DocumentUpload.record(documents[0].location, user?.id);
         const { failedToEmbed = [], errors = [] } = await Document.addDocuments(
           workspace,
           [documents[0].location],
@@ -169,17 +171,23 @@ function browserExtensionEndpoints(app) {
     async (request, response) => {
       try {
         const { textContent, metadata } = reqBody(request);
+        const user = await userFromSession(request, response);
         const Collector = new CollectorApi();
-        const { success, reason } = await Collector.processRawText(
-          textContent,
-          metadata
-        );
+        const {
+          success,
+          reason,
+          documents = [],
+        } = await Collector.processRawText(textContent, metadata);
 
         if (!success) {
           response.status(500).json({ success: false, error: reason });
           return;
         }
 
+        await DocumentUpload.recordMany(
+          documents.map((doc) => doc.location),
+          user?.id
+        );
         await Telemetry.sendTelemetry("browser_extension_upload_content");
         response.status(200).json({ success: true });
       } catch (error) {

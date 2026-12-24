@@ -2339,6 +2339,11 @@ const TRANSLATIONS = {
         description:
           "Przesyłanie dokumentów i osadzanie ich w bazie wiedzy obszaru roboczego, usuwanie ich i korzystanie z konektorów danych. Biblioteka dokumentów jest wspólna, więc ta rola widzi wszystkie przesłane dokumenty w instancji.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Zarządzanie użytkownikami",
         description:

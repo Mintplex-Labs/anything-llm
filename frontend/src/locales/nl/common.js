@@ -2339,6 +2339,11 @@ const TRANSLATIONS = {
         description:
           "Documenten uploaden en in de kennisbank van een werkruimte inbedden, ze verwijderen en datconnectors gebruiken. De documentbibliotheek is gedeeld, dus deze rol ziet elk geüpload document op de instantie.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Gebruikers beheren",
         description:

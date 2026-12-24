@@ -2303,6 +2303,11 @@ const TRANSLATIONS = {
         description:
           "ورک اسپیس کی نالج بیس میں دستاویزات اپلوڈ اور ایمبیڈ کریں، انہیں ہٹائیں اور ڈیٹا کنیکٹرز استعمال کریں۔ دستاویز لائبریری مشترک ہے، اس لیے یہ رول انسٹنس پر اپلوڈ کی گئی ہر دستاویز دیکھتا ہے۔",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "صارفین کا انتظام",
         description:

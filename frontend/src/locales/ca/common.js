@@ -2345,6 +2345,11 @@ const TRANSLATIONS = {
         description:
           "Puja i incrusta documents a la base de coneixement d'un espai de treball, els elimina i usa connectors de dades. La biblioteca de documents és compartida, de manera que aquest rol veu tots els documents pujats a la instància.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Gestiona usuaris",
         description:

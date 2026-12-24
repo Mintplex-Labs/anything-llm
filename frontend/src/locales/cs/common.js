@@ -2312,6 +2312,11 @@ const TRANSLATIONS = {
         description:
           "Nahrávat a vkládat dokumenty do znalostní báze pracovního prostoru, odebírat je a používat konektory dat. Knihovna dokumentů je sdílená, takže tato role vidí každý nahraný dokument v instanci.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Spravovat uživatele",
         description:

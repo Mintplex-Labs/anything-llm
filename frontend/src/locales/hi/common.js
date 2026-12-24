@@ -2293,6 +2293,11 @@ const TRANSLATIONS = {
         description:
           "किसी वर्कस्पेस के नॉलेज बेस में दस्तावेज़ अपलोड और एम्बेड करें, उन्हें हटाएँ और डेटा कनेक्टर उपयोग करें। दस्तावेज़ लाइब्रेरी साझा है, इसलिए यह भूमिका इंस्टेंस पर अपलोड किए गए हर दस्तावेज़ को देखती है।",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "उपयोगकर्ता प्रबंधित करें",
         description:

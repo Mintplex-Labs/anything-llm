@@ -2310,6 +2310,11 @@ const TRANSLATIONS = {
         description:
           "Učitava i ugrađuje dokumente u bazu znanja radnog prostora, uklanja ih i koristi konektore podataka. Knjižnica dokumenata je zajednička, pa ova uloga vidi svaki učitani dokument na instanci.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Upravljanje korisnicima",
         description:

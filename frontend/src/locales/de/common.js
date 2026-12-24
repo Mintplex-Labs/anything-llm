@@ -2362,6 +2362,11 @@ const TRANSLATIONS = {
         description:
           "Dokumente in die Wissensdatenbank eines Workspaces hochladen und einbetten, sie entfernen und Datenconnectors verwenden. Die Dokumentbibliothek ist gemeinsam genutzt, daher sieht diese Rolle jedes hochgeladene Dokument der Instanz.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Benutzer verwalten",
         description:

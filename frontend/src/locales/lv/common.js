@@ -2329,6 +2329,11 @@ const TRANSLATIONS = {
         description:
           "Augšupielādēt un ievietot dokumentus darba telpas zināšanu bāzē, noņemt tos un izmantot datu savienotājus. Dokumentu bibliotēka ir kopīga, tāpēc šī loma redz visus instancē augšupielādētos dokumentus.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Pārvaldīt lietotājus",
         description:

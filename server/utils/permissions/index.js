@@ -51,6 +51,8 @@ const PERMISSIONS = Object.freeze({
   documentsAttach: "documents.attach",
   /** Upload, embed, organize and remove documents, and use data connectors. */
   documentsManage: "documents.manage",
+  /** See and manage every document in the library. */
+  documentsViewAll: "documents.viewAll",
   /** Create, edit, suspend and delete users. */
   usersManage: "users.manage",
   /** Create and deactivate invites. */
