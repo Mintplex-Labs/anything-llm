@@ -834,6 +834,9 @@ function workspaceEndpoints(app) {
             user_id: user?.id,
             thread_id: newThread.id,
             createdAt: chat.createdAt,
+            // Forked copies are not new messages the user sent, so they are
+            // flagged to stay out of the daily message limit count.
+            forked: true,
           };
         });
         await WorkspaceChats.bulkCreate(chatsData);
