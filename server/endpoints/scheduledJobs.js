@@ -11,6 +11,20 @@ const { Telemetry } = require("../models/telemetry");
 // grab that reference once and reuse it across handlers.
 const backgroundService = new BackgroundService();
 
+/**
+ * Tools are stored as a JSON array of tool IDs. Any other shape (an object,
+ * number, string or an array with non-string entries) is stored as-is and
+ * crashes the job runner when it expands the tool overrides.
+ * @param {*} tools
+ * @returns {boolean}
+ */
+function isValidTools(tools) {
+  if (tools === undefined || tools === null) return true;
+  return (
+    Array.isArray(tools) && tools.every((tool) => typeof tool === "string")
+  );
+}
+
 function scheduledJobEndpoints(app) {
   if (!app) return;
 
@@ -154,8 +168,8 @@ function scheduledJobEndpoints(app) {
           errorMessage = "Schedule is required";
         } else if (!ScheduledJob.isValidCron(schedule)) {
           errorMessage = "Invalid cron expression";
-        } else if (tools?.length > 0 && !Array.isArray(tools)) {
-          errorMessage = "Tools must be an array";
+        } else if (!isValidTools(tools)) {
+          errorMessage = "Tools must be an array of strings";
         }
         if (errorMessage)
           return response.status(400).json({
@@ -227,7 +241,15 @@ function scheduledJobEndpoints(app) {
 
         if (name !== undefined) updates.name = String(name).trim();
         if (prompt !== undefined) updates.prompt = String(prompt).trim();
-        if (tools !== undefined) updates.tools = tools;
+        if (tools !== undefined) {
+          if (!isValidTools(tools)) {
+            return response.status(400).json({
+              job: null,
+              error: "Tools must be an array of strings",
+            });
+          }
+          updates.tools = tools;
+        }
         if (enabled !== undefined) updates.enabled = Boolean(enabled);
         if (schedule !== undefined) {
           if (!ScheduledJob.isValidCron(schedule)) {
