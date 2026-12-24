@@ -1528,6 +1528,7 @@ class OutlookBridge {
     }
 
     const profileResult = await this.request("/me?$select=displayName,mail");
+    if (!profileResult.success) return profileResult;
 
     return {
       success: true,
