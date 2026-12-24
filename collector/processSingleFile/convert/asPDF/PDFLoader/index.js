@@ -1,6 +1,28 @@
 const fs = require("fs").promises;
 const { filledFields } = require("./formFields");
 
+/**
+ * Whether two text runs on one line are far enough apart to be separate words,
+ * as table cells are. Runs that touch, as around a font change, are not.
+ * @param {{str: string, width: number, height: number, transform: number[]}} prev
+ * @param {{str: string, width: number, height: number, transform: number[]}} item
+ * @returns {boolean}
+ */
+function hasGap(prev, item) {
+  if (!item.str) return false;
+  if (/\s$/.test(prev.str) || /^\s/.test(item.str)) return false;
+  const [prevLeft, prevRight] = span(prev);
+  const [left, right] = span(item);
+  const gap = Math.max(left - prevRight, prevLeft - right);
+  return gap > 0.15 * Math.max(prev.height, item.height);
+}
+
+// Upside-down text runs leftwards from its origin.
+function span({ transform, width }) {
+  const end = transform[4] + (transform[0] < 0 ? -width : width);
+  return [Math.min(transform[4], end), Math.max(transform[4], end)];
+}
+
 class PDFLoader {
   constructor(filePath, { splitPages = true } = {}) {
     this.filePath = filePath;
@@ -35,15 +57,19 @@ class PDFLoader {
       }
 
       let lastY;
+      let last;
       const textItems = [];
       for (const item of content.items) {
         if ("str" in item) {
           if (lastY === item.transform[5] || !lastY) {
-            textItems.push(item.str);
+            textItems.push(
+              last && hasGap(last, item) ? ` ${item.str}` : item.str
+            );
           } else {
             textItems.push(`\n${item.str}`);
           }
           lastY = item.transform[5];
+          if (item.str) last = item;
         }
       }
 
