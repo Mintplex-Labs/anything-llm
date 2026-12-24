@@ -189,12 +189,17 @@ async function asXlsx({
 function processSheet(sheet) {
   try {
     const { name, data } = sheet;
-    const content = convertToCSV(data);
-
-    if (!content?.length) {
+    // A sheet with formatted but empty cells still has a range, so it parses
+    // as rows that hold no values. Those are skipped like a sheet with no rows.
+    const hasValues = data.some((row) =>
+      row.some((cell) => cell !== null && cell !== undefined && cell !== "")
+    );
+    if (!hasValues) {
       console.log(`Sheet "${name}" is empty. Skipping.`);
       return null;
     }
+
+    const content = convertToCSV(data);
 
     console.log(`-- Processing sheet: ${name} --`);
     return {
