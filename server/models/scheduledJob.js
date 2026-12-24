@@ -100,8 +100,25 @@ const ScheduledJob = {
     }
   },
 
+  /**
+   * Tools are stored as a JSON array of tool IDs and later passed to the
+   * agent runner, which calls flatMap/includes on them. Anything that is
+   * not an array of strings must be rejected here instead of being stored
+   * and crashing every run of the job.
+   * @param {any} tools
+   * @returns {boolean}
+   */
+  isValidTools: function (tools) {
+    if (tools === null || tools === undefined) return true;
+    return (
+      Array.isArray(tools) && tools.every((tool) => typeof tool === "string")
+    );
+  },
+
   create: async function ({ name, prompt, tools = null, schedule } = {}) {
     try {
+      if (!this.isValidTools(tools))
+        return { job: null, error: "Tools must be an array of strings" };
       const nextRunAt = this.computeNextRunAt(schedule);
       const job = await prisma.scheduled_jobs.create({
         data: {
@@ -121,6 +138,11 @@ const ScheduledJob = {
 
   update: async function (id, data = {}) {
     try {
+      if (
+        data.hasOwnProperty("tools") &&
+        !this.isValidTools(data.tools)
+      )
+        return { job: null, error: "Tools must be an array of strings" };
       const updates = {};
       for (const key of this.writable) {
         if (data.hasOwnProperty(key)) {
@@ -334,13 +356,9 @@ const ScheduledJob = {
       !outlookConfig.clientSecret ||
       !outlookConfig.accessToken;
 
-    // Default skills (always available)
+    // Default skills (always available). Context search is left out: it searches a
+    // workspace and saves to it, and a scheduled job has no workspace.
     const DEFAULT_SKILLS = [
-      {
-        id: "rag-memory",
-        name: "RAG Memory",
-        description: "Recall and cite information from embedded documents",
-      },
       {
         id: "document-summarizer",
         name: "Document Summarizer",
