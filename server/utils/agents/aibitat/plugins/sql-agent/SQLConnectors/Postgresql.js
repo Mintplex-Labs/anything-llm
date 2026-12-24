@@ -2,9 +2,8 @@ const pgSql = require("pg");
 
 /**
  * Type OIDs that are parsed as another type.
- * date and timestamp have no time zone, but pg parses them as midnight/local time
- * on this server, so the day can change once the rows are serialized as UTC.
- * They (and their arrays) are read as text instead. timestamptz keeps its own parser.
+ * date and timestamp columns (and their arrays) have no time zone, so they are
+ * returned as the text the database sent.
  * @type {Record<number, number>}
  */
 const PARSE_AS = {

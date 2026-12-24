@@ -24,8 +24,8 @@ class MySQLConnector {
   async connect() {
     this._client = await mysql.createConnection({
       uri: this.connectionString,
-      // DATE and DATETIME have no time zone. Parsed as a JS Date they are read in
-      // this server's zone, so the day can change once serialized as UTC.
+      // DATE and DATETIME have no time zone, so they are returned as the text
+      // the database sent.
       dateStrings: ["DATE", "DATETIME"],
     });
     this.#connected = true;
