@@ -745,9 +745,23 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "创建计划任务",
+        title: "计划好的任务",
         description:
-          "允许代理人根据聊天内容创建重复的计划任务（例如，“每天工作日的早上9点，总结我的收件箱并发送邮件给我”）。仅适用于单用户模式。",
+          "允许代理人根据聊天内容创建重复的计划任务（例如，“每天工作日的早上9点，总结我的收件箱并发送邮件给我”），按需运行这些任务并读取其结果。仅适用于单用户模式。",
+        skills: {
+          create: {
+            title: "创建计划任务",
+            description: "创建一个按计划运行提示的新任务",
+          },
+          read: {
+            title: "读取计划任务",
+            description: "列出任务并读取其运行结果",
+          },
+          run: {
+            title: "运行计划任务",
+            description: "不按计划，立即运行任务",
+          },
+        },
       },
       generateImage: {
         title: "生成图像",
@@ -1902,6 +1916,10 @@ const TRANSLATIONS = {
       timed_out: "超时",
       running: "跑步",
       queued: "排队",
+    },
+    runCard: {
+      title: "计划任务运行",
+      viewRun: "查看运行记录",
     },
   },
   "model-router": {

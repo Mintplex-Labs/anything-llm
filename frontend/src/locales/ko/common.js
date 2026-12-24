@@ -771,9 +771,23 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "일정 기반 작업 생성",
+        title: "예정된 작업",
         description:
-          '대행자가 채팅을 통해 반복적인 예약 작업을 생성할 수 있도록 합니다(예: "매주 평일 오전 9시에 받은 이메일을 요약하여 제 이메일 주소로 보내기"). 단독 사용자 모드에서만 사용 가능합니다.',
+          '대행자가 채팅을 통해 반복적인 예약 작업을 생성하고, 필요할 때 실행하며, 그 결과를 읽을 수 있도록 합니다(예: "매주 평일 오전 9시에 받은 이메일을 요약하여 제 이메일 주소로 보내기"). 단독 사용자 모드에서만 사용 가능합니다.',
+        skills: {
+          create: {
+            title: "예정된 작업 생성",
+            description: "일정에 따라 프롬프트를 실행하는 새 작업을 생성합니다",
+          },
+          read: {
+            title: "예정된 작업 읽기",
+            description: "작업 목록을 확인하고 실행 결과를 읽습니다",
+          },
+          run: {
+            title: "예정된 작업 실행",
+            description: "일정과 관계없이 작업을 즉시 실행합니다",
+          },
+        },
       },
       generateImage: {
         title: "이미지 생성",
@@ -1979,6 +1993,10 @@ const TRANSLATIONS = {
       timed_out: "시간 초과",
       running: "달리기",
       queued: "대기 중",
+    },
+    runCard: {
+      title: "예정된 작업의 실행",
+      viewRun: "실행 보기",
     },
   },
   "model-router": {

@@ -810,9 +810,26 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Erstellen Sie geplante Aufgaben",
+        title: "Geplante Aufgaben",
         description:
-          'Ermöglichen Sie dem Agenten, wiederkehrende geplante Aufgaben direkt aus dem Chat zu erstellen (z. B. „jeden Werktag um 9 Uhr meinen Posteingang zusammenfassen und mir eine E-Mail senden"). Diese Funktion ist nur im Einzelbenutzermodus verfügbar.',
+          'Ermöglichen Sie dem Agenten, wiederkehrende geplante Aufgaben direkt aus dem Chat zu erstellen (z. B. „jeden Werktag um 9 Uhr meinen Posteingang zusammenfassen und mir eine E-Mail senden"), sie bei Bedarf auszuführen und ihre Ergebnisse zu lesen. Diese Funktion ist nur im Einzelbenutzermodus verfügbar.',
+        skills: {
+          create: {
+            title: "Geplante Aufgabe erstellen",
+            description:
+              "Eine neue Aufgabe erstellen, die eine Anweisung nach Zeitplan ausführt",
+          },
+          read: {
+            title: "Geplante Aufgaben lesen",
+            description:
+              "Aufgaben auflisten und die Ergebnisse ihrer Ausführungen lesen",
+          },
+          run: {
+            title: "Geplante Aufgabe ausführen",
+            description:
+              "Eine Aufgabe sofort ausführen, außerhalb ihres Zeitplans",
+          },
+        },
       },
       generateImage: {
         title: "Bilder generieren",
@@ -2068,6 +2085,10 @@ const TRANSLATIONS = {
       timed_out: "Zeitüberschreitung",
       running: "Laufen",
       queued: "Warteschlange",
+    },
+    runCard: {
+      title: "Ausführung einer geplanten Aufgabe",
+      viewRun: "Ausführung anzeigen",
     },
   },
   "model-router": {

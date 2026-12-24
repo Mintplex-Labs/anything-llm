@@ -756,9 +756,24 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Opret planlagte opgaver",
+        title: "Planlagte opgaver",
         description:
-          'Lad agenten oprette gentagne planlagte opgaver fra chat (f.eks. "hver mandag kl. 9:00, opsummér min indbakke og send mig en e-mail"). Kun tilgængeligt i enkeltbruger-tilstand.',
+          'Lad agenten oprette gentagne planlagte opgaver fra chat (f.eks. "hver mandag kl. 9:00, opsummér min indbakke og send mig en e-mail"), køre dem efter behov og læse deres resultater. Kun tilgængeligt i enkeltbruger-tilstand.',
+        skills: {
+          create: {
+            title: "Opret planlagt opgave",
+            description:
+              "Opret en ny opgave, der kører en forespørgsel efter en tidsplan",
+          },
+          read: {
+            title: "Læs planlagte opgaver",
+            description: "Vis opgaver, og læs resultaterne af deres kørsler",
+          },
+          run: {
+            title: "Kør planlagt opgave",
+            description: "Kør en opgave med det samme, uden for dens tidsplan",
+          },
+        },
       },
       generateImage: {
         title: "Generer billeder",
@@ -2024,6 +2039,10 @@ const TRANSLATIONS = {
       timed_out: "Tidsudløb",
       running: "Løb",
       queued: "I venter",
+    },
+    runCard: {
+      title: "Kørsel af planlagt opgave",
+      viewRun: "Vis kørsel",
     },
   },
   "model-router": {

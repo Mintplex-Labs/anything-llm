@@ -417,9 +417,25 @@ const TRANSLATIONS = {
           "Lehetővé teszi, hogy az ügynök különféle SQL-adatbázisokhoz csatlakozva SQL segítségével válaszoljon a kérdéseire.",
       },
       scheduledJob: {
-        title: "Ütemezett feladatok létrehozása",
+        title: "Ütemezett feladatok",
         description:
-          "Lehetővé teszi, hogy az ügynök ismétlődő ütemezett feladatokat hozzon létre a csevegésből (pl. „minden hétköznap reggel 9-kor foglald össze a beérkezett leveleimet, és küldd el e-mailben”). Csak egyfelhasználós módban érhető el.",
+          "Lehetővé teszi, hogy az ügynök ismétlődő ütemezett feladatokat hozzon létre a csevegésből (pl. „minden hétköznap reggel 9-kor foglald össze a beérkezett leveleimet, és küldd el e-mailben”), igény szerint futtassa őket, és elolvassa az eredményeiket. Csak egyfelhasználós módban érhető el.",
+        skills: {
+          create: {
+            title: "Ütemezett feladat létrehozása",
+            description:
+              "Új feladat létrehozása, amely ütemezés szerint futtat egy promptot",
+          },
+          read: {
+            title: "Ütemezett feladatok olvasása",
+            description:
+              "Feladatok listázása és futásaik eredményeinek olvasása",
+          },
+          run: {
+            title: "Ütemezett feladat futtatása",
+            description: "Feladat azonnali futtatása, az ütemezésén kívül",
+          },
+        },
       },
       filesystem: {
         title: "Fájlrendszer-hozzáférés",
@@ -2214,6 +2230,10 @@ const TRANSLATIONS = {
         spreadsheet: "Táblázat",
         generic: "Fájl",
       },
+    },
+    runCard: {
+      title: "Ütemezett feladat futása",
+      viewRun: "Futás megtekintése",
     },
   },
   roles: {

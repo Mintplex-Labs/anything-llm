@@ -765,9 +765,25 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Maak geplande taken aan",
+        title: "Geplande taken",
         description:
-          'Laat de agent herhaalde geplande taken aanmaken vanuit het gesprek (bijvoorbeeld: "elke werkdag om 9 uur, vat mijn inbox samen en stuur me een e-mail"). Dit is alleen beschikbaar in single-user modus.',
+          'Laat de agent herhaalde geplande taken aanmaken vanuit het gesprek (bijvoorbeeld: "elke werkdag om 9 uur, vat mijn inbox samen en stuur me een e-mail"), ze op verzoek uitvoeren en de resultaten ervan lezen. Dit is alleen beschikbaar in single-user modus.',
+        skills: {
+          create: {
+            title: "Geplande taak aanmaken",
+            description:
+              "Maak een nieuwe taak aan die een prompt volgens een schema uitvoert",
+          },
+          read: {
+            title: "Geplande taken lezen",
+            description:
+              "Toon taken en lees de resultaten van hun uitvoeringen",
+          },
+          run: {
+            title: "Geplande taak uitvoeren",
+            description: "Voer een taak direct uit, buiten het schema om",
+          },
+        },
       },
       generateImage: {
         title: "Afbeeldingen genereren",
@@ -2043,6 +2059,10 @@ const TRANSLATIONS = {
       timed_out: "Tijdslimiet bereikt",
       running: "Hardlopen",
       queued: "In de wachtrij",
+    },
+    runCard: {
+      title: "Uitvoering van geplande taak",
+      viewRun: "Bekijk de uitvoering",
     },
   },
   "model-router": {

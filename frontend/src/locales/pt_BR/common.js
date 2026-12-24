@@ -806,9 +806,26 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Criar tarefas agendadas",
+        title: "Tarefas Agendadas",
         description:
-          'Permita que o agente crie tarefas recorrentes agendadas a partir do chat (por exemplo, "todos os dias úteis às 9h, resuma minha caixa de entrada e envie um e-mail"). Disponível apenas no modo para um único usuário.',
+          'Permita que o agente crie tarefas recorrentes agendadas a partir do chat (por exemplo, "todos os dias úteis às 9h, resuma minha caixa de entrada e envie um e-mail"), as execute sob demanda e leia seus resultados. Disponível apenas no modo para um único usuário.',
+        skills: {
+          create: {
+            title: "Criar tarefa agendada",
+            description:
+              "Cria uma nova tarefa que executa um prompt de forma agendada",
+          },
+          read: {
+            title: "Ler tarefas agendadas",
+            description:
+              "Lista as tarefas e lê os resultados de suas execuções",
+          },
+          run: {
+            title: "Executar tarefa agendada",
+            description:
+              "Executa uma tarefa imediatamente, fora do agendamento",
+          },
+        },
       },
       generateImage: {
         title: "Gerar imagens",
@@ -2018,6 +2035,10 @@ const TRANSLATIONS = {
       timed_out: "Tempo esgotado",
       running: "Corrida",
       queued: "Em espera",
+    },
+    runCard: {
+      title: "Execução de tarefa agendada",
+      viewRun: "Ver execução",
     },
   },
   "model-router": {

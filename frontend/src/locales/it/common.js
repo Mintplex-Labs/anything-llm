@@ -777,9 +777,26 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Creare attività programmate",
+        title: "Lavori pianificati",
         description:
-          'Permetti all\'agente di creare attività ricorrenti programmate direttamente dalla chat (ad esempio, "ogni giorno feriale alle 9 del mattino, riassumi la mia casella di posta elettronica e inviami una copia"). Disponibile solo in modalità per singolo utente.',
+          'Permetti all\'agente di creare attività ricorrenti programmate direttamente dalla chat (ad esempio, "ogni giorno feriale alle 9 del mattino, riassumi la mia casella di posta elettronica e inviami una copia"), di eseguirle su richiesta e di leggerne i risultati. Disponibile solo in modalità per singolo utente.',
+        skills: {
+          create: {
+            title: "Crea lavoro pianificato",
+            description:
+              "Crea un nuovo lavoro che esegue un prompt in base a una pianificazione",
+          },
+          read: {
+            title: "Leggi lavori pianificati",
+            description:
+              "Elenca i lavori e leggi i risultati delle loro esecuzioni",
+          },
+          run: {
+            title: "Esegui lavoro pianificato",
+            description:
+              "Esegui subito un lavoro, al di fuori della sua pianificazione",
+          },
+        },
       },
       generateImage: {
         title: "Generare immagini",
@@ -2071,6 +2088,10 @@ const TRANSLATIONS = {
       timed_out: "Tempo scaduto",
       running: "Corsa",
       queued: "In attesa",
+    },
+    runCard: {
+      title: "Esecuzione di un lavoro pianificato",
+      viewRun: "Visualizza esecuzione",
     },
   },
   "model-router": {

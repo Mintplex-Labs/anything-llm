@@ -819,9 +819,26 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Crear tareas programadas",
+        title: "Tareas programadas",
         description:
-          'Permita que el agente cree tareas programadas recurrentes a partir de las conversaciones (por ejemplo, "todos los días laborables a las 9:00 am, resume mi bandeja de entrada y envíame un correo electrónico"). Disponible únicamente en modo para un solo usuario.',
+          'Permita que el agente cree tareas programadas recurrentes a partir de las conversaciones (por ejemplo, "todos los días laborables a las 9:00 am, resume mi bandeja de entrada y envíame un correo electrónico"), las ejecute bajo demanda y lea sus resultados. Disponible únicamente en modo para un solo usuario.',
+        skills: {
+          create: {
+            title: "Crear tarea programada",
+            description:
+              "Crea una nueva tarea que ejecuta una instrucción de forma programada",
+          },
+          read: {
+            title: "Leer tareas programadas",
+            description:
+              "Lista las tareas y lee los resultados de sus ejecuciones",
+          },
+          run: {
+            title: "Ejecutar tarea programada",
+            description:
+              "Ejecuta una tarea de inmediato, fuera de su programación",
+          },
+        },
       },
       generateImage: {
         title: "Generar imágenes",
@@ -2071,6 +2088,10 @@ const TRANSLATIONS = {
       timed_out: "Tiempo agotado",
       running: "Correr",
       queued: "En cola",
+    },
+    runCard: {
+      title: "Ejecución de tarea programada",
+      viewRun: "Ver ejecución",
     },
   },
   "model-router": {

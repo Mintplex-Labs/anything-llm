@@ -759,9 +759,23 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Tạo các công việc theo lịch trình",
+        title: "Công việc theo lịch trình",
         description:
-          'Cho phép trợ lý AI lên lịch tác vụ định kỳ ngay trong cuộc trò chuyện (ví dụ: "Lúc 9 giờ sáng mỗi ngày làm việc, hãy tóm tắt hộp thư và gửi email cho tôi"). Chỉ dùng được ở chế độ một người dùng.',
+          'Cho phép trợ lý AI lên lịch tác vụ định kỳ ngay trong cuộc trò chuyện (ví dụ: "Lúc 9 giờ sáng mỗi ngày làm việc, hãy tóm tắt hộp thư và gửi email cho tôi"), chạy chúng theo yêu cầu và đọc kết quả của chúng. Chỉ dùng được ở chế độ một người dùng.',
+        skills: {
+          create: {
+            title: "Tạo công việc theo lịch trình",
+            description: "Tạo công việc mới chạy một yêu cầu theo lịch trình",
+          },
+          read: {
+            title: "Đọc công việc theo lịch trình",
+            description: "Liệt kê các công việc và đọc kết quả các lượt chạy",
+          },
+          run: {
+            title: "Chạy công việc theo lịch trình",
+            description: "Chạy công việc ngay lập tức, ngoài lịch trình của nó",
+          },
+        },
       },
       generateImage: {
         title: "Tạo hình ảnh",
@@ -2022,6 +2036,10 @@ const TRANSLATIONS = {
       timed_out: "Thời gian đã hết",
       running: "Chạy bộ",
       queued: "Đang chờ",
+    },
+    runCard: {
+      title: "Lượt chạy công việc theo lịch trình",
+      viewRun: "Xem lượt chạy",
     },
   },
   "model-router": {

@@ -1435,9 +1435,25 @@ const TRANSLATIONS = {
         },
       },
       scheduledJob: {
-        title: "Creați sarcini programate",
+        title: "Sarcini programate",
         description:
-          "Permite reprezentantului să creeze sarcini programate repetitive direct din aplicație (de exemplu, „în fiecare zi de lucru la ora 9:00, rezumă e-mailurile mele și trimite-mi un raport”). Funcționalitatea este disponibilă doar în modul pentru utilizator unic.",
+          "Permite reprezentantului să creeze sarcini programate repetitive direct din aplicație (de exemplu, „în fiecare zi de lucru la ora 9:00, rezumă e-mailurile mele și trimite-mi un raport”), să le ruleze la cerere și să le citească rezultatele. Funcționalitatea este disponibilă doar în modul pentru utilizator unic.",
+        skills: {
+          create: {
+            title: "Creează sarcină programată",
+            description:
+              "Creează o sarcină nouă care rulează un prompt conform unei programări",
+          },
+          read: {
+            title: "Citește sarcinile programate",
+            description:
+              "Listează sarcinile și citește rezultatele rulărilor lor",
+          },
+          run: {
+            title: "Rulează sarcină programată",
+            description: "Rulează o sarcină imediat, în afara programării sale",
+          },
+        },
       },
       generateImage: {
         title: "Generați imagini",
@@ -2049,6 +2065,10 @@ const TRANSLATIONS = {
       timed_out: "Timpul a expirat",
       running: "Cursa",
       queued: "În așteptare",
+    },
+    runCard: {
+      title: "Rulare a unei sarcini programate",
+      viewRun: "Vezi rularea",
     },
   },
   "model-router": {

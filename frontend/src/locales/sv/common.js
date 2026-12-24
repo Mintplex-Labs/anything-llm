@@ -408,9 +408,24 @@ const TRANSLATIONS = {
           "Låt agenten använda SQL för att besvara dina frågor genom anslutning till olika SQL-databasleverantörer.",
       },
       scheduledJob: {
-        title: "Skapa schemalagda jobb",
+        title: "Schemalagda jobb",
         description:
-          "Låt agenten skapa återkommande schemalagda jobb från chatten (till exempel ”sammanfatta min inkorg och mejla mig varje vardag klockan 9”). Endast tillgängligt i enanvändarläge.",
+          "Låt agenten skapa återkommande schemalagda jobb från chatten (till exempel ”sammanfatta min inkorg och mejla mig varje vardag klockan 9”), köra dem vid behov och läsa deras resultat. Endast tillgängligt i enanvändarläge.",
+        skills: {
+          create: {
+            title: "Skapa schemalagt jobb",
+            description:
+              "Skapa ett nytt jobb som kör en prompt enligt ett schema",
+          },
+          read: {
+            title: "Läs schemalagda jobb",
+            description: "Lista jobb och läs resultaten av deras körningar",
+          },
+          run: {
+            title: "Kör schemalagt jobb",
+            description: "Kör ett jobb direkt, utanför dess schema",
+          },
+        },
       },
       filesystem: {
         title: "Filsystemåtkomst",
@@ -2198,6 +2213,10 @@ const TRANSLATIONS = {
         spreadsheet: "Kalkylblad",
         generic: "Fil",
       },
+    },
+    runCard: {
+      title: "Körning av schemalagt jobb",
+      viewRun: "Visa körning",
     },
   },
   roles: {
