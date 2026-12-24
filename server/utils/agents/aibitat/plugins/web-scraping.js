@@ -1,6 +1,6 @@
 const { CollectorApi } = require("../../../collectorApi");
 const Provider = require("../providers/ai-provider");
-const { summarizeContent } = require("../utils/summarize");
+const { summarizeContent, fitsWholeInContext } = require("../utils/summarize");
 const { webCache } = require("../utils/webCache");
 
 const webScraping = {
@@ -119,22 +119,23 @@ const webScraping = {
 
             if (!cached) webCache.set(cacheKey, { success, content });
             this.reportUrlCitation(url, content);
-            const { TokenManager } = require("../../../helpers/tiktoken");
-            const tokenEstimate = new TokenManager(
-              this.super.model
-            ).countFromString(content);
+            // The page is sent back with the rest of the prompt, so it has to
+            // fit in part of the context window, not all of it.
             if (
-              tokenEstimate <
-              Provider.contextLimit(this.super.provider, this.super.model)
+              fitsWholeInContext(
+                content,
+                this.super.model,
+                Provider.contextLimit(this.super.provider, this.super.model)
+              )
             ) {
               this.super.introspect(
-                `${this.caller}: Looking over the content of the page. ~${tokenEstimate} tokens.`
+                `${this.caller}: Looking over the content of the page.`
               );
               return content;
             }
 
             this.super.introspect(
-              `${this.caller}: This page's content exceeds the model's context limit. Summarizing it right now.`
+              `${this.caller}: This page's content is too large for the model's context window. Summarizing it right now.`
             );
             // Aborting is handled by the session abort signal that
             // `summarizeContent` reads off the aibitat instance.

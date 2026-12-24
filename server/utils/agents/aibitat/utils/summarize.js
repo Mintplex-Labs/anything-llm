@@ -31,6 +31,16 @@ const RUNNING_SUMMARY_RATIO = 0.05;
 const KEY_POINTS_RATIO = 0.2;
 
 /**
+ * Fraction of the model's context window that content (a scraped page or a
+ * document) may fill to be returned to the agent whole instead of summarized.
+ * The tool result is sent together with the system prompt, the tool
+ * definitions, the chat history and the user's question, and the reply needs
+ * room too, so content that is merely under the window does not fit.
+ * @type {number}
+ */
+const WHOLE_CONTENT_RATIO = 0.5;
+
+/**
  * Number of sections to summarize before pausing to check in with the
  * user. Prevents long documents from tying up the chat with no way to
  * bail out.
@@ -219,4 +229,17 @@ async function summarizeContent({
   return `${tokenManager.bytesFromTokens(keyPointTokens.slice(0, keyPointsTokenLimit))}\n\n[Key points were truncated to fit the context window. Later sections of the document are not fully represented.]`;
 }
 
-module.exports = { summarizeContent };
+/**
+ * Whether content is small enough to be returned to the agent as a tool result
+ * as it is. Larger content should go through `summarizeContent`.
+ * @param {string} content
+ * @param {string|null} model - The agent's model, to pick the tokenizer
+ * @param {number} contextWindow - The model's context window in tokens
+ * @returns {boolean}
+ */
+function fitsWholeInContext(content, model, contextWindow) {
+  const tokenLimit = Math.floor(contextWindow * WHOLE_CONTENT_RATIO);
+  return new TokenManager(model).countFromString(content) <= tokenLimit;
+}
+
+module.exports = { summarizeContent, fitsWholeInContext, WHOLE_CONTENT_RATIO };
