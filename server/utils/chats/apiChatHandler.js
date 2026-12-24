@@ -341,7 +341,6 @@ async function chatSync({
       });
     });
 
-  // Files attached to the thread are included the same way the web chat does.
   const threadFiles = thread
     ? await WorkspaceParsedFiles.getContextFiles(workspace, thread, user)
     : [];
@@ -752,7 +751,6 @@ async function streamChat({
       });
     });
 
-  // Files attached to the thread are included the same way the web chat does.
   const threadFiles = thread
     ? await WorkspaceParsedFiles.getContextFiles(workspace, thread, user)
     : [];
