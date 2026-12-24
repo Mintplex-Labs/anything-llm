@@ -486,29 +486,83 @@ class FilesystemManager {
     } catch (error) {
       if (error.code === "ENOENT") {
         const parentDir = path.dirname(absolute);
+        let realParentPath = null;
         try {
-          const realParentPath = await fs.realpath(parentDir);
-          const normalizedParent = this.#normalizePath(realParentPath);
+          realParentPath = await fs.realpath(parentDir);
+        } catch (parentError) {
           if (
-            !this.#isPathWithinAllowedDirectories(
-              normalizedParent,
-              this.#allowedDirectories
-            )
+            parentError.code === "ENOENT" ||
+            !(await this.#isPathFreeOfSymlinks(parentDir))
           ) {
-            console.log(
-              `[validatePath] Access denied - parent directory outside allowed directories: ${realParentPath} not in ${this.#allowedDirectories.join(", ")}`
-            );
-            throw new Error(
-              `Access denied - parent directory outside allowed directories.`
-            );
+            throw new Error(`Parent directory does not exist: ${parentDir}`);
           }
+          console.log(
+            `[validatePath] realpath failed on parent (${parentError.code ?? parentError.message}) - no symlink components found, using validated absolute path: ${absolute}`
+          );
           return absolute;
-        } catch {
-          throw new Error(`Parent directory does not exist: ${parentDir}`);
         }
+        const normalizedParent = this.#normalizePath(realParentPath);
+        if (
+          !this.#isPathWithinAllowedDirectories(
+            normalizedParent,
+            this.#allowedDirectories
+          )
+        ) {
+          console.log(
+            `[validatePath] Access denied - parent directory outside allowed directories: ${realParentPath} not in ${this.#allowedDirectories.join(", ")}`
+          );
+          throw new Error(
+            `Access denied - parent directory outside allowed directories.`
+          );
+        }
+        return absolute;
+      }
+
+      // Some filesystems cannot resolve a path to its final form at all, so
+      // fs.realpath fails even for perfectly usable paths - e.g. every
+      // directory of a Windows RAM drive mounted with OSFMount makes realpath
+      // fail with EISDIR. The path was already verified to be inside the
+      // allowed directories, so fall back to it when no component of it is a
+      // symbolic link: a symlink-free path is already fully resolved. When
+      // any component is a symlink, its destination cannot be resolved on
+      // such a filesystem, so access stays denied.
+      if (await this.#isPathFreeOfSymlinks(absolute)) {
+        console.log(
+          `[validatePath] realpath failed (${error.code ?? error.message}) - no symlink components found, using validated absolute path: ${absolute}`
+        );
+        return absolute;
       }
       throw error;
     }
+  }
+
+  /**
+   * Walks every component of an absolute path with lstat to check that none
+   * of them is a symbolic link. When true, the absolute path is already fully
+   * resolved, so using it in place of fs.realpath's result preserves the
+   * symlink protections of validatePath. Any unreadable component returns
+   * false so the caller fails closed.
+   * @param {string} absolute - The absolute path to inspect
+   * @returns {Promise<boolean>} True when no component is a symbolic link
+   */
+  async #isPathFreeOfSymlinks(absolute) {
+    const root = path.parse(absolute).root;
+    let current = root;
+    const segments = path
+      .relative(root, absolute)
+      .split(path.sep)
+      .filter(Boolean);
+
+    for (const segment of segments) {
+      current = path.join(current, segment);
+      try {
+        const entryStat = await fs.lstat(current);
+        if (entryStat.isSymbolicLink()) return false;
+      } catch {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**
