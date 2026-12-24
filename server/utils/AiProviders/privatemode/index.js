@@ -40,11 +40,6 @@ class PrivatemodeLLM {
     this.log(
       `Privatemode LLM initialized with ${this.model}. ctx: ${this.promptWindowLimit()}`
     );
-
-    if (!process.env.PRIVATEMODE_LLM_API_KEY)
-      this.log(
-        "Warning: Privatemode API key was not set, assuming proxy uses key fallback, which is no longer the default behavior since v1.65.0."
-      );
   }
 
   /**
@@ -149,6 +144,9 @@ class PrivatemodeLLM {
   /**
    * Reasoning levels the Privatemode proxy advertises for this model:
    * GET /v1/models -> capabilities.effort (+ default_reasoning_effort).
+   * The chosen level is sent as the OpenAI-compatible `reasoning_effort`
+   * field, where "none" turns reasoning off. Accepted levels differ per model.
+   * https://docs.privatemode.ai/reference/models/
    * @returns {Promise<{reasoning: 'unknown'|boolean, reasoningOptions: string[]}>}
    */
   async getModelCapabilities() {
