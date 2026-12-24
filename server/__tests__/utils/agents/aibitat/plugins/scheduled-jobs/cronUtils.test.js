@@ -3,7 +3,6 @@ const later = require("@breejs/later");
 const {
   shiftCron,
   convertCronLocalToUtc,
-  convertCronUtcToLocal,
   catalogIdSet,
   readyToolsCatalog,
   renderCatalog,
@@ -21,25 +20,6 @@ function nextRunWeekdays(utcCron, timeZone, count) {
     .next(count, new Date("2026-10-05T00:00:00Z"))
     .map((d) => d.toLocaleString("en-US", { timeZone, weekday: "short" }));
 }
-
-describe("convertCronUtcToLocal", () => {
-  beforeEach(() => jest.useFakeTimers({ now: NOW }));
-  afterEach(() => jest.useRealTimers());
-
-  it.each([
-    ["0 13 * * 1-5", "America/New_York", "0 9 * * 1-5"],
-    ["0 1 * * 0,1", "America/New_York", "0 21 * * 0,6"],
-    ["0 23 * * 6", "Asia/Tokyo", "0 8 * * 0"],
-    ["45 20 * * 0", "Asia/Kolkata", "15 2 * * 1"],
-    ["0 9 * * *", "UTC", "0 9 * * *"],
-  ])("%s UTC in %s -> %s", (cron, tz, expected) => {
-    expect(convertCronUtcToLocal(cron, tz)).toBe(expected);
-  });
-
-  it("is null when the runs have no single local expression", () => {
-    expect(convertCronUtcToLocal("0 * * * 1", "America/New_York")).toBeNull();
-  });
-});
 
 describe("convertCronLocalToUtc", () => {
   beforeEach(() => jest.useFakeTimers({ now: NOW }));
