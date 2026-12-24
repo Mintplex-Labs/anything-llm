@@ -15,12 +15,17 @@ const {
 } = require("../../helpers/reasoningEffort");
 
 class PrivatemodeLLM {
+  // https://docs.privatemode.ai/models/overview/
   static contextWindows = {
-    "leon-se/gemma-3-27b-it-fp8-dynamic": 128000,
-    "gemma-3-27b": 128000,
-    "qwen3-coder-30b-a3b": 128000,
-    "gpt-oss-120b": 128000,
-    "openai/gpt-oss-120b": 128000,
+    "deepseek-v4.1-flash": 1_000_000,
+    "deepseek-flash-latest": 1_000_000,
+    "glm-5.3": 1_000_000,
+    "glm-latest": 1_000_000,
+    "glm-5.2": 1_000_000,
+    "glm-5.3-flash": 1_000_000,
+    "glm-flash-latest": 1_000_000,
+    "gpt-oss-120b": 128_000,
+    "openai/gpt-oss-120b": 128_000,
   };
 
   constructor(embedder = null, modelPreference = null) {
