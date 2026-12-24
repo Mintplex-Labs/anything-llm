@@ -243,4 +243,38 @@ describe("FlowExecutor: executeFlow", () => {
     expect(execute).toHaveBeenCalledTimes(1);
     expect(result.success).toBe(false);
   });
+
+  it("keeps a reasoning model's <think> block out of an LLM Instruction result", async () => {
+    const provider = {
+      supportsAgentStreaming: true,
+      stream: jest.fn().mockResolvedValue({
+        textResponse:
+          "<think>The user wants one line. Keep it short.</think>Sales rose 12% in Q3.",
+      }),
+    };
+    const aibitat = {
+      defaultProvider: { provider: "deepseek", model: "deepseek-reasoner" },
+      getProviderForConfig: () => provider,
+      introspect: () => {},
+      handlerProps: { log: () => {} },
+    };
+    const steps = [
+      {
+        type: "llmInstruction",
+        config: {
+          instruction: "Summarize the report",
+          resultVariable: "summary",
+        },
+      },
+    ];
+    const result = await new FlowExecutor().executeFlow(
+      { config: { steps } },
+      {},
+      aibitat
+    );
+    expect(result.results).toEqual([
+      { success: true, result: "Sales rose 12% in Q3." },
+    ]);
+    expect(result.variables.summary).toBe("Sales rose 12% in Q3.");
+  });
 });

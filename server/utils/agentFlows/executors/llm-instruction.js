@@ -1,3 +1,5 @@
+const { stripThinkingFromText } = require("../../helpers");
+
 /**
  * Execute an LLM instruction flow step
  * @param {Object} config Flow step configuration
@@ -37,7 +39,10 @@ async function executeLLMInstruction(config, context) {
 
     introspect(`Successfully received LLM response`);
     if (resultVariable) config.resultVariable = resultVariable;
-    return completion.textResponse;
+    const { textResponse } = completion;
+    return typeof textResponse === "string"
+      ? stripThinkingFromText(textResponse)
+      : textResponse;
   } catch (error) {
     logger(`LLM processing failed: ${error.message}`, error);
     throw new Error(`LLM processing failed: ${error.message}`);
