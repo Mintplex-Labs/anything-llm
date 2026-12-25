@@ -63,17 +63,23 @@ export default function ObsidianOptions() {
       // Show results
       const successCount = data.processed;
       const failCount = data.failed;
+      const skippedCount = data.skipped ?? 0;
       const totalCount = data.total;
 
-      if (successCount === totalCount) {
+      if (failCount === 0) {
+        const skippedNote = skippedCount
+          ? ` (${skippedCount} empty ${
+              skippedCount === 1 ? "note" : "notes"
+            } skipped)`
+          : "";
         showToast(
-          `Successfully imported ${successCount} files from your vault!`,
+          `Successfully imported ${successCount} files from your vault!${skippedNote}`,
           "success",
           { clear: true }
         );
       } else {
         showToast(
-          `Imported ${successCount} files, ${failCount} failed`,
+          `Imported ${successCount} of ${totalCount} files, ${failCount} failed`,
           "warning",
           { clear: true }
         );
