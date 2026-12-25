@@ -242,9 +242,12 @@ function validatedCreationData(value, field) {
 
   if (field === "allowlist_domains") {
     try {
-      if (!value) return null;
+      // Only an absent or empty allowlist means no restriction. A supplied
+      // but malformed value must fail closed below, not widen access.
+      if (value === null || value === undefined || value === "") return null;
       const inputs = typeof value === "string" ? value.split(",") : value;
-      if (!Array.isArray(inputs) || inputs.length === 0) return null;
+      if (!Array.isArray(inputs)) return JSON.stringify([]);
+      if (inputs.length === 0) return null;
       return JSON.stringify(
         // Iterate and force all domains to URL objects. Non-string/invalids are dropped.
         inputs
@@ -263,7 +266,7 @@ function validatedCreationData(value, field) {
           .filter((u) => !!u)
       );
     } catch {
-      return null;
+      return JSON.stringify([]);
     }
   }
 

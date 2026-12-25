@@ -106,13 +106,34 @@ describe("EmbedConfig", () => {
       ["null", null],
       ["undefined", undefined],
       ["empty string", ""],
+    ])("stores null for %s", async (_label, input) => {
+      expect(await create(input)).toBeNull();
+    });
+
+    it.each([
       ["number", 5],
       ["boolean", true],
       ["plain object", {}],
       ["array-like object", { 0: "example.com", length: 1 }],
-    ])("stores null for %s", async (_label, input) => {
-      expect(await create(input)).toBeNull();
-    });
+    ])(
+      "stores an empty list (deny-all) for a malformed %s allowlist",
+      async (_label, input) => {
+        expect(await create(input)).toBe(JSON.stringify([]));
+      }
+    );
+
+    it(
+      "does not widen access when an update supplies a malformed allowlist",
+      async () => {
+        const result = await EmbedConfig.update(1, {
+          allowlist_domains: {},
+        });
+        expect(result).toEqual({ success: true, error: null });
+        expect(
+          stored(mockPrisma.embed_configs.update).allowlist_domains
+        ).toBe(JSON.stringify([]));
+      }
+    );
 
     it("stores an empty list (deny-all) when every entry is invalid", async () => {
       expect(await create("not a url")).toBe(JSON.stringify([]));
