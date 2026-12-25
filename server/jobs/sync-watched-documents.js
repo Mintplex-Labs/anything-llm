@@ -2,7 +2,7 @@ const { Document } = require("../models/documents.js");
 const { DocumentSyncQueue } = require("../models/documentSyncQueue.js");
 const { DocumentVectors } = require("../models/vectors.js");
 const { CollectorApi } = require("../utils/collectorApi");
-const { fileData } = require("../utils/files");
+const { fileData, purgeVectorCache } = require("../utils/files");
 const { log, conclude, updateSourceDocument } = require("./helpers/index.js");
 const { getVectorDbClass } = require("../utils/helpers/index.js");
 const { DocumentSyncRun } = require("../models/documentSyncRun.js");
@@ -180,6 +180,9 @@ async function syncQueue(queue, collector) {
     log(
       `Failed to embed the new content of ${source} into workspace "${workspace.name}": ${embedResult.error}`
     );
+    // The cache still holds the vectors of the old content. Remove it so the other workspaces,
+    // and anyone who embeds this document again, do not get the old content back.
+    await purgeVectorCache(document.docpath);
   } else {
     log(`Workspace "${workspace.name}" vectors of ${source} updated.`);
   }
