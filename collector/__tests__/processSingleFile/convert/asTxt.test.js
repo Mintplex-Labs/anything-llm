@@ -234,6 +234,15 @@ describe("asTxt", () => {
       expect(trashFile).toHaveBeenCalledWith(path.join(dir, "notes.txt"));
     });
 
+    it("fails the same way when it holds only whitespace", async () => {
+      expect(await convert(" \n\t\r\n  ")).toEqual({
+        success: false,
+        reason: "No text content found in notes.txt.",
+        documents: [],
+      });
+      expect(writeToServerDocuments).not.toHaveBeenCalled();
+    });
+
     it("fails the same way when it cannot be read", async () => {
       const result = await asTxt({
         fullFilePath: path.join(dir, "missing.txt"),

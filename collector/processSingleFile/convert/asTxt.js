@@ -22,7 +22,7 @@ async function asTxt({
     console.error("Could not read file!", err);
   }
 
-  if (!content?.length) {
+  if (!content?.trim()) {
     console.error(`Resulting text content was empty for ${filename}.`);
     if (!options.absolutePath) trashFile(fullFilePath);
     return {
