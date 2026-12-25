@@ -86,9 +86,21 @@ const Document = {
     const VectorDb = getVectorDbClass();
     if (additions.length === 0)
       return { failedToEmbed: [], errors: [], embedded: [] };
+
+    // Embedding a path the workspace already holds would add a second record
+    // and a second copy of its vectors, so those paths are reported as
+    // embedded without embedding them again.
+    const requested = [...new Set(additions)];
+    const alreadyEmbedded = await this.pathsInWorkspaces(requested, [
+      workspace.id,
+    ]);
+    additions = requested.filter((path) => !alreadyEmbedded.includes(path));
+    const embedded = [...alreadyEmbedded];
+    if (additions.length === 0)
+      return { failedToEmbed: [], errors: [], embedded };
+
     const { fileData } = require("../utils/files");
     const { emitProgress } = require("../utils/EmbeddingWorkerManager");
-    const embedded = [];
     const failedToEmbed = [];
     const errors = new Set();
 
