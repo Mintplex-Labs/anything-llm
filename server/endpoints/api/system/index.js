@@ -271,6 +271,14 @@ function apiSystemEndpoints(app) {
       */
       try {
         const { names } = reqBody(request);
+        if (!Array.isArray(names)) {
+          response.status(400).json({
+            success: false,
+            message: "names must be an array of document paths.",
+          });
+          return;
+        }
+
         for await (const name of names) await purgeDocument(name);
         response
           .status(200)
