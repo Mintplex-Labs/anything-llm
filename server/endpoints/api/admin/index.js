@@ -555,6 +555,14 @@ function apiAdminEndpoints(app) {
         }
 
         const { userIds } = reqBody(request);
+        if (!Array.isArray(userIds)) {
+          response.status(400).json({
+            success: false,
+            error: "userIds must be an array of user ids.",
+          });
+          return;
+        }
+
         const { success, error } = await Workspace.updateUsers(
           response.locals.workspace.id,
           userIds
@@ -625,6 +633,14 @@ function apiAdminEndpoints(app) {
         }
 
         const { userIds: _uids, reset = false } = reqBody(request);
+        if (!Array.isArray(_uids)) {
+          response.status(400).json({
+            success: false,
+            error: "userIds must be an array of user ids.",
+          });
+          return;
+        }
+
         const userIds = (
           await User.where({ id: { in: _uids.map(Number) } })
         ).map((user) => user.id);
