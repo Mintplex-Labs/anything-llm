@@ -1022,6 +1022,7 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
     }
 
     this._turn = null;
+    if (this._aborted) return null;
     this.newMessage({ ...route, content });
     return content;
   }
@@ -1184,6 +1185,7 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
         arguments: args,
         result,
       });
+      if (this._aborted) return null;
 
       /**
        * If the tool call has direct output enabled, return the result directly to the chat
@@ -1355,6 +1357,7 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
         arguments: args,
         result,
       });
+      if (this._aborted) return null;
 
       if (this.skipHandleExecution) {
         this.skipHandleExecution = false;
