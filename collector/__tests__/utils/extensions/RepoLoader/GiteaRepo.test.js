@@ -421,6 +421,36 @@ describe("GiteaRepoLoader file loading", () => {
     expect(rawRequests[0]).toContain("/raw/README.md");
   });
 
+  test("skips binary files and never requests their contents", async () => {
+    const fetchMock = mockGiteaApi({
+      tree: [
+        { type: "blob", path: "README.md" },
+        { type: "blob", path: "assets/logo.png" },
+        { type: "blob", path: "docs/manual.PDF" },
+        { type: "blob", path: "dist/release.zip" },
+      ],
+      files: {
+        "README.md": "# widgets",
+        "assets/logo.png": "\u0000PNG\uFFFD\uFFFD",
+        "docs/manual.PDF": "%PDF-1.7\uFFFD",
+        "dist/release.zip": "PK\u0003\u0004\uFFFD",
+      },
+    });
+    const loader = new GiteaRepoLoader({
+      repo: "https://git.example.com/acme/widgets",
+      branch: "main",
+    });
+    await loader.init();
+    const docs = await loader.recursiveLoader();
+
+    expect(docs.map((doc) => doc.metadata.source)).toEqual(["README.md"]);
+    const rawRequests = requestedUrls(fetchMock).filter((url) =>
+      url.includes("/raw/")
+    );
+    expect(rawRequests).toHaveLength(1);
+    expect(rawRequests[0]).toContain("/raw/README.md");
+  });
+
   test("url-encodes path segments without escaping the separators", async () => {
     const fetchMock = mockGiteaApi({
       tree: [{ type: "blob", path: "docs/my notes.md" }],
