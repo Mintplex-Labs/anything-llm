@@ -328,7 +328,7 @@ class PGVector extends VectorDatabase {
       const result = await connection.query(
         `SELECT COUNT(id) FROM "${PGVector.tableName()}"`
       );
-      return result.rows[0].count;
+      return Number(result.rows[0].count);
     } catch {
       return 0;
     } finally {
@@ -359,7 +359,7 @@ class PGVector extends VectorDatabase {
         `SELECT COUNT(id) FROM "${PGVector.tableName()}" WHERE namespace = $1`,
         [namespace]
       );
-      return result.rows[0].count;
+      return Number(result.rows[0].count);
     } catch {
       return 0;
     } finally {
@@ -497,7 +497,7 @@ class PGVector extends VectorDatabase {
       `SELECT COUNT(id) FROM "${PGVector.tableName()}" WHERE namespace = $1`,
       [namespace]
     );
-    return { name: namespace, vectorCount: result.rows[0].count };
+    return { name: namespace, vectorCount: Number(result.rows[0].count) };
   }
 
   /**
@@ -530,7 +530,7 @@ class PGVector extends VectorDatabase {
       `SELECT COUNT(id) FROM "${PGVector.tableName()}" WHERE namespace = $1 LIMIT 1`,
       [namespace]
     );
-    return result.rows[0].count > 0;
+    return Number(result.rows[0].count) > 0;
   }
 
   /**
