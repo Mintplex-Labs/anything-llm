@@ -1164,6 +1164,17 @@ function apiDocumentEndpoints(app) {
       */
       try {
         const { files } = reqBody(request);
+        if (
+          !Array.isArray(files) ||
+          files.some((file) => !file || typeof file !== "object")
+        ) {
+          response.status(400).json({
+            success: false,
+            message: "files must be an array of { from, to } objects.",
+          });
+          return;
+        }
+
         const invalidMove = files.find(({ to }) => !isFolderFilePath(to));
         if (invalidMove) {
           response.status(400).json({
