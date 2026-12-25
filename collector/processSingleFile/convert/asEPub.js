@@ -31,7 +31,9 @@ async function readEPubText(fullFilePath) {
       return html ? chapterToText(html) : null;
     })
   );
-  return chapters.filter((chapter) => chapter !== null).join("\n\n");
+  // A page that is only a picture, such as a cover or a comic page, has no
+  // text and is left out.
+  return chapters.filter((chapter) => chapter?.trim()).join("\n\n");
 }
 
 async function asEPub({
