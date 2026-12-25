@@ -22,7 +22,7 @@ async function asOfficeMime({
     console.error(`Could not parse office or office-like file`, error);
   }
 
-  if (!content.length) {
+  if (!content?.trim()) {
     console.error(`Resulting text content was empty for ${filename}.`);
     if (!options.absolutePath) trashFile(fullFilePath);
     return {
