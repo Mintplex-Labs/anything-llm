@@ -1,4 +1,5 @@
 const ignore = require("ignore");
+const { isBinaryPath } = require("../../binaryFiles");
 const MAX_RETRIES = 3;
 
 /**
@@ -299,6 +300,9 @@ class GitLabRepoLoader {
       pagePromises = filesPage
         .filter((file) => {
           if (file.type !== "blob") return false;
+          // Binary files would be stored as their bytes decoded as text, so they
+          // are skipped here - before the file is fetched at all.
+          if (isBinaryPath(file.path)) return false;
           return !this.ignoreFilter.ignores(file.path);
         })
         .map(async (file) => {
