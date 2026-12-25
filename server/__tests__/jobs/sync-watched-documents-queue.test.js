@@ -11,6 +11,7 @@ let mockResolveConcluded;
 const mockLog = jest.fn();
 const mockUpdateSourceDocument = jest.fn();
 const mockFileData = jest.fn();
+const mockPurgeVectorCache = jest.fn();
 const mockDocumentVectorsDelete = jest.fn();
 const mockDocumentWhere = jest.fn();
 const mockSyncRunWhere = jest.fn();
@@ -41,7 +42,10 @@ jest.mock("../../utils/helpers", () => ({
 jest.mock("../../utils/collectorApi", () => ({
   CollectorApi: jest.fn(() => mockCollector),
 }));
-jest.mock("../../utils/files", () => ({ fileData: mockFileData }));
+jest.mock("../../utils/files", () => ({
+  fileData: mockFileData,
+  purgeVectorCache: mockPurgeVectorCache,
+}));
 jest.mock("../../models/vectors", () => ({
   DocumentVectors: { delete: mockDocumentVectorsDelete },
 }));
@@ -582,6 +586,35 @@ describe("embed failures are recorded but not retried", () => {
     ]);
     expect(mockUpdateSourceDocument).toHaveBeenCalledTimes(1);
     expect(mockSyncQueue._update).toHaveBeenCalledWith(1, expect.anything());
+  });
+
+  it("clears the cached vectors of the old content before updating other workspaces", async () => {
+    let cachedContent = OLD_CONTENT;
+    const embedded = {};
+    mockPurgeVectorCache.mockImplementation(async () => {
+      cachedContent = null;
+    });
+    mockDocumentWhere.mockResolvedValue([
+      otherReference("ws-a"),
+      otherReference("ws-b"),
+    ]);
+    // Same cache rules as the vector database providers: read it unless told to
+    // skip it, and only write it once the document has been embedded.
+    mockVectorDb.addDocumentToNamespace.mockImplementation(
+      async (slug, data, _docpath, skipCache = false) => {
+        if (slug === "ws-1") return { vectorized: false, error: "timeout" };
+        if (skipCache || !cachedContent) cachedContent = data.pageContent;
+        embedded[slug] = cachedContent;
+        return { vectorized: true, error: null };
+      }
+    );
+
+    await runJob();
+
+    expect(mockPurgeVectorCache).toHaveBeenCalledWith(
+      "custom-documents/page-1.json"
+    );
+    expect(embedded).toEqual({ "ws-a": NEW_CONTENT, "ws-b": NEW_CONTENT });
   });
 
   it("names only the workspaces that failed and falls back to an unknown error", async () => {

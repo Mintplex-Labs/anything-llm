@@ -37,6 +37,7 @@ jest.mock("../../utils/files", () => ({
     published: STALE_PUBLISHED,
     pageContent: mockContent,
   })),
+  purgeVectorCache: jest.fn(),
 }));
 jest.mock("../../models/vectors", () => ({
   DocumentVectors: { delete: jest.fn() },
