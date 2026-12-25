@@ -309,6 +309,54 @@ describe("AIbitat reasoning effort per route", () => {
   });
 });
 
+describe("AIbitat interrupted tool calls", () => {
+  test.each([true, false])(
+    "does not report a late direct result as a successful reply (streaming: %s)",
+    async (supportsAgentStreaming) => {
+      const agent = new AIbitat({ interrupt: "ALWAYS" });
+      const started = Promise.withResolvers();
+      const result = Promise.withResolvers();
+      const complete = jest.fn().mockResolvedValue({
+        functionCall: { name: "digest", arguments: {} },
+      });
+      const provider = {
+        supportsAgentStreaming,
+        stream: complete,
+        complete,
+        attachHandlerProps() {},
+        isModelLoaded: async () => true,
+        resetCumulativeUsage() {},
+        getCumulativeUsage: () => ({}),
+      };
+      agent.agent("USER").agent("agent", { provider, functions: ["digest"] });
+      agent.function({
+        name: "digest",
+        handler: async () => {
+          started.resolve();
+          const receipt = await result.promise;
+          agent.skipHandleExecution = true;
+          return receipt;
+        },
+      });
+      agent.socket = { send: jest.fn() };
+
+      const prompt = { from: "USER", to: "agent", content: "Summarize" };
+      const turn = agent.start(prompt);
+      await started.promise;
+      agent.abort();
+      result.resolve("late result");
+      await turn;
+
+      expect(agent.chats).toEqual([{ ...prompt, state: "success" }]);
+      expect(agent.socket.send).not.toHaveBeenCalledWith(
+        "reportStreamEvent",
+        expect.objectContaining({ type: "fullTextResponse" })
+      );
+      expect(complete).toHaveBeenCalledTimes(1);
+    }
+  );
+});
+
 describe("AIbitat non-streaming final reply", () => {
   function setup({ complete }) {
     const agent = new AIbitat();
