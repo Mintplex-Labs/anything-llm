@@ -557,6 +557,17 @@ function apiWorkspaceEndpoints(app) {
         const { docPath, pinStatus = false } = reqBody(request);
         const { workspace } = response.locals;
 
+        if (typeof docPath !== "string" || !docPath.length)
+          return response
+            .status(400)
+            .json({ message: "docPath is required." })
+            .end();
+        if (typeof pinStatus !== "boolean")
+          return response
+            .status(400)
+            .json({ message: "pinStatus must be a boolean." })
+            .end();
+
         const document = await Document.get({
           workspaceId: workspace.id,
           docpath: docPath,
