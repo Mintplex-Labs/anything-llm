@@ -500,6 +500,21 @@ class OpenRouterLLM {
           }
 
           if (message?.finish_reason) {
+            // The model can stop while still reasoning (eg: it ran out of tokens).
+            // Close the open <think> block so the reasoning is kept.
+            if (reasoningText) {
+              writeResponseChunk(response, {
+                uuid,
+                sources: [],
+                type: "textResponseChunk",
+                textResponse: `</think>`,
+                close: false,
+                error: false,
+              });
+              fullText += `${reasoningText}</think>`;
+              reasoningText = "";
+            }
+
             writeResponseChunk(response, {
               uuid,
               sources,
