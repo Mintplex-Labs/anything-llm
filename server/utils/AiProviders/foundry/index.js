@@ -413,6 +413,22 @@ class FoundryLLM {
       };
       response.on("close", handleAbort);
 
+      // The model can stop while still reasoning (eg: it ran out of tokens).
+      // Close the open <think> block so the reasoning is kept.
+      const closeReasoning = () => {
+        if (!reasoningText) return;
+        writeResponseChunk(response, {
+          uuid,
+          sources: [],
+          type: "textResponseChunk",
+          textResponse: `</think>`,
+          close: false,
+          error: false,
+        });
+        fullText += `${reasoningText}</think>`;
+        reasoningText = "";
+      };
+
       // NOTICE: As of Foundry 0.8.119 the stream will never return a finish_reason
       // nor will it self-close or send a final chunk. So we need to maintain an interval timer that if we go >=timeoutThresholdMs with
       // no new chunks then we kill the stream and assume it to be complete.
@@ -426,6 +442,7 @@ class FoundryLLM {
           console.log(
             `Foundry stream did not self-close and has been stale for >${timeoutThresholdMs}ms. Closing response stream.`
           );
+          closeReasoning();
           writeResponseChunk(response, {
             uuid,
             sources,
@@ -515,6 +532,7 @@ class FoundryLLM {
           // finish_reason can be "stop", "length", etc. when complete
           // Must check for truthy value since undefined !== null is true
           if (message?.finish_reason) {
+            closeReasoning();
             writeResponseChunk(response, {
               uuid,
               sources,
