@@ -490,6 +490,17 @@ class LlmmanProvider extends InheritMultiple([Provider, UnTooled]) {
             content: token,
           });
         }
+
+        // The model can stop while still thinking (eg: it ran out of tokens).
+        // Close the open <think> block so the reply is not left unterminated.
+        if (reasoningText.length > 0) {
+          completion.content += "</think>";
+          eventHandler?.("reportStreamEvent", {
+            type: "textResponseChunk",
+            uuid: msgUUID,
+            content: "</think>",
+          });
+        }
       }
 
       this.deduplicator.reset("runs");
