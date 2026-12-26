@@ -1166,7 +1166,7 @@ const TRANSLATIONS = {
       "selected-count_one": "تم اختيار {{count}}",
       "selected-count_other": "تم اختيار {{count}}",
       "move-to-folder": "نقل إلى مجلد",
-      "ready-to-embed_one": "ملفات جاهزة للتضمين: {{count}}",
+      "ready-to-embed_one": "ملف جاهز للتضمين: {{count}}",
       "ready-to-embed_other": "ملفات جاهزة للتضمين: {{count}}",
       "add-to-queue": "أضف إلى قائمة الانتظار",
       staged: "جاهز للتضمين",
