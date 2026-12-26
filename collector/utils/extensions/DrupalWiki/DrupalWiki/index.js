@@ -71,7 +71,7 @@ class DrupalWiki {
     let stored = 0;
     for (const pageId of pageIndex) {
       try {
-        const page = await this.loadPage(pageId);
+        const page = await this.loadPage(pageId, spaceId);
 
         // Pages with an empty body will lead to embedding issues / exceptions
         if (page.processedBody.trim() !== "") {
@@ -93,10 +93,11 @@ class DrupalWiki {
 
   /**
    * @param {number} pageId
+   * @param {number} [spaceId]
    * @returns {Promise<Page>}
    */
-  async loadPage(pageId) {
-    return this.#fetchPage(pageId);
+  async loadPage(pageId, spaceId = null) {
+    return this.#fetchPage(pageId, spaceId);
   }
 
   /**
@@ -155,10 +156,11 @@ class DrupalWiki {
   }
 
   /**
-   * @param pageId
+   * @param {number} pageId
+   * @param {number|null} [spaceId]
    * @returns {Promise<Page>}
    */
-  async #fetchPage(pageId) {
+  async #fetchPage(pageId, spaceId = null) {
     const data = await this._doFetch(
       `${this.baseUrl}/api/rest/scope/api/page/${pageId}`
     );
@@ -175,6 +177,7 @@ class DrupalWiki {
         url: url,
       }),
       url: url,
+      spaceId: spaceId ?? data.spaceId,
     });
   }
 
