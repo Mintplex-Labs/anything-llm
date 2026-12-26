@@ -18,6 +18,7 @@ const { Client } = require("pg");
 // The advisory lock id `prisma migrate` holds while it runs, so the two never migrate at the same time.
 const MIGRATE_LOCK_ID = 72707369;
 const CONNECT_RETRY_DELAY_MS = 2_000;
+const CONNECT_TIMEOUT_MS = 5_000;
 
 /**
  * If the database can't be reached right now (network error, still starting up, no free connection slot).
@@ -38,12 +39,15 @@ function isUnreachable({ code, message }) {
 async function connect() {
   // Required lazily so this file can be loaded for its export without DATABASE_URL set.
   const { postgresConfig } = require("../utils/prisma/postgres");
-  const deadline =
-    Date.now() + (Number(process.env.DATABASE_CONNECT_WAIT_MS) || 0);
+  const waitMs = Number(process.env.DATABASE_CONNECT_WAIT_MS) || 0;
+  const deadline = Date.now() + waitMs;
 
   while (true) {
     try {
-      const { config, schema } = await postgresConfig();
+      // Without a timeout, a server that accepts the connection but never answers would block the retry.
+      const { config, schema } = await postgresConfig(
+        waitMs > 0 ? CONNECT_TIMEOUT_MS : undefined
+      );
       const db = new Client(config);
       await db.connect();
       return { db, schema };
