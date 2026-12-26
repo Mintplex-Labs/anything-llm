@@ -211,23 +211,30 @@ describe("executeApiCall", () => {
       );
     });
 
-    it("re-serializes a valid JSON body with the json content type", async () => {
+    it.each([
+      ['{"name": "widget"}', '{"name":"widget"}'],
+      ["null", "null"],
+    ])("sends %s as application/json", async (body, expected) => {
       const fetchMock = mockResponse("{}");
       await executeApiCall(
         {
           url: "https://example.com/items",
           method: "POST",
           bodyType: "json",
-          body: '{"name": "widget"}',
+          body,
         },
         context
       );
       const [, requestConfig] = fetchMock.mock.calls[0];
-      expect(requestConfig.body).toBe('{"name":"widget"}');
+      expect(requestConfig.body).toBe(expected);
       expect(requestConfig.headers["Content-Type"]).toBe("application/json");
     });
 
-    it("throws when a non-empty json body cannot be parsed", async () => {
+    it.each([
+      "not json at all",
+      '{"id":1 "qty":2}',
+      'Order: {"id":1} or {"id":2}',
+    ])("rejects invalid JSON before sending a request: %s", async (body) => {
       mockResponse("{}");
       await expect(
         executeApiCall(
@@ -235,7 +242,7 @@ describe("executeApiCall", () => {
             url: "https://example.com/items",
             method: "POST",
             bodyType: "json",
-            body: "not json at all",
+            body,
           },
           context
         )
@@ -243,14 +250,14 @@ describe("executeApiCall", () => {
       expect(global.fetch).not.toHaveBeenCalled();
     });
 
-    it("omits the body when a json body is empty", async () => {
+    it.each(["", "   "])("omits a blank JSON body %p", async (body) => {
       const fetchMock = mockResponse("{}");
       await executeApiCall(
         {
           url: "https://example.com/items",
           method: "POST",
           bodyType: "json",
-          body: "",
+          body,
         },
         context
       );
