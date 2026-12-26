@@ -1658,6 +1658,7 @@ function dumpENV() {
     "JWT_EXPIRY",
 
     "STORAGE_DIR",
+    "DATABASE_CONNECT_WAIT_MS",
     "SERVER_PORT",
     "COLLECTOR_PORT",
     // For persistent data encryption

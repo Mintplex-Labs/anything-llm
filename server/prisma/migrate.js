@@ -8,7 +8,7 @@
  * run until it is resolved.
  *
  * Usage: node prisma/migrate.js [migrationsDir]
- * The database comes from DATABASE_URL.
+ * The database comes from DATABASE_URL. DATABASE_CONNECT_WAIT_MS sets how long to wait for it to be reachable.
  */
 const fs = require("fs");
 const path = require("path");
@@ -17,13 +17,51 @@ const { Client } = require("pg");
 
 // The advisory lock id `prisma migrate` holds while it runs, so the two never migrate at the same time.
 const MIGRATE_LOCK_ID = 72707369;
+const CONNECT_RETRY_DELAY_MS = 2_000;
 
-async function migrate(migrationsDir) {
+/**
+ * If the database can't be reached right now (network error, still starting up, no free connection slot).
+ * Errors that waiting won't fix, such as a wrong password, are not included.
+ */
+function isUnreachable({ code, message }) {
+  return (
+    /^(ECONNREFUSED|ECONNRESET|EPIPE|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENOTFOUND|EAI_AGAIN|57P03|53300)$/.test(
+      code
+    ) || /timeout expired|connection terminated/i.test(message)
+  );
+}
+
+/**
+ * Connects to the database, retrying for up to DATABASE_CONNECT_WAIT_MS while it can't be reached.
+ * Without it, the first failed attempt throws.
+ */
+async function connect() {
   // Required lazily so this file can be loaded for its export without DATABASE_URL set.
   const { postgresConfig } = require("../utils/prisma/postgres");
-  const { config, schema } = await postgresConfig();
-  const db = new Client(config);
-  await db.connect();
+  const deadline =
+    Date.now() + (Number(process.env.DATABASE_CONNECT_WAIT_MS) || 0);
+
+  while (true) {
+    try {
+      const { config, schema } = await postgresConfig();
+      const db = new Client(config);
+      await db.connect();
+      return { db, schema };
+    } catch (error) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0 || !isUnreachable(error)) throw error;
+      console.log(
+        `Database is not reachable (${error.message || error.code}), retrying for ${Math.ceil(remaining / 1000)}s.`
+      );
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.min(CONNECT_RETRY_DELAY_MS, remaining))
+      );
+    }
+  }
+}
+
+async function migrate(migrationsDir) {
+  const { db, schema } = await connect();
   const quotedSchema = `"${schema.replace(/"/g, '""')}"`;
 
   try {
@@ -105,7 +143,7 @@ if (require.main === module) {
       )
     )
     .catch((error) => {
-      console.error(error.message);
+      console.error(error.message || error.code);
       process.exit(1);
     });
 }
