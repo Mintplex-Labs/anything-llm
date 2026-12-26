@@ -15,6 +15,16 @@ const chapterToText = compile({
   formatters: TABLE_FORMATTERS,
   selectors: [
     ...TABLE_SELECTORS,
+    // Links between the book's own files (table of contents, footnote
+    // markers) would add the target path, e.g. "1 [notes.xhtml#fn1]", to the
+    // text. Only links with a scheme, such as https: or mailto:, keep theirs.
+    {
+      selector: "a",
+      options: {
+        pathRewrite: (href, _metadata, elem) =>
+          /^[a-z][a-z\d+.-]*:/i.test(elem.attribs.href) ? href : "",
+      },
+    },
     ...["h1", "h2", "h3", "h4", "h5", "h6"].map((selector) => ({
       selector,
       options: { uppercase: false },
