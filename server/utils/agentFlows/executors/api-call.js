@@ -1,5 +1,3 @@
-const { safeJsonParse } = require("../../http");
-
 /**
  * Execute an API call flow step
  * @param {Object} config Flow step configuration
@@ -34,13 +32,14 @@ async function executeApiCall(config, context) {
         requestConfig.headers["Content-Type"] =
           "application/x-www-form-urlencoded";
     } else if (bodyType === "json") {
-      const parsedBody = safeJsonParse(body, null);
-      if (parsedBody !== null) {
-        requestConfig.body = JSON.stringify(parsedBody);
-      } else if (body?.trim()) {
-        throw new Error(
-          "The request body of this API Call block is not valid JSON. Open the flow in the Agent Builder and check the body for syntax errors such as missing commas, brackets, or quotes."
-        );
+      if (body?.trim()) {
+        try {
+          requestConfig.body = JSON.stringify(JSON.parse(body));
+        } catch {
+          throw new Error(
+            "The request body of this API Call block is not valid JSON. Open the flow in the Agent Builder and check the body for syntax errors such as missing commas, brackets, or quotes."
+          );
+        }
       }
       if (!hasContentType)
         requestConfig.headers["Content-Type"] = "application/json";
