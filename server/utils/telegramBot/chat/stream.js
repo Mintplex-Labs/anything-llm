@@ -19,7 +19,11 @@ const {
   MAX_MSG_LEN,
   CURSOR_CHAR,
 } = require("../constants");
-const { editMessage, sendLongFormattedMessage } = require("../utils");
+const {
+  editMessage,
+  sendLongFormattedMessage,
+  splitMessageText,
+} = require("../utils");
 const { sendVoiceResponse } = require("../utils/media");
 const { safeJsonParse } = require("../../http");
 const { handleAgentResponse } = require("./agent");
@@ -304,7 +308,7 @@ async function generateResponse({
   if (LLMConnector.streamingEnabled() === true) {
     const stream = await LLMConnector.streamGetChatCompletion(messages);
 
-    const { responseHandler, flushEdit } = createStreamHandler({
+    const { responseHandler, finalizeReply } = createStreamHandler({
       ctx,
       chatId,
     });
@@ -313,7 +317,7 @@ async function generateResponse({
       uuid: chatId.toString(),
     });
 
-    await flushEdit(true);
+    await finalizeReply();
     metrics = stream.metrics || {};
   } else {
     const { textResponse, metrics: performanceMetrics } =
@@ -392,7 +396,7 @@ function parseSSEChunk(data) {
  * @param {object} options
  * @param {import("./commands").BotContext} options.ctx - Bot context
  * @param {number} options.chatId - Telegram chat ID
- * @returns {{ responseHandler: object, flushEdit: function }}
+ * @returns {{ responseHandler: object, finalizeReply: function }}
  */
 function createStreamHandler({ ctx, chatId }) {
   let completeText = "";
@@ -412,15 +416,11 @@ function createStreamHandler({ ctx, chatId }) {
     if (messageId === null || currentText().length <= MAX_MSG_LEN) return;
     clearTimeout(editTimer);
     editTimer = null;
-    editMessage(
-      ctx.bot,
-      chatId,
-      messageId,
-      completeText.slice(msgOffset, msgOffset + MAX_MSG_LEN),
-      ctx.log,
-      { format: true }
-    ).catch(() => {});
-    msgOffset += MAX_MSG_LEN;
+    const [chunk] = splitMessageText(currentText());
+    editMessage(ctx.bot, chatId, messageId, chunk, ctx.log, {
+      format: true,
+    }).catch(() => {});
+    msgOffset += chunk.length;
     messageId = null;
     messagePending = null;
   }
@@ -432,7 +432,7 @@ function createStreamHandler({ ctx, chatId }) {
   function startNewMessageIfNeeded() {
     if (messageId !== null || messagePending) return false;
     messagePending = ctx.bot
-      .sendMessage(chatId, currentText() + CURSOR_CHAR)
+      .sendMessage(chatId, splitMessageText(currentText())[0] + CURSOR_CHAR)
       .then((sent) => {
         messageId = sent.message_id;
         lastEditTime = Date.now();
@@ -475,16 +475,24 @@ function createStreamHandler({ ctx, chatId }) {
     }
   }
 
-  const flushEdit = async (final = false) => {
+  /**
+   * Deliver what the last message is still missing once the reply is complete.
+   * The text can be over the limit here, or have no message at all, when the
+   * reply ended before Telegram confirmed the message or it could not be sent.
+   */
+  const finalizeReply = async () => {
     if (messagePending) await messagePending;
-    if (!messageId) return;
     clearTimeout(editTimer);
     editTimer = null;
-    const text = currentText();
-    const display = final ? text : text + CURSOR_CHAR;
-    await editMessage(ctx.bot, chatId, messageId, display, ctx.log, {
-      format: final,
-    }).catch(() => {});
+    let remaining = currentText();
+    if (messageId && remaining) {
+      const [chunk] = splitMessageText(remaining);
+      await editMessage(ctx.bot, chatId, messageId, chunk, ctx.log, {
+        format: true,
+      }).catch(() => {});
+      remaining = remaining.slice(chunk.length);
+    }
+    await sendLongFormattedMessage(ctx.bot, chatId, remaining);
   };
 
   const responseHandler = {
@@ -500,7 +508,7 @@ function createStreamHandler({ ctx, chatId }) {
     },
   };
 
-  return { responseHandler, flushEdit };
+  return { responseHandler, finalizeReply };
 }
 
 module.exports = { streamResponse };
