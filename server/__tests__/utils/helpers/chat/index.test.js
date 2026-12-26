@@ -204,6 +204,31 @@ describe("fillSourceWindow", () => {
       expect(sources.map((s) => s.id)).toEqual(["valid"]);
     });
 
+    it("leaves context empty when history only has a link without a passage", () => {
+      const image = {
+        chunkSource: "link://https://example.org/map",
+        score: null,
+        text: "",
+      };
+      const { sources, contextTexts } = fillSourceWindow({
+        history: [chatWithSources([image])],
+      });
+      expect(sources).toEqual([]);
+      expect(contextTexts).toEqual([]);
+    });
+
+    it("looks past blank text to fill the last slot with an older passage", () => {
+      const { contextTexts } = fillSourceWindow({
+        nDocs: 2,
+        searchResults: [makeSource("hit")],
+        history: [
+          chatWithSources([makeSource("older")]),
+          chatWithSources([makeSource("blank", { text: " \n\t" })]),
+        ],
+      });
+      expect(contextTexts).toEqual(["text-hit", "text-older"]);
+    });
+
     it("keeps a source whose score is 0 — presence, not truthiness", () => {
       const { sources } = fillSourceWindow({
         nDocs: 1,
