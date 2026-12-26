@@ -25,8 +25,13 @@ async function editMessage(bot, chatId, messageId, text, log, opts = {}) {
     parseMode = "HTML";
   } else if (format) {
     try {
-      finalText = markdownToTelegram(text);
-      parseMode = "HTML";
+      const formatted = markdownToTelegram(text);
+      // Formatting adds tags and entities. When they push the message over the
+      // limit it is sent as plain text, so its end is not cut off below.
+      if (formatted.length <= 4096) {
+        finalText = formatted;
+        parseMode = "HTML";
+      }
     } catch {
       finalText = text;
     }
