@@ -422,6 +422,22 @@ class OllamaAILLM {
             usage.prompt_tokens = chunk.prompt_eval_count;
             usage.completion_tokens = chunk.eval_count;
             usage.duration = chunk.eval_duration / 1e9;
+
+            // The model can stop while still thinking (eg: it ran out of tokens).
+            // Close the open <think> block so the thinking is kept.
+            if (reasoningText.length > 0) {
+              writeResponseChunk(response, {
+                uuid,
+                sources,
+                type: "textResponseChunk",
+                textResponse: "</think>",
+                close: false,
+                error: false,
+              });
+              fullText += reasoningText + "</think>";
+              reasoningText = "";
+            }
+
             writeResponseChunk(response, {
               uuid,
               sources,
