@@ -365,13 +365,13 @@ const TRANSLATIONS = {
           "اسمح لوكيلك بقراءة وكتابة الملفات والبحث عنها وإدارتها داخل مجلد محدد. يدعم تعديل الملفات وتصفح المجلدات والبحث عن المحتوى.",
         learnMore: "تعرف على المزيد حول كيفية استخدام هذه المهارة.",
         configuration: "التكوين",
-        readActions: "اقرأ الإجراءات",
-        writeActions: "الإجراءات",
+        readActions: "إجراءات القراءة",
+        writeActions: "إجراءات الكتابة",
         warning:
           "الوصول إلى نظام الملفات يمكن أن يكون خطيرًا، لأنه يمكنه تعديل أو حذف الملفات. يرجى الرجوع إلى <a>الوثائق</a> قبل تمكينه.",
         skills: {
           "read-text-file": {
-            title: "اقرأ الملف",
+            title: "قراءة ملف",
             description:
               "قراءة محتويات الملفات (النصوص، الشيفرة، ملفات PDF، الصور، إلخ).",
           },
@@ -380,7 +380,7 @@ const TRANSLATIONS = {
             description: "اقرأ ملفات متعددة في وقت واحد.",
           },
           "list-directory": {
-            title: "قائمة الاتجاهات",
+            title: "عرض محتويات المجلد",
             description: "اعرض قائمة الملفات والمجلدات الموجودة في مجلد معين.",
           },
           "search-files": {
@@ -442,7 +442,7 @@ const TRANSLATIONS = {
               "إنشاء مستندات Excel للبيانات الجدولية مع الأوراق والتصميم.",
           },
           "create-docx": {
-            title: "ملفات مستندات مايكروسوفت",
+            title: "مستندات Word",
             description: "إنشاء مستندات Word مع تنسيق وتصميم أساسي.",
           },
         },
@@ -454,7 +454,7 @@ const TRANSLATIONS = {
         multiUserWarning:
           "لا تتوفر تكامل Gmail في الوضع متعدد المستخدمين لأسباب تتعلق بالأمان. يرجى تعطيل الوضع متعدد المستخدمين لاستخدام هذه الميزة.",
         configuration: "إعدادات Gmail",
-        deploymentId: "رقم التوزيع",
+        deploymentId: "معرّف النشر",
         deploymentIdHelp:
           "معرّف النشر من تطبيق الويب الخاص بك في Google Apps Script",
         apiKey: "مفتاح واجهة برمجة التطبيقات",
@@ -463,7 +463,7 @@ const TRANSLATIONS = {
         configurationRequired:
           "يرجى تكوين مُعرّف النشر والمفتاح الخاص لواجهة برمجة التطبيقات لتمكين ميزات Gmail.",
         configured: "تم التكوين",
-        searchSkills: "مهارات البحث...",
+        searchSkills: "ابحث في المهارات...",
         noSkillsFound: "لا توجد مهارات تتطابق مع بحثك.",
         categories: {
           search: {
@@ -472,7 +472,7 @@ const TRANSLATIONS = {
               "ابحث و اقرأ رسائل البريد الإلكتروني من صندوق بريدك الوارد في Gmail.",
           },
           drafts: {
-            title: "نماذج رسائل بريد إلكتروني",
+            title: "إنشاء مسودات البريد الإلكتروني",
             description: "إنشاء، وتحرير، وإدارة مسودات الرسائل الإلكترونية.",
           },
           send: {
@@ -496,7 +496,7 @@ const TRANSLATIONS = {
               "ابحث في رسائل البريد الإلكتروني باستخدام صيغة استعلام Gmail.",
           },
           readThread: {
-            title: "اقرأ الموضوع",
+            title: "قراءة سلسلة الرسائل",
             description:
               "اقرأ سلسلة رسائل بريد إلكتروني كاملة من خلال معرف المستخدم (ID).",
           },
@@ -505,7 +505,7 @@ const TRANSLATIONS = {
             description: "إنشاء رسالة بريد إلكتروني جديدة.",
           },
           createDraftReply: {
-            title: "إنشاء رد مقترح",
+            title: "إنشاء مسودة رد",
             description: "قم بإنشاء رد مقترح على موضوع قائم.",
           },
           updateDraft: {
@@ -513,12 +513,12 @@ const TRANSLATIONS = {
             description: "تحديث رسالة بريد إلكتروني مسودة موجودة.",
           },
           getDraft: {
-            title: "الحصول على النسخة الأولية",
+            title: "الحصول على المسودة",
             description: "استرجاع مسودة محددة باستخدام رقم التعريف.",
           },
           listDrafts: {
             title: "قائمة المسودات",
-            description: "اعرض جميع رسائل البريد الإلكتروني المقترحة.",
+            description: "عرض جميع مسودات البريد الإلكتروني",
           },
           deleteDraft: {
             title: "حذف المسودة",
@@ -533,15 +533,15 @@ const TRANSLATIONS = {
             description: "أرسل بريدًا إلكترونيًا على الفور.",
           },
           replyToThread: {
-            title: "الرد على الموضوع",
+            title: "الرد على سلسلة الرسائل",
             description: "الرد على سلسلة رسائل البريد الإلكتروني على الفور.",
           },
           markRead: {
-            title: "مارك ريد",
+            title: "تمييز كمقروء",
             description: "ضع علامة على الموضوع بأنه تمت قراءته.",
           },
           markUnread: {
-            title: 'وضع علامة "لم يقرأ"',
+            title: "تمييز كغير مقروء",
             description: 'ضع علامة على الموضوع ليكون "غير مقروء".',
           },
           moveToTrash: {
@@ -550,10 +550,10 @@ const TRANSLATIONS = {
           },
           moveToArchive: {
             title: "أرشيف",
-            description: "أرشفة الموضوع",
+            description: "أرشفة سلسلة رسائل",
           },
           moveToInbox: {
-            title: "انتقل إلى صندوق الوارد",
+            title: "نقل إلى صندوق الوارد",
             description: "انقل موضوعًا إلى صندوق الوارد",
           },
           getMailboxStats: {
@@ -581,12 +581,12 @@ const TRANSLATIONS = {
         authTypeCommon: "جميع الحسابات (الشخصية والعمل/التعليم)",
         authTypeConsumers: "حسابات Microsoft الشخصية فقط",
         authTypeOrganization: "حسابات المنظمات فقط (يتطلب معرفة المستأجر).",
-        clientId: "رقم تعريف العميل (المتقدم)",
+        clientId: "معرّف التطبيق (العميل)",
         clientIdHelp: "معرّف التطبيق (العميل) من تسجيل تطبيقك في Azure AD.",
-        tenantId: "معرّف (المستأجر)",
+        tenantId: "معرّف الدليل (المستأجر)",
         tenantIdHelp:
           "معرّف المستأجر (Tenant ID) من تسجيل تطبيق Azure AD الخاص بك. مطلوب فقط للتحقق من الهوية داخل المؤسسة فقط.",
-        clientSecret: "كلمة المرور الخاصة بالعميل",
+        clientSecret: "سر العميل (Client Secret)",
         clientSecretHelp: "قيمة سرية للعميل من تسجيل تطبيق Azure AD الخاص بك",
         configurationRequired:
           "يرجى تكوين معرف العميل ومعرف العميل السري لتمكين ميزات Outlook.",
@@ -597,7 +597,7 @@ const TRANSLATIONS = {
           "تم التحقق من صحة تسجيل الدخول بنجاح باستخدام Microsoft Outlook.",
         revokeAccess: "إلغاء الوصول",
         configured: "تم التكوين",
-        searchSkills: "مهارات البحث...",
+        searchSkills: "ابحث في المهارات...",
         noSkillsFound: "لا توجد مهارات تطابق بحثك.",
         categories: {
           search: {
@@ -606,7 +606,7 @@ const TRANSLATIONS = {
               "ابحث و اقرأ رسائل البريد الإلكتروني من صندوق الوارد الخاص بك في Outlook.",
           },
           drafts: {
-            title: "نماذج رسائل بريد إلكتروني",
+            title: "إنشاء مسودات البريد الإلكتروني",
             description: "إنشاء، وتحرير، وإدارة مسودات الرسائل الإلكترونية.",
           },
           send: {
@@ -645,7 +645,7 @@ const TRANSLATIONS = {
           },
           listDrafts: {
             title: "قائمة مسودات",
-            description: "اعرض جميع رسائل البريد الإلكتروني قيد الإنشاء.",
+            description: "عرض جميع مسودات البريد الإلكتروني",
           },
           deleteDraft: {
             title: "حذف المسودة",
@@ -673,7 +673,7 @@ const TRANSLATIONS = {
         multiUserWarning:
           "لا تتوفر تكامل تقويم Google في الوضع متعدد المستخدمين لأسباب تتعلق بالسلامة. يرجى تعطيل الوضع متعدد المستخدمين لاستخدام هذه الميزة.",
         configuration: "تكوين تقويم جوجل",
-        deploymentId: "معرّف التوزيع",
+        deploymentId: "معرّف النشر",
         deploymentIdHelp:
           "معرّف النشر من تطبيق الويب الخاص بك في Google Apps Script",
         apiKey: "مفتاح واجهة برمجة التطبيقات",
@@ -682,7 +682,7 @@ const TRANSLATIONS = {
         configurationRequired:
           "يرجى تكوين معرف النشر والمفتاح الخاص للبرنامج، وذلك لتفعيل ميزات تقويم جوجل.",
         configured: "تم التكوين",
-        searchSkills: "مهارات البحث...",
+        searchSkills: "ابحث في المهارات...",
         noSkillsFound: "لا توجد مهارات تطابق بحثك.",
         categories: {
           calendars: {
@@ -761,7 +761,7 @@ const TRANSLATIONS = {
       },
     },
     mcp: {
-      title: "خوادم نظام MCP",
+      title: "خوادم MCP",
       "loading-from-config": "تحميل خوادم MCP من ملف التكوين",
       "learn-more": "اعرف المزيد عن خوادم MCP.",
       "no-servers-found": "لم يتم العثور على أي خوادم MCP.",
@@ -774,11 +774,11 @@ const TRANSLATIONS = {
         "يحتوي خادم MCP هذا على <b>أدوات مُفعّلة ({{count}})</b> ستستهلك السياق في كل محادثة.<br />ضع في اعتبارك تعطيل الأدوات غير المرغوب فيها لتوفير السياق.",
       "startup-command": "أمر البدء",
       command: "الأمر",
-      arguments: "حجج",
+      arguments: "الوسائط",
       "not-running-warning":
         "هذا الخادم الخاص بـ MCP غير قيد التشغيل - قد يكون متوقفًا أو يواجه مشكلة عند التشغيل.",
       "tool-call-arguments": "وسائط استدعاء الدالة",
-      "tools-enabled": "الأدوات مفعّلة",
+      "tools-enabled": "أدوات مفعّلة",
     },
     settings: {
       title: "إعدادات مهارات الوكيل",
@@ -991,7 +991,7 @@ const TRANSLATIONS = {
     },
   },
   "embed-chats": {
-    title: "تضمين المحادثات",
+    title: "سجل محادثات التضمين",
     export: "تصدير",
     description:
       "هذه هي جميع المحادثات والرسائل المسجلة من أي تضمين قمت بنشره.",
@@ -1022,8 +1022,8 @@ const TRANSLATIONS = {
     anonymous: "تم تمكين القياس المستتر عن بعد ",
   },
   connectors: {
-    "search-placeholder": "اتصالات البيانات",
-    "no-connectors": "لم يتم العثور على أي اتصالات بيانات.",
+    "search-placeholder": "البحث في موصلات البيانات",
+    "no-connectors": "لم يتم العثور على موصلات بيانات.",
     github: {
       name: "مستودع GitHub",
       description:
@@ -1039,7 +1039,7 @@ const TRANSLATIONS = {
         "، قد تحدّ واجهة برمجة التطبيقات الخاصة بـ GitHub من عدد الملفات التي يمكن جمعها بسبب قيود معدل الطلبات. يمكنك ",
       token_explained_link2: "إنشاء رمز وصول مؤقت",
       token_explained_end: " لتجنب هذه المشكلة.",
-      ignores: "يتجاهل الملف",
+      ignores: "الملفات المتجاهَلة",
       git_ignore:
         "قم بإدراج قائمة بتنسيق .gitignore لتجاهل الملفات المحددة أثناء عملية الجمع. اضغط على مفتاح الإدخال بعد كل إدخال ترغب في حفظه.",
       task_explained:
@@ -1068,7 +1068,7 @@ const TRANSLATIONS = {
       token_explained_link2: "إنشاء رمز وصول مؤقت",
       token_explained_end: " لتجنب هذه المشكلة.",
       fetch_issues: "استرجاع المشكلات بصيغة المستندات",
-      ignores: "يتجاهل الملف",
+      ignores: "الملفات المتجاهَلة",
       git_ignore:
         "قم بإدراج قائمة بتنسيق .gitignore لتجاهل الملفات المحددة أثناء عملية الجمع. اضغط على مفتاح الإدخال بعد كل إدخال ترغب في حفظه.",
       task_explained:
@@ -1097,7 +1097,7 @@ const TRANSLATIONS = {
         "استخراج محتوى موقع ويب وجميع الروابط الفرعية حتى مستوى معين.",
       URL: "عنوان الموقع الإلكتروني",
       URL_explained: "عنوان الموقع الإلكتروني الذي ترغب في استخراجه.",
-      depth: "عمق الغوص",
+      depth: "عمق الزحف",
       depth_explained:
         "هذا هو عدد الروابط التي يجب على العامل اتباعها من عنوان URL الأصلي.",
       max_pages: "الحد الأقصى لعدد الصفحات",
@@ -1106,14 +1106,14 @@ const TRANSLATIONS = {
         "بمجرد الانتهاء، سيكون المحتوى الذي تم استخراجه متاحًا لإدراجه في مساحات العمل في أداة اختيار المستندات.",
     },
     confluence: {
-      name: "التلاقي",
+      name: "Confluence",
       description: "استيراد صفحة كاملة من Confluence بنقرة واحدة.",
       deployment_type: "نوع نشر التطبيق",
       deployment_type_explained:
         "حدد ما إذا كان مثيل Confluence الخاص بك مُستضافًا على سحابة Atlassian أم أنه مُستضاف ذاتيًا.",
-      base_url: "عنوان قاعدة البيانات",
+      base_url: "عنوان URL الأساسي لـ Confluence",
       base_url_explained: "هذا هو عنوان URL الأساسي لمساحتك في Confluence.",
-      space_key: "مفتاح مساحة التجمع",
+      space_key: "مفتاح مساحة Confluence",
       space_key_explained:
         "هذا هو مفتاح المساحات الخاص بمثيل Confluence الخاص بك، والذي سيتم استخدامه. وعادةً ما يبدأ بـ ~",
       username: "اسم المستخدم",
@@ -1123,7 +1123,7 @@ const TRANSLATIONS = {
         "حدد نوع المصادقة الذي ترغب في استخدامه للوصول إلى صفحات Confluence الخاصة بك.",
       auth_type_username: "اسم المستخدم ورمز الوصول",
       auth_type_personal: "رمز الوصول الشخصي",
-      token: "رمز الوصول إلى منطقة التجمع",
+      token: "رمز الوصول إلى Confluence",
       token_explained_start:
         "يجب عليك تقديم رمز وصول للمصادقة. يمكنك إنشاء رمز وصول.",
       token_explained_link: "هنا",
@@ -1137,15 +1137,15 @@ const TRANSLATIONS = {
         "قم بتمكين هذا الخيار لتجاوز عملية التحقق من شهادة SSL لبيئات Confluence المستضافة ذاتيًا باستخدام شهادة موقعة ذاتيًا.",
     },
     manage: {
-      documents: "وثائق",
-      "data-connectors": "وصلات البيانات",
+      documents: "المستندات",
+      "data-connectors": "موصلات البيانات",
     },
     directory: {
-      "my-documents": "وثائقي",
+      "my-documents": "مستنداتي",
       "new-folder": "مجلد جديد",
       "search-document": "البحث عن المستند",
       "no-documents": "لا توجد مستندات.",
-      "move-workspace": "انتقل إلى مساحة العمل",
+      "move-workspace": "نقل إلى مساحة العمل",
       "delete-confirmation":
         "هل أنت متأكد من أنك تريد حذف هذه الملفات والمجلدات؟\nسيؤدي ذلك إلى إزالة الملفات من النظام وإزالتها تلقائيًا من أي مساحات عمل موجودة.\nهذا الإجراء غير قابل للتراجع.",
       "removing-message":
@@ -1156,30 +1156,30 @@ const TRANSLATIONS = {
       deselect_all: "إلغاء التحديد الكل",
       remove_selected: "حذف المحدد",
       save_embed: "حفظ و تضمين",
-      "total-documents_one": "{{count}}",
-      "total-documents_other": "{{count}} المستندات",
-      "search-results_one": "النتيجة {{count}}",
-      "search-results_other": "نتائج {{count}}",
+      "total-documents_one": "عدد المستندات: {{count}}",
+      "total-documents_other": "عدد المستندات: {{count}}",
+      "search-results_one": "عدد النتائج: {{count}}",
+      "search-results_other": "عدد النتائج: {{count}}",
       "in-workspace": "في مساحة العمل",
       "upload-files": "تحميل الملفات",
       "add-link": "أضف الرابط",
       "selected-count_one": "تم اختيار {{count}}",
       "selected-count_other": "تم اختيار {{count}}",
-      "move-to-folder": "انتقل إلى المجلد",
-      "ready-to-embed_one": "الملف {{count}} جاهز للدمج.",
-      "ready-to-embed_other": "ملفات {{count}} جاهزة للإدراج",
+      "move-to-folder": "نقل إلى مجلد",
+      "ready-to-embed_one": "ملف جاهز للتضمين: {{count}}",
+      "ready-to-embed_other": "ملفات جاهزة للتضمين: {{count}}",
       "add-to-queue": "أضف إلى قائمة الانتظار",
-      staged: "جاهز للإدراج",
+      staged: "جاهز للتضمين",
       pinned: "تم تثبيته",
-      watching: "مشاهدة",
-      pin: "حدد عنصرًا في مساحة العمل",
-      unpin: "إزالة من مساحة العمل",
-      watch: "انتبه للتغييرات",
-      unwatch: "توقف عن البحث عن التغييرات.",
-      "remove-from-workspace": "إزالة من منطقة العمل",
+      watching: "قيد المراقبة",
+      pin: "تثبيت في مساحة العمل",
+      unpin: "إلغاء التثبيت من مساحة العمل",
+      watch: "مراقبة التغييرات",
+      unwatch: "إيقاف مراقبة التغييرات",
+      "remove-from-workspace": "إزالة من مساحة العمل",
     },
     upload: {
-      "processor-offline": "غير متاح",
+      "processor-offline": "معالج المستندات غير متاح",
       "processor-offline-desc":
         "لا يمكننا تحميل ملفاتك في الوقت الحالي لأن معالج المستندات غير متصل بالإنترنت. يرجى المحاولة مرة أخرى لاحقًا.",
       "click-upload": "انقر لتحميل أو اسحب وأفلت",
@@ -1193,7 +1193,7 @@ const TRANSLATIONS = {
         "سيتم تحميل هذه الملفات إلى معالج المستندات الذي يعمل على هذه نسخة من AnythingLLM. هذه الملفات لا يتم إرسالها أو مشاركتها مع طرف ثالث.",
     },
     pinning: {
-      what_pinning: 'ما هو عمل "تثبيت المستندات"؟',
+      what_pinning: "ما المقصود بتثبيت المستندات؟",
       pin_explained_block1:
         "عندما <b>تثبّت</b> مستندًا في AnythingLLM، سنقوم بإدخال محتوى المستند بالكامل في نافذة المطالبة الخاصة بك حتى يتمكن النموذج اللغوي الكبير من فهمه بالكامل.",
       pin_explained_block2:
@@ -1220,7 +1220,7 @@ const TRANSLATIONS = {
         'حدد مجلد "Obsidian" الخاص بك لاستيراد جميع الملاحظات وعلاقاتها.',
       selected_files: "تم العثور على {{count}} ملفات Markdown.",
       importing: "استيراد الخزانة...",
-      import_vault: "استيراد منصة Vault",
+      import_vault: "استيراد الخزانة",
       processing_time: "قد يستغرق ذلك بعض الوقت، اعتمادًا على حجم الخزانة.",
       vault_warning:
         "لتجنب أي تعارضات، تأكد من أن مجلد Obsidian الخاص بك ليس مفتوحًا حاليًا.",
@@ -1240,7 +1240,7 @@ const TRANSLATIONS = {
       token_explained_link1: "رمز الوصول",
       token_explained_end:
         "، يمكن جمع البيانات فقط من المستودعات التي تعرضها نسخة Gitea الخاصة بك علنًا.",
-      ignores: "يتجاهل الملف",
+      ignores: "الملفات المتجاهَلة",
       git_ignore:
         'قم بإنشاء قائمة بتنسيق ".gitignore" لتجاهل الملفات المحددة أثناء عملية الاستنساخ. اضغط على مفتاح الإدخال بعد كل إدخال ترغب في حفظه.',
       task_explained:
@@ -1278,18 +1278,18 @@ const TRANSLATIONS = {
     attach_file: "أرفق ملفًا بهذا الدردشة",
     text_size: "تغيير حجم النص.",
     microphone: "اذكر طلبك.",
-    send: "أرسل رسالة فورية إلى مساحة العمل",
+    send: "أرسل الطلب إلى مساحة العمل",
     attachments_processing: "جارٍ معالجة المرفقات. يرجى الانتظار...",
-    tts_speak_message: "رسالة TTS Speak",
+    tts_speak_message: "نطق الرسالة",
     copy: "انسخ",
     regenerate: "إعادة إنشاء",
     regenerate_response: "أعد الرد",
     good_response: "رد جيد",
     more_actions: "إجراءات إضافية",
-    fork: "شوكة",
+    fork: "تفريع",
     delete: "حذف",
     cancel: "إلغاء",
-    edit_prompt: "اقتراح التحرير",
+    edit_prompt: "تعديل الطلب",
     edit_response: "عدّل الرد",
     preset_reset_description: "امسح سجل الدردشة الخاص بك وابدأ محادثة جديدة",
     add_new_preset: "إضافة إعداد مسبق",
@@ -1300,7 +1300,7 @@ const TRANSLATIONS = {
     placeholder_description: "يستجيب بقصيدة عن النماذج اللغوية.",
     save: "حفظ",
     small: "صغير",
-    normal: "طبيعي",
+    normal: "عادي",
     large: "كبير",
     workspace_llm_manager: {
       search: "البحث عن مزودي النماذج اللغوية",
@@ -1316,16 +1316,16 @@ const TRANSLATIONS = {
     edit_info_user:
       '"إرسال" يعيد إنشاء استجابة الذكاء الاصطناعي. "حفظ" يقوم بتحديث رسالتك فقط.',
     edit_info_assistant: "سيتم حفظ التغييرات مباشرة في هذا الرد.",
-    see_less: "اقرأ المزيد",
+    see_less: "عرض أقل",
     see_more: "عرض المزيد",
     tools: "الأدوات",
     text_size_label: "حجم النص",
     select_model: "اختر النموذج",
     sources: "مصادر",
     document: "وثيقة",
-    similarity_match: "مباراة",
-    source_count_one: "{{count}}، المرجع",
-    source_count_other: "{{count}} المرجع",
+    similarity_match: "تطابق",
+    source_count_one: "عدد المراجع: {{count}}",
+    source_count_other: "عدد المراجع: {{count}}",
     add_new: "أضف جديدًا",
     edit: "تحرير",
     publish: "نشر",
@@ -1339,27 +1339,27 @@ const TRANSLATIONS = {
     use_agent_session_to_use_tools:
       "يمكنك استخدام الأدوات المتاحة في الدردشة عن طريق بدء جلسة مع وكيل بكتابة '‎@agent' في بداية رسالتك.",
     agent_invocation: {
-      model_wants_to_call: "النموذج يرغب في الاتصال.",
+      model_wants_to_call: "يريد النموذج استدعاء",
       approve: "الموافقة",
       reject: "رفض",
-      always_allow: "تأكد دائمًا من {{skillName}}",
-      tool_call_was_approved: "تمت الموافقة على طلب الحصول على الأدوات.",
-      tool_call_was_rejected: "تم رفض طلب الاتصال بالأداة.",
+      always_allow: "السماح دائمًا بـ {{skillName}}",
+      tool_call_was_approved: "تمت الموافقة على استدعاء الأداة",
+      tool_call_was_rejected: "تم رفض استدعاء الأداة",
       clarifying_skip: "اترك القرار للوكيل",
       clarifying_submit: "إرسال",
-      clarifying_skipped: "دع الوكيل هو من يحدد القرار.",
+      clarifying_skipped: "تركت القرار للوكيل.",
       clarifying_timeout: "لم يتم تقديم الرد في الوقت المحدد.",
       clarifying_pagination: "{{current}} من {{total}}",
       clarifying_prev_aria: "السؤال السابق",
       clarifying_next_aria: "السؤال التالي",
       clarifying_close_aria: "إغلاق وتخطي",
-      clarifying_other: "باقي",
+      clarifying_other: "أخرى",
       clarifying_other_placeholder: "اكتب إجابتك",
-      batch_progress: "{{answered}} من {{total}} أجاب",
+      batch_progress: "تمت الإجابة عن {{answered}} من {{total}}",
       batch_skip_this: "تخطي",
       batch_submit_all: "إرسال الكل",
       batch_next: "التالي",
-      answer_skipped: "[تم تخطي المستخدم]",
+      answer_skipped: "[تخطّى المستخدم السؤال]",
       email: {
         send_title: "إرسال بريد إلكتروني",
         reply_title: "إرسال الرد",
@@ -1400,7 +1400,7 @@ const TRANSLATIONS = {
       empty: "لا توجد ذكريات حتى الآن. اطلب من الوكيل أن يتذكر شيئًا، أو",
       empty_cta: "إنشاء ذاكرة جديدة",
       tab_workspace: "مساحة العمل",
-      tab_global: "عالمي",
+      tab_global: "عام",
       auto_extraction: {
         label: "ذكريات آلية",
         description: "اترك مساعدك يقوم تلقائيًا بتسجيل الذكريات في الخلفية.",
@@ -1408,8 +1408,8 @@ const TRANSLATIONS = {
       menu: {
         edit: "تحرير",
         delete: "حذف",
-        move_to_global: "انتقل إلى المستوى العالمي",
-        move_to_workspace: "انتقل إلى مساحة العمل",
+        move_to_global: "نقل إلى العام",
+        move_to_workspace: "نقل إلى مساحة العمل",
       },
       modal: {
         create_title: "إنشاء ذاكرة",
@@ -1469,7 +1469,7 @@ const TRANSLATIONS = {
     password_description: "يجب أن يكون طول كلمة المرور 8 أحرف على الأقل.",
     cancel: "إلغاء",
     update_account: "تحديث الحساب",
-    theme: "تفضيلات الموضوع",
+    theme: "تفضيلات المظهر",
     language: "اللغة المفضلة",
     failed_upload: "فشل تحميل صورة الملف الشخصي: {{error}}",
     upload_success: "تم تحميل صورة الملف الشخصي.",
@@ -1486,7 +1486,7 @@ const TRANSLATIONS = {
       description: "حدد تفضيلات واجهة المستخدم الخاصة بـ AnythingLLM.",
     },
     branding: {
-      title: "التسويق بالعلامة التجارية ووضع العلامات التجارية",
+      title: "الهوية والعلامة التجارية",
       description:
         "قم بتخصيص نسخة AnythingLLM الخاصة بك باستخدام العلامات التجارية الخاصة بك.",
       tabs: {
@@ -1504,8 +1504,8 @@ const TRANSLATIONS = {
         description: "إرسال تلقائي لإدخال الكلام بعد فترة من الصمت",
       },
       auto_speak: {
-        title: "ردود آلية",
-        description: "إجابات تلقائية من الذكاء الاصطناعي",
+        title: "نطق الردود تلقائيًا",
+        description: "نطق ردود الذكاء الاصطناعي تلقائيًا",
       },
       spellcheck: {
         title: "تمكين التدقيق الإملائي",
@@ -1514,7 +1514,7 @@ const TRANSLATIONS = {
     },
     items: {
       theme: {
-        title: "الموضوع",
+        title: "المظهر",
         description: "حدد نظام الألوان المفضل لديك للتطبيق.",
       },
       "show-scrollbar": {
@@ -1522,7 +1522,7 @@ const TRANSLATIONS = {
         description: "تمكين أو تعطيل شريط التمرير في نافذة الدردشة.",
       },
       "support-email": {
-        title: "دعم البريد الإلكتروني",
+        title: "البريد الإلكتروني للدعم",
         description:
           "حدد عنوان البريد الإلكتروني للدعم الذي يجب أن يكون متاحًا للمستخدمين عند الحاجة إلى المساعدة.",
       },
@@ -1531,7 +1531,7 @@ const TRANSLATIONS = {
         description: "حدد اسمًا يظهر في صفحة تسجيل الدخول لجميع المستخدمين.",
       },
       "display-language": {
-        title: "اللغة المعروضة",
+        title: "لغة العرض",
         description:
           "حدد اللغة المفضلة لعرض واجهة مستخدم AnythingLLM - عند توفر الترجمات.",
       },
@@ -1563,7 +1563,7 @@ const TRANSLATIONS = {
         link: "رابط",
       },
       "render-html": {
-        title: "تحويل HTML إلى تنسيق نصي في الدردشة",
+        title: "عرض HTML في الدردشة",
         description:
           "تقديم استجابات HTML في استجابات المساعد.\nيمكن أن يؤدي ذلك إلى تحسين كبير في جودة الاستجابة، ولكنه قد يؤدي أيضًا إلى مخاطر أمنية محتملة.",
       },
@@ -1651,66 +1651,65 @@ const TRANSLATIONS = {
       llmPreferences: "تفضيلات النموذج اللغوي",
       chatSettings: "إعدادات الدردشة",
       help: "عرض مسرّعات لوحة المفاتيح",
-      showLLMSelector: "اختر مساحة العمل",
+      showLLMSelector: "عرض محدد النموذج اللغوي لمساحة العمل",
     },
   },
   community_hub: {
     publish: {
       system_prompt: {
         success_title: "نجاح!",
-        success_description: "تم نشر مطالبتك في نظامك على منصة المجتمع!",
+        success_description: "تم نشر تعليمات النظام الخاصة بك في مركز المجتمع!",
         success_thank_you: "شكراً لمشاركتكم في المجتمع!",
         view_on_hub: "عرض على منصة المجتمع",
-        modal_title: "نص الإشعار",
+        modal_title: "نشر تعليمات النظام",
         name_label: "اسم",
-        name_description: "هذا هو اسم العرض الخاص بنظامك.",
+        name_description: "هذا هو اسم العرض لتعليمات النظام الخاصة بك.",
         name_placeholder: "تعليمات النظام الخاص بي",
         description_label: "وصف",
         description_description:
           "هذا هو وصف لتعليمات النظام الخاصة بك. استخدم هذا لوصف الغرض من تعليمات النظام الخاصة بك.",
         tags_label: "الوسوم",
         tags_description:
-          "تُستخدم العلامات لتسمية مطالبتك في النظام لتسهيل البحث. يمكنك إضافة عدة علامات. الحد الأقصى لعدد العلامات هو 5. الحد الأقصى لعدد الأحرف في كل علامة هو 20 حرفًا.",
+          "تُستخدم الوسوم لتصنيف تعليمات النظام الخاصة بك لتسهيل البحث عنها. يمكنك إضافة عدة وسوم. الحد الأقصى 5 وسوم، و20 حرفًا لكل وسم.",
         tags_placeholder: "أدخل النص واضغط على مفتاح الإدخال لإضافة العلامات",
-        visibility_label: "رؤية",
-        public_description: "تظهر إشعارات النظام العامة للجميع.",
-        private_description: "رسائل التذكير الخاصة مرئية فقط لك.",
+        visibility_label: "مستوى الظهور",
+        public_description: "تعليمات النظام العامة مرئية للجميع.",
+        private_description: "تعليمات النظام الخاصة مرئية لك وحدك.",
         publish_button: "نشر في مركز المجتمع",
         submitting: "نشر...",
-        prompt_label:
-          "الرجاء تقديم معلومات حول كيفية الحصول على شهادة في مجال تكنولوجيا المعلومات.",
+        prompt_label: "التعليمات",
         prompt_description:
-          "هذا هو الأمر المباشر الفعلي الذي سيتم استخدامه لتوجيه نموذج اللغة الكبير.",
+          "هذه هي تعليمات النظام الفعلية التي ستُستخدم لتوجيه النموذج اللغوي.",
         prompt_placeholder: "أدخل تعليمات النظام هنا...",
       },
       agent_flow: {
         success_title: "نجاح!",
-        success_description: 'تم نشر "Agent Flow" الخاص بك في مركز المجتمع!',
+        success_description: "تم نشر تدفق الوكيل الخاص بك في مركز المجتمع!",
         success_thank_you: "شكراً لمشاركتكم في المجتمع!",
         view_on_hub: "عرض على منصة المجتمع",
-        modal_title: "مخطط تدفق الوكيل",
+        modal_title: "نشر تدفق الوكيل",
         name_label: "الاسم",
-        name_description: "هذا هو اسم العرض الخاص بمسار الوكيل.",
-        name_placeholder: 'وكيلتي، "فلو"',
+        name_description: "هذا هو اسم العرض لتدفق الوكيل الخاص بك.",
+        name_placeholder: "تدفق الوكيل الخاص بي",
         description_label: "وصف",
         description_description:
-          "هذا هو وصف لتدفق العمل الخاص بك. استخدم هذا لوصف الغرض من تدفق العمل الخاص بك.",
+          "هذا هو وصف تدفق الوكيل الخاص بك. استخدمه لتوضيح الغرض من هذا التدفق.",
         tags_label: "الوسوم",
         tags_description:
           "تُستخدم العلامات لتصنيف مسارات عملك لتسهيل البحث. يمكنك إضافة عدة علامات. الحد الأقصى لعدد العلامات هو 5. الحد الأقصى لعدد الأحرف في كل علامة هو 20 حرفًا.",
         tags_placeholder: "أدخل النص واضغط على مفتاح الإدخال لإضافة العلامات",
-        visibility_label: "رؤية",
+        visibility_label: "مستوى الظهور",
         submitting: "نشر...",
         submit: "نشر في مركز المجتمع",
         privacy_note:
-          "يتم تحميل تدفقات البيانات دائمًا كخاصة لحماية أي بيانات حساسة. يمكنك تغيير مستوى الوصول في مركز المجتمع بعد النشر. يرجى التأكد من أن تدفقك لا يحتوي على أي معلومات حساسة أو خاصة قبل النشر.",
+          "تُرفع تدفقات الوكيل دائمًا بشكل خاص لحماية أي بيانات حساسة. يمكنك تغيير مستوى الظهور في مركز المجتمع بعد النشر. يرجى التأكد من أن التدفق لا يحتوي على أي معلومات حساسة أو خاصة قبل النشر.",
       },
       generic: {
         unauthenticated: {
           title: "يتطلب التحقق",
           description:
             "يجب عليك التحقق من هويتك مع مركز مجتمع AnythingLLM قبل نشر أي محتوى.",
-          button: "تواصل مع مركز المجتمع",
+          button: "الاتصال بمركز المجتمع",
         },
       },
       slash_command: {
@@ -1729,14 +1728,14 @@ const TRANSLATIONS = {
         tags_description:
           "تُستخدم العلامات لتسمية أوامر سلاش الخاصة بك لتسهيل البحث عنها. يمكنك إضافة عدة علامات. الحد الأقصى لعدد العلامات هو 5. الحد الأقصى لعدد الأحرف في كل علامة هو 20 حرفًا.",
         tags_placeholder: "أدخل النص واضغط على مفتاح الإدخال لإضافة العلامات",
-        visibility_label: "رؤية",
+        visibility_label: "مستوى الظهور",
         public_description: "الأوامر العامة مرئية للجميع.",
         private_description: "الأوامر الخاصة مرئية فقط لك.",
         publish_button: "نشر في مركز المجتمع",
         submitting: "نشر...",
         prompt_label: "الاستعلام",
         prompt_description:
-          "هذا هو الأمر الذي سيتم استخدامه عند تفعيل الأمر الذي يتضمن الشرطة.",
+          "هذا هو الطلب الذي سيُستخدم عند تشغيل الأمر المختصر.",
         prompt_placeholder: "أدخل سؤالك هنا...",
       },
     },
@@ -1756,7 +1755,7 @@ const TRANSLATIONS = {
       },
     },
     password: {
-      title: "حماية كلمة المرور",
+      title: "الحماية بكلمة مرور",
       description:
         "احمِ AnythingLLM بكلمة مرور. لا توجد طريقة لاستردادها إذا نسيتها، فاحرص على حفظها.",
       "password-label": "كلمة مرور المثيل",
@@ -1787,11 +1786,10 @@ const TRANSLATIONS = {
       },
       step2: {
         title: "الخطوة الثانية: قم بتوصيل روبوتك.",
-        description:
-          "الصق رمز API الذي تلقيته من @BotFather، ثم اختر مساحة عمل افتراضية لجهازك التابع للروبوت للدردشة فيها.",
-        "bot-token": "رمز الرمز (Token)",
-        connecting: "التحميل...",
-        "connect-bot": "روبوت الاتصال",
+        description: "الصق رمز API الذي تلقيته من @BotFather لتوصيل روبوتك.",
+        "bot-token": "رمز الروبوت (Token)",
+        connecting: "جارٍ الاتصال...",
+        "connect-bot": "توصيل الروبوت",
       },
       security: {
         title: "إعدادات الأمان الموصى بها",
@@ -1817,9 +1815,9 @@ const TRANSLATIONS = {
       disconnecting: "قطع الاتصال...",
       disconnect: "افصل",
       "voice-text-only": "النص فقط",
-      "voice-mirror": "مرآة (يرد الصوت عند إرسال المستخدم له)",
-      "voice-always": "يرجى تضمين تسجيل صوتي (إرسال تسجيل صوتي مع كل رد).",
-      "toast-disconnect-failed": "فشل فصل الوحدة الآلية.",
+      "voice-mirror": "مطابقة (الرد صوتيًا عندما يرسل المستخدم رسالة صوتية)",
+      "voice-always": "صوت دائمًا (إرسال مقطع صوتي مع كل رد)",
+      "toast-disconnect-failed": "فشل فصل الروبوت.",
       "toast-reconnect-failed": "فشل إعادة الاتصال بالروبوت.",
       "toast-voice-failed": "فشلت عملية تحديث وضع الصوت.",
       "toast-approve-failed": "فشل في الموافقة على المستخدم.",
@@ -1834,33 +1832,33 @@ const TRANSLATIONS = {
   },
   scheduledJobs: {
     title: "المهام المجدولة",
-    enableNotifications: "قم بتمكين إشعارات المتصفح لنتائج البحث عن وظائف.",
+    enableNotifications: "تفعيل إشعارات المتصفح لنتائج المهام",
     description:
       "إنشاء مهام ذكاء اصطناعي متكررة تعمل وفق جدول زمني. تقوم كل مهمة بتشغيل استعلام مع أدوات اختيارية، وتخزين النتيجة للمراجعة.",
-    newJob: "وظيفة جديدة",
+    newJob: "مهمة جديدة",
     loading: "جاري التحميل...",
-    emptyTitle: "لا توجد مهام محددة حتى الآن.",
+    emptyTitle: "لا توجد مهام مجدولة بعد",
     emptySubtitle: "ابدأ بإنشاء واحد.",
     table: {
       name: "الاسم",
       schedule: "الجدول الزمني",
       status: "الحالة",
-      lastRun: "آخر مرة",
-      nextRun: "الرحلة التالية",
+      lastRun: "آخر تشغيل",
+      nextRun: "التشغيل التالي",
       actions: "الإجراءات",
     },
     confirmDelete: "هل أنت متأكد من أنك تريد حذف هذه المهمة المجدولة؟",
     toast: {
-      deleted: "تم حذف الوظيفة",
+      deleted: "تم حذف المهمة",
       triggered: "تم تنفيذ المهمة بنجاح.",
       triggerFailed: "لم يتم تشغيل المهمة.",
-      triggerSkipped: "تم بالفعل البدء في تنفيذ هذا المشروع.",
-      killed: "تم إيقاف الوظيفة بنجاح.",
-      killFailed: "فشل في إيقاف العمل",
+      triggerSkipped: "هناك عملية تشغيل جارية لهذه المهمة بالفعل",
+      killed: "تم إيقاف المهمة بنجاح",
+      killFailed: "فشل إيقاف المهمة",
     },
     row: {
-      neverRun: "لا تفرط",
-      viewRuns: "تسجيلات",
+      neverRun: "لم تُشغَّل بعد",
+      viewRuns: "عرض عمليات التشغيل",
       runNow: "ابدأ الآن",
       enable: "تمكين",
       disable: "تعطيل",
@@ -1869,15 +1867,15 @@ const TRANSLATIONS = {
     },
     modal: {
       titleEdit: "تعديل المهمة المجدولة",
-      titleNew: "وظيفة جديدة مُجدولة",
+      titleNew: "مهمة مجدولة جديدة",
       nameLabel: "الاسم",
       namePlaceholder: "على سبيل المثال: ملخص الأخبار اليومية",
       promptLabel: "طلب",
-      promptPlaceholder: "التوجيه بتشغيل البرنامج في كل مرة يتم تنفيذها...",
+      promptPlaceholder: "التعليمات التي ستُنفَّذ في كل تشغيل...",
       scheduleLabel: "الجدول الزمني",
-      modeBuilder: "مقاول",
+      modeBuilder: "منشئ الجدول",
       modeCustom: "مخصص",
-      cronPlaceholder: "تعبير الوقت (مثل 0 9 * * *)",
+      cronPlaceholder: "تعبير Cron (مثل 0 9 * * *)",
       currentSchedule: "الجدول الزمني الحالي:",
       toolsLabel: "الأدوات (اختياري)",
       toolsDescription:
@@ -1885,13 +1883,13 @@ const TRANSLATIONS = {
       toolsSearch: "البحث",
       toolsNoResults: "لا توجد أدوات مطابقة",
       required: "مطلوب",
-      requiredFieldsBanner: "يرجى ملء جميع الحقول المطلوبة لإنشاء الوظيفة.",
+      requiredFieldsBanner: "يرجى ملء جميع الحقول المطلوبة لإنشاء المهمة.",
       cancel: "إلغاء",
       saving: "جارٍ الحفظ...",
-      updateJob: "تحديث الوظيفة",
-      createJob: "إنشاء وظيفة",
-      jobUpdated: "تم تحديث الوظيفة",
-      jobCreated: "تم إنشاء وظيفة",
+      updateJob: "تحديث المهمة",
+      createJob: "إنشاء المهمة",
+      jobUpdated: "تم تحديث المهمة",
+      jobCreated: "تم إنشاء المهمة",
     },
     builder: {
       fallbackWarning:
@@ -1899,35 +1897,35 @@ const TRANSLATIONS = {
       run: "شغل",
       frequency: {
         minute: "كل دقيقة",
-        hour: "ساعي",
+        hour: "كل ساعة",
         day: "يوميًا",
-        week: "أسبوعي",
+        week: "أسبوعيًا",
         month: "شهريًا",
       },
       every: "كل",
       minuteOne: "دقيقة واحدة",
       minuteOther: "{{count}} دقيقة",
       atMinute: "في الدقيقة",
-      pastEveryHour: "كل ساعة",
+      pastEveryHour: "من كل ساعة",
       at: "في",
       on: "في",
       onDay: "في يوم",
-      ofEveryMonth: "في كل شهر",
+      ofEveryMonth: "من كل شهر",
       weekdays: {
-        sun: "الشمس",
+        sun: "الأحد",
         mon: "الاثنين",
         tue: "الثلاثاء",
-        wed: "الخميس",
+        wed: "الأربعاء",
         thu: "الخميس",
-        fri: "يوم الجمعة",
+        fri: "الجمعة",
         sat: "السبت",
       },
     },
     runHistory: {
-      back: "العودة إلى الوظائف",
+      back: "العودة إلى المهام",
       title: "سجل التشغيل: {{name}}",
       schedule: "الجدول الزمني:",
-      emptyTitle: "لم يتم تحقيق أي تقدم حتى الآن في هذا المشروع.",
+      emptyTitle: "لا توجد عمليات تشغيل لهذه المهمة بعد",
       emptySubtitle: "ابدأ تنفيذ المهمة الآن، وشاهد نتائجها.",
       runNow: "ابدأ الآن",
       table: {
@@ -1936,13 +1934,13 @@ const TRANSLATIONS = {
         duration: "المدة",
         error: "خطأ",
       },
-      stopJob: "إيقاف العمل",
+      stopJob: "إيقاف المهمة",
     },
     runDetail: {
-      loading: "تحميل تفاصيل الجولة...",
-      notFound: "لم يتم العثور على الأمر.",
+      loading: "جارٍ تحميل تفاصيل التشغيل...",
+      notFound: "لم يتم العثور على عملية التشغيل.",
       back: "الرجوع",
-      unknownJob: "وظيفة غير محددة",
+      unknownJob: "مهمة غير معروفة",
       runHeading: "{{name}} — تشغيل المهمة رقم {{id}}",
       duration: "المدة: {{value}}",
       creating: "إنشاء...",
@@ -1957,15 +1955,15 @@ const TRANSLATIONS = {
         metrics: "المقاييس",
       },
       metrics: {
-        promptTokens: "رموز التذكير:",
+        promptTokens: "رموز الطلب:",
         completionTokens: "رموز الإكمال:",
       },
-      stopJob: "إيقاف التوظيف",
+      stopJob: "إيقاف المهمة",
       killing: "التوقف...",
       continueInThread: "استمر في الدردشة",
     },
     toolCall: {
-      arguments: "الحجج:",
+      arguments: "الوسائط:",
       showResult: "اعرض النتيجة",
       hideResult: "إخفاء النتيجة",
     },
@@ -1985,12 +1983,12 @@ const TRANSLATIONS = {
       completed: "تمت",
       failed: "فشل",
       timed_out: "انتهت المدة المحددة",
-      running: "الجري",
+      running: "قيد التشغيل",
       queued: "في قائمة الانتظار",
     },
   },
   "model-router": {
-    title: "نماذج أجهزة التوجيه",
+    title: "موجّهات النماذج",
     description:
       "تتيح لك موجّهات النماذج تحديد قواعد لتوجيه رسائل الدردشة تلقائيًا إلى مزودي ونماذج LLM المختلفة بناءً على شروط معينة.",
     table: {
@@ -1999,16 +1997,15 @@ const TRANSLATIONS = {
       rules: "القواعد",
       workspaces: "مساحات العمل",
     },
-    "no-routers": "لا توجد حاليًا أجهزة توجيه نموذجية.",
-    "empty-description":
-      "لم يتم تكوين أي من أجهزة التوجيه بعد. قم بإنشاء واحد للبدء.",
-    "new-router-button": "جهاز توجيه جديد",
+    "no-routers": "لا توجد موجّهات نماذج بعد",
+    "empty-description": "لم يتم تكوين أي موجّه نماذج بعد. أنشئ واحدًا للبدء.",
+    "new-router-button": "موجّه جديد",
     "delete-confirm":
-      'هل أنت متأكد من أنك تريد حذف جهاز التوجيه "{{name}}"؟\nسيؤدي ذلك إلى إزالة جميع قواعده وقطع الاتصال بأي مساح عمل تستخدمه.\n\nهذا الإجراء غير قابل للتراجع.',
-    "toast-deleted": "تم حذف جهاز التوجيه.",
-    "toast-delete-failed": "فشل حذف جهاز التوجيه: {{error}}",
+      'هل أنت متأكد من أنك تريد حذف الموجّه "{{name}}"؟\nسيؤدي ذلك إلى إزالة جميع قواعده وإلغاء ربط أي مساحات عمل تستخدمه.\n\nهذا الإجراء لا يمكن التراجع عنه.',
+    "toast-deleted": "تم حذف الموجّه",
+    "toast-delete-failed": "فشل حذف الموجّه: {{error}}",
     "new-router": {
-      title: "إنشاء جهاز توجيه جديد",
+      title: "إنشاء موجّه نماذج جديد",
       name: "الاسم",
       "name-placeholder": "مثال: مُحسِّن التكاليف",
       description: "الوصف",
@@ -2018,27 +2015,27 @@ const TRANSLATIONS = {
         "يُستخدم عندما لا تتطابق أي قاعدة مسار. كما يُستخدم أيضًا لتقييم القواعد التي تم تصنيفها بواسطة نموذج لغوي.",
       "cooldown-label": "فترة التبريد (بالثواني)",
       "cooldown-help":
-        "كم من الوقت يتم تخزين قرار التوجيه قبل إعادة تقييم القواعد؟ اضبط القيمة على 0 لتعطيل التخزين.",
+        "مدة تخزين قرار التوجيه مؤقتًا قبل إعادة تقييم القواعد. اضبطها على 0 لتعطيل التخزين المؤقت.",
       "name-required": "الاسم مطلوب.",
-      "fallback-required": "يجب تحديد المورد الرئيسي ونموذج التوريد.",
+      "fallback-required": "المزود والنموذج الأساسيان مطلوبان.",
       cancel: "إلغاء",
-      create: "إنشاء جهاز توجيه",
+      create: "إنشاء الموجّه",
     },
     "edit-router": {
-      "back-to-routers": "العودة إلى أجهزة التوجيه النموذجية",
-      title: "تحرير جهاز التوجيه: {{name}}",
+      "back-to-routers": "العودة إلى موجّهات النماذج",
+      title: "تعديل الموجّه: {{name}}",
       save: "حفظ التغييرات",
-      "toast-update-failed": "فشل في تحديث جهاز التوجيه.",
+      "toast-update-failed": "فشل تحديث الموجّه",
     },
     rules: {
       title: "قواعد التوجيه",
-      "title-with-name": "قواعد جهاز التوجيه: {{name}}",
+      "title-with-name": "قواعد الموجّه: {{name}}",
       description:
         "حدد القواعد التي تحدد متى وكيف يتم إرسال رسائل الدردشة إلى مزودي الخدمات والنماذج المحددة.",
       "add-rule": "إضافة قاعدة",
       "delete-confirm": 'حذف القاعدة "{{title}}"؟',
       "toast-delete-failed": "فشل حذف القاعدة.",
-      "toast-reorder-failed": "فشل في تطبيق قواعد إعادة الطلب.",
+      "toast-reorder-failed": "فشلت إعادة ترتيب القواعد",
       "no-rules": "لا توجد قواعد حتى الآن.",
       "empty-description":
         "أضف قاعدة لتوجيه رسائل الدردشة إلى مزودي خدمات وموديلات محددة.",
@@ -2048,20 +2045,20 @@ const TRANSLATIONS = {
       "llm-section-label":
         "قواعد LLM - يتم تقييمها كمجموعة إذا لم تتطابق أي من القواعد المحسوبة",
       "llm-rule-body":
-        'قم بمطابقة <desc>"{{description}}"</desc> ثم انتقل إلى <route>{{route}}</route>',
+        'عند مطابقة <desc>"{{description}}"</desc> يتم التوجيه إلى <route>{{route}}</route>',
       "calculated-no-conditions":
-        "بدون شروط — الطريق إلى <route>{{route}}</route>",
+        "بدون شروط — التوجيه إلى <route>{{route}}</route>",
       "calculated-single-condition":
         'إذا كانت <prop>{{property}}</prop> {{comparator}} <val>"{{value}}"</val>، فقم بتوجيهها إلى <route>{{route}}</route>',
       "calculated-multi-condition":
         "إذا تحقق {{quantifier}} من <cond>{{conditions}}</cond>، فقم بتوجيهها إلى <route>{{route}}</route>",
       "comparator-contains": "يحتوي على",
-      "comparator-matches": "المباريات",
+      "comparator-matches": "يطابق",
       "comparator-between": "بين",
       "badge-llm": "نموذج لغوي",
-      "badge-calculated": "تم حسابه",
+      "badge-calculated": "محسوبة",
       "aria-drag-to-reorder": "اسحب لتغيير الترتيب",
-      "aria-edit-rule": "قاعدة التحرير",
+      "aria-edit-rule": "تعديل القاعدة",
       "aria-delete-rule": "حذف القاعدة",
       "quantifier-any": "أي",
       "quantifier-all": "كل",
@@ -2069,51 +2066,50 @@ const TRANSLATIONS = {
     "rule-form": {
       "title-label": "العنوان",
       "rule-type": "نوع القاعدة",
-      "property-label": "العقار",
+      "property-label": "الخاصية",
       "property-select": "اختر",
-      "comparator-label": "مقارن",
+      "comparator-label": "معامل المقارنة",
       "comparator-select": "اختر",
       "value-label": "القيمة",
       "add-condition": "أضف شرطًا",
       "remove-condition": "إزالة الشرط",
       "conditions-incomplete":
-        "الشرط {{index}} غير مكتمل – يرجى إدخال معلومات عن الخاصية والمقارن والقيمة.",
-      "match-description-label": "وصف المباراة",
+        "الشرط {{index}} غير مكتمل — أدخل الخاصية ومعامل المقارنة والقيمة.",
+      "match-description-label": "وصف المطابقة",
       "match-description-placeholder":
         "على سبيل المثال، المستخدم يسأل عن قضايا قانونية، أو العقود، أو الامتثال للقوانين.",
       "match-description-help":
         "صف الموقف الذي تريد فيه تطبيق هذه القاعدة. يتم تقييم ذلك بواسطة نموذج اللغة الكبير (LLM) الخاص بك لتحديد ما إذا كان يجب استخدامه أم لا.",
-      "route-to-label": "طريق الوصول إلى المورد ونموذج العمل",
+      "route-to-label": "التوجيه إلى المزود والنموذج",
       "route-to-description":
-        "عندما يتطابق هذا القانون، استخدم هذا المزود/النموذج.",
+        "عندما تنطبق هذه القاعدة، استخدم هذا المزود/النموذج",
       cancel: "إلغاء",
       saving: "جارٍ الحفظ...",
-      "update-rule": "قاعدة التحديث",
+      "update-rule": "تحديث القاعدة",
       "create-rule": "إنشاء قاعدة",
       "title-required": "العنوان مطلوب.",
       "toast-save-failed": "فشل في حفظ القاعدة.",
-      "type-calculated-label": "تم حسابه",
+      "type-calculated-label": "محسوبة",
       "type-calculated-description":
         "ابحث عن التطابقات بناءً على خصائص الرسالة مثل المحتوى، أو عدد الرموز، أو وقت اليوم.",
-      "type-llm-label": "تصنيف نموذج اللغة الكبير",
+      "type-llm-label": "مصنّفة بالنموذج اللغوي",
       "type-llm-description":
         "استخدم نموذجًا لغويًا لتصنيف الرسالة بناءً على الوصف الذي تقدمه.",
-      "prop-prompt-content": "محتوى مُجهز مسبقًا",
+      "prop-prompt-content": "محتوى الطلب",
       "prop-token-count": "عدد الرموز المستخدمة في المحادثة",
       "prop-message-count": "عدد الرسائل في المحادثة",
       "prop-current-hour": "الساعة الحالية (من 0 إلى 23)",
       "prop-has-image": "هل يوجد مرفق صورة؟",
       "cmp-contains": "يحتوي على",
-      "cmp-matches-regex": "مطابقات (تعبيرات نمطية)",
+      "cmp-matches-regex": "يطابق (تعبير نمطي)",
       "cmp-equals": "يساوي",
       "cmp-not-equals": "لا يساوي",
       "cmp-greater-than": "أكبر من",
       "cmp-greater-than-or-equal": "أكبر من أو يساوي",
       "cmp-less-than": "أقل من",
       "cmp-less-than-or-equal": "أقل من أو يساوي",
-      "cmp-between": "بين (بما في ذلك)",
-      "placeholder-between-hour":
-        "على سبيل المثال: 9:17 (من الساعة 9 صباحًا إلى 5 مساءً)",
+      "cmp-between": "بين (شاملًا الطرفين)",
+      "placeholder-between-hour": "مثال: 9,17 (من 9 صباحًا إلى 5 مساءً)",
       "placeholder-between-numeric": "مثال: 10,50",
       "placeholder-hour": "مثال: 18 (0-23)",
       "placeholder-message-count": "على سبيل المثال: 10",
@@ -2124,7 +2120,7 @@ const TRANSLATIONS = {
       "help-contains":
         "قائمة مفصولة بفواصل — تطابق إذا احتوى السؤال على أي من القيم (مع تجاهل حالة الأحرف).",
       "help-matches":
-        "نمط التعابير النمطية. استخدم `/pattern/ مع العلامات للتحكم في حساسية الحالة (القيمة الافتراضية هي عدم الحساسية للحالة).",
+        "نمط تعبير نمطي. استخدم /pattern/flags للتحكم في حساسية حالة الأحرف (غير حساس لها افتراضيًا).",
       "bool-true": "صحيح",
       "bool-false": "خاطئ",
     },
@@ -2144,24 +2140,22 @@ const TRANSLATIONS = {
       "toast-save-failed": "فشل في حفظ الإعدادات: {{error}}",
     },
     "router-selection": {
-      "loading-routers": "تحميل أجهزة التوجيه المخصصة...",
-      "no-routers-prefix-settings":
-        "لم يتم تكوين أي من أجهزة التوجيه (routers) بعد.",
-      "no-routers-prefix-workspace": "لا توجد أجهزة توجيه مُكوّنة.",
-      "no-routers-link": "قم بإنشائه في إعدادات جهاز التوجيه (Model Router).",
-      "model-router-label": "جهاز توجيه نموذجي",
-      "select-router": "اختر جهاز توجيه.",
-      "select-description":
-        "اختر جهاز التوجيه الذي ستستخدمه لهذا الموقف العملي.",
+      "loading-routers": "جارٍ تحميل الموجّهات المخصصة...",
+      "no-routers-prefix-settings": "لم يتم تكوين أي موجّه نماذج بعد.",
+      "no-routers-prefix-workspace": "لا توجد موجّهات نماذج مُكوّنة.",
+      "no-routers-link": "أنشئ واحدًا من إعدادات موجّه النماذج",
+      "model-router-label": "موجّه النماذج",
+      "select-router": "اختر موجّهًا",
+      "select-description": "اختر الموجّه الذي تريد استخدامه لمساحة العمل هذه.",
       "no-routers-chat":
-        'لا توجد أجهزة توجيه مُكوّنة. قم بإنشاء واحدة في قسم "إعدادات" > "مقدمو الخدمات" > "جهاز توجيه النموذج".',
-      "rule-count": "(قواعد {{count}})",
+        "لا توجد موجّهات مُكوّنة. أنشئ واحدًا من الإعدادات > مزودو الذكاء الاصطناعي > موجّه النماذج.",
+      "rule-count": "(عدد القواعد: {{count}})",
     },
     metrics: {
-      "model-router-default": "نموذج جهاز التوجيه",
+      "model-router-default": "موجّه النماذج",
     },
     chat: {
-      "select-router-error": "اختر جهاز توجيه.",
+      "select-router-error": "اختر موجّهًا",
       "invalid-model": "اختيار نموذج غير صالح",
       "routed-to": "تم توجيهه إلى <route>{{model}}</route>",
       "routed-to-rule":
