@@ -137,6 +137,7 @@ module.exports.FilesystemSearchFiles = {
               if (mode === "glob") {
                 const allResults = [];
                 const seenPaths = new Set();
+                let searchError = null;
 
                 // If pattern has no glob characters, convert to wildcard patterns
                 // e.g., "sales" matches files containing "sales" anywhere in the name
@@ -171,12 +172,16 @@ module.exports.FilesystemSearchFiles = {
                         allResults.push(filePath);
                       }
                     }
-                  } catch {
+                  } catch (error) {
                     // Skip directories that fail (e.g., don't exist)
+                    searchError = error;
                   }
 
                   if (allResults.length >= collectLimit) break;
                 }
+
+                // "No matches" would be wrong when the search itself failed.
+                if (allResults.length === 0 && searchError) throw searchError;
 
                 const hasMore = allResults.length > maxResults;
                 const limitedResults = allResults.slice(0, maxResults);
@@ -207,6 +212,7 @@ module.exports.FilesystemSearchFiles = {
 
               const allResults = [];
               const seenKeys = new Set();
+              let searchError = null;
 
               // Collect one past maxResults only to learn whether more exist.
               const collectLimit = maxResults + 1;
@@ -230,10 +236,13 @@ module.exports.FilesystemSearchFiles = {
                   }
 
                   if (allResults.length >= collectLimit) break;
-                } catch {
+                } catch (error) {
                   // Skip directories that fail
+                  searchError = error;
                 }
               }
+
+              if (allResults.length === 0 && searchError) throw searchError;
 
               const hasMore = allResults.length > maxResults;
               const limitedResults = allResults.slice(0, maxResults);
@@ -323,7 +332,8 @@ function runRipgrep(args, onLine) {
       if (stderr.length < 4096) stderr += chunk;
     });
     child.on("error", reject);
-    // Exit 0 = matches, 1 = no matches, >1 = a real error (eg. bad regex).
+    // Exit 0 = matches, 1 = no matches, >1 = a real error (eg. bad regex, or a
+    // folder that cannot be read, after the matches from all other folders).
     // A run we killed ourselves closes with a null code and is a success.
     child.on("close", (code) => {
       if (stopped) return resolve();
@@ -366,6 +376,8 @@ async function searchFilesWithRipgrepGlob({
   await runRipgrep(args, (line) => {
     files.add(line);
     return files.size >= maxResults;
+  }).catch((error) => {
+    if (files.size === 0) throw error;
   });
   return { files: Array.from(files), method: "ripgrep" };
 }
@@ -415,6 +427,8 @@ async function searchWithRipgrep({
       content: (event.data.lines?.text || "").trim(),
     });
     return results.length >= maxResults;
+  }).catch((error) => {
+    if (results.length === 0) throw error;
   });
   return results;
 }
