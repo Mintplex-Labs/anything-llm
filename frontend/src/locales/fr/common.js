@@ -192,7 +192,7 @@ const TRANSLATIONS = {
       chat: {
         title: "Chat",
         description:
-          'fournira des réponses en utilisant les connaissances générales de l\'LLM et le contexte du document, <b>et</b>. Vous devrez utiliser la commande "@agent" pour utiliser les outils.',
+          'fournira des réponses en utilisant les connaissances générales de l\'LLM <b>et</b> le contexte du document trouvé.<br />Vous devrez utiliser la commande "@agent" pour utiliser les outils.',
       },
       query: {
         title: "Requête",
@@ -1082,7 +1082,8 @@ const TRANSLATIONS = {
       branch: "Branche",
       branch_loading: "-- chargement des branches disponibles --",
       branch_explained: "Branche à collecter.",
-      token_information: "Informations sur le jeton",
+      token_information:
+        "Sans saisir le <b>jeton d'accès GitHub</b>, ce connecteur de données ne pourra collecter que les fichiers de <b>premier niveau</b> du dépôt en raison des limites de débit de l'API publique de GitHub.",
       token_personal:
         "Créez un jeton d'accès personnel sur GitHub pour accéder aux dépôts privés.",
     },
@@ -1110,7 +1111,8 @@ const TRANSLATIONS = {
       branch: "Branche",
       branch_loading: "-- chargement des branches disponibles --",
       branch_explained: "Branche à collecter.",
-      token_information: "Informations sur le jeton",
+      token_information:
+        "Sans saisir le <b>jeton d'accès GitLab</b>, ce connecteur de données ne pourra collecter que les fichiers de <b>premier niveau</b> du dépôt en raison des limites de débit de l'API publique de GitLab.",
       token_personal:
         "Créez un jeton d'accès personnel sur GitLab pour accéder aux dépôts privés.",
     },
@@ -1232,9 +1234,9 @@ const TRANSLATIONS = {
     pinning: {
       what_pinning: "Qu'est-ce que l'épinglage de documents ?",
       pin_explained_block1:
-        "Lorsque vous épinglez un document, AnythingLLM injectera le contenu intégral du document dans votre fenêtre de prompt comme contexte préalable pour chaque interaction.",
+        "Lorsque vous <b>épinglez</b> un document dans AnythingLLM, nous injectons son contenu intégral dans votre fenêtre de prompt afin que votre LLM puisse le comprendre pleinement.",
       pin_explained_block2:
-        "Ceci est idéal pour les documents que vous souhaitez référencer fréquemment ou pour fournir un contexte constant à l'IA.",
+        "Cela fonctionne particulièrement bien avec les <b>modèles à grand contexte</b> ou les petits fichiers essentiels à sa base de connaissances.",
       pin_explained_block3:
         "L'épinglage fonctionne mieux avec des documents plus petits. Les documents volumineux peuvent affecter les performances.",
       accept: "J'ai compris",
@@ -1242,7 +1244,7 @@ const TRANSLATIONS = {
     watching: {
       what_watching: "Qu'est-ce que la surveillance de documents ?",
       watch_explained_block1:
-        "Lorsque vous surveillez un document, AnythingLLM re-synchronisera automatiquement le contenu du document depuis sa source de manière périodique.",
+        "Lorsque vous <b>surveillez</b> un document dans AnythingLLM, nous synchronisons <i>automatiquement</i> son contenu depuis sa source d'origine à intervalles réguliers. Cela mettra automatiquement à jour le contenu dans chaque espace de travail où ce fichier est géré.",
       watch_explained_block2:
         "Cela gardera le contenu à jour si le fichier source change.",
       watch_explained_block3_start:
