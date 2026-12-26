@@ -1376,6 +1376,7 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
           metrics: this.providerInstance.getCumulativeUsage(),
         });
         this?.flushCitations?.(msgUUID);
+        this?.emitChatId?.(msgUUID);
         return result;
       }
 
