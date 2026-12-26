@@ -244,10 +244,28 @@ async function readPageText(response) {
       if (size > MAX_PAGE_BYTES) throw new Error("Page is too large");
       chunks.push(chunk);
     }
-    return new TextDecoder().decode(Buffer.concat(chunks));
+    return textDecoderFor(response.headers.get("Content-Type")).decode(
+      Buffer.concat(chunks)
+    );
   } finally {
     await response.body?.cancel().catch(() => {});
   }
+}
+
+/**
+ * A decoder for the charset a Content-Type header declares, or UTF-8 when it
+ * declares none or one TextDecoder does not know.
+ * @param {string|null} contentTypeHeader
+ * @returns {TextDecoder}
+ */
+function textDecoderFor(contentTypeHeader) {
+  const charset = /;\s*charset\s*=\s*"?([^";\s]+)/i.exec(
+    contentTypeHeader ?? ""
+  )?.[1];
+  try {
+    if (charset) return new TextDecoder(charset);
+  } catch {}
+  return new TextDecoder();
 }
 
 module.exports = {

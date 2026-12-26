@@ -315,6 +315,32 @@ describe("getPageContent captureAs", () => {
         mockGet({ body });
         expect((await scrape("html")).content).toBe("<p>北京 café</p>");
       });
+
+      it("decodes the page in the charset its Content-Type declares", async () => {
+        // "<p>café</p>" in ISO-8859-1, where é is the single byte 0xE9.
+        const body = Buffer.from([
+          0x3c, 0x70, 0x3e, 0x63, 0x61, 0x66, 0xe9, 0x3c, 0x2f, 0x70, 0x3e,
+        ]);
+        mockGet({ contentType: "text/html; charset=ISO-8859-1", body });
+        expect((await scrape("html")).content).toBe("<p>café</p>");
+      });
+
+      it("accepts a quoted charset", async () => {
+        // "<p>中文</p>" in GBK.
+        const body = Buffer.from([
+          0x3c, 0x70, 0x3e, 0xd6, 0xd0, 0xce, 0xc4, 0x3c, 0x2f, 0x70, 0x3e,
+        ]);
+        mockGet({ contentType: 'text/html; charset="gbk"', body });
+        expect((await scrape("html")).content).toBe("<p>中文</p>");
+      });
+
+      it("falls back to UTF-8 for an unknown charset", async () => {
+        mockGet({
+          contentType: "text/html; charset=not-a-charset",
+          body: "<p>北京</p>",
+        });
+        expect((await scrape("html")).content).toBe("<p>北京</p>");
+      });
     });
   });
 });
