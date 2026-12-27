@@ -1757,6 +1757,7 @@ const TRANSLATIONS = {
     stt_transcription_failed: "Az átirat készítése sikertelen: {{error}}",
     send: "Prompt elküldése a munkaterületnek",
     tts_speak_message: "Üzenet felolvasása",
+    pause_tts_speech_message: null,
     copy: "Másolás",
     regenerate: "Újragenerálás",
     regenerate_response: "Válasz újragenerálása",

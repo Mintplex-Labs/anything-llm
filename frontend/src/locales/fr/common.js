@@ -1325,6 +1325,8 @@ const TRANSLATIONS = {
     attachments_processing:
       "Les pièces jointes sont en cours de traitement. Veuillez attendre avant d'envoyer un autre message.",
     tts_speak_message: "Écouter le message",
+    pause_tts_speech_message:
+      "Mettre en pause la lecture de la voix synthétique du message",
     copy: "Copier",
     regenerate: "Régénérer",
     regenerate_response: "Régénérer la réponse",

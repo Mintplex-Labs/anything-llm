@@ -1309,6 +1309,7 @@ const TRANSLATIONS = {
     send: "Çalışma alanına istem gönder",
     attachments_processing: "Ekler işleniyor. Lütfen bekleyin...",
     tts_speak_message: "TTS Mesajı Seslendir",
+    pause_tts_speech_message: "Mesajın metin okuma (TTS) özelliğini durdur",
     copy: "Kopyala",
     regenerate: "Yeniden Oluştur",
     regenerate_response: "Yanıtı yeniden oluştur",

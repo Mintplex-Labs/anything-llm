@@ -1771,6 +1771,7 @@ const TRANSLATIONS = {
     stt_transcription_failed: "Транскрипцията се провали: {{error}}",
     send: "Изпрати съобщението към пространството",
     tts_speak_message: "Изговори съобщението (TTS)",
+    pause_tts_speech_message: null,
     copy: "Копирай",
     regenerate: "Генерирай наново",
     regenerate_response: "Генерирай отговора наново",

@@ -1309,6 +1309,8 @@ const TRANSLATIONS = {
     send: "Отправить запрос в рабочее пространство",
     attachments_processing: "Обработка вложений. Пожалуйста, подождите...",
     tts_speak_message: "Сообщение TTS Speak",
+    pause_tts_speech_message:
+      "Приостановить чтение текста с помощью синтезатора речи.",
     copy: "Копировать",
     regenerate: "Восстановить",
     regenerate_response: "Перефразировать ответ",

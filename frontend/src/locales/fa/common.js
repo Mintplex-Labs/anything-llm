@@ -1287,6 +1287,7 @@ const TRANSLATIONS = {
     send: "پیام فوری را برای فضای کاری ارسال کنید",
     attachments_processing: "در حال پردازش پیوست‌ها. لطفاً منتظر بمانید...",
     tts_speak_message: "پیام TTS Speak",
+    pause_tts_speech_message: "مکث در پخش صدای متن",
     copy: "کپی",
     regenerate: "بازسازی",
     regenerate_response: "بازسازی پاسخ",

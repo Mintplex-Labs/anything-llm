@@ -1461,6 +1461,7 @@ const TRANSLATIONS = {
     microphone: "Fale seu prompt.",
     send: "Enviar prompt para o workspace",
     tts_speak_message: "Leitura em voz alta da mensagem",
+    pause_tts_speech_message: "Pausar a leitura de voz da mensagem",
     copy: "Copiar",
     regenerate: "Regerar",
     regenerate_response: "Regerar resposta",

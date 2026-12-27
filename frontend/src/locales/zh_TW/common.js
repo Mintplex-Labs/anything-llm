@@ -1213,6 +1213,7 @@ const TRANSLATIONS = {
     send: "將提示詞送到工作區",
     attachments_processing: "附件正在處理中，請稍後...",
     tts_speak_message: "朗讀訊息",
+    pause_tts_speech_message: "暫停語音合成的訊息",
     copy: "複製",
     regenerate: "重新產生",
     regenerate_response: "重新產生回應",

@@ -1292,6 +1292,7 @@ const TRANSLATIONS = {
     attachments_processing:
       "Vedhæftede filer behandles. Vær venligst tålmodig...",
     tts_speak_message: "TTS-besked",
+    pause_tts_speech_message: "Pause TTS-læsningen af beskeden",
     copy: "Kopier",
     regenerate: "Genopbyg",
     regenerate_response: "Genopbyg svar",
