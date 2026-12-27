@@ -1854,7 +1854,7 @@ const TRANSLATIONS = {
       step1: {
         title: "Paso 1: Crea tu bot de Telegram.",
         description:
-          "Abra el bot @BotFather en Telegram, envíe /newbot al chat con <code>@BotFather, siga las instrucciones y copie el token de la API.",
+          "Abra el bot @BotFather en Telegram, envíe <code>/newbot</code> al chat con <code>@BotFather</code>, siga las instrucciones y copie el token de la API.",
         "open-botfather": "Iniciar BotFather",
         "instruction-1": "1. Abra el enlace o escanee el código QR.",
         "instruction-2":

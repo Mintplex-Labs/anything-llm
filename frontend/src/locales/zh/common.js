@@ -226,7 +226,7 @@ const TRANSLATIONS = {
       query: {
         title: "查询",
         description:
-          "将在找到文档上下文时，仅提供答案 <b>。您需要使用 @agent 命令来使用工具。",
+          "将<b>仅</b>在找到文档上下文时提供答案。<br />您需要使用 @agent 命令来使用工具。",
       },
       automatic: {
         description:

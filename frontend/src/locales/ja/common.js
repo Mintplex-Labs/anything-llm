@@ -1803,7 +1803,7 @@ const TRANSLATIONS = {
         "open-botfather": "BotFather を起動する",
         "instruction-1": "1. リンクを開くか、QRコードをスキャンする",
         "instruction-2":
-          "2. 「<code>」/「newbot」を「</code>」で、「<code>」@「BotFather」に送信してください。",
+          "2. <code>/newbot</code>を<code>@BotFather</code>に送信してください。",
         "instruction-3": "3. 独自の名前とユーザー名をボットに設定してください",
         "instruction-4": "4. 受け取ったAPIトークンをコピーしてください",
       },
