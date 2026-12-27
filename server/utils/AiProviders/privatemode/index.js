@@ -9,14 +9,23 @@ const {
 const {
   temperatureParam,
 } = require("../../agents/aibitat/providers/helpers/tooled");
+const {
+  REASONING_EFFORT_LEVELS,
+  reasoningParams,
+} = require("../../helpers/reasoningEffort");
 
 class PrivatemodeLLM {
+  // https://docs.privatemode.ai/models/overview/
   static contextWindows = {
-    "leon-se/gemma-3-27b-it-fp8-dynamic": 128000,
-    "gemma-3-27b": 128000,
-    "qwen3-coder-30b-a3b": 128000,
-    "gpt-oss-120b": 128000,
-    "openai/gpt-oss-120b": 128000,
+    "deepseek-v4.1-flash": 1_000_000,
+    "deepseek-flash-latest": 1_000_000,
+    "glm-5.3": 1_000_000,
+    "glm-latest": 1_000_000,
+    "glm-5.2": 1_000_000,
+    "glm-5.3-flash": 1_000_000,
+    "glm-flash-latest": 1_000_000,
+    "gpt-oss-120b": 128_000,
+    "openai/gpt-oss-120b": 128_000,
   };
 
   constructor(embedder = null, modelPreference = null) {
@@ -27,7 +36,7 @@ class PrivatemodeLLM {
     const { OpenAI: OpenAIApi } = require("openai");
     this.client = new OpenAIApi({
       baseURL: PrivatemodeLLM.parseBasePath(),
-      apiKey: null,
+      apiKey: process.env.PRIVATEMODE_LLM_API_KEY ?? null,
     });
 
     this.model = modelPreference || process.env.PRIVATEMODE_LLM_MODEL_PREF;
@@ -137,9 +146,58 @@ class PrivatemodeLLM {
     ];
   }
 
+  /**
+   * Reasoning levels the Privatemode proxy advertises for this model:
+   * GET /v1/models -> capabilities.effort (+ default_reasoning_effort).
+   * The chosen level is sent as the OpenAI-compatible `reasoning_effort`
+   * field, where "none" turns reasoning off. Accepted levels differ per model.
+   * https://docs.privatemode.ai/reference/models/
+   * @returns {Promise<{reasoning: 'unknown'|boolean, reasoningOptions: string[]}>}
+   */
+  async getModelCapabilities() {
+    try {
+      // list() rather than retrieve(this.model): ids contain "/", which the SDK
+      // percent-encodes as a path param. Both endpoints carry `capabilities`.
+      const { data = [] } = await this.client.models.list();
+      return this.#reasoningCapabilities(
+        data.find((m) => m?.id === this.model)
+      );
+    } catch (error) {
+      // older proxy (no capabilities in /v1/models), network error, ...
+      this.log(`getModelCapabilities: ${error.message}`);
+      return { reasoning: "unknown", reasoningOptions: [] };
+    }
+  }
+
+  /**
+   * @param {{capabilities?: {effort?: {supported?: boolean}}} | undefined} card
+   * @returns {{reasoning: 'unknown'|boolean, reasoningOptions: string[]}}
+   */
+  #reasoningCapabilities(card) {
+    // `capabilities` is omitted when the proxy advertises nothing, which is
+    // not a claim the model cannot reason -> "unknown" (never cached).
+    const effort = card?.capabilities?.effort;
+    if (effort?.supported !== true)
+      return {
+        reasoning: effort?.supported === false ? false : "unknown",
+        reasoningOptions: [],
+      };
+
+    const levels = new Set();
+    for (const [level, value] of Object.entries(effort)) {
+      if (level === "supported") continue;
+      if (value !== true && value?.supported !== true) continue;
+      levels.add(level === "none" ? "off" : level); // Privatemode "none" = UI "off"
+    }
+    const reasoningOptions = REASONING_EFFORT_LEVELS.filter((level) =>
+      levels.has(level)
+    );
+    return { reasoning: reasoningOptions.length > 0, reasoningOptions };
+  }
+
   async getChatCompletion(
     messages = null,
-    { temperature = this.temperature } = {}
+    { temperature = this.temperature, reasoningEffort = null } = {}
   ) {
     if (!this.model)
       throw new Error(
@@ -151,6 +209,7 @@ class PrivatemodeLLM {
         model: this.model,
         messages,
         ...temperatureParam(temperature),
+        ...reasoningParams("privatemode", reasoningEffort, this.model),
       })
     );
 
@@ -177,7 +236,7 @@ class PrivatemodeLLM {
 
   async streamGetChatCompletion(
     messages = null,
-    { temperature = this.temperature } = {}
+    { temperature = this.temperature, reasoningEffort = null } = {}
   ) {
     if (!this.model)
       throw new Error(
@@ -190,6 +249,7 @@ class PrivatemodeLLM {
         stream: true,
         messages,
         ...temperatureParam(temperature),
+        ...reasoningParams("privatemode", reasoningEffort, this.model),
       }),
       messages,
       runPromptTokenCalculation: true,

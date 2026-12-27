@@ -468,7 +468,7 @@ class Provider {
           configuration: {
             baseURL: process.env.PRIVATEMODE_LLM_BASE_PATH,
           },
-          apiKey: null,
+          apiKey: process.env.PRIVATEMODE_LLM_API_KEY ?? null,
           ...config,
         });
       case "sambanova":

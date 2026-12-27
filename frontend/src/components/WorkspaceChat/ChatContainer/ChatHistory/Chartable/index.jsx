@@ -68,7 +68,9 @@ export function Chartable({ props }) {
     typeof content.dataset === "string"
       ? safeJsonParse(content.dataset, [])
       : content.dataset;
-  const value = data.length > 0 ? Object.keys(data[0])[1] : "value";
+  // The agent names the value field after the user's metric, eg: "deals".
+  const value =
+    Object.keys(data[0] ?? {}).find((key) => key !== "name") ?? "value";
   const title = content?.title;
 
   const renderChart = () => {
@@ -176,8 +178,8 @@ export function Chartable({ props }) {
                 strokeWidth={2}
               />
               <Bar
-                dataKey="value"
-                name="value"
+                dataKey={value}
+                name={value}
                 type="linear"
                 fill={getTremorColor(color || "blue")}
               />
@@ -286,7 +288,7 @@ export function Chartable({ props }) {
               <PolarRadiusAxis tick={{ fill: "white" }} />
               <Tooltip legendColor={getTremorColor(color || "blue")} />
               <Radar
-                dataKey="value"
+                dataKey={value}
                 stroke={getTremorColor(color || "blue")}
                 fill={getTremorColor(color || "blue")}
                 fillOpacity={0.6}
@@ -325,7 +327,7 @@ export function Chartable({ props }) {
                   position: "insideStart",
                   fill: getTremorColor(color || "blue"),
                 }}
-                dataKey="value"
+                dataKey={value}
               />
               <Tooltip legendColor={getTremorColor(color || "blue")} />
             </RadialBarChart>
@@ -350,7 +352,7 @@ export function Chartable({ props }) {
               width={500}
               height={260}
               data={data}
-              dataKey="value"
+              dataKey={value}
               stroke="#fff"
               fill={getTremorColor(color || "blue")}
               content={<CustomCell colors={Object.values(Colors)} />}
@@ -374,9 +376,13 @@ export function Chartable({ props }) {
                 />
               </div>
             )}
-            <FunnelChart width={500} height={300} data={data}>
+            <FunnelChart width={500} height={300}>
               <Tooltip legendColor={getTremorColor(color || "blue")} />
-              <Funnel dataKey="value" color={getTremorColor(color || "blue")} />
+              <Funnel
+                data={data}
+                dataKey={value}
+                fill={getTremorColor(color || "blue")}
+              />
             </FunnelChart>
           </div>
         );

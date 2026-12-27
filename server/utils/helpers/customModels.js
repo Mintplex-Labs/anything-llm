@@ -185,7 +185,7 @@ async function getCustomModels(
     case "llmman":
       return await llmmanModels(basePath, apiKey);
     case "privatemode":
-      return await getPrivatemodeModels(basePath, "generate");
+      return await getPrivatemodeModels(basePath, apiKey, "generate");
     case "sambanova":
       return await getSambaNovaModels(apiKey);
     case "lemonade":
@@ -463,7 +463,7 @@ async function getGroqSTTModels(_apiKey = null) {
   ).filter((model) => model.id.includes("whisper"));
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.GROQ_STT_API_KEY = apiKey;
+  if (models.length > 0 && !!apiKey) process.env.STT_GROQ_API_KEY = apiKey;
   return { models, error: null };
 }
 
@@ -1208,18 +1208,27 @@ async function getDeepgramSTTModels(_apiKey = null) {
 /**
  * Get Privatemode models
  * @param {string} basePath - The base path of the Privatemode endpoint.
+ * @param {string} _apiKey - The API key to use
  * @param {'any' | 'generate' | 'embed' | 'transcribe'} task - The task to fetch the models for.
  * @returns {Promise<{models: Array<{id: string, organization: string, name: string}>, error: string | null}>}
  */
-async function getPrivatemodeModels(basePath = null, task = "any") {
+async function getPrivatemodeModels(
+  basePath = null,
+  _apiKey = null,
+  task = "any"
+) {
   try {
+    const apiKey =
+      _apiKey === true
+        ? process.env.PRIVATEMODE_LLM_API_KEY
+        : _apiKey || process.env.PRIVATEMODE_LLM_API_KEY || null;
     const { PrivatemodeLLM } = require("../AiProviders/privatemode");
     const { OpenAI: OpenAIApi } = require("openai");
     const openai = new OpenAIApi({
       baseURL: PrivatemodeLLM.parseBasePath(
         basePath || process.env.PRIVATEMODE_LLM_BASE_PATH
       ),
-      apiKey: null,
+      apiKey,
     });
     const models = await openai.models
       .list()

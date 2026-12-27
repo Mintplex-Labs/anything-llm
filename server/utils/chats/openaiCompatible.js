@@ -3,11 +3,25 @@ const { DocumentManager } = require("../DocumentManager");
 const { WorkspaceChats } = require("../../models/workspaceChats");
 const { getVectorDbClass, resolveProviderConnector } = require("../helpers");
 const { addChatCostToMetrics } = require("../helpers/modelPricing");
+const {
+  resolveReasoningEffort,
+  usesModelRouter,
+} = require("../helpers/reasoningEffort");
 const { writeResponseChunk } = require("../helpers/chat/responses");
 const { chatPrompt, sourceIdentifier } = require("./index");
 const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
 
 const { PassThrough } = require("stream");
+
+/**
+ * Which user turn the current prompt is, for model routing rules.
+ * History holds only prior messages, so the current prompt adds one.
+ * @param {{role: string}[]} history
+ * @returns {number}
+ */
+function countUserTurns(history) {
+  return history.filter((message) => message.role === "user").length + 1;
+}
 
 async function chatSync({
   workspace,
@@ -16,8 +30,11 @@ async function chatSync({
   prompt = null,
   attachments = [],
   temperature = null,
+  reasoningEffort = null,
 }) {
   const uuid = uuidv4();
+  // The model router picks the model per message, so no effort is applied.
+  if (usesModelRouter(workspace)) reasoningEffort = null;
   const chatMode = workspace?.chatMode ?? "automatic";
 
   const { connector: LLMConnector, routingMetadata } =
@@ -30,9 +47,7 @@ async function chatSync({
         rawHistory: history,
         chatHistory: history,
       },
-      // Do not +1 to this, since OAI message history ends in a user message
-      // and does not need to re-include an uncounted user message.
-      messageCountOverride: history.length,
+      messageCountOverride: countUserTurns(history),
     });
 
   const VectorDb = getVectorDbClass();
@@ -167,7 +182,9 @@ async function chatSync({
   // Build the messages for the LLM. The oldest chat history is dropped when
   // the prompt would not leave room for a response.
   const messages = await LLMConnector.compressMessages({
-    systemPrompt: systemPrompt ?? (await chatPrompt(workspace)),
+    systemPrompt:
+      systemPrompt ??
+      (await chatPrompt(workspace, null, { prompt: String(prompt) })),
     userPrompt: String(prompt),
     contextTexts,
     chatHistory: history,
@@ -176,7 +193,12 @@ async function chatSync({
 
   // Send the text completion.
   const { textResponse, metrics: completionMetrics } =
-    await LLMConnector.getChatCompletion(messages);
+    await LLMConnector.getChatCompletion(messages, {
+      reasoningEffort: await resolveReasoningEffort(
+        LLMConnector,
+        reasoningEffort
+      ),
+    });
   const metrics = addChatCostToMetrics(completionMetrics, {
     routingMetadata,
     workspace,
@@ -231,8 +253,11 @@ async function streamChat({
   prompt = null,
   attachments = [],
   temperature = null,
+  reasoningEffort = null,
 }) {
   const uuid = uuidv4();
+  // The model router picks the model per message, so no effort is applied.
+  if (usesModelRouter(workspace)) reasoningEffort = null;
   const chatMode = workspace?.chatMode ?? "automatic";
 
   const { connector: LLMConnector, routingMetadata } =
@@ -245,9 +270,7 @@ async function streamChat({
         rawHistory: history,
         chatHistory: history,
       },
-      // Do not +1 to this, since OAI message history ends in a user message
-      // and does not need to re-include an uncounted user message.
-      messageCountOverride: history.length,
+      messageCountOverride: countUserTurns(history),
     });
 
   // A disconnected client (aborted request, closed connection) should stop the
@@ -417,18 +440,27 @@ async function streamChat({
   // Build the messages for the LLM. The oldest chat history is dropped when
   // the prompt would not leave room for a response.
   const messages = await LLMConnector.compressMessages({
-    systemPrompt: systemPrompt ?? (await chatPrompt(workspace)),
+    systemPrompt:
+      systemPrompt ??
+      (await chatPrompt(workspace, null, { prompt: String(prompt) })),
     userPrompt: String(prompt),
     contextTexts,
     chatHistory: history,
     attachments,
   });
 
+  const options = {
+    reasoningEffort: await resolveReasoningEffort(
+      LLMConnector,
+      reasoningEffort
+    ),
+  };
+
   let completeText;
   let metrics;
   if (!LLMConnector.streamingEnabled()) {
     const { textResponse, metrics: completionMetrics } =
-      await LLMConnector.getChatCompletion(messages);
+      await LLMConnector.getChatCompletion(messages, options);
     completeText = textResponse;
     metrics = addChatCostToMetrics(completionMetrics, {
       routingMetadata,
@@ -444,7 +476,10 @@ async function streamChat({
       error: false,
     });
   } else {
-    const stream = await LLMConnector.streamGetChatCompletion(messages);
+    const stream = await LLMConnector.streamGetChatCompletion(
+      messages,
+      options
+    );
     completeText = await LLMConnector.handleStream(
       responseInterceptor,
       stream,

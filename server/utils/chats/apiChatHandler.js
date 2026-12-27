@@ -1,10 +1,15 @@
 const { v4: uuidv4 } = require("uuid");
 const { DocumentManager } = require("../DocumentManager");
 const { WorkspaceChats } = require("../../models/workspaceChats");
+const { WorkspaceParsedFiles } = require("../../models/workspaceParsedFiles");
 const { getVectorDbClass, resolveProviderConnector } = require("../helpers");
 const { addChatCostToMetrics } = require("../helpers/modelPricing");
 const { writeResponseChunk } = require("../helpers/chat/responses");
 const { abortConnectorOnClientDisconnect } = require("../helpers/abortSignals");
+const {
+  resolveReasoningEffort,
+  usesModelRouter,
+} = require("../helpers/reasoningEffort");
 const {
   chatPrompt,
   fitChatMessages,
@@ -139,7 +144,8 @@ function generatedImageOutputs(agentHandler) {
  *  sessionId: string|null,
  *  attachments: { name: string; mime: string; contentString: string }[],
  *  reset: boolean,
- * }} parameters
+ *  reasoningEffort: string|null,
+ * }} parameters - reasoningEffort is applied only when the model supports it
  * @returns {Promise<ResponseObject>}
  */
 async function chatSync({
@@ -151,8 +157,11 @@ async function chatSync({
   sessionId = null,
   attachments = [],
   reset = false,
+  reasoningEffort = null,
 }) {
   const uuid = uuidv4();
+  // The model router picks the model per message, so no effort is applied.
+  if (usesModelRouter(workspace)) reasoningEffort = null;
   const chatMode = mode ?? workspace?.chatMode ?? "automatic";
 
   // If the user wants to reset the chat history we do so pre-flight
@@ -209,6 +218,7 @@ async function chatSync({
       sessionId,
       attachments,
       parsedDocuments,
+      reasoningEffort,
     });
 
     // Establish event listener that emulates websocket calls
@@ -340,7 +350,10 @@ async function chatSync({
       });
     });
 
-  parsedDocuments.forEach((doc) => {
+  const threadFiles = thread
+    ? await WorkspaceParsedFiles.getContextFiles(workspace, thread, user)
+    : [];
+  [...threadFiles, ...parsedDocuments].forEach((doc) => {
     if (doc.pageContent) {
       contextTexts.push(doc.pageContent);
       const { pageContent, ...metadata } = doc;
@@ -462,6 +475,10 @@ async function chatSync({
   const { textResponse, metrics: completionMetrics } =
     await LLMConnector.getChatCompletion(messages, {
       user: user,
+      reasoningEffort: await resolveReasoningEffort(
+        LLMConnector,
+        reasoningEffort
+      ),
     });
   const performanceMetrics = addChatCostToMetrics(completionMetrics, {
     routingMetadata,
@@ -524,7 +541,8 @@ async function chatSync({
  *  onAgentReady: ((agentHandler: EphemeralAgentHandler) => Promise<void>|void)|null,
  *  userSlashCommands: boolean,
  *  reset: boolean,
- * }} parameters - userSlashCommands expands only the user's own slash command presets instead of every user's
+ *  reasoningEffort: string|null,
+ * }} parameters - userSlashCommands expands only the user's own slash command presets instead of every user's; reasoningEffort is applied only when the model supports it
  * @returns {Promise<VoidFunction>}
  */
 async function streamChat({
@@ -541,8 +559,11 @@ async function streamChat({
   onAgentReady = null,
   userSlashCommands = false,
   reset = false,
+  reasoningEffort = null,
 }) {
   const uuid = uuidv4();
+  // The model router picks the model per message, so no effort is applied.
+  if (usesModelRouter(workspace)) reasoningEffort = null;
   const chatMode = mode ?? workspace?.chatMode ?? "automatic";
 
   // If the user wants to reset the chat history we do so pre-flight
@@ -603,6 +624,7 @@ async function streamChat({
       sessionId,
       attachments,
       parsedDocuments,
+      reasoningEffort,
     });
 
     // Establish event listener that emulates websocket calls
@@ -747,7 +769,10 @@ async function streamChat({
       });
     });
 
-  parsedDocuments.forEach((doc) => {
+  const threadFiles = thread
+    ? await WorkspaceParsedFiles.getContextFiles(workspace, thread, user)
+    : [];
+  [...threadFiles, ...parsedDocuments].forEach((doc) => {
     if (doc.pageContent) {
       contextTexts.push(doc.pageContent);
       const { pageContent, ...metadata } = doc;
@@ -868,6 +893,11 @@ async function streamChat({
   // The client stopped the request while the chat was being compacted.
   if (!messages) return;
 
+  const resolvedReasoningEffort = await resolveReasoningEffort(
+    LLMConnector,
+    reasoningEffort
+  );
+
   // If streaming is not explicitly enabled for connector
   // we do regular waiting of a response and send a single chunk.
   if (LLMConnector.streamingEnabled() !== true) {
@@ -877,6 +907,7 @@ async function streamChat({
     const { textResponse, metrics: performanceMetrics } =
       await LLMConnector.getChatCompletion(messages, {
         user: user,
+        reasoningEffort: resolvedReasoningEffort,
       });
     completeText = textResponse;
     metrics = addChatCostToMetrics(performanceMetrics, {
@@ -896,6 +927,7 @@ async function streamChat({
   } else {
     const stream = await LLMConnector.streamGetChatCompletion(messages, {
       user: user,
+      reasoningEffort: resolvedReasoningEffort,
     });
     completeText = await LLMConnector.handleStream(response, stream, { uuid });
     metrics = addChatCostToMetrics(stream.metrics, {

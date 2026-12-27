@@ -1,4 +1,7 @@
 const { WorkspaceChats } = require("../../../models/workspaceChats");
+const {
+  WorkspaceParsedFiles,
+} = require("../../../models/workspaceParsedFiles");
 const { getVectorDbClass, resolveProviderConnector } = require("../../helpers");
 const { addChatCostToMetrics } = require("../../helpers/modelPricing");
 const { DocumentManager } = require("../../DocumentManager");
@@ -136,20 +139,40 @@ async function streamResponse({
     return await ctx.bot.sendMessage(chatId, searchError);
   }
 
-  const contextTexts = [...pinnedContextTexts, ...searchContextTexts];
-  const sources = [...pinnedSources, ...searchSources];
+  // Files attached to this thread in the web UI, as web chat does.
+  const parsedFiles = await WorkspaceParsedFiles.getContextFiles(
+    workspace,
+    thread
+  );
+  const parsedContextTexts = parsedFiles.map((doc) => doc.pageContent);
+  const parsedSources = parsedFiles.map(({ pageContent, ...metadata }) => ({
+    text: pageContent.slice(0, 1_000) + "...continued on in source document...",
+    ...metadata,
+  }));
+
+  const contextTexts = [
+    ...pinnedContextTexts,
+    ...parsedContextTexts,
+    ...searchContextTexts,
+  ];
+  const sources = [...pinnedSources, ...parsedSources, ...searchSources];
   const messages = await fitChatMessages({
     LLMConnector,
     workspace,
     thread,
     promptArgs: {
-      systemPrompt: await chatPrompt(workspace, null, { summary }),
+      systemPrompt: await chatPrompt(workspace, null, {
+        prompt: updatedMessage,
+        rawHistory,
+        summary,
+      }),
       userPrompt: updatedMessage,
       contextTexts,
       chatHistory,
       attachments,
     },
     rawHistory,
+    chatPromptOptions: { prompt: updatedMessage },
   });
 
   try {

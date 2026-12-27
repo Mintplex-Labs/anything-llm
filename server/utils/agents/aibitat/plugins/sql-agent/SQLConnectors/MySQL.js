@@ -22,7 +22,12 @@ class MySQLConnector {
   }
 
   async connect() {
-    this._client = await mysql.createConnection({ uri: this.connectionString });
+    this._client = await mysql.createConnection({
+      uri: this.connectionString,
+      // DATE and DATETIME have no time zone, so they are returned as the text
+      // the database sent.
+      dateStrings: ["DATE", "DATETIME"],
+    });
     this.#connected = true;
     return this._client;
   }

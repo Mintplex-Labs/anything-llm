@@ -270,6 +270,10 @@ class ModelPricing {
       log("Remote pricing data synced and cached.");
     } catch (error) {
       log("Error syncing remote pricing data", error?.message);
+      if (!this.#pricing || !this.#reasoning)
+        log(
+          `No cached copy of ${REMOTE_URL} is available - model pricing and reasoning effort levels that rely on it are disabled until it can be reached on a server restart.`
+        );
     }
   }
 

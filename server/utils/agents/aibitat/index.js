@@ -1666,7 +1666,10 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
       case "llmman":
         return new Providers.LlmmanProvider({ model: config.model });
       case "privatemode":
-        return new Providers.PrivatemodeProvider({ model: config.model });
+        return new Providers.PrivatemodeProvider({
+          model: config.model,
+          reasoningEffort,
+        });
       case "sambanova":
         return new Providers.SambaNovaProvider({ model: config.model });
       case "lemonade":

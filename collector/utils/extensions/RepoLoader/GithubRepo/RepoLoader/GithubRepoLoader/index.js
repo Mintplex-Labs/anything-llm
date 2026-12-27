@@ -280,6 +280,7 @@ class GithubRepoLoader {
 
   /**
    * Binary files are always ignored. ignorePaths, when set, take precedence over ignoreFiles.
+   * Folders matched by ignorePaths are skipped entirely, so their contents are never fetched.
    * @param {string} path
    * @param {string} fileType - "file" | "dir" | "symlink" | "submodule"
    * @returns {boolean}
@@ -289,7 +290,8 @@ class GithubRepoLoader {
       return true;
     }
     if (this.ignore !== undefined) {
-      return this.ignore.ignores(path);
+      // Folders get a trailing slash so folder-only patterns such as "docs/" match them.
+      return this.ignore.ignores(fileType === "dir" ? `${path}/` : path);
     }
     return (
       fileType !== "dir" &&
@@ -333,7 +335,7 @@ class GithubRepoLoader {
     const currentDirectoryFilePromises = [];
     const currentDirectoryDirectoryPromises = [];
     for (const file of files) {
-      if (file.type !== "dir" && this.shouldIgnore(file.path, file.type)) {
+      if (this.shouldIgnore(file.path, file.type)) {
         continue;
       }
       if (file.type === "file" && file.size === 0) {
@@ -381,7 +383,7 @@ class GithubRepoLoader {
   async *processRepoAsStream(path) {
     const files = await this.fetchRepoFiles(path);
     for (const file of files) {
-      if (file.type !== "dir" && this.shouldIgnore(file.path, file.type)) {
+      if (this.shouldIgnore(file.path, file.type)) {
         continue;
       }
       if (file.type === "file") {
@@ -422,7 +424,7 @@ class GithubRepoLoader {
   async *processDirectoryAsStream(path) {
     const files = await this.fetchRepoFiles(path);
     for (const file of files) {
-      if (file.type !== "dir" && this.shouldIgnore(file.path, file.type)) {
+      if (this.shouldIgnore(file.path, file.type)) {
         continue;
       }
       if (file.type === "file") {

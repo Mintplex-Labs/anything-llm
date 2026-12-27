@@ -15,6 +15,7 @@ const {
   extractTextContent,
   extractAttachments,
   formatHistoryMessage,
+  formatReasoningEffort,
 } = require("./helpers");
 const { handleImageGenUpload } = require("../../../utils/files/multer");
 
@@ -88,7 +89,7 @@ function apiOpenAICompatibleEndpoints(app) {
       #swagger.tags = ['OpenAI Compatible Endpoints']
       #swagger.description = 'Execute a chat with a workspace with OpenAI compatibility. Supports streaming as well. Model must be a workspace slug from /models.'
       #swagger.requestBody = {
-          description: 'Send a prompt to the workspace with full use of documents as if sending a chat in AnythingLLM. Only supports some values of OpenAI API. See example below.',
+          description: 'Send a prompt to the workspace with full use of documents as if sending a chat in AnythingLLM. Only supports some values of OpenAI API. See example below.<br/><b>Reasoning effort:</b> optional. Ignored when the model does not support the level.',
           required: true,
           content: {
             "application/json": {
@@ -101,7 +102,8 @@ function apiOpenAICompatibleEndpoints(app) {
                 ],
                 model: "sample-workspace",
                 stream: true,
-                temperature: 0.7
+                temperature: 0.7,
+                reasoning_effort: "(optional) none | minimal | low | medium | high | xhigh | max"
               }
             }
           }
@@ -113,7 +115,12 @@ function apiOpenAICompatibleEndpoints(app) {
       }
       */
       try {
-        const { messages = [], temperature, stream = false } = reqBody(request);
+        const {
+          messages = [],
+          temperature,
+          stream = false,
+          reasoning_effort = null,
+        } = reqBody(request);
         const { workspace } = response.locals;
 
         const userMessage = messages.pop();
@@ -145,6 +152,7 @@ function apiOpenAICompatibleEndpoints(app) {
             prompt: extractTextContent(userMessage.content),
             attachments: extractAttachments(userMessage.content),
             temperature,
+            reasoningEffort: formatReasoningEffort(reasoning_effort),
           });
 
           await Telemetry.sendTelemetry("sent_chat", {
@@ -174,6 +182,7 @@ function apiOpenAICompatibleEndpoints(app) {
           prompt: extractTextContent(userMessage.content),
           attachments: extractAttachments(userMessage.content),
           temperature,
+          reasoningEffort: formatReasoningEffort(reasoning_effort),
           response,
         });
         await Telemetry.sendTelemetry("sent_chat", {

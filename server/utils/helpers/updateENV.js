@@ -1045,6 +1045,10 @@ const KEY_MAPPING = {
     envKey: "PRIVATEMODE_LLM_BASE_PATH",
     checks: [isValidURL],
   },
+  PrivateModeApiKey: {
+    envKey: "PRIVATEMODE_LLM_API_KEY",
+    checks: [],
+  },
   PrivateModeModelPref: {
     envKey: "PRIVATEMODE_LLM_MODEL_PREF",
     checks: [isNotEmpty],

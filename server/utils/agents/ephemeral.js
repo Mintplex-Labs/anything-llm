@@ -24,6 +24,10 @@ const {
 } = require("./defaults");
 const { AgentHandler } = require(".");
 const {
+  resolveReasoningEffort,
+  usesModelRouter,
+} = require("../helpers/reasoningEffort");
+const {
   WorkspaceAgentInvocation,
 } = require("../../models/workspaceAgentInvocation");
 
@@ -51,6 +55,8 @@ class EphemeralAgentHandler extends AgentHandler {
   #attachments = [];
   /** @type {Object[]} documents attached to this request, already parsed to text */
   #parsedDocuments = [];
+  /** @type {string|null} reasoning effort the request asked for, not yet validated */
+  #reasoningEffort = null;
 
   /** @type {AIbitat|null} */
   aibitat = null;
@@ -70,7 +76,8 @@ class EphemeralAgentHandler extends AgentHandler {
    * threadId: import("@prisma/client").workspace_threads["id"]|null,
    * sessionId: string|null,
    * attachments: Array<{name: string, mime: string, contentString: string}>,
-   * parsedDocuments?: Object[]
+   * parsedDocuments?: Object[],
+   * reasoningEffort?: string|null
    * }} parameters
    */
   constructor({
@@ -82,6 +89,7 @@ class EphemeralAgentHandler extends AgentHandler {
     sessionId = null,
     attachments = [],
     parsedDocuments = [],
+    reasoningEffort = null,
   }) {
     super({ uuid });
     this.#invocationUUID = uuid;
@@ -96,6 +104,21 @@ class EphemeralAgentHandler extends AgentHandler {
     this.#sessionId = sessionId;
     this.#attachments = attachments;
     this.#parsedDocuments = parsedDocuments;
+    this.#reasoningEffort = reasoningEffort;
+  }
+
+  /**
+   * The request's reasoning effort, validated against the agent's provider and
+   * model. The model router picks the model per message, so it gets none.
+   * @returns {Promise<string|null>}
+   */
+  async #resolvedReasoningEffort() {
+    if (usesModelRouter(this.#workspace)) return null;
+    const { getLLMProvider } = require("../helpers");
+    return await resolveReasoningEffort(
+      () => getLLMProvider({ provider: this.provider, model: this.model }),
+      this.#reasoningEffort
+    );
   }
 
   log(text, ...args) {
@@ -598,6 +621,7 @@ class EphemeralAgentHandler extends AgentHandler {
       provider: this.provider ?? "openai",
       model: this.model ?? "gpt-5.6-luna",
       temperature: this.#workspace?.openAiTemp,
+      reasoningEffort: await this.#resolvedReasoningEffort(),
       chats: await this.#chatHistory(),
       handlerProps: {
         invocation: {
