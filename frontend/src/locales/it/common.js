@@ -1320,6 +1320,8 @@ const TRANSLATIONS = {
     send: "Invia un messaggio immediato allo spazio di lavoro",
     attachments_processing: "In attesa... Gli allegati sono in elaborazione.",
     tts_speak_message: "Messaggio TTS Speak",
+    pause_tts_speech_message:
+      "Mettere in pausa la lettura vocale del messaggio",
     copy: "Copia",
     regenerate: "Rigenerare",
     regenerate_response: "Rigenera la risposta",

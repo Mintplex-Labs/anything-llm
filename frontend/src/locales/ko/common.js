@@ -1428,6 +1428,7 @@ const TRANSLATIONS = {
     microphone: "프롬프트를 음성으로 입력",
     send: "프롬프트 메시지를 워크스페이스로 전송",
     tts_speak_message: "TTS로 메시지 읽기",
+    pause_tts_speech_message: "메시지의 텍스트 음성 변환(TTS) 기능을 일시 중지",
     copy: "복사",
     regenerate: "다시 생성",
     regenerate_response: "응답 다시 생성",

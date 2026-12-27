@@ -1759,6 +1759,7 @@ const TRANSLATIONS = {
     stt_transcription_failed: "ٹرانسکرپشن ناکام: {{error}}",
     send: "پرامپٹ پیغام ورک اسپیس کو بھیجیں",
     tts_speak_message: "پیغام بول کر سنائیں (TTS)",
+    pause_tts_speech_message: null,
     copy: "کاپی کریں",
     regenerate: "دوبارہ بنائیں",
     regenerate_response: "جواب دوبارہ بنائیں",

@@ -1411,6 +1411,8 @@ const TRANSLATIONS = {
     microphone: "אמור את ההנחיה שלך.",
     send: "שלח הודעת הנחיה לסביבת העבודה",
     tts_speak_message: "הקרא הודעה (TTS)",
+    pause_tts_speech_message:
+      "השהייה של קריאת טקסט באמצעות תוכנת TTS (Text-to-Speech)",
     copy: "העתק",
     regenerate: "צור מחדש",
     regenerate_response: "צור תגובה מחדש",

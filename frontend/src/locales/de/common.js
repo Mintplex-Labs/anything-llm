@@ -1488,6 +1488,7 @@ const TRANSLATIONS = {
     microphone: "Spreche deinen Prompt ein.",
     send: "Versende den Prompt an den Workspace.",
     tts_speak_message: "Nachricht vorlesen (TTS)",
+    pause_tts_speech_message: "Pause die Text-to-Speech-Funktion der Nachricht",
     copy: "Kopieren",
     regenerate: "Neu generieren",
     regenerate_response: "Antwort neu generieren",

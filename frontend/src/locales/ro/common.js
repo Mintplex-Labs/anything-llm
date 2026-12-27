@@ -631,6 +631,8 @@ const TRANSLATIONS = {
     microphone: "Vorbește promptul tău.",
     send: "Trimite prompt către spațiul de lucru",
     tts_speak_message: "Rostește mesajul TTS",
+    pause_tts_speech_message:
+      "Pauză în redarea vocii prin Text-to-Speech (TTS) a mesajului.",
     copy: "Copiază",
     regenerate: "Regenerare",
     regenerate_response: "Regenerare răspuns",

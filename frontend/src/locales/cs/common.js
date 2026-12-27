@@ -1485,6 +1485,8 @@ const TRANSLATIONS = {
     microphone: "Mluvit svou výzvu.",
     send: "Odeslat zprávu výzvy do pracovního prostoru",
     tts_speak_message: "TTS Číst zprávu",
+    pause_tts_speech_message:
+      "Zastavte čtení textu pomocí syntetické řeči z tohoto zprávy.",
     copy: "Kopírovat",
     regenerate: "Regenerovat",
     regenerate_response: "Regenerovat odpověď",

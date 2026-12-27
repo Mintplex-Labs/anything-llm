@@ -1467,6 +1467,7 @@ const TRANSLATIONS = {
     send: "Nosūtīt uzvednes ziņojumu uz darba vietu",
     attachments_processing: "Faili tiek apstrādāti. Lūdzu, paceliet.",
     tts_speak_message: "TTS run message",
+    pause_tts_speech_message: null,
     copy: "Kopēt",
     regenerate: "Atjaunot",
     regenerate_response: "Atjaunot atbildi",

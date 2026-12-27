@@ -1364,6 +1364,7 @@ const TRANSLATIONS = {
     send: "将提示消息发送到工作区",
     attachments_processing: "附件正在处理，请稍候……",
     tts_speak_message: "TTS 播报消息",
+    pause_tts_speech_message: "暂停消息的语音合成（TTS）功能",
     copy: "复制",
     regenerate: "重新",
     regenerate_response: "重新回应",

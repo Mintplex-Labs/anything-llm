@@ -1297,6 +1297,7 @@ const TRANSLATIONS = {
     send: "Gửi tin nhắn prompt đến không gian làm việc",
     attachments_processing: "Đang xử lý tệp đính kèm. Vui lòng chờ...",
     tts_speak_message: "TTS Đọc tin nhắn",
+    pause_tts_speech_message: "Tạm dừng phát giọng đọc của tin nhắn",
     copy: "Sao chép",
     regenerate: "Tạo lại",
     regenerate_response: "Tạo lại phản hồi",

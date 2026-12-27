@@ -1307,6 +1307,7 @@ const TRANSLATIONS = {
     attachments_processing:
       "Bijlagen worden verwerkt. Even geduld alstublieft...",
     tts_speak_message: "TTS-spreekbericht",
+    pause_tts_speech_message: "Pauzeer de spraak van de tekstberichten.",
     copy: "Kopiëren",
     regenerate: "Opnieuw genereren",
     regenerate_response: "Reactie opnieuw genereren",

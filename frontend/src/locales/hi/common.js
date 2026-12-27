@@ -1722,6 +1722,7 @@ const TRANSLATIONS = {
     stt_transcription_failed: "ट्रांसक्रिप्शन विफल: {{error}}",
     send: "वर्कस्पेस में प्रॉम्प्ट संदेश भेजें",
     tts_speak_message: "TTS से संदेश सुनाएँ",
+    pause_tts_speech_message: null,
     copy: "कॉपी करें",
     regenerate: "फिर से बनाएँ",
     regenerate_response: "प्रतिक्रिया फिर से बनाएँ",

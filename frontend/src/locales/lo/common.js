@@ -1654,6 +1654,7 @@ const TRANSLATIONS = {
     stt_transcription_failed: "ການຖອດຂໍ້ຄວາມຜິດພາດ: {{error}}",
     send: "ສົ່ງຄຳສັ່ງໄປຫາພື້ນທີ່ເຮັດວຽກ",
     tts_speak_message: "ໃຫ້ TTS ເວົ້າຂໍ້ຄວາມ",
+    pause_tts_speech_message: null,
     copy: "ກັອບປີ້",
     regenerate: "ສ້າງໃໝ່",
     regenerate_response: "ສ້າງຄຳຕອບໃໝ່",

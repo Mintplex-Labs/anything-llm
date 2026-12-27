@@ -1430,6 +1430,7 @@ const TRANSLATIONS = {
     microphone: "Esita päring häälega.",
     send: "Saada päring tööruumi",
     tts_speak_message: "Loe sõnum ette",
+    pause_tts_speech_message: "Peata sõna-sünteesi (TTS) rääkimine sõnumis",
     copy: "Kopeeri",
     regenerate: "Loo uuesti",
     regenerate_response: "Loo vastus uuesti",

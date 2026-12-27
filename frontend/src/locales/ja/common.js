@@ -1278,6 +1278,7 @@ const TRANSLATIONS = {
     attachments_processing:
       "添付ファイルの処理中です。しばらくお待ちください。",
     tts_speak_message: "TTS Speak メッセージ",
+    pause_tts_speech_message: "メッセージのテキスト読み上げ機能を一時停止する",
     copy: "コピー",
     regenerate: "再生成",
     regenerate_response: "応答を再生成",
