@@ -27,6 +27,8 @@ class MySQLConnector {
       // DATE and DATETIME have no time zone, so they are returned as the text
       // the database sent.
       dateStrings: ["DATE", "DATETIME"],
+      // BIGINT values that would lose precision as numbers come back as strings.
+      supportBigNumbers: true,
     });
     this.#connected = true;
     return this._client;
