@@ -1281,7 +1281,7 @@ const TRANSLATIONS = {
     send: "أرسل الطلب إلى مساحة العمل",
     attachments_processing: "جارٍ معالجة المرفقات. يرجى الانتظار...",
     tts_speak_message: "نطق الرسالة",
-    pause_tts_speech_message: "توقف عن قراءة النص بصوت مسجل.",
+    pause_tts_speech_message: "إيقاف القراءة الصوتية للرسالة مؤقتًا",
     copy: "انسخ",
     regenerate: "إعادة إنشاء",
     regenerate_response: "أعد الرد",
