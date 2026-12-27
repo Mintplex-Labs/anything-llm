@@ -1798,7 +1798,7 @@ const TRANSLATIONS = {
         "open-botfather": "شروع با ربات BotFather",
         "instruction-1": "1. لینک را باز کنید یا کد QR را اسکن کنید",
         "instruction-2":
-          "2. پیام <code>/newbot را برای <code>@BotFather ارسال کنید.",
+          "2. پیام <code>/newbot</code> را برای <code>@BotFather</code> ارسال کنید.",
         "instruction-3": "3. یک نام و نام کاربری برای ربات خود انتخاب کنید.",
         "instruction-4": "4. توکنی که دریافت می‌کنید را کپی کنید.",
       },

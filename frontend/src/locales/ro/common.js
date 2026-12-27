@@ -234,7 +234,7 @@ const TRANSLATIONS = {
       query: {
         title: "Interogare",
         description:
-          "vor oferi răspunsuri doar dacă contextul documentului este identificat.<b>Veți avea nevoie să utilizați comanda @agent pentru a utiliza instrumentele.",
+          "va oferi răspunsuri <b>doar</b> dacă contextul documentului este identificat.<br />Veți avea nevoie să utilizați comanda @agent pentru a utiliza instrumentele.",
       },
       automatic: {
         description:

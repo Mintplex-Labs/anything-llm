@@ -830,7 +830,7 @@ const TRANSLATIONS = {
       "start-server": "Iniciar o servidor MCP",
       "delete-server": "Excluir o servidor MCP",
       "tool-count-warning":
-        "Este servidor MCP tem as seguintes ferramentas habilitadas: {{count}}, que consumirão contexto em cada conversa.</b> Considere desativar as ferramentas indesejadas para economizar contexto.",
+        "Este servidor MCP tem <b>{{count}} ferramentas habilitadas</b> que consumirão contexto em cada conversa.<br />Considere desativar as ferramentas indesejadas para economizar contexto.",
       "startup-command": "Comando de inicialização",
       command: "Ordem",
       arguments: "Argumentos",
@@ -1429,7 +1429,7 @@ const TRANSLATIONS = {
       branch_explained:
         "A(s) filial(is) da qual(es) você deseja coletar arquivos.",
       token_information:
-        "Sem preencher o token de acesso do <b>Gitea</b>, este conector de dados só poderá coletar arquivos de repositórios que são </b>acessíveis publicamente</b> na sua instância do Gitea.",
+        "Sem preencher o <b>token de acesso do Gitea</b>, este conector de dados só poderá coletar arquivos de repositórios que são <b>acessíveis publicamente</b> na sua instância do Gitea.",
     },
   },
   chat_window: {
@@ -1803,7 +1803,7 @@ const TRANSLATIONS = {
       step1: {
         title: "Passo 1: Crie seu bot do Telegram",
         description:
-          "Abra o @BotFather no Telegram, envie /newbot</code> para <code>@BotFather</code>, siga as instruções e copie o token da API.",
+          "Abra o @BotFather no Telegram, envie <code>/newbot</code> para <code>@BotFather</code>, siga as instruções e copie o token da API.",
         "open-botfather": "Iniciar o BotFather",
         "instruction-1": "1. Abra o link ou escaneie o código QR.",
         "instruction-2":

@@ -189,7 +189,7 @@ const TRANSLATIONS = {
       query: {
         title: "查詢",
         description:
-          "將提供答案，但僅在確認文件內容時.<b>您需要使用 `@agent` 命令來使用工具。",
+          "將<b>僅</b>在找到文件內容時提供答案。<br />您需要使用 @agent 命令來使用工具。",
       },
       automatic: {
         description:
@@ -1691,7 +1691,7 @@ const TRANSLATIONS = {
       step1: {
         title: "第一步：建立您的 Telegram 機器人",
         description:
-          '在 Telegram 中開啟 @BotFather，將 "<code>/newbot" 訊息發送至 <code>@BotFather</code>，按照指示操作，並複製 API 令牌。',
+          "在 Telegram 中開啟 @BotFather，將 <code>/newbot</code> 訊息發送至 <code>@BotFather</code>，按照指示操作，並複製 API 令牌。",
         "open-botfather": "開啟 BotFather",
         "instruction-1": "1. 點擊連結或掃描 QR 碼",
         "instruction-2":
