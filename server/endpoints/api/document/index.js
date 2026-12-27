@@ -1103,7 +1103,17 @@ function apiDocumentEndpoints(app) {
       */
       try {
         const { name } = reqBody(request);
-        await purgeFolder(name);
+        let folder;
+        try {
+          if (typeof name !== "string")
+            throw new Error("Folder name is required.");
+          folder = normalizeFolderName(name);
+        } catch (e) {
+          response.status(400).json({ success: false, message: e.message });
+          return;
+        }
+
+        await purgeFolder(folder);
         response
           .status(200)
           .json({ success: true, message: "Folder removed successfully" });
