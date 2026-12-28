@@ -31,9 +31,16 @@ export default function useUploadQueue() {
    * a dropped folder becomes a folder of the same name.
    * @param {File[]} accepted
    * @param {Array<{file: File, errors: Array<{code: string}>}>} rejections
+   * @returns {{queued: number, rejected: number, skippedHidden: number, skippedTooDeep: number}}
    */
   const enqueueDrop = useCallback((accepted = [], rejections = []) => {
     const grouped = groupDroppedFiles(accepted);
+    const queued =
+      grouped.looseFiles.length +
+      grouped.folders.reduce(
+        (total, { files: folderFiles }) => total + folderFiles.length,
+        0
+      );
     const nextFiles = [
       ...grouped.looseFiles.map((file) => ({ uid: v4(), file })),
       ...grouped.folders.flatMap(({ folderName, files: folderFiles }) =>
@@ -55,6 +62,12 @@ export default function useUploadQueue() {
       ...prev.filter((file) => !file.rejected),
       ...nextFiles,
     ]);
+    return {
+      queued,
+      rejected: rejections.length,
+      skippedHidden: grouped.skipped.hidden,
+      skippedTooDeep: grouped.skipped.tooDeep,
+    };
   }, []);
 
   /**

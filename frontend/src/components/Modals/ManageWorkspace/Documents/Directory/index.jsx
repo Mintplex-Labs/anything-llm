@@ -23,7 +23,7 @@ import ContextMenu from "./ContextMenu";
 import { Tooltip } from "react-tooltip";
 import { safeJsonParse } from "@/utils/request";
 import useUploadQueue from "../hooks/useUploadQueue";
-import { getFilesFromUploadEvent } from "@/utils/folderUpload";
+import { collectDropFiles } from "@/utils/folderUpload";
 import {
   rowsBetween,
   isSelectAllShortcut,
@@ -330,14 +330,20 @@ export default function Directory({
     async (folderName, event) => {
       // Must be called before anything awaits: a drop's DataTransferItems are
       // only readable while the drop event is being dispatched.
-      const dropped = await getFilesFromUploadEvent(event.nativeEvent ?? event);
+      const { files: dropped, unreadable } = await collectDropFiles(
+        event.nativeEvent ?? event
+      );
       const { queued, skipped } = enqueueIntoFolder(dropped, folderName);
+      const unreadableNote =
+        unreadable > 0 ? ` ${unreadable} item(s) could not be read.` : "";
 
       if (queued === 0)
         return showToast(
-          skipped > 0
-            ? `Drop files onto ${folderName}, not folders - a folder can only be dropped on the uploader below.`
-            : "Nothing in that drop could be uploaded.",
+          `${
+            skipped > 0
+              ? `Drop files onto ${folderName}, not folders - a folder can only be dropped on the uploader below.`
+              : "Nothing in that drop could be uploaded."
+          }${unreadableNote}`,
           "warning"
         );
 
@@ -348,6 +354,11 @@ export default function Directory({
       if (skipped > 0)
         showToast(
           `${skipped} file(s) inside folders were skipped - drop a folder on the uploader below to add it as its own folder.`,
+          "warning"
+        );
+      if (unreadable > 0)
+        showToast(
+          `${unreadable} item(s) in that drop could not be read and were skipped.`,
           "warning"
         );
     },

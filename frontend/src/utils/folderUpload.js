@@ -65,20 +65,37 @@ function stampRelativePath(file, fullPath) {
 /**
  * Recursively collects the files under a FileSystemEntry, stamping each one
  * with its path relative to the drop.
+ * Unreadable files/directories are skipped and counted instead of rejecting
+ * the whole drop, so one bad entry in a large folder cannot make it look like
+ * nothing was dropped.
  * @param {FileSystemEntry} entry
+ * @param {{unreadable: number}} stats
  * @returns {Promise<File[]>}
  */
-async function filesUnderEntry(entry) {
+async function filesUnderEntry(entry, stats) {
   if (entry.isFile) {
-    const file = await new Promise((resolve, reject) =>
-      entry.file(resolve, reject)
-    );
-    return [stampRelativePath(file, entry.fullPath)];
+    try {
+      const file = await new Promise((resolve, reject) =>
+        entry.file(resolve, reject)
+      );
+      return [stampRelativePath(file, entry.fullPath)];
+    } catch {
+      stats.unreadable++;
+      return [];
+    }
   }
 
   if (entry.isDirectory) {
-    const children = await allEntriesOf(entry);
-    const files = await Promise.all(children.map(filesUnderEntry));
+    let children;
+    try {
+      children = await allEntriesOf(entry);
+    } catch {
+      stats.unreadable++;
+      return [];
+    }
+    const files = await Promise.all(
+      children.map((child) => filesUnderEntry(child, stats))
+    );
     return files.flat();
   }
 
@@ -100,14 +117,32 @@ async function filesUnderEntry(entry) {
  * @returns {Promise<File[]>}
  */
 export function getFilesFromUploadEvent(event) {
+  return collectDropFiles(event).then(({ files }) => files);
+}
+
+/**
+ * Same traversal as getFilesFromUploadEvent, plus diagnostics about entries
+ * that could not be read. Kept separate so callers can tell the user why part
+ * of a drop was skipped without changing react-dropzone's File[] contract.
+ * @param {(Event|DragEvent|FileSystemFileHandle[])} event
+ * @returns {Promise<{files: File[], unreadable: number}>}
+ */
+export async function collectDropFiles(event) {
   const items =
     event?.type === "drop" ? Array.from(event.dataTransfer?.items || []) : [];
   const fileItems = items.filter((item) => item.kind === "file");
-  const entries = fileItems.map((item) => item.webkitGetAsEntry?.() || null);
+  const entries = fileItems.map((item) => {
+    try {
+      return item.webkitGetAsEntry?.() || null;
+    } catch {
+      return null;
+    }
+  });
 
   if (entries.length === 0 || entries.some((entry) => entry === null))
-    return fromEvent(event);
+    return { files: await fromEvent(event), unreadable: 0 };
 
+  const stats = { unreadable: 0 };
   const collected = entries.map((entry, index) => {
     // Loose files dropped outside a folder keep their native File object so
     // nonstandard platform properties survive — the desktop app reads
@@ -117,10 +152,11 @@ export function getFilesFromUploadEvent(event) {
       if (nativeFile)
         return Promise.resolve([stampRelativePath(nativeFile, entry.fullPath)]);
     }
-    return filesUnderEntry(entry);
+    return filesUnderEntry(entry, stats);
   });
 
-  return Promise.all(collected).then((files) => files.flat());
+  const files = (await Promise.all(collected)).flat();
+  return { files, unreadable: stats.unreadable };
 }
 
 /**
@@ -160,11 +196,13 @@ const MAX_DEPTH = 2;
  * @returns {{
  *  looseFiles: File[],
  *  folders: Array<{folderName: string, files: Array<{file: File, relativePath: string}>}>,
+ *  skipped: {hidden: number, tooDeep: number},
  * }}
  */
 export function groupDroppedFiles(files = []) {
   const looseFiles = [];
   const foldersByName = {};
+  const skipped = { hidden: 0, tooDeep: 0 };
 
   for (const file of files) {
     const segments = pathSegmentsOf(file);
@@ -173,12 +211,18 @@ export function groupDroppedFiles(files = []) {
       looseFiles.push(file);
       continue;
     }
-    if (isHiddenPath(segments)) continue;
+    if (isHiddenPath(segments)) {
+      skipped.hidden++;
+      continue;
+    }
 
     // Only accept files directly inside the top-level folder (no nesting).
     // Nested subfolders are skipped — deep nesting support will be added in
-    // a future PR.
-    if (segments.length > MAX_DEPTH) continue;
+    // a future PR. Count them so the UI can explain the skip.
+    if (segments.length > MAX_DEPTH) {
+      skipped.tooDeep++;
+      continue;
+    }
 
     const folderName = segments[0];
     const relativePath = segments[1];
@@ -190,6 +234,7 @@ export function groupDroppedFiles(files = []) {
   return {
     looseFiles,
     folders: Object.values(foldersByName),
+    skipped,
   };
 }
 

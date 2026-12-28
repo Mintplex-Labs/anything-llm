@@ -1,5 +1,5 @@
 import { CloudArrowUp } from "@phosphor-icons/react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import showToast from "../../../../../utils/toast";
 import { useDropzone } from "react-dropzone";
@@ -7,7 +7,29 @@ import FileUploadProgress from "./FileUploadProgress";
 import MobileUploadFile from "./MobileUploadFile";
 import Workspace from "../../../../../models/workspace";
 import debounce from "lodash.debounce";
-import { getFilesFromUploadEvent } from "../../../../../utils/folderUpload";
+import {
+  collectDropFiles,
+  getFilesFromUploadEvent,
+} from "../../../../../utils/folderUpload";
+
+/**
+ * Explains why files from a drop were not queued. Returns an empty string when
+ * everything in the drop was accepted.
+ * @param {{skippedHidden: number, skippedTooDeep: number}} result
+ * @param {number} unreadable
+ * @returns {string}
+ */
+function skippedFilesMessage(result, unreadable = 0) {
+  const parts = [];
+  if (result?.skippedTooDeep > 0)
+    parts.push(
+      `${result.skippedTooDeep} file(s) inside nested subfolders were skipped - only files directly inside a dropped folder can be uploaded.`
+    );
+  if (result?.skippedHidden > 0)
+    parts.push(`${result.skippedHidden} hidden file(s) were skipped.`);
+  if (unreadable > 0) parts.push(`${unreadable} item(s) could not be read.`);
+  return parts.join(" ");
+}
 
 /**
  * Fills in a missing protocol so the user can type "example.com/docs" instead
@@ -78,10 +100,49 @@ export default function UploadFile({
   );
   useEffect(() => () => syncPicker.cancel(), [syncPicker]);
 
+  // Traversal skips unreadable entries instead of failing the whole drop;
+  // carry that count into onDrop, which does not receive getFilesFromEvent's
+  // return value directly.
+  const unreadableRef = useRef(0);
+  const handleFilesFromEvent = useCallback(async (event) => {
+    if (event?.type !== "drop") return getFilesFromUploadEvent(event);
+    const { files: dropped, unreadable } = await collectDropFiles(event);
+    unreadableRef.current = unreadable;
+    return dropped;
+  }, []);
+
+  const handleDrop = useCallback(
+    (accepted, rejections) => {
+      const unreadable = unreadableRef.current;
+      unreadableRef.current = 0;
+      const result = enqueueDrop(accepted, rejections);
+      const details = skippedFilesMessage(result, unreadable);
+
+      if (result.queued === 0) {
+        // Rejected files are already listed in the upload queue below.
+        if (result.rejected === 0)
+          showToast(
+            details
+              ? `Nothing in that drop could be uploaded. ${details}`
+              : "Nothing in that drop could be uploaded.",
+            "warning"
+          );
+        return;
+      }
+      if (details) showToast(details, "warning");
+    },
+    [enqueueDrop]
+  );
+
   const { getRootProps, getInputProps, inputRef } = useDropzone({
-    onDrop: enqueueDrop,
+    onDrop: handleDrop,
+    onError: (error) =>
+      showToast(
+        `Failed to read that drop: ${error?.message || "unknown error"}`,
+        "error"
+      ),
     disabled: !ready,
-    getFilesFromEvent: getFilesFromUploadEvent,
+    getFilesFromEvent: handleFilesFromEvent,
     useFsAccessApi: false,
   });
 

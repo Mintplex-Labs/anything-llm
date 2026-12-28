@@ -1,4 +1,11 @@
-import { useState, useEffect, useRef, createContext, useContext } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  createContext,
+  useContext,
+} from "react";
 import { v4 } from "uuid";
 import System from "@/models/system";
 import { useDropzone } from "react-dropzone";
@@ -14,6 +21,10 @@ import {
 import pluralize from "pluralize";
 import useUser from "@/hooks/useUser";
 import { PERMISSIONS, userCan } from "@/utils/permissions";
+import {
+  collectDropFiles,
+  getFilesFromUploadEvent,
+} from "@/utils/folderUpload";
 
 export const DndUploaderContext = createContext();
 export const REMOVE_ATTACHMENT_EVENT = "ATTACHMENT_REMOVE";
@@ -83,6 +94,17 @@ function DnDFileUploader({ workspace, threadSlug, children }) {
   const { embeddingProgressMap, startEmbedding } = useEmbeddingProgress();
   const embeddingProgress = embeddingProgressMap[workspace.slug] || null;
   const lastEmbeddingProgressRef = useRef(null);
+  const dropUnreadableRef = useRef(0);
+
+  // Folder traversal skips unreadable entries instead of rejecting the whole
+  // drop; carry that count into onDrop, which does not receive
+  // getFilesFromEvent's return value directly.
+  const handleFilesFromEvent = useCallback(async (event) => {
+    if (event?.type !== "drop") return getFilesFromUploadEvent(event);
+    const { files: dropped, unreadable } = await collectDropFiles(event);
+    dropUnreadableRef.current = unreadable;
+    return dropped;
+  }, []);
 
   useEffect(() => {
     System.checkDocumentProcessorOnline().then((status) => setReady(status));
@@ -209,10 +231,37 @@ function DnDFileUploader({ workspace, threadSlug, children }) {
   /**
    * Handle dropped files.
    * @param {Attachment[]} acceptedFiles
-   * @param {any[]} _rejections
+   * @param {any[]} rejections
    */
-  async function onDrop(acceptedFiles, _rejections) {
+  async function onDrop(acceptedFiles, rejections = []) {
     setDragging(false);
+    const unreadable = dropUnreadableRef.current;
+    dropUnreadableRef.current = 0;
+
+    if (rejections.length > 0)
+      showToast(
+        `${rejections.length} file(s) were rejected: ${
+          rejections[0].errors?.[0]?.message ||
+          rejections[0].errors?.[0]?.code ||
+          "unsupported file"
+        }`,
+        "error"
+      );
+    if (acceptedFiles.length === 0) {
+      if (unreadable > 0)
+        showToast(
+          `Nothing in that drop could be attached. ${unreadable} item(s) could not be read.`,
+          "warning"
+        );
+      else if (rejections.length === 0)
+        showToast("Nothing in that drop could be attached.", "warning");
+      return;
+    }
+    if (unreadable > 0)
+      showToast(
+        `${unreadable} item(s) in that drop could not be read and were skipped.`,
+        "warning"
+      );
 
     /** @type {Attachment[]} */
     const newAccepted = [];
@@ -513,7 +562,15 @@ function DnDFileUploader({ workspace, threadSlug, children }) {
 
   return (
     <DndUploaderContext.Provider
-      value={{ files, ready, dragging, setDragging, onDrop, parseAttachments }}
+      value={{
+        files,
+        ready,
+        dragging,
+        setDragging,
+        onDrop,
+        parseAttachments,
+        handleFilesFromEvent,
+      }}
     >
       <FileUploadWarningModal
         show={showWarningModal}
@@ -535,15 +592,21 @@ function DnDFileUploader({ workspace, threadSlug, children }) {
 }
 
 export default function DnDFileUploaderWrapper({ children }) {
-  const { onDrop, ready, dragging, setDragging } =
+  const { onDrop, ready, dragging, setDragging, handleFilesFromEvent } =
     useContext(DndUploaderContext);
   const { user } = useUser();
   const canAttach = userCan(user, PERMISSIONS.documentsAttach);
   const { getRootProps, getInputProps } = useDropzone({
     onDrop,
+    onError: (error) =>
+      showToast(
+        `Failed to read that drop: ${error?.message || "unknown error"}`,
+        "error"
+      ),
     disabled: !ready || !canAttach,
     noClick: true,
     noKeyboard: true,
+    getFilesFromEvent: handleFilesFromEvent,
     onDragEnter: () => setDragging(true),
     onDragLeave: () => setDragging(false),
   });
