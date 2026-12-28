@@ -32,6 +32,9 @@ const {
   generateChunkSource,
   fetchGithubFile,
 } = require("../../../../utils/extensions/RepoLoader/GithubRepo");
+const { fetchGithubFile: realFetchGithubFile } = jest.requireActual(
+  "../../../../utils/extensions/RepoLoader/GithubRepo"
+);
 const { EncryptionWorker } = require("../../../../utils/EncryptionWorker");
 const resyncHandlers = require("../../../../extensions/resync");
 
@@ -899,5 +902,50 @@ describe("GitHubRepoLoader single file decoding", () => {
     await loader.init();
 
     await expect(loader.fetchSingleFile("README.md")).resolves.toBeNull();
+  });
+});
+
+describe("fetchGithubFile branch handling", () => {
+  test("fails instead of syncing from the default branch when the watched branch was deleted", async () => {
+    const fetchMock = mockGithubApi({
+      branches: [{ name: "main" }],
+      defaultBranch: "main",
+      files: { "README.md": "default branch content" },
+    });
+
+    await expect(
+      realFetchGithubFile({
+        repoUrl: "https://github.com/acme/widgets",
+        branch: "deleted-branch",
+        sourceFilePath: "README.md",
+      })
+    ).resolves.toEqual({
+      success: false,
+      content: null,
+      reason:
+        'Branch "deleted-branch" no longer exists in this repository, so the file was not synced from "main" instead.',
+    });
+    expect(
+      requestedUrls(fetchMock).some((url) => url.includes("/contents/"))
+    ).toBe(false);
+  });
+
+  test("still uses the default branch when no branch was stored", async () => {
+    mockGithubApi({
+      branches: [{ name: "main" }],
+      defaultBranch: "main",
+      files: { "README.md": "default branch content" },
+    });
+
+    await expect(
+      realFetchGithubFile({
+        repoUrl: "https://github.com/acme/widgets",
+        sourceFilePath: "README.md",
+      })
+    ).resolves.toEqual({
+      success: true,
+      reason: null,
+      content: "default branch content",
+    });
   });
 });

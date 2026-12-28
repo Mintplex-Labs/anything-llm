@@ -138,6 +138,19 @@ async function fetchGitlabFile({
       content: null,
       reason: "Could not prepare GitLab repo for loading! Check URL or PAT.",
     };
+
+  // Resync passes the branch the document was imported from. If that branch
+  // no longer exists, init() falls back to the default branch - fetching from
+  // it would silently replace the watched document with another branch's
+  // content, so fail instead and leave the last imported content in place.
+  // An omitted branch (legacy chunk sources) keeps the default assignment.
+  if (branch && repo.branch !== branch)
+    return {
+      success: false,
+      content: null,
+      reason: `Branch "${branch}" no longer exists in this repository, so the file was not synced from "${repo.branch}" instead.`,
+    };
+
   console.log(
     `-- Working GitLab ${repo.author}/${repo.project}:${repo.branch} file:${sourceFilePath} --`
   );
