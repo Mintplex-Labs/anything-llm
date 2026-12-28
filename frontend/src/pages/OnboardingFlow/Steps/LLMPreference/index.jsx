@@ -29,6 +29,7 @@ import CohereLogo from "@/media/llmprovider/cohere.png";
 import PPIOLogo from "@/media/llmprovider/ppio.png";
 import MoonshotAiLogo from "@/media/llmprovider/moonshotai.png";
 import CometApiLogo from "@/media/llmprovider/cometapi.png";
+import NeuroRoutersLogo from "@/media/llmprovider/neurorouters.svg";
 import FoundryLogo from "@/media/llmprovider/foundry-local.png";
 import GiteeAILogo from "@/media/llmprovider/giteeai.png";
 import LlmmanLogo from "@/media/llmprovider/llmman.png";
@@ -68,6 +69,7 @@ import NvidiaNimOptions from "@/components/LLMSelection/NvidiaNimOptions";
 import PPIOLLMOptions from "@/components/LLMSelection/PPIOLLMOptions";
 import MoonshotAiOptions from "@/components/LLMSelection/MoonshotAiOptions";
 import CometApiLLMOptions from "@/components/LLMSelection/CometApiLLMOptions";
+import NeuroRoutersLLMOptions from "@/components/LLMSelection/NeuroRoutersLLMOptions";
 import FoundryOptions from "@/components/LLMSelection/FoundryOptions";
 import GiteeAiOptions from "@/components/LLMSelection/GiteeAIOptions";
 import LlmmanOptions from "@/components/LLMSelection/LlmmanOptions";
@@ -333,6 +335,14 @@ const LLMS = [
     logo: CometApiLogo,
     options: (settings) => <CometApiLLMOptions settings={settings} />,
     description: "500+ AI Models all in one API.",
+  },
+  {
+    name: "NeuroRouters",
+    value: "neurorouters",
+    logo: NeuroRoutersLogo,
+    options: (settings) => <NeuroRoutersLLMOptions settings={settings} />,
+    description:
+      "Access multiple LLM providers through a single OpenAI-compatible API.",
   },
   {
     name: "Microsoft Foundry Local",

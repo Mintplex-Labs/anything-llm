@@ -115,6 +115,7 @@ AnythingLLM supports multiple users as well where you can control the access and
 - [Moonshot AI](https://www.moonshot.ai/)
 - [Microsoft Foundry Local](https://github.com/microsoft/Foundry-Local)
 - [CometAPI (chat models)](https://www.cometapi.com/)
+- [NeuroRouters (chat models)](https://neurorouters.com/)
 - [llmman](https://github.com/llmmanorg/llmman)
 - [PrivateModeAI (chat models)](https://privatemode.ai/)
 - [SambaNova Cloud (chat models)](https://cloud.sambanova.ai/)

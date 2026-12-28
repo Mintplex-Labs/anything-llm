@@ -1008,6 +1008,11 @@ const SystemSettings = {
       CometApiLLMModelPref: process.env.COMETAPI_LLM_MODEL_PREF,
       CometApiLLMTimeout: process.env.COMETAPI_LLM_TIMEOUT_MS,
 
+      // NeuroRouters Keys
+      NeuroRoutersApiKey: !!process.env.NEUROROUTERS_API_KEY,
+      NeuroRoutersModelPref: process.env.NEUROROUTERS_MODEL_PREF,
+      NeuroRoutersModelTokenLimit: process.env.NEUROROUTERS_MODEL_TOKEN_LIMIT,
+
       // Z.AI Keys
       ZAiApiKey: !!process.env.ZAI_API_KEY,
       ZAiModelPref: process.env.ZAI_MODEL_PREF,

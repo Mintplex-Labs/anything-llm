@@ -12,6 +12,7 @@ const { parseNvidiaNimBasePath } = require("../AiProviders/nvidiaNim");
 const { fetchPPIOModels } = require("../AiProviders/ppio");
 const { GeminiLLM } = require("../AiProviders/gemini");
 const { fetchCometApiModels } = require("../AiProviders/cometapi");
+const { fetchNeuroRoutersModels } = require("../AiProviders/neuroRouters");
 const { getAllLemonadeModels } = require("../AiProviders/lemonade");
 
 const SUPPORT_CUSTOM_MODELS = [
@@ -34,6 +35,7 @@ const SUPPORT_CUSTOM_MODELS = [
   "apipie",
   "novita",
   "cometapi",
+  "neurorouters",
   "xai",
   "gemini",
   "ppio",
@@ -128,6 +130,8 @@ async function getCustomModels(
       return await getNovitaModels();
     case "cometapi":
       return await getCometApiModels(apiKey);
+    case "neurorouters":
+      return await getNeuroRoutersModels(apiKey);
     case "xai":
       return await getXAIModels(apiKey);
     case "nvidia-nim":
@@ -659,6 +663,23 @@ async function getCometApiModels(_apiKey = null) {
   const knownModels = await fetchCometApiModels(apiKey);
   if (!Object.keys(knownModels).length === 0)
     return { models: [], error: null };
+  const models = Object.values(knownModels).map((model) => {
+    return {
+      id: model.id,
+      organization: model.organization,
+      name: model.name,
+    };
+  });
+  return { models, error: null };
+}
+
+async function getNeuroRoutersModels(_apiKey = null) {
+  const apiKey =
+    _apiKey === true
+      ? process.env.NEUROROUTERS_API_KEY
+      : unmaskedSecret(_apiKey) || process.env.NEUROROUTERS_API_KEY || null;
+  const knownModels = await fetchNeuroRoutersModels(apiKey);
+  if (Object.keys(knownModels).length === 0) return { models: [], error: null };
   const models = Object.values(knownModels).map((model) => {
     return {
       id: model.id,

@@ -257,6 +257,9 @@ function getModelTag() {
     case "vertex":
       model = process.env.VERTEX_AI_LLM_MODEL_PREF;
       break;
+    case "neurorouters":
+      model = process.env.NEUROROUTERS_MODEL_PREF;
+      break;
     default:
       model = "--";
       break;

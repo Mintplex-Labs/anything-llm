@@ -994,6 +994,20 @@ const KEY_MAPPING = {
     checks: [],
   },
 
+  // NeuroRouters Options
+  NeuroRoutersApiKey: {
+    envKey: "NEUROROUTERS_API_KEY",
+    checks: [isNotEmpty],
+  },
+  NeuroRoutersModelPref: {
+    envKey: "NEUROROUTERS_MODEL_PREF",
+    checks: [isNotEmpty],
+  },
+  NeuroRoutersModelTokenLimit: {
+    envKey: "NEUROROUTERS_MODEL_TOKEN_LIMIT",
+    checks: [],
+  },
+
   // Z.AI Options
   ZAiApiKey: {
     envKey: "ZAI_API_KEY",
@@ -1266,6 +1280,7 @@ function supportedLLM(input = "") {
     "ppio",
     "moonshotai",
     "cometapi",
+    "neurorouters",
     "foundry",
     "zai",
     "giteeai",

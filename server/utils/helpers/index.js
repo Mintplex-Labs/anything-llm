@@ -252,6 +252,9 @@ function getLLMProviderConnector({ provider = null, model = null } = {}) {
     case "cometapi":
       const { CometApiLLM } = require("../AiProviders/cometapi");
       return new CometApiLLM(embedder, model);
+    case "neurorouters":
+      const { NeuroRoutersLLM } = require("../AiProviders/neuroRouters");
+      return new NeuroRoutersLLM(embedder, model);
     case "foundry":
       const { FoundryLLM } = require("../AiProviders/foundry");
       return new FoundryLLM(embedder, model);
@@ -491,6 +494,9 @@ function getLLMProviderClass({ provider = null } = {}) {
     case "cometapi":
       const { CometApiLLM } = require("../AiProviders/cometapi");
       return CometApiLLM;
+    case "neurorouters":
+      const { NeuroRoutersLLM } = require("../AiProviders/neuroRouters");
+      return NeuroRoutersLLM;
     case "foundry":
       const { FoundryLLM } = require("../AiProviders/foundry");
       return FoundryLLM;
@@ -598,6 +604,8 @@ function getBaseLLMProviderModel({ provider = null } = {}) {
       return process.env.MOONSHOT_AI_MODEL_PREF;
     case "cometapi":
       return process.env.COMETAPI_LLM_MODEL_PREF;
+    case "neurorouters":
+      return process.env.NEUROROUTERS_MODEL_PREF;
     case "foundry":
       return process.env.FOUNDRY_MODEL_PREF;
     case "zai":

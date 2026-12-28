@@ -447,6 +447,18 @@ class Provider {
           apiKey: process.env.COMETAPI_LLM_API_KEY ?? null,
           ...config,
         });
+      case "neurorouters":
+        return new ChatOpenAI({
+          configuration: {
+            baseURL: "https://neurorouters.com/api/v1",
+            defaultHeaders: {
+              "HTTP-Referer": "https://anythingllm.com",
+              "X-Title": "AnythingLLM",
+            },
+          },
+          apiKey: process.env.NEUROROUTERS_API_KEY ?? null,
+          ...config,
+        });
       case "giteeai":
         return new ChatOpenAI({
           configuration: {

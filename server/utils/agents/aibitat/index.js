@@ -1657,6 +1657,8 @@ https://docs.anythingllm.com/agent/intelligent-tool-selection
         });
       case "cometapi":
         return new Providers.CometApiProvider({ model: config.model });
+      case "neurorouters":
+        return new Providers.NeuroRoutersProvider({ model: config.model });
       case "foundry":
         return new Providers.FoundryProvider({ model: config.model });
       case "giteeai":

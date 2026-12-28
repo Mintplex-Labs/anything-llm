@@ -47,6 +47,7 @@ const groupedProviders = [
   "openai",
   "novita",
   "openrouter",
+  "neurorouters",
   "ppio",
   "sambanova",
 ];
