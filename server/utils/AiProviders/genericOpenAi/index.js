@@ -209,7 +209,7 @@ class GenericOpenAiLLM {
    * @returns {string}
    */
   #parseReasoningFromResponse({ message }) {
-    let textResponse = message?.content;
+    let textResponse = message?.content ?? "";
     const reasoning = extractReasoningContent(message);
     if (reasoning && reasoning.trim().length > 0)
       textResponse = `<think>${reasoning}</think>${textResponse}`;

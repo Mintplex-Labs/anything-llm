@@ -115,7 +115,7 @@ class DeepSeekLLM {
    * @returns {string}
    */
   #parseReasoningFromResponse({ message }) {
-    let textResponse = message?.content;
+    let textResponse = message?.content ?? "";
     if (
       !!message?.reasoning_content &&
       message.reasoning_content.trim().length > 0
