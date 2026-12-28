@@ -283,10 +283,52 @@ async function chatSync({
   const VectorDb = getVectorDbClass();
   const hasVectorizedSpace = await VectorDb.hasNamespace(workspace.slug);
   const embeddingsCount = await VectorDb.namespaceCount(workspace.slug);
+  const hasEmbeddings = Boolean(
+    hasVectorizedSpace && Number(embeddingsCount) > 0
+  );
 
-  // User is trying to query-mode chat a workspace that has no data in it - so
-  // we should exit early as no information can be found under these conditions.
-  if ((!hasVectorizedSpace || embeddingsCount === 0) && chatMode === "query") {
+  let contextTexts = [];
+  let sources = [];
+  let pinnedDocIdentifiers = [];
+
+  await new DocumentManager({
+    workspace,
+    maxTokens: LLMConnector.promptWindowLimit(),
+  })
+    .pinnedDocs()
+    .then((pinnedDocs) => {
+      pinnedDocs.forEach((doc) => {
+        if (!doc?.pageContent) return;
+        const { pageContent, ...metadata } = doc;
+        pinnedDocIdentifiers.push(sourceIdentifier(doc));
+        contextTexts.push(doc.pageContent);
+        sources.push({
+          text:
+            pageContent.slice(0, 1_000) +
+            "...continued on in source document...",
+          ...metadata,
+        });
+      });
+    });
+
+  const threadFiles = thread
+    ? await WorkspaceParsedFiles.getContextFiles(workspace, thread, user)
+    : [];
+  [...threadFiles, ...parsedDocuments].forEach((doc) => {
+    if (doc?.pageContent) {
+      contextTexts.push(doc.pageContent);
+      const { pageContent, ...metadata } = doc;
+      sources.push({
+        text:
+          pageContent.slice(0, 1_000) + "...continued on in source document...",
+        ...metadata,
+      });
+    }
+  });
+
+  // User is trying to query-mode chat a workspace with no embeddings and no
+  // pinned or attached document context, so exit early before loading history.
+  if (!hasEmbeddings && contextTexts.length === 0 && chatMode === "query") {
     const textResponse =
       workspace?.queryRefusalResponse ??
       "There is no relevant information in this workspace to answer your query.";
@@ -318,12 +360,6 @@ async function chatSync({
     };
   }
 
-  // If we are here we know that we are in a workspace that is:
-  // 1. Chatting in "chat" mode and may or may _not_ have embeddings
-  // 2. Chatting in "query" mode and has at least 1 embedding
-  let contextTexts = [];
-  let sources = [];
-  let pinnedDocIdentifiers = [];
   const { rawHistory, chatHistory, summary } = await recentChatHistory({
     user,
     workspace,
@@ -331,56 +367,21 @@ async function chatSync({
     apiSessionId: sessionId,
   });
 
-  await new DocumentManager({
-    workspace,
-    maxTokens: LLMConnector.promptWindowLimit(),
-  })
-    .pinnedDocs()
-    .then((pinnedDocs) => {
-      pinnedDocs.forEach((doc) => {
-        const { pageContent, ...metadata } = doc;
-        pinnedDocIdentifiers.push(sourceIdentifier(doc));
-        contextTexts.push(doc.pageContent);
-        sources.push({
-          text:
-            pageContent.slice(0, 1_000) +
-            "...continued on in source document...",
-          ...metadata,
-        });
-      });
-    });
-
-  const threadFiles = thread
-    ? await WorkspaceParsedFiles.getContextFiles(workspace, thread, user)
-    : [];
-  [...threadFiles, ...parsedDocuments].forEach((doc) => {
-    if (doc.pageContent) {
-      contextTexts.push(doc.pageContent);
-      const { pageContent, ...metadata } = doc;
-      sources.push({
-        text:
-          pageContent.slice(0, 1_000) + "...continued on in source document...",
-        ...metadata,
-      });
-    }
-  });
-
-  const vectorSearchResults =
-    embeddingsCount !== 0
-      ? await VectorDb.performSimilaritySearch({
-          namespace: workspace.slug,
-          input: message,
-          LLMConnector,
-          similarityThreshold: workspace?.similarityThreshold,
-          topN: workspace?.topN,
-          filterIdentifiers: pinnedDocIdentifiers,
-          rerank: workspace?.vectorSearchMode === "rerank",
-        })
-      : {
-          contextTexts: [],
-          sources: [],
-          message: null,
-        };
+  const vectorSearchResults = hasEmbeddings
+    ? await VectorDb.performSimilaritySearch({
+        namespace: workspace.slug,
+        input: message,
+        LLMConnector,
+        similarityThreshold: workspace?.similarityThreshold,
+        topN: workspace?.topN,
+        filterIdentifiers: pinnedDocIdentifiers,
+        rerank: workspace?.vectorSearchMode === "rerank",
+      })
+    : {
+        contextTexts: [],
+        sources: [],
+        message: null,
+      };
 
   // Failed similarity search if it was run at all and failed.
   if (!!vectorSearchResults.message) {
@@ -396,12 +397,14 @@ async function chatSync({
   }
 
   const { fillSourceWindow } = require("../helpers/chat");
-  const filledSources = fillSourceWindow({
-    nDocs: workspace?.topN || 4,
-    searchResults: vectorSearchResults.sources,
-    history: rawHistory,
-    filterIdentifiers: pinnedDocIdentifiers,
-  });
+  const filledSources = hasEmbeddings
+    ? fillSourceWindow({
+        nDocs: workspace?.topN || 4,
+        searchResults: vectorSearchResults.sources,
+        history: rawHistory,
+        filterIdentifiers: pinnedDocIdentifiers,
+      })
+    : { contextTexts: [], sources: [] };
 
   // Why does contextTexts get all the info, but sources only get current search?
   // This is to give the ability of the LLM to "comprehend" a contextual response without
@@ -694,10 +697,60 @@ async function streamChat({
   const VectorDb = getVectorDbClass();
   const hasVectorizedSpace = await VectorDb.hasNamespace(workspace.slug);
   const embeddingsCount = await VectorDb.namespaceCount(workspace.slug);
+  const hasEmbeddings = Boolean(
+    hasVectorizedSpace && Number(embeddingsCount) > 0
+  );
 
-  // User is trying to query-mode chat a workspace that has no data in it - so
-  // we should exit early as no information can be found under these conditions.
-  if ((!hasVectorizedSpace || embeddingsCount === 0) && chatMode === "query") {
+  let completeText;
+  let metrics = {};
+  let contextTexts = [];
+  let sources = [];
+  let pinnedDocIdentifiers = [];
+
+  // Look for pinned documents and see if the user decided to use this feature. We will also do a vector search
+  // as pinning is a supplemental tool but it should be used with caution since it can easily blow up a context window.
+  // However we limit the maximum of appended context to 80% of its overall size, mostly because if it expands beyond this
+  // it will undergo prompt compression anyway to make it work. If there is so much pinned that the context here is bigger than
+  // what the model can support - it would get compressed anyway and that really is not the point of pinning. It is really best
+  // suited for high-context models.
+  await new DocumentManager({
+    workspace,
+    maxTokens: LLMConnector.promptWindowLimit(),
+  })
+    .pinnedDocs()
+    .then((pinnedDocs) => {
+      pinnedDocs.forEach((doc) => {
+        if (!doc?.pageContent) return;
+        const { pageContent, ...metadata } = doc;
+        pinnedDocIdentifiers.push(sourceIdentifier(doc));
+        contextTexts.push(doc.pageContent);
+        sources.push({
+          text:
+            pageContent.slice(0, 1_000) +
+            "...continued on in source document...",
+          ...metadata,
+        });
+      });
+    });
+
+  const threadFiles = thread
+    ? await WorkspaceParsedFiles.getContextFiles(workspace, thread, user)
+    : [];
+  [...threadFiles, ...parsedDocuments].forEach((doc) => {
+    if (doc?.pageContent) {
+      contextTexts.push(doc.pageContent);
+      const { pageContent, ...metadata } = doc;
+      sources.push({
+        text:
+          pageContent.slice(0, 1_000) + "...continued on in source document...",
+        ...metadata,
+      });
+    }
+  });
+
+  // User is trying to query-mode chat a workspace with no embeddings and no
+  // pinned or attached document context, so exit early before loading history.
+  if (!hasEmbeddings && contextTexts.length === 0 && chatMode === "query") {
     const textResponse =
       workspace?.queryRefusalResponse ??
       "There is no relevant information in this workspace to answer your query.";
@@ -729,14 +782,6 @@ async function streamChat({
     return;
   }
 
-  // If we are here we know that we are in a workspace that is:
-  // 1. Chatting in "chat" mode and may or may _not_ have embeddings
-  // 2. Chatting in "query" mode and has at least 1 embedding
-  let completeText;
-  let metrics = {};
-  let contextTexts = [];
-  let sources = [];
-  let pinnedDocIdentifiers = [];
   const { rawHistory, chatHistory, summary } = await recentChatHistory({
     user,
     workspace,
@@ -744,62 +789,21 @@ async function streamChat({
     apiSessionId: sessionId,
   });
 
-  // Look for pinned documents and see if the user decided to use this feature. We will also do a vector search
-  // as pinning is a supplemental tool but it should be used with caution since it can easily blow up a context window.
-  // However we limit the maximum of appended context to 80% of its overall size, mostly because if it expands beyond this
-  // it will undergo prompt compression anyway to make it work. If there is so much pinned that the context here is bigger than
-  // what the model can support - it would get compressed anyway and that really is not the point of pinning. It is really best
-  // suited for high-context models.
-  await new DocumentManager({
-    workspace,
-    maxTokens: LLMConnector.promptWindowLimit(),
-  })
-    .pinnedDocs()
-    .then((pinnedDocs) => {
-      pinnedDocs.forEach((doc) => {
-        const { pageContent, ...metadata } = doc;
-        pinnedDocIdentifiers.push(sourceIdentifier(doc));
-        contextTexts.push(doc.pageContent);
-        sources.push({
-          text:
-            pageContent.slice(0, 1_000) +
-            "...continued on in source document...",
-          ...metadata,
-        });
-      });
-    });
-
-  const threadFiles = thread
-    ? await WorkspaceParsedFiles.getContextFiles(workspace, thread, user)
-    : [];
-  [...threadFiles, ...parsedDocuments].forEach((doc) => {
-    if (doc.pageContent) {
-      contextTexts.push(doc.pageContent);
-      const { pageContent, ...metadata } = doc;
-      sources.push({
-        text:
-          pageContent.slice(0, 1_000) + "...continued on in source document...",
-        ...metadata,
-      });
-    }
-  });
-
-  const vectorSearchResults =
-    embeddingsCount !== 0
-      ? await VectorDb.performSimilaritySearch({
-          namespace: workspace.slug,
-          input: message,
-          LLMConnector,
-          similarityThreshold: workspace?.similarityThreshold,
-          topN: workspace?.topN,
-          filterIdentifiers: pinnedDocIdentifiers,
-          rerank: workspace?.vectorSearchMode === "rerank",
-        })
-      : {
-          contextTexts: [],
-          sources: [],
-          message: null,
-        };
+  const vectorSearchResults = hasEmbeddings
+    ? await VectorDb.performSimilaritySearch({
+        namespace: workspace.slug,
+        input: message,
+        LLMConnector,
+        similarityThreshold: workspace?.similarityThreshold,
+        topN: workspace?.topN,
+        filterIdentifiers: pinnedDocIdentifiers,
+        rerank: workspace?.vectorSearchMode === "rerank",
+      })
+    : {
+        contextTexts: [],
+        sources: [],
+        message: null,
+      };
 
   // Failed similarity search if it was run at all and failed.
   if (!!vectorSearchResults.message) {
@@ -816,12 +820,14 @@ async function streamChat({
   }
 
   const { fillSourceWindow } = require("../helpers/chat");
-  const filledSources = fillSourceWindow({
-    nDocs: workspace?.topN || 4,
-    searchResults: vectorSearchResults.sources,
-    history: rawHistory,
-    filterIdentifiers: pinnedDocIdentifiers,
-  });
+  const filledSources = hasEmbeddings
+    ? fillSourceWindow({
+        nDocs: workspace?.topN || 4,
+        searchResults: vectorSearchResults.sources,
+        history: rawHistory,
+        filterIdentifiers: pinnedDocIdentifiers,
+      })
+    : { contextTexts: [], sources: [] };
 
   // Why does contextTexts get all the info, but sources only get current search?
   // This is to give the ability of the LLM to "comprehend" a contextual response without

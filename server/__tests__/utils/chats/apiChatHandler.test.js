@@ -51,6 +51,11 @@ jest.mock("../../../utils/helpers/chat/responses", () => ({
 jest.mock("../../../utils/helpers/abortSignals", () => ({
   abortConnectorOnClientDisconnect: jest.fn(),
 }));
+jest.mock("../../../models/workspaceParsedFiles", () => ({
+  WorkspaceParsedFiles: {
+    getContextFiles: jest.fn(),
+  },
+}));
 jest.mock("../../../utils/DocumentManager", () => ({
   DocumentManager: jest.fn(),
 }));
@@ -99,6 +104,7 @@ const {
 const { DocumentManager } = require("../../../utils/DocumentManager");
 const { capabilityCache } = require("../../../utils/helpers/reasoningEffort");
 const { WorkspaceChats } = require("../../../models/workspaceChats");
+const { WorkspaceParsedFiles } = require("../../../models/workspaceParsedFiles");
 const {
   getVectorDbClass,
   resolveProviderConnector,
@@ -196,6 +202,10 @@ describe("ApiChatHandler @agent persistence", () => {
     jest.clearAllMocks();
     EphemeralAgentHandler.isAgentInvocation.mockResolvedValue(true);
     WorkspaceChats.new.mockResolvedValue({ chat: { id: 123 } });
+    WorkspaceParsedFiles.getContextFiles.mockResolvedValue([]);
+    DocumentManager.mockImplementation(() => ({
+      pinnedDocs: async () => [],
+    }));
     ephemeralMocks.waitForClose.mockResolvedValue(agentResult);
     ephemeralMocks.streamAgentEvents.mockResolvedValue(agentResult);
   });
@@ -387,7 +397,14 @@ describe("ApiChatHandler @agent persistence", () => {
     };
 
     beforeEach(() => {
-      jest.spyOn(fs, "existsSync").mockReturnValue(true);
+      const realExistsSync = fs.existsSync.bind(fs);
+      jest
+        .spyOn(fs, "existsSync")
+        .mockImplementation((filePath) =>
+          filePath === "/tmp/anything-llm-test-hotdir"
+            ? true
+            : realExistsSync(filePath)
+        );
       jest.spyOn(fs, "writeFileSync").mockImplementation(() => {});
       CollectorApi.mockImplementation(function () {
         this.online = jest.fn().mockResolvedValue(true);
@@ -426,6 +443,14 @@ describe("ApiChatHandler @agent persistence", () => {
 
     test("the query-mode refusal saves only the images", async () => {
       EphemeralAgentHandler.isAgentInvocation.mockResolvedValue(false);
+      CollectorApi.mockImplementation(function () {
+        this.online = jest.fn().mockResolvedValue(true);
+        this.parseDocument = jest.fn().mockResolvedValue({
+          success: false,
+          reason: "parse failed",
+          documents: [],
+        });
+      });
       resolveProviderConnector.mockResolvedValue({
         connector: { promptWindowLimit: () => 8000 },
         routingMetadata: null,
@@ -444,10 +469,369 @@ describe("ApiChatHandler @agent persistence", () => {
 
       expect(WorkspaceChats.new).toHaveBeenCalledWith(
         expect.objectContaining({
+          include: false,
           response: expect.objectContaining({ attachments }),
         })
       );
     });
+  });
+
+  describe("query mode with non-vector context and no embeddings", () => {
+    const fs = require("fs");
+    const { CollectorApi } = require("../../../utils/collectorApi");
+    const documentAttachment = {
+      name: "report.pdf",
+      mime: "application/anythingllm-document",
+      contentString: Buffer.from("pdf-bytes").toString("base64"),
+    };
+    const parsedDocument = {
+      id: "doc-1",
+      title: "report.pdf",
+      pageContent: "Quarterly revenue was up 12%.",
+    };
+
+    function createConnector({ streaming = false } = {}) {
+      return {
+        model: "test-model",
+        promptWindowLimit: () => 8000,
+        streamingEnabled: () => streaming,
+        getChatCompletion: jest.fn(async () => ({
+          textResponse: "Answer from context.",
+          metrics: {},
+        })),
+        streamGetChatCompletion: jest.fn(async () => ({ metrics: {} })),
+        handleStream: jest.fn(async () => "Answer from context."),
+      };
+    }
+
+    function setupEmptyVectorDb() {
+      const vectorDb = {
+        hasNamespace: jest.fn().mockResolvedValue(false),
+        namespaceCount: jest.fn().mockResolvedValue(0),
+        performSimilaritySearch: jest.fn(),
+      };
+      getVectorDbClass.mockReturnValue(vectorDb);
+      return vectorDb;
+    }
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      jest.spyOn(console, "log").mockImplementation(() => {});
+      const realExistsSync = fs.existsSync.bind(fs);
+      jest
+        .spyOn(fs, "existsSync")
+        .mockImplementation((filePath) =>
+          filePath === "/tmp/anything-llm-test-hotdir"
+            ? true
+            : realExistsSync(filePath)
+        );
+      jest.spyOn(fs, "writeFileSync").mockImplementation(() => {});
+      EphemeralAgentHandler.isAgentInvocation.mockResolvedValue(false);
+      WorkspaceChats.new.mockResolvedValue({ chat: { id: 123 } });
+      WorkspaceParsedFiles.getContextFiles.mockResolvedValue([]);
+      DocumentManager.mockImplementation(() => ({
+        pinnedDocs: async () => [],
+      }));
+      recentChatHistory.mockResolvedValue({ rawHistory: [], chatHistory: [] });
+      chatPrompt.mockResolvedValue("system prompt");
+      fitChatMessages.mockResolvedValue([{ role: "user", content: "q" }]);
+      CollectorApi.mockImplementation(function () {
+        this.online = jest.fn().mockResolvedValue(true);
+        this.parseDocument = jest
+          .fn()
+          .mockResolvedValue({ success: true, documents: [parsedDocument] });
+      });
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    test.each(["chatSync", "streamChat"])(
+      "%s answers from parsed document attachment without calling vector search",
+      async (handler) => {
+        const connector = createConnector({ streaming: false });
+        const vectorDb = setupEmptyVectorDb();
+        resolveProviderConnector.mockResolvedValue({
+          connector,
+          routingMetadata: null,
+        });
+
+        const result = await ApiChatHandler[handler]({
+          response: { on: jest.fn() },
+          workspace,
+          message: "What happened to revenue?",
+          mode: "query",
+          attachments: [...attachments, documentAttachment],
+        });
+
+        expect(vectorDb.performSimilaritySearch).not.toHaveBeenCalled();
+        expect(WorkspaceParsedFiles.getContextFiles).not.toHaveBeenCalled();
+        expect(fitChatMessages).toHaveBeenCalledWith(
+          expect.objectContaining({
+            promptArgs: expect.objectContaining({
+              contextTexts: [parsedDocument.pageContent],
+            }),
+          })
+        );
+        expect(connector.getChatCompletion).toHaveBeenCalledTimes(1);
+        expect(WorkspaceChats.new).toHaveBeenCalledWith(
+          expect.objectContaining({
+            response: expect.objectContaining({
+              text: "Answer from context.",
+              attachments,
+              sources: [
+                expect.objectContaining({
+                  id: parsedDocument.id,
+                  title: parsedDocument.title,
+                }),
+              ],
+            }),
+          })
+        );
+        if (handler === "chatSync") {
+          expect(result.textResponse).toBe("Answer from context.");
+          expect(result.sources).toEqual([
+            expect.objectContaining({
+              id: parsedDocument.id,
+              title: parsedDocument.title,
+            }),
+          ]);
+        }
+      }
+    );
+
+    test("streamChat answers from browser extension contextDocuments", async () => {
+      const connector = createConnector({ streaming: true });
+      const vectorDb = setupEmptyVectorDb();
+      resolveProviderConnector.mockResolvedValue({
+        connector,
+        routingMetadata: null,
+      });
+      const contextDoc = {
+        title: "Docs Page",
+        url: "https://example.com/docs",
+        pageContent: "Title: Docs Page\nURL: https://example.com/docs\n\nHelpful text.",
+      };
+
+      await ApiChatHandler.streamChat({
+        response: { on: jest.fn() },
+        workspace,
+        message: "Summarize this page",
+        mode: "query",
+        contextDocuments: [contextDoc],
+      });
+
+      expect(vectorDb.performSimilaritySearch).not.toHaveBeenCalled();
+      expect(fitChatMessages).toHaveBeenCalledWith(
+        expect.objectContaining({
+          promptArgs: expect.objectContaining({
+            contextTexts: [contextDoc.pageContent],
+          }),
+        })
+      );
+      expect(connector.streamGetChatCompletion).toHaveBeenCalledTimes(1);
+      expect(connector.handleStream).toHaveBeenCalledTimes(1);
+    });
+
+    test.each(["chatSync", "streamChat"])(
+      "%s answers from thread-attached parsed files",
+      async (handler) => {
+        const connector = createConnector({ streaming: false });
+        const vectorDb = setupEmptyVectorDb();
+        const thread = { id: 7 };
+        const user = { id: 2 };
+        const threadFile = {
+          title: "notes.txt",
+          pageContent: "Important thread note.",
+        };
+        WorkspaceParsedFiles.getContextFiles.mockResolvedValue([threadFile]);
+        resolveProviderConnector.mockResolvedValue({
+          connector,
+          routingMetadata: null,
+        });
+
+        await ApiChatHandler[handler]({
+          response: { on: jest.fn() },
+          workspace,
+          message: "What is in the note?",
+          mode: "query",
+          user,
+          thread,
+        });
+
+        expect(WorkspaceParsedFiles.getContextFiles).toHaveBeenCalledWith(
+          workspace,
+          thread,
+          user
+        );
+        expect(vectorDb.performSimilaritySearch).not.toHaveBeenCalled();
+        expect(fitChatMessages).toHaveBeenCalledWith(
+          expect.objectContaining({
+            promptArgs: expect.objectContaining({
+              contextTexts: [threadFile.pageContent],
+            }),
+          })
+        );
+        expect(connector.getChatCompletion).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    test.each(["chatSync", "streamChat"])(
+      "%s answers from pinned documents",
+      async (handler) => {
+        const connector = createConnector({ streaming: false });
+        const vectorDb = setupEmptyVectorDb();
+        const pinnedDoc = {
+          title: "pinned.md",
+          pageContent: "Pinned policy content.",
+        };
+        DocumentManager.mockImplementation(() => ({
+          pinnedDocs: async () => [pinnedDoc],
+        }));
+        resolveProviderConnector.mockResolvedValue({
+          connector,
+          routingMetadata: null,
+        });
+
+        await ApiChatHandler[handler]({
+          response: { on: jest.fn() },
+          workspace,
+          message: "What is the policy?",
+          mode: "query",
+        });
+
+        expect(vectorDb.performSimilaritySearch).not.toHaveBeenCalled();
+        expect(fitChatMessages).toHaveBeenCalledWith(
+          expect.objectContaining({
+            promptArgs: expect.objectContaining({
+              contextTexts: [pinnedDoc.pageContent],
+            }),
+          })
+        );
+        expect(connector.getChatCompletion).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    test.each(["chatSync", "streamChat"])(
+      "%s still refuses when workspace has no embeddings and no attached or pinned docs",
+      async (handler) => {
+        const connector = createConnector({ streaming: false });
+        const vectorDb = setupEmptyVectorDb();
+        const customWorkspace = {
+          ...workspace,
+          queryRefusalResponse: "Custom refusal message.",
+        };
+        recentChatHistory.mockResolvedValue({
+          rawHistory: [
+            {
+              response: JSON.stringify({
+                sources: [
+                  {
+                    text: "stale deleted chunk",
+                    score: 0.9,
+                    title: "deleted.txt",
+                  },
+                ],
+              }),
+            },
+          ],
+          chatHistory: [],
+        });
+        resolveProviderConnector.mockResolvedValue({
+          connector,
+          routingMetadata: null,
+        });
+
+        const result = await ApiChatHandler[handler]({
+          response: { on: jest.fn() },
+          workspace: customWorkspace,
+          message: "anything",
+          mode: "query",
+          user: { id: 2 },
+          thread: { id: 3 },
+        });
+
+        expect(vectorDb.performSimilaritySearch).not.toHaveBeenCalled();
+        expect(recentChatHistory).not.toHaveBeenCalled();
+        expect(connector.getChatCompletion).not.toHaveBeenCalled();
+        expect(WorkspaceChats.new).toHaveBeenCalledWith(
+          expect.objectContaining({
+            workspaceId: customWorkspace.id,
+            include: false,
+            threadId: 3,
+            apiSessionId: null,
+            user: { id: 2 },
+            response: expect.objectContaining({
+              text: "Custom refusal message.",
+              sources: [],
+            }),
+          })
+        );
+        if (handler === "chatSync") {
+          expect(result.textResponse).toBe("Custom refusal message.");
+        } else {
+          expect(writeResponseChunk).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({
+              type: "textResponse",
+              textResponse: "Custom refusal message.",
+              sources: [],
+              close: true,
+            })
+          );
+        }
+      }
+    );
+
+    test.each(["chatSync", "streamChat"])(
+      "%s does not backfill stale scored history citations when workspace has no embeddings",
+      async (handler) => {
+        const connector = createConnector({ streaming: false });
+        const vectorDb = setupEmptyVectorDb();
+        const thread = { id: 9 };
+        const threadFile = {
+          title: "attached.txt",
+          pageContent: "Current attached file.",
+        };
+        WorkspaceParsedFiles.getContextFiles.mockResolvedValue([threadFile]);
+        recentChatHistory.mockResolvedValue({
+          rawHistory: [
+            {
+              response: JSON.stringify({
+                sources: [
+                  {
+                    text: "stale deleted chunk",
+                    score: 0.9,
+                    title: "deleted.txt",
+                  },
+                ],
+              }),
+            },
+          ],
+          chatHistory: [],
+        });
+        resolveProviderConnector.mockResolvedValue({
+          connector,
+          routingMetadata: null,
+        });
+
+        await ApiChatHandler[handler]({
+          response: { on: jest.fn() },
+          workspace,
+          message: "Check attached file",
+          mode: "query",
+          thread,
+        });
+
+        expect(vectorDb.performSimilaritySearch).not.toHaveBeenCalled();
+        expect(fitChatMessages).toHaveBeenCalledWith(
+          expect.objectContaining({
+            promptArgs: expect.objectContaining({
+              contextTexts: [threadFile.pageContent],
+            }),
+          })
+        );
+      }
+    );
   });
 });
 
@@ -489,6 +873,7 @@ describe("ApiChatHandler reasoning effort", () => {
       namespaceCount: jest.fn().mockResolvedValue(0),
     });
     recentChatHistory.mockResolvedValue({ rawHistory: [], chatHistory: [] });
+    WorkspaceParsedFiles.getContextFiles.mockResolvedValue([]);
     DocumentManager.mockImplementation(() => ({
       pinnedDocs: async () => [],
     }));
