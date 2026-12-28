@@ -1587,7 +1587,7 @@ const TRANSLATIONS = {
     directory: {
       "my-documents": "मेरे दस्तावेज़",
       "new-folder": "नया फ़ोल्डर",
-      "total-documents_one": "{{count}}",
+      "total-documents_one": "{{count}} दस्तावेज़",
       "total-documents_other": "{{count}} दस्तावेज़",
       "search-document": "दस्तावेज़ खोजें",
       "no-documents": "कोई दस्तावेज़ उपलब्ध नहीं हैं।",

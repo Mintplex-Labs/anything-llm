@@ -513,7 +513,7 @@ const TRANSLATIONS = {
       deselect_all: "Deselectează tot",
       remove_selected: "Elimină selectate",
       save_embed: "Salvează și încorporează",
-      "total-documents_one": "{{count}}",
+      "total-documents_one": "{{count}} document",
       "total-documents_other": "{{count}} documente",
       "search-results_one": "{{count}} rezultat",
       "search-results_other": "Rezultatele {{count}}",

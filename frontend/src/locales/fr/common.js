@@ -1195,7 +1195,7 @@ const TRANSLATIONS = {
       deselect_all: "Tout désélectionner",
       remove_selected: "Supprimer la sélection",
       save_embed: "Sauvegarder et intégrer",
-      "total-documents_one": "{{count}}",
+      "total-documents_one": "{{count}} document",
       "total-documents_other": "{{count}} documents",
       "search-results_one": "{{count}} résultat",
       "search-results_other": "{{count}} résultats",
