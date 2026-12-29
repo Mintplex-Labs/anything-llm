@@ -50,6 +50,49 @@ function formPdf(pageText, annots, others = []) {
 
 const line = (text, y) => `BT /F1 11 Tf 50 ${y} Td (${text}) Tj ET`;
 
+/**
+ * Writes a one-page PDF whose CJK text uses a predefined CMap and a
+ * non-embedded CID font, next to a Latin line in Helvetica.
+ * @param {string} cmap - predefined CMap name, e.g. "90ms-RKSJ-H"
+ * @param {string} hex - hex-encoded text bytes in that CMap's encoding
+ * @param {Object} [font] - CID font details
+ * @param {string} [font.ordering] - Adobe character collection ordering
+ * @returns {Buffer}
+ */
+function cmapPdf(cmap, hex, { ordering = "Japan1" } = {}) {
+  const content = [
+    `BT /F1 14 Tf 60 740 Td <${hex}> Tj ET`,
+    "BT /F2 14 Tf 60 60 Td (Total 12,800) Tj ET",
+  ].join("\n");
+  const objects = {
+    1: "<< /Type /Catalog /Pages 2 0 R >>",
+    2: "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    3: "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 8 0 R >> >> >>",
+    4: `<< /Length ${Buffer.byteLength(
+      content,
+      "latin1"
+    )} >>\nstream\n${content}\nendstream`,
+    5: `<< /Type /Font /Subtype /Type0 /BaseFont /MS-Gothic /Encoding /${cmap} /DescendantFonts [6 0 R] >>`,
+    6: `<< /Type /Font /Subtype /CIDFontType2 /BaseFont /MS-Gothic /CIDSystemInfo << /Registry (Adobe) /Ordering (${ordering}) /Supplement 6 >> /FontDescriptor 7 0 R /DW 1000 >>`,
+    7: "<< /Type /FontDescriptor /FontName /MS-Gothic /Flags 4 /FontBBox [0 -137 1000 859] /ItalicAngle 0 /Ascent 859 /Descent -137 /CapHeight 700 /StemV 80 >>",
+    8: "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+  };
+
+  let out = "%PDF-1.5\n";
+  const offsets = {};
+  for (let n = 1; n <= 8; n++) {
+    offsets[n] = Buffer.byteLength(out, "latin1");
+    out += `${n} 0 obj\n${objects[n]}\nendobj\n`;
+  }
+  const xref = Buffer.byteLength(out, "latin1");
+  out += "xref\n0 9\n0000000000 65535 f \n";
+  for (let n = 1; n <= 8; n++) {
+    out += `${String(offsets[n]).padStart(10, "0")} 00000 n \n`;
+  }
+  out += `trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  return Buffer.from(out, "latin1");
+}
+
 let dir;
 beforeAll(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "PDFLoader-"));
@@ -157,5 +200,31 @@ describe("PDFLoader with a filled-in form", () => {
     );
     expect(blank).toBe(await textOf(formPdf(pageText, [])));
     expect(blank).toBe("Name:\nApproved:");
+  });
+});
+
+describe("PDFLoader with a predefined CMap", () => {
+  it.each([
+    [
+      "90ms-RKSJ-H",
+      "Japan1",
+      "90bf8b818f91208d878c768be08a7a208a948eae89ef8ed0",
+      "請求書 合計金額 株式会社",
+    ],
+    [
+      "GBK-EUC-H",
+      "GB1",
+      "b7a2c6b120bacfbcc6bdf0b6ee20d3d0cfdeb9abcbbe",
+      "发票 合计金额 有限公司",
+    ],
+    [
+      "KSCms-UHC-H",
+      "Korea1",
+      "c3bbb1b8bcad20c7d5b0e820b1ddbed7",
+      "청구서 합계 금액",
+    ],
+  ])("keeps the text of a Type0 font with /%s", async (cmap, ordering, hex, expected) => {
+    const text = await textOf(cmapPdf(cmap, hex, { ordering }));
+    expect(text).toBe(`${expected}\nTotal 12,800`);
   });
 });
