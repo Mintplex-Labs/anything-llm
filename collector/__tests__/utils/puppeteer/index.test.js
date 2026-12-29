@@ -84,6 +84,7 @@ describe("PuppeteerLoader", () => {
         headless: true,
         defaultViewport: null,
         ignoreDefaultArgs: ["--disable-extensions"],
+        protocolTimeout: 180000,
       });
 
       await scrape({
@@ -97,6 +98,7 @@ describe("PuppeteerLoader", () => {
         headless: "new",
         defaultViewport: null,
         ignoreDefaultArgs: ["--disable-extensions"],
+        protocolTimeout: 180000,
         ignoreHTTPSErrors: true,
         args: ["--no-sandbox"],
       });

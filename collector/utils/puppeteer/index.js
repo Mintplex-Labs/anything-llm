@@ -12,10 +12,12 @@ const RuntimeSettings = require("../runtimeSettings");
 class PuppeteerLoader extends PuppeteerWebBaseLoader {
   async scrape() {
     const { launch } = await PuppeteerWebBaseLoader.imports();
+    const pageLoadTimeout = new RuntimeSettings().get("pageLoadTimeout");
     const browser = await launch({
       headless: true,
       defaultViewport: null,
       ignoreDefaultArgs: ["--disable-extensions"],
+      protocolTimeout: pageLoadTimeout,
       ...this.options?.launchOptions,
     });
     try {
@@ -23,7 +25,7 @@ class PuppeteerLoader extends PuppeteerWebBaseLoader {
       if (this.options?.headers)
         await page.setExtraHTTPHeaders(this.options.headers);
       await page.goto(this.webPath, {
-        timeout: new RuntimeSettings().get("pageLoadTimeout"),
+        timeout: pageLoadTimeout,
         waitUntil: "domcontentloaded",
         ...this.options?.gotoOptions,
       });
