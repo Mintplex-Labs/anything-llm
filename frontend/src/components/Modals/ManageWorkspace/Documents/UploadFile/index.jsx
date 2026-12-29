@@ -34,9 +34,11 @@ function withProtocol(value = "") {
  * @param {ReturnType<import("../hooks/useUploadQueue").default>} props.queue
  * the upload queue shared with the picker's per-folder drop targets, so both
  * report progress in this one list.
- * @param {() => Promise<void>} props.onUploadComplete called (coalesced) once a
- * burst of file uploads settles, so the picker can hydrate in place.
- * @param {() => Promise<void>} props.onLinkScraped called after a link scrape.
+ * @param {(docpaths: string[]) => Promise<void>} props.onUploadComplete called
+ * (coalesced) with the stored documents once a burst of file uploads settles, so
+ * the picker can hydrate in place.
+ * @param {(docpaths: string[]) => Promise<void>} props.onLinkScraped called after
+ * a link scrape.
  * @param {"default"|"mobile"} [props.variant="default"] - `mobile` swaps the
  * drag-and-drop zone for touch-sized buttons
  */
@@ -63,7 +65,7 @@ export default function UploadFile({
     if (!response.ok) {
       showToast(`Error uploading link: ${data.error}`, "error");
     } else {
-      await onLinkScraped();
+      await onLinkScraped(data.docpaths);
       showToast("Link uploaded successfully", "success");
       formEl.reset();
     }
@@ -72,11 +74,22 @@ export default function UploadFile({
 
   // Uploads finish one at a time; coalesce their completions into a single
   // picker sync so a 50-file folder drop does not fire 50 refreshes.
-  const syncPicker = useMemo(
-    () => debounce(() => onUploadComplete?.(), 750),
-    [onUploadComplete]
-  );
-  useEffect(() => () => syncPicker.cancel(), [syncPicker]);
+  const uploads = useMemo(() => {
+    let docpaths = [];
+    const sync = debounce(() => {
+      const settled = docpaths;
+      docpaths = [];
+      onUploadComplete?.(settled);
+    }, 750);
+    return {
+      cancel: sync.cancel,
+      onSettled: (stored = []) => {
+        docpaths.push(...stored);
+        sync();
+      },
+    };
+  }, [onUploadComplete]);
+  useEffect(() => () => uploads.cancel(), [uploads]);
 
   const { getRootProps, getInputProps, inputRef } = useDropzone({
     onDrop: enqueueDrop,
@@ -96,7 +109,7 @@ export default function UploadFile({
         inputProps={getInputProps()}
         fetchingUrl={fetchingUrl}
         onSubmitLink={handleSendLink}
-        onSettled={syncPicker}
+        onSettled={uploads.onSettled}
       />
     );
 
@@ -144,7 +157,7 @@ export default function UploadFile({
                 reason={file?.reason}
                 folderName={file?.folderName}
                 relativePath={file?.relativePath}
-                onSettled={syncPicker}
+                onSettled={uploads.onSettled}
               />
             ))}
           </div>

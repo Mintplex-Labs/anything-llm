@@ -209,16 +209,31 @@ function reducer(state, action) {
       const prev = state.contents[action.name] ?? UNLOADED;
       // Drop a page that lands after the folder was fully loaded another way.
       if (action.lazy && prev.status !== "loading") return state;
+      // Selected files stay in view on a reload: the ones that sort past the
+      // first page, such as a new upload, go above it. Skip those rows when the
+      // page they sort into arrives.
+      const pageIds = new Set(action.items.map((file) => file.id));
+      const ahead = action.append
+        ? prev.items
+        : [...state.selectedFiles.values()].filter(
+            (file) =>
+              file.folderName === action.name &&
+              !pageIds.has(file.id) &&
+              !state.workspaceDocpaths.has(`${action.name}/${file.name}`)
+          );
+      const shown = new Set(ahead.map((file) => file.id));
+      const items = [
+        ...ahead,
+        ...action.items.filter((file) => !shown.has(file.id)),
+      ];
       return {
         ...state,
         contents: {
           ...state.contents,
           [action.name]: {
             status: "loaded",
-            items: action.append
-              ? [...prev.items, ...action.items]
-              : action.items,
-            hasMore: action.hasMore,
+            items,
+            hasMore: action.hasMore && items.length < action.totalCount,
             totalCount: action.totalCount,
             // Server offset of the next page. Pages are windows over the
             // folder's full file list and embedded files are filtered out of
@@ -774,66 +789,73 @@ export default function useDocumentPicker({ slug }) {
 
   /**
    * Reconcile the picker after an upload finishes. Refreshes shells in place,
-   * pulls the pages of any folder whose file count grew, and pre-selects the
-   * files that are genuinely new so the user can embed them immediately.
-   * A folder that was empty before the upload is selected wholesale instead,
-   * since every file in it is new and only its first page is fetched here.
+   * then shows and pre-selects exactly the uploaded documents so the user can
+   * embed them immediately. Uploads that sort past the first page are listed
+   * above it, otherwise they would be selected but nowhere to be seen.
+   * A folder that holds nothing but the uploads is selected wholesale instead,
+   * so that uploads past its first page are covered too.
    * Never touches `status`, so the tree stays on screen throughout.
+   * @param {string[]} docpaths - `folder/file.json` paths the upload stored
    */
-  const syncAfterUpload = useCallback(async () => {
-    const before = new Map(
-      stateRef.current.folders.map((f) => [f.name, f.fileCount])
-    );
-    const knownIds = new Set();
-    for (const entry of Object.values(stateRef.current.contents))
-      for (const file of entry.items) knownIds.add(file.id);
+  const syncAfterUpload = useCallback(
+    async (docpaths = []) => {
+      // Use the docpaths refresh() just resolved rather than reading them back
+      // off stateRef, which does not pick up the dispatch until React has
+      // re-rendered and flushed effects.
+      const { docpaths: embeddedDocpaths } = await refresh();
+      if (docpaths.length === 0) return;
 
-    // Use the docpaths refresh() just resolved rather than reading them back
-    // off stateRef, which does not pick up the dispatch until React has
-    // re-rendered and flushed effects.
-    const { folders, docpaths } = await refresh();
-    const embedded = new Set(docpaths);
+      const embedded = new Set(embeddedDocpaths);
+      const stored = groupDocpathsByFolder(docpaths);
+      const names = [...stored.keys()];
+      const [uploads, ...pages] = await Promise.all([
+        System.getDocumentsByDocPaths(docpaths),
+        ...names.map((name) => System.localFiles(name, 0, PAGE_SIZE)),
+      ]);
+      const uploadedFiles = uploads.map(({ docpath, ...file }) => ({
+        ...file,
+        folderName: docpath.split("/")[0],
+      }));
 
-    const changed = folders.filter((folder) => {
-      const prev = before.get(folder.name);
-      return prev === undefined || folder.fileCount > prev;
-    });
-    if (changed.length === 0) return;
+      const freshFolders = [];
+      names.forEach((name, i) => {
+        const result = pages[i];
+        if (!result) return;
+        const page = (result.documents ?? []).filter(
+          (file) => !embedded.has(`${name}/${file.name}`)
+        );
+        // The local file count also drops when files are staged, so ask the
+        // server whether the uploads are all the folder holds.
+        const isFresh = result.totalCount === stored.get(name).size;
+        if (isFresh) freshFolders.push(name);
 
-    const pages = await Promise.all(
-      changed.map((folder) => System.localFiles(folder.name, 0, PAGE_SIZE))
-    );
-
-    const freshFiles = [];
-    const freshFolders = [];
-    changed.forEach((folder, i) => {
-      const result = pages[i];
-      if (!result) return;
-      const items = (result.documents ?? []).filter(
-        (file) => !embedded.has(`${folder.name}/${file.name}`)
-      );
-      dispatch({
-        type: "folder-loaded",
-        name: folder.name,
-        items,
-        append: false,
-        hasMore: result.hasMore ?? false,
-        totalCount: result.totalCount ?? items.length,
+        const pageIds = new Set(page.map((file) => file.id));
+        const offPage = uploadedFiles.filter(
+          (file) => file.folderName === name && !pageIds.has(file.id)
+        );
+        const items = isFresh ? page : [...offPage, ...page];
+        dispatch({
+          type: "folder-loaded",
+          name,
+          items,
+          append: false,
+          hasMore: result.hasMore ?? false,
+          totalCount: result.totalCount ?? items.length,
+        });
+        dispatch({ type: "set-expanded", name, value: true });
       });
-      dispatch({ type: "set-expanded", name: folder.name, value: true });
-      // Wholesale selection would also pick up a non-empty folder's old files.
-      if (!before.get(folder.name)) {
-        freshFolders.push(folder.name);
-        return;
-      }
-      for (const file of items)
-        if (!knownIds.has(file.id))
-          freshFiles.push({ ...file, folderName: folder.name });
-    });
 
-    dispatch({ type: "set-folders", names: freshFolders, on: true });
-    dispatch({ type: "set-files", files: freshFiles, on: true });
-  }, [refresh]);
+      dispatch({ type: "set-folders", names: freshFolders, on: true });
+      dispatch({
+        type: "set-files",
+        files: uploadedFiles.filter(
+          (f) => !freshFolders.includes(f.folderName)
+        ),
+        on: true,
+      });
+    },
+    [refresh]
+  );
 
   return {
     ...state,
