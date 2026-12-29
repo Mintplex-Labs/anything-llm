@@ -84,6 +84,24 @@ export default function AnthropicAiOptions({ settings }) {
               </option>
             </select>
           </div>
+          <div className="flex flex-col w-60">
+            <div className="flex justify-between items-center mb-2">
+              <label className="text-white text-sm font-semibold">
+                Show Thinking
+              </label>
+            </div>
+            <select
+              name="AnthropicShowThinking"
+              className="border-none bg-theme-settings-input-bg border-gray-500 text-white text-sm rounded-lg block w-full p-2.5"
+            >
+              <option value="false" selected={!settings?.AnthropicShowThinking}>
+                Hidden
+              </option>
+              <option value="true" selected={!!settings?.AnthropicShowThinking}>
+                Stream a summary (Claude 5 and later)
+              </option>
+            </select>
+          </div>
         </div>
       </div>
     </div>

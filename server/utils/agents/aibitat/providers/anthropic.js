@@ -1,4 +1,7 @@
 const { reasoningParams } = require("../../../helpers/reasoningEffort");
+const {
+  anthropicThinkingParams,
+} = require("../../../AiProviders/anthropic/thinking");
 const Anthropic = require("@anthropic-ai/sdk");
 const { AnthropicLLM } = require("../../../AiProviders/anthropic");
 const { RetryError } = require("../error.js");
@@ -42,7 +45,10 @@ class AnthropicProvider extends Provider {
    * @returns {object}
    */
   get reasoningConfig() {
-    return reasoningParams("anthropic", this.reasoningEffort, this.model);
+    return {
+      ...reasoningParams("anthropic", this.reasoningEffort, this.model),
+      ...anthropicThinkingParams(this.model),
+    };
   }
 
   /**

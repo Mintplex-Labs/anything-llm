@@ -878,6 +878,7 @@ const SystemSettings = {
       AnthropicModelPref:
         process.env.ANTHROPIC_MODEL_PREF || "claude-sonnet-4-6",
       AnthropicCacheControl: process.env.ANTHROPIC_CACHE_CONTROL || "none",
+      AnthropicShowThinking: process.env.ANTHROPIC_SHOW_THINKING === "true",
 
       // Gemini Keys
       GeminiLLMApiKey: !!process.env.GEMINI_API_KEY,

@@ -11,6 +11,8 @@ const {
 } = require("../../helpers/chat/LLMPerformanceMonitor");
 const { getAnythingLLMUserAgent } = require("../../../endpoints/utils");
 const { reasoningParams } = require("../../helpers/reasoningEffort");
+const { stripThinkingFromText } = require("../../helpers");
+const { anthropicThinkingParams } = require("./thinking");
 
 // Temperature is never sent. Anthropic models from Opus 4.7 onward reject it with
 // a 400, and every model accepts requests without it, so omitting it everywhere
@@ -183,9 +185,17 @@ class AnthropicLLM {
       content: `${systemPrompt}${this.#appendContext(contextTexts)}`,
     };
 
+    // Earlier answers can start with a <think> block streamed from Claude's
+    // thinking summary. That is for the reader, so it is not sent back.
+    const history = chatHistory.map((message) =>
+      message.role === "assistant" && typeof message.content === "string"
+        ? { ...message, content: stripThinkingFromText(message.content) }
+        : message
+    );
+
     return [
       prompt,
-      ...formatChatHistory(chatHistory, this.#generateContent),
+      ...formatChatHistory(history, this.#generateContent),
       {
         role: "user",
         content: this.#generateContent({ userPrompt, attachments }),
@@ -280,6 +290,7 @@ class AnthropicLLM {
         system: this.#buildSystemPrompt(systemContent),
         messages: messages.slice(1), // Pop off the system message
         ...reasoningParams("anthropic", reasoningEffort, this.model),
+        ...anthropicThinkingParams(this.model),
       }),
       messages,
       runPromptTokenCalculation: false,
@@ -300,7 +311,25 @@ class AnthropicLLM {
   handleStream(response, stream, responseProps) {
     return new Promise((resolve) => {
       let fullText = "";
+      // True while the streamed thinking summary is inside an open <think> block.
+      let thinking = false;
       const { uuid = v4(), sources = [] } = responseProps;
+      const writeText = (text) => {
+        fullText += text;
+        writeResponseChunk(response, {
+          uuid,
+          sources,
+          type: "textResponseChunk",
+          textResponse: text,
+          close: false,
+          error: false,
+        });
+      };
+      const closeThinking = () => {
+        if (!thinking) return;
+        thinking = false;
+        writeText("</think>");
+      };
       let usage = {
         prompt_tokens: 0,
         completion_tokens: 0,
@@ -353,27 +382,32 @@ class AnthropicLLM {
         if (data.type === "message_delta")
           usage.completion_tokens = data?.usage?.output_tokens;
 
+        // Thinking summaries (see anthropicThinkingParams) go in a <think>
+        // block, like the reasoning of the OpenAI-compatible providers.
+        if (
+          data.type === "content_block_delta" &&
+          data.delta.type === "thinking_delta" &&
+          data.delta.thinking
+        ) {
+          writeText(
+            thinking ? data.delta.thinking : `<think>${data.delta.thinking}`
+          );
+          thinking = true;
+        }
+
         if (
           data.type === "content_block_delta" &&
           data.delta.type === "text_delta"
         ) {
-          const text = data.delta.text;
-          fullText += text;
-
-          writeResponseChunk(response, {
-            uuid,
-            sources,
-            type: "textResponseChunk",
-            textResponse: text,
-            close: false,
-            error: false,
-          });
+          closeThinking();
+          writeText(data.delta.text);
         }
 
         if (
           message.type === "message_stop" ||
           (data.stop_reason && data.stop_reason === "end_turn")
         ) {
+          closeThinking();
           writeResponseChunk(response, {
             uuid,
             sources,

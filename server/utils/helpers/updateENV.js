@@ -83,6 +83,15 @@ const KEY_MAPPING = {
           : "Invalid cache control. Must be one of: 5m, 1h.",
     ],
   },
+  AnthropicShowThinking: {
+    envKey: "ANTHROPIC_SHOW_THINKING",
+    checks: [
+      (input) =>
+        ["true", "false"].includes(String(input))
+          ? null
+          : "Invalid value. Must be true or false.",
+    ],
+  },
 
   GeminiLLMApiKey: {
     envKey: "GEMINI_API_KEY",

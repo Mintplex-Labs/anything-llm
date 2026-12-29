@@ -197,6 +197,8 @@ async function anthropicTooledStream(
 
     const result = { functionCall: null, textResponse: "" };
     const usage = { input_tokens: 0, output_tokens: 0 };
+    // Thinking summaries, streamed in a <think> block before the answer.
+    let reasoningText = "";
 
     for await (const chunk of response) {
       if (chunk.type === "message_start" && chunk.message?.usage) {
@@ -232,7 +234,26 @@ async function anthropicTooledStream(
       }
 
       if (chunk.type === "content_block_delta") {
+        if (chunk.delta.type === "thinking_delta" && chunk.delta.thinking) {
+          eventHandler?.("reportStreamEvent", {
+            type: "textResponseChunk",
+            uuid: msgUUID,
+            content:
+              reasoningText.length === 0
+                ? `<think>${chunk.delta.thinking}`
+                : chunk.delta.thinking,
+          });
+          reasoningText += chunk.delta.thinking;
+        }
+
         if (chunk.delta.type === "text_delta") {
+          if (reasoningText.length > 0 && !result.textResponse) {
+            eventHandler?.("reportStreamEvent", {
+              type: "textResponseChunk",
+              uuid: msgUUID,
+              content: "</think>",
+            });
+          }
           result.textResponse += chunk.delta.text;
           eventHandler?.("reportStreamEvent", {
             type: "textResponseChunk",
@@ -284,7 +305,10 @@ async function anthropicTooledStream(
     }
 
     return {
-      textResponse: result.textResponse,
+      textResponse:
+        reasoningText.trim().length > 0
+          ? `<think>${reasoningText}</think>${result.textResponse}`
+          : result.textResponse,
       functionCall: null,
       cost: 0,
       uuid: msgUUID,
