@@ -211,6 +211,30 @@ class AgentFlows {
   }
 
   /**
+   * Get the tool name a flow is registered under.
+   * Different flow names can sanitize to the same tool name (eg: "天气 API" and
+   * "新闻 API" both become "api") and the agent keeps one function per name, so
+   * flows that share a name get part of their UUID added to it.
+   * @param {string} uuid - The UUID of the flow
+   * @param {string} flowName - The human-readable flow name
+   * @returns {string} Tool name that no other flow uses
+   */
+  static toolNameFor(uuid, flowName) {
+    const toolName = AgentFlows.sanitizeToolName(flowName);
+    if (!toolName) return `flow_${uuid}`;
+
+    const isShared = Object.entries(AgentFlows.getAllFlows()).some(
+      ([otherUuid, flow]) =>
+        otherUuid !== uuid &&
+        AgentFlows.sanitizeToolName(flow?.name || "") === toolName
+    );
+    if (!isShared) return toolName;
+
+    const suffix = `_${uuid.slice(0, 8)}`;
+    return `${toolName.slice(0, 64 - suffix.length)}${suffix}`;
+  }
+
+  /**
    * Load a flow plugin by its UUID
    * @param {string} uuid - The UUID of the flow to load
    * @returns {Object|null} Plugin configuration or null if not found
@@ -221,7 +245,7 @@ class AgentFlows {
 
     const startBlock = flow.config.steps?.find((s) => s.type === "start");
     const variables = startBlock?.config?.variables || [];
-    const toolName = AgentFlows.sanitizeToolName(flow.name) || `flow_${uuid}`;
+    const toolName = AgentFlows.toolNameFor(uuid, flow.name);
 
     // Variables with no `type` predate categories and behave as "optional".
     // Only required/optional variables are exposed to the LLM - "static"

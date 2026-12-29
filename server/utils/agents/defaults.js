@@ -217,14 +217,14 @@ async function agentSkillsFromSystemSettings() {
  * @returns {{ loadable: string[], registered: string[] }}
  */
 function resolveAgentSkill(skill = "", { serverName = null } = {}) {
-  // Flow tool: loaded by `@@flow_<uuid>`, registered under its sanitized tool name.
+  // Flow tool: loaded by `@@flow_<uuid>`, registered under its own tool name.
   if (skill.startsWith("@@flow_")) {
     const uuid = skill.replace("@@flow_", "");
     const flow = AgentFlows.loadFlow(uuid);
     if (!flow) return { loadable: [], registered: [] };
     return {
       loadable: [skill],
-      registered: [AgentFlows.sanitizeToolName(flow.name) || `flow_${uuid}`],
+      registered: [AgentFlows.toolNameFor(uuid, flow.name)],
     };
   }
 

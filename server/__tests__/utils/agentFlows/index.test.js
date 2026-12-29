@@ -3,12 +3,17 @@
 process.env.STORAGE_DIR = __dirname;
 process.env.NODE_ENV = "test";
 
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const { AgentFlows } = require("../../../utils/agentFlows");
 const { FlowExecutor } = require("../../../utils/agentFlows/executor");
 const { Telemetry } = require("../../../models/telemetry");
+const { resolveAgentSkill } = require("../../../utils/agents/defaults");
 
 // Load the stored steps through the real plugin and capture the registered tool.
 function registerFlow(steps) {
+  jest.spyOn(AgentFlows, "getAllFlows").mockReturnValue({});
   jest.spyOn(AgentFlows, "loadFlow").mockReturnValue({
     name: "Test Flow",
     uuid: "test-uuid",
@@ -301,5 +306,71 @@ describe("FlowExecutor.executeFlow - variable initialization", () => {
     expect(introspect).toHaveBeenCalledWith(
       "Sending body to https://example.com?key=[redacted]"
     );
+  });
+});
+
+describe("AgentFlows - flows whose names make the same tool name", () => {
+  const originalFlowsDir = AgentFlows.flowsDir;
+
+  beforeEach(() => {
+    AgentFlows.flowsDir = fs.mkdtempSync(path.join(os.tmpdir(), "flows-"));
+  });
+
+  afterEach(() => {
+    fs.rmSync(AgentFlows.flowsDir, { recursive: true, force: true });
+    AgentFlows.flowsDir = originalFlowsDir;
+  });
+
+  function saveFlow(name) {
+    return AgentFlows.saveFlow(name, { description: name, steps: [] }).uuid;
+  }
+
+  // Register the flows the way the agent does: one function per tool name.
+  function registerFlows(uuids) {
+    const functions = new Map();
+    const aibitat = {
+      function: (config) => functions.set(config.name, config),
+      introspect: jest.fn(),
+    };
+    for (const uuid of uuids)
+      AgentFlows.loadFlowPlugin(uuid).plugin().setup(aibitat);
+    return functions;
+  }
+
+  it.each([
+    ["non-Latin names with the same Latin part", "天气 API", "新闻 API"],
+    ["Persian names with the same digit", "گزارش 1", "خلاصه 1"],
+    ["names that only differ in punctuation", "Daily report", "Daily report!"],
+    ["names cut to the same 64 characters", `${"a".repeat(64)}b`, `${"a".repeat(64)}c`],
+  ])("keeps both flows callable: %s", async (_, first, second) => {
+    const uuids = [saveFlow(first), saveFlow(second)];
+    const functions = [...registerFlows(uuids).values()];
+    const executeSpy = mockExecuteFlow();
+
+    expect(functions.map((fn) => fn.description)).toEqual([first, second]);
+    for (const fn of functions) {
+      expect(fn.name).toMatch(/^[a-zA-Z0-9_-]{1,64}$/);
+      await fn.handler();
+    }
+    expect(executeSpy.mock.calls.map(([uuid]) => uuid)).toEqual(uuids);
+  });
+
+  it("does not change the tool name of a flow that shares it with no other", () => {
+    const uuids = [saveFlow("Daily report"), saveFlow("天气")];
+    expect([...registerFlows(uuids).keys()]).toEqual([
+      "daily_report",
+      `flow_${uuids[1]}`,
+    ]);
+  });
+
+  it("disables only the toggled flow in a running session", () => {
+    const [first, second] = [saveFlow("天气 API"), saveFlow("新闻 API")];
+    const functions = registerFlows([first, second]);
+
+    for (const name of resolveAgentSkill(`@@flow_${first}`).registered)
+      functions.delete(name);
+    expect([...functions.values()].map((fn) => fn.description)).toEqual([
+      "新闻 API",
+    ]);
   });
 });
