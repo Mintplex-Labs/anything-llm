@@ -145,10 +145,12 @@ const docSummarizer = {
               });
 
               const { TokenManager } = require("../../../helpers/tiktoken");
+              const tokens = await new TokenManager(
+                this.super.model
+              ).tokensFromLongString(document.content);
               if (
-                new TokenManager(this.super.model).countFromString(
-                  document.content
-                ) < Provider.contextLimit(this.super.provider, this.super.model)
+                tokens.length <
+                Provider.contextLimit(this.super.provider, this.super.model)
               ) {
                 return document.content;
               }
@@ -163,6 +165,7 @@ const docSummarizer = {
                 provider: this.super.provider,
                 model: this.super.model,
                 content: document.content,
+                tokens,
                 aibitat: this.super,
               });
             } catch (error) {

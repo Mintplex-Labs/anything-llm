@@ -120,15 +120,15 @@ const webScraping = {
             if (!cached) webCache.set(cacheKey, { success, content });
             this.reportUrlCitation(url, content);
             const { TokenManager } = require("../../../helpers/tiktoken");
-            const tokenEstimate = new TokenManager(
+            const tokens = await new TokenManager(
               this.super.model
-            ).countFromString(content);
+            ).tokensFromLongString(content);
             if (
-              tokenEstimate <
+              tokens.length <
               Provider.contextLimit(this.super.provider, this.super.model)
             ) {
               this.super.introspect(
-                `${this.caller}: Looking over the content of the page. ~${tokenEstimate} tokens.`
+                `${this.caller}: Looking over the content of the page. ~${tokens.length} tokens.`
               );
               return content;
             }
@@ -142,6 +142,7 @@ const webScraping = {
               provider: this.super.provider,
               model: this.super.model,
               content,
+              tokens,
               aibitat: this.super,
             });
           },

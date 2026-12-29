@@ -45,9 +45,10 @@ async function executeWebScraping(config, context) {
     return content;
   }
 
-  const tokenCount = new TokenManager(
+  const tokens = await new TokenManager(
     aibitat.defaultProvider.model
-  ).countFromString(content);
+  ).tokensFromLongString(content);
+  const tokenCount = tokens.length;
   const contextLimit = Provider.contextLimit(
     aibitat.defaultProvider.provider,
     aibitat.defaultProvider.model
@@ -67,6 +68,7 @@ async function executeWebScraping(config, context) {
     provider: aibitat.defaultProvider.provider,
     model: aibitat.defaultProvider.model,
     content,
+    tokens,
     aibitat,
   });
 

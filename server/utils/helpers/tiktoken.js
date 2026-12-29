@@ -18,6 +18,9 @@ const MIN_CACHED_CHARS = 1_000;
 const MAX_CACHED_CHARS = 4_000_000;
 let cachedChars = 0;
 
+/** Slices of up to 2,000 characters, cut before whitespace where possible. */
+const TEXT_SLICES = /[^]{1,2000}(?=\s|$)|[^]{1,2000}/gu;
+
 /**
  * @class TokenManager
  *
@@ -71,6 +74,21 @@ class TokenManager {
       console.error(e);
       return [];
     }
+  }
+
+  /**
+   * Tokenizes a long text in slices, so the server can answer other requests
+   * in between. A word cut by a slice can add a token.
+   * @param {string} input
+   * @returns {Promise<number[]>}
+   */
+  async tokensFromLongString(input = "") {
+    const tokens = [];
+    for (const slice of String(input).match(TEXT_SLICES) ?? []) {
+      tokens.push(...this.tokensFromString(slice));
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    return tokens;
   }
 
   /**

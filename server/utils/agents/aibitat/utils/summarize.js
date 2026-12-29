@@ -46,20 +46,20 @@ const CHUNKS_BEFORE_APPROVAL = 3;
  * @property {string} model The LLM Model to use for summarization (inherited)
  * @property {AbortController['signal']} [controllerSignal] Additional abort signal to stop summarization early. The session signal from `aibitat` is always honored, so this is only needed by callers with their own controller.
  * @property {string} content The text content of the text to summarize
+ * @property {number[]|null} [tokens] The tokens of `content`, if the caller already has them (optional)
  * @property {import("../index")|null} [aibitat] The aibitat instance used to report progress and request approval to continue (optional)
  * @property {string|null} [skillName] The skill requesting summarization, used for the tool approval request (optional)
  */
 
 /**
- * Split text into chunks no larger than `maxTokens` each, using the model
- * tokenizer so the chunk sizes are accurate against the context window.
- * @param {string} content
+ * Split tokenized text into chunks no larger than `maxTokens` each, so the
+ * chunk sizes are accurate against the context window.
+ * @param {number[]} tokens
  * @param {TokenManager} tokenManager
  * @param {number} maxTokens
  * @returns {string[]}
  */
-function chunkByTokens(content, tokenManager, maxTokens) {
-  const tokens = tokenManager.tokensFromString(content);
+function chunkByTokens(tokens, tokenManager, maxTokens) {
   const chunks = [];
   for (let i = 0; i < tokens.length; i += maxTokens)
     chunks.push(tokenManager.bytesFromTokens(tokens.slice(i, i + maxTokens)));
@@ -118,6 +118,7 @@ async function summarizeContent({
   model = null,
   controllerSignal,
   content,
+  tokens = null,
   aibitat = null,
 }) {
   const introspect = (message) => aibitat?.introspect?.(message);
@@ -141,7 +142,9 @@ async function summarizeContent({
   );
   const keyPointsTokenLimit = Math.floor(contextWindow * KEY_POINTS_RATIO);
 
-  const chunks = chunkByTokens(content, tokenManager, chunkTokenLimit);
+  const contentTokens =
+    tokens ?? (await tokenManager.tokensFromLongString(content));
+  const chunks = chunkByTokens(contentTokens, tokenManager, chunkTokenLimit);
   introspect(`Content split into ${chunks.length} section(s) to summarize.`);
 
   let keyPoints = "";
@@ -172,7 +175,7 @@ async function summarizeContent({
     }
 
     introspect(
-      `Summarizing section ${i + 1} of ${chunks.length} (~${tokenManager.countFromString(chunks[i])} tokens)...`
+      `Summarizing section ${i + 1} of ${chunks.length} (~${Math.min(chunkTokenLimit, contentTokens.length - i * chunkTokenLimit)} tokens)...`
     );
     const priorPoints = truncateToTokenLimit(
       keyPoints,
