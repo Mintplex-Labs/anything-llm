@@ -1,7 +1,11 @@
 const path = require("path");
 const { EventLogs } = require("../models/eventLogs");
 
-/** @type {Map<string, { worker: ChildProcess, jobId: string }>} */
+/**
+ * `unstarted` holds the files sent to a running worker that it has not reported
+ * in a `batch_starting` event yet.
+ * @type {Map<string, { worker: ChildProcess, jobId: string, unstarted: Set<string> }>}
+ */
 const runningWorkers = new Map();
 
 /** @type {Map<string, Set<import("express").Response>>} */
@@ -83,6 +87,10 @@ function removeSSEConnection(slug, res) {
  * If a worker is already running for this workspace, appends files to it.
  * Otherwise spawns a new worker via BackgroundService.
  *
+ * A worker exits as soon as its queue is empty, so files can be sent to one that
+ * is already exiting and will never read them. Those are embedded by a new worker
+ * once the old one is gone.
+ *
  * @param {string} slug - Workspace slug
  * @param {string[]} files - Document paths to embed
  * @param {number} workspaceId - Workspace DB id
@@ -90,9 +98,10 @@ function removeSSEConnection(slug, res) {
  */
 async function embedFiles(slug, files, workspaceId, userId) {
   if (runningWorkers.has(slug)) {
-    const { worker } = runningWorkers.get(slug);
+    const { worker, unstarted } = runningWorkers.get(slug);
     try {
       worker.send({ type: "add_files", files });
+      files.forEach((file) => unstarted.add(file));
       return;
     } catch {
       runningWorkers.delete(slug);
@@ -108,10 +117,13 @@ async function embedFiles(slug, files, workspaceId, userId) {
   const scriptPath = path.resolve(bg.jobsRoot, "embedding-worker.js");
   const { worker, jobId } = await bg.spawnWorker(scriptPath);
 
-  runningWorkers.set(slug, { worker, jobId });
+  const unstarted = new Set();
+  runningWorkers.set(slug, { worker, jobId, unstarted });
   let workerCompleted = false;
   worker.on("message", (msg) => {
     if (!msg || !msg.type) return;
+    if (msg.type === "batch_starting")
+      msg.filenames.forEach((file) => unstarted.delete(file));
     if (msg.type === "all_complete") {
       workerCompleted = true;
       logEmbeddingEvent(msg);
@@ -133,7 +145,16 @@ async function embedFiles(slug, files, workspaceId, userId) {
         embedded: 0,
         failed: 0,
       });
+      return;
     }
+
+    if (unstarted.size > 0)
+      embedFiles(slug, [...unstarted], workspaceId, userId).catch((err) =>
+        console.error(
+          `[EmbeddingWorkerManager] Could not embed the remaining files for ${slug}:`,
+          err.message
+        )
+      );
   });
 
   worker.on("error", (err) => {
@@ -166,6 +187,7 @@ function removeQueuedFile(slug, filename) {
   if (!entry) return false;
   try {
     entry.worker.send({ type: "remove_file", filename });
+    entry.unstarted.delete(filename);
   } catch {
     return false;
   }
