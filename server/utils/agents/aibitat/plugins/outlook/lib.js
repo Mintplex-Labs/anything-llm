@@ -639,9 +639,10 @@ class OutlookBridge {
   /**
    * Generates the OAuth2 authorization URL for the user to authenticate.
    * @param {string} redirectUri - The callback URL for OAuth
+   * @param {string|null} [state=null] - Optional OAuth state nonce for CSRF protection
    * @returns {Promise<{success: boolean, url?: string, error?: string}>}
    */
-  async getAuthUrl(redirectUri) {
+  async getAuthUrl(redirectUri, state = null) {
     const config = await OutlookBridge.getConfig();
 
     if (!config.clientId) {
@@ -664,6 +665,7 @@ class OutlookBridge {
       redirect_uri: redirectUri,
       response_mode: "query",
       scope: SCOPES,
+      ...(state ? { state } : {}),
     });
 
     const url = `${MICROSOFT_AUTH_URL}/${authority}/oauth2/v2.0/authorize?${params.toString()}`;

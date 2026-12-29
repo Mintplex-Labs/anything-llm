@@ -1,17 +1,78 @@
+const crypto = require("crypto");
 const { reqBody } = require("../../utils/http");
 const {
   isSingleUserMode,
 } = require("../../utils/middleware/multiUserProtected");
 const { validatedRequest } = require("../../utils/middleware/validatedRequest");
 
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const MAX_PENDING_OAUTH_STATES = 100;
+const pendingOAuthStates = new Map();
+
+function pruneExpiredOAuthStates(now = Date.now()) {
+  for (const [token, expiresAt] of pendingOAuthStates.entries()) {
+    if (expiresAt <= now) pendingOAuthStates.delete(token);
+  }
+}
+
+function createOAuthState(now = Date.now()) {
+  pruneExpiredOAuthStates(now);
+  while (pendingOAuthStates.size >= MAX_PENDING_OAUTH_STATES) {
+    const oldestKey = pendingOAuthStates.keys().next().value;
+    pendingOAuthStates.delete(oldestKey);
+  }
+  const state = crypto.randomBytes(32).toString("hex");
+  pendingOAuthStates.set(state, now + OAUTH_STATE_TTL_MS);
+  return state;
+}
+
+function consumeOAuthState(providedState, now = Date.now()) {
+  pruneExpiredOAuthStates(now);
+  if (typeof providedState !== "string" || providedState.length === 0) {
+    return false;
+  }
+
+  const providedBuf = Buffer.from(providedState, "utf8");
+  let matchedKey = null;
+
+  for (const storedState of pendingOAuthStates.keys()) {
+    const storedBuf = Buffer.from(storedState, "utf8");
+    if (
+      storedBuf.length === providedBuf.length &&
+      crypto.timingSafeEqual(storedBuf, providedBuf)
+    ) {
+      matchedKey = storedState;
+    }
+  }
+
+  if (!matchedKey) return false;
+  pendingOAuthStates.delete(matchedKey);
+  return true;
+}
+
 /**
- * Constructs the OAuth redirect URI from the request headers.
+ * Constructs the OAuth redirect URI using Express request properties that
+ * respect the configured `trust proxy` setting rather than blindly trusting
+ * raw `x-forwarded-*` headers.
  * @param {Object} request - Express request object
  * @returns {string} The redirect URI for OAuth callback
  */
 function getOutlookRedirectUri(request) {
-  const protocol = request.headers["x-forwarded-proto"] || request.protocol;
-  const host = request.headers["x-forwarded-host"] || request.get("host");
+  const protocol = request.protocol;
+  const trustProxy = request.app?.get?.("trust proxy fn");
+  const forwardedHost = request.get?.("x-forwarded-host");
+  const remoteAddress =
+    request.socket?.remoteAddress || request.connection?.remoteAddress;
+  const isTrustedProxy =
+    typeof trustProxy === "function" &&
+    typeof remoteAddress === "string" &&
+    trustProxy(remoteAddress, 0);
+
+  const trustedForwardedHost =
+    isTrustedProxy && typeof forwardedHost === "string"
+      ? forwardedHost.split(",")[0].trim()
+      : "";
+  const host = trustedForwardedHost || request.get("host");
   return `${protocol}://${host}/api/agent-skills/outlook/auth-callback`;
 }
 
@@ -71,8 +132,10 @@ function outlookAgentEndpoints(app) {
         outlookLib.reset();
 
         const redirectUri = getOutlookRedirectUri(request);
-        const result = await outlookLib.getAuthUrl(redirectUri);
+        const state = createOAuthState();
+        const result = await outlookLib.getAuthUrl(redirectUri, state);
         if (!result.success) {
+          pendingOAuthStates.delete(state);
           return response
             .status(400)
             .json({ success: false, error: result.error });
@@ -91,7 +154,7 @@ function outlookAgentEndpoints(app) {
     [validatedRequest, isSingleUserMode],
     async (request, response) => {
       try {
-        const { code, error, error_description } = request.query;
+        const { code, state, error, error_description } = request.query;
 
         if (error) {
           console.error("Outlook OAuth error:", error, error_description);
@@ -106,12 +169,18 @@ function outlookAgentEndpoints(app) {
           );
         }
 
+        const frontendUrl =
+          process.env.NODE_ENV === "development" ? "http://localhost:3000" : "";
+
+        if (!consumeOAuthState(state)) {
+          return response.redirect(
+            `${frontendUrl}/settings/agents?outlook_auth=error&message=${encodeURIComponent("Invalid or expired OAuth state")}`
+          );
+        }
+
         const outlookLib = require("../../utils/agents/aibitat/plugins/outlook/lib");
         const redirectUri = getOutlookRedirectUri(request);
         const result = await outlookLib.exchangeCodeForToken(code, redirectUri);
-
-        const frontendUrl =
-          process.env.NODE_ENV === "development" ? "http://localhost:3000" : "";
 
         if (!result.success) {
           return response.redirect(
@@ -178,6 +247,7 @@ function outlookAgentEndpoints(app) {
         const { SystemSettings } = require("../../models/systemSettings");
         await SystemSettings.delete({ label: "outlook_agent_config" });
         outlookLib.reset();
+        pendingOAuthStates.clear();
         return response.status(200).json({ success: true });
       } catch (e) {
         console.error("Outlook revoke error:", e);
@@ -187,4 +257,8 @@ function outlookAgentEndpoints(app) {
   );
 }
 
-module.exports = { outlookAgentEndpoints };
+module.exports = {
+  outlookAgentEndpoints,
+  getOutlookRedirectUri,
+  OAUTH_STATE_TTL_MS,
+};
