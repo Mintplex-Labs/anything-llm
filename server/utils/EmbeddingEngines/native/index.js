@@ -263,45 +263,59 @@ class NativeEmbedder {
   // While this does take a while, it is zero set up and is 100% free and on-instance.
   // It still may crash depending on other elements at play - so no promises it works under all conditions.
   async embedChunks(textChunks = []) {
+    // Nothing to embed: return no vectors instead of falling through to
+    // read a temp file that was never written (ENOENT). Callers already
+    // treat an empty result as "could not embed document chunks".
+    if (!textChunks.length) return [];
+
     const tmpFilePath = this.#tempfilePath();
     const chunks = toChunks(textChunks, this.maxConcurrentChunks);
     const chunkLen = chunks.length;
     const totalChunks = textChunks.length;
 
-    const pipeline = await this.embedderClient();
-    for (let [idx, chunk] of chunks.entries()) {
-      if (idx === 0) await this.#writeToTempfile(tmpFilePath, "[");
-      let data;
-      let output = await pipeline(chunk, {
-        pooling: "mean",
-        normalize: true,
-      });
+    try {
+      const pipeline = await this.embedderClient();
+      for (let [idx, chunk] of chunks.entries()) {
+        if (idx === 0) await this.#writeToTempfile(tmpFilePath, "[");
+        let data;
+        let output = await pipeline(chunk, {
+          pooling: "mean",
+          normalize: true,
+        });
 
-      if (output.length === 0) {
+        const vectors = output.length === 0 ? [] : output.tolist();
+        if (vectors.length !== chunk.length) {
+          // A short group would either corrupt the temp JSON (missing
+          // comma/closing bracket) or silently shift every later vector
+          // onto the wrong chunk when providers pair them by index.
+          throw new Error(
+            `Native embedder returned ${vectors.length} vector(s) for ` +
+              `${chunk.length} chunk(s) in group ${idx + 1} of ${chunkLen}; ` +
+              `refusing to embed with misaligned vectors.`
+          );
+        }
+
+        data = JSON.stringify(vectors);
+        await this.#writeToTempfile(tmpFilePath, data);
+        this.log(`Embedded Chunk Group ${idx + 1} of ${chunkLen}`);
+        if (chunkLen - 1 !== idx) await this.#writeToTempfile(tmpFilePath, ",");
+        if (chunkLen - 1 === idx) await this.#writeToTempfile(tmpFilePath, "]");
+
+        reportEmbeddingProgress(
+          Math.min((idx + 1) * this.maxConcurrentChunks, totalChunks),
+          totalChunks
+        );
         output = null;
         data = null;
-        continue;
       }
 
-      data = JSON.stringify(output.tolist());
-      await this.#writeToTempfile(tmpFilePath, data);
-      this.log(`Embedded Chunk Group ${idx + 1} of ${chunkLen}`);
-      if (chunkLen - 1 !== idx) await this.#writeToTempfile(tmpFilePath, ",");
-      if (chunkLen - 1 === idx) await this.#writeToTempfile(tmpFilePath, "]");
-
-      reportEmbeddingProgress(
-        Math.min((idx + 1) * this.maxConcurrentChunks, totalChunks),
-        totalChunks
+      const embeddingResults = JSON.parse(
+        fs.readFileSync(tmpFilePath, { encoding: "utf-8" })
       );
-      output = null;
-      data = null;
+      return embeddingResults.flat();
+    } finally {
+      fs.rmSync(tmpFilePath, { force: true });
     }
-
-    const embeddingResults = JSON.parse(
-      fs.readFileSync(tmpFilePath, { encoding: "utf-8" })
-    );
-    fs.rmSync(tmpFilePath, { force: true });
-    return embeddingResults.length > 0 ? embeddingResults.flat() : null;
   }
 }
 
