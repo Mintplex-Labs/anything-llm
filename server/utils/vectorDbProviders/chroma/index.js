@@ -123,8 +123,8 @@ class Chroma extends VectorDatabase {
     return 1 - distance;
   }
 
-  async namespaceCount(_namespace = null) {
-    const { client } = await this.connect();
+  async namespaceCount(_namespace = null, existingClient = null) {
+    const client = existingClient || (await this.connect()).client;
     const namespace = await this.namespace(client, this.normalize(_namespace));
     return namespace?.vectorCount || 0;
   }
@@ -374,6 +374,7 @@ class Chroma extends VectorDatabase {
     similarityThreshold = 0.25,
     topN = 4,
     filterIdentifiers = [],
+    rerank = false,
   }) {
     if (!namespace || !input || !LLMConnector)
       throw new Error("Invalid request to performSimilaritySearch.");
@@ -388,21 +389,30 @@ class Chroma extends VectorDatabase {
     }
 
     const queryVector = await LLMConnector.embedTextInput(input);
-    const { contextTexts, sourceDocuments, scores } =
-      await this.similarityResponse({
-        client,
-        namespace,
-        queryVector,
-        similarityThreshold,
-        topN,
-        filterIdentifiers,
-      });
+    const { contextTexts, sourceDocuments, scores } = rerank
+      ? await this.rerankedSimilarityResponse({
+          client,
+          namespace,
+          query: input,
+          queryVector,
+          similarityThreshold,
+          topN,
+          filterIdentifiers,
+        })
+      : await this.similarityResponse({
+          client,
+          namespace,
+          queryVector,
+          similarityThreshold,
+          topN,
+          filterIdentifiers,
+        });
 
     const sources = sourceDocuments.map((metadata, i) => ({
       metadata: {
         ...metadata,
         text: contextTexts[i],
-        score: scores?.[i] || null,
+        score: scores?.[i] ?? null,
       },
     }));
 

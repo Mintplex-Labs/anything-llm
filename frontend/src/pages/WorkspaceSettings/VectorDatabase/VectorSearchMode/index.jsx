@@ -1,9 +1,19 @@
 import { useState } from "react";
 import { SavedIndicator } from "@/components/AutosaveForm";
 
-// We dont support all vectorDBs yet for reranking due to complexities of how each provider
-// returns information. We need to normalize the response data so Reranker can be used for each provider.
-const supportedVectorDBs = ["lancedb"];
+// All built-in vector DB providers normalize similarity results through
+// VectorDatabase.rerankedSimilarityResponse() so reranking works uniformly.
+const supportedVectorDBs = [
+  "lancedb",
+  "pgvector",
+  "chroma",
+  "pinecone",
+  "zilliz",
+  "qdrant",
+  "weaviate",
+  "milvus",
+  "astra",
+];
 const hint = {
   default: {
     title: "Default",

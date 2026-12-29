@@ -5,7 +5,6 @@ const { SystemSettings } = require("../../../models/systemSettings");
 const { storeVectorResult, cachedVectorInformation } = require("../../files");
 const { v4: uuidv4 } = require("uuid");
 const { sourceIdentifier } = require("../../chats");
-const { NativeEmbeddingReranker } = require("../../EmbeddingRerankers/native");
 const { VectorDatabase } = require("../base");
 const path = require("path");
 
@@ -101,108 +100,13 @@ class LanceDb extends VectorDatabase {
     return result;
   }
 
-  async namespaceCount(_namespace = null) {
-    const { client } = await this.connect();
+  async namespaceCount(_namespace = null, existingClient = null) {
+    const client = existingClient || (await this.connect()).client;
     const exists = await this.namespaceExists(client, _namespace);
     if (!exists) return 0;
 
     const table = await client.openTable(_namespace);
     return (await table.countRows()) || 0;
-  }
-
-  /**
-   * Performs a SimilaritySearch + Reranking on a namespace.
-   * @param {Object} params - The parameters for the rerankedSimilarityResponse.
-   * @param {Object} params.client - The vectorDB client.
-   * @param {string} params.namespace - The namespace to search in.
-   * @param {string} params.query - The query to search for (plain text).
-   * @param {number[]} params.queryVector - The vector of the query.
-   * @param {number} params.similarityThreshold - The threshold for similarity.
-   * @param {number} params.topN - the number of results to return from this process.
-   * @param {string[]} params.filterIdentifiers - The identifiers of the documents to filter out.
-   * @returns
-   */
-  async rerankedSimilarityResponse({
-    client,
-    namespace,
-    query,
-    queryVector,
-    topN = 4,
-    similarityThreshold = 0.25,
-    filterIdentifiers = [],
-  }) {
-    const collection = await client.openTable(namespace);
-    const totalEmbeddings = await this.namespaceCount(namespace);
-    const result = {
-      contextTexts: [],
-      sourceDocuments: [],
-      scores: [],
-    };
-
-    /**
-     * For reranking, we want to work with a larger number of results than the topN.
-     * This is because the reranker can only rerank the results it it given and we dont auto-expand the results.
-     * We want to give the reranker a larger number of results to work with.
-     *
-     * However, we cannot make this boundless as reranking is expensive and time consuming.
-     * So we fetch 10% of the namespace, at least 10 and at least topN (so rerank mode can return
-     * as many chunks as plain search), but never more than 50.
-     * This is a good balance between the number of results to rerank and the cost of reranking
-     * and ensures workspaces with 10K embeddings will still rerank within a reasonable timeframe on base level hardware.
-     *
-     * Benchmarks:
-     * On Intel Mac: 2.6 GHz 6-Core Intel Core i7 - 20 docs reranked in ~5.2 sec
-     */
-    const searchLimit = Math.min(
-      50,
-      Math.max(10, topN, Math.ceil(totalEmbeddings * 0.1))
-    );
-    const vectorSearchResults = await collection
-      .vectorSearch(queryVector)
-      .distanceType("cosine")
-      .limit(searchLimit)
-      .toArray();
-
-    // Drop pinned and below-threshold chunks first so they cannot take the reranker's topK slots.
-    const eligibleResults = vectorSearchResults.filter((item) => {
-      if (this.distanceToSimilarity(item._distance) < similarityThreshold)
-        return false;
-      if (filterIdentifiers.includes(sourceIdentifier(item))) {
-        this.logger(
-          "A source was filtered from context as it's parent document is pinned."
-        );
-        return false;
-      }
-      return true;
-    });
-    if (eligibleResults.length === 0) return result;
-
-    // Vector search returns nearest first, so when the reranker is unavailable
-    // (e.g. its model cannot be downloaded) the closest chunks are used as-is.
-    let rerankResults;
-    try {
-      const reranker = new NativeEmbeddingReranker();
-      rerankResults = await reranker.rerank(query, eligibleResults, {
-        topK: topN,
-      });
-    } catch (error) {
-      this.logger(
-        `[WARNING] Reranking failed - falling back to vector similarity scores for this search. Reason: ${error.message}`
-      );
-      rerankResults = eligibleResults.slice(0, topN);
-    }
-
-    for (const item of rerankResults) {
-      const { vector: _, ...rest } = item;
-      const score =
-        item.rerank_score || this.distanceToSimilarity(item._distance);
-
-      result.contextTexts.push(rest.text);
-      result.sourceDocuments.push({ ...rest, score });
-      result.scores.push(score);
-    }
-
-    return result;
   }
 
   /**

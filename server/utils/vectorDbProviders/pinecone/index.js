@@ -41,8 +41,9 @@ class PineconeDB extends VectorDatabase {
     );
   }
 
-  async namespaceCount(_namespace = null) {
-    const { pineconeIndex } = await this.connect();
+  async namespaceCount(_namespace = null, existingClient = null) {
+    const pineconeIndex =
+      existingClient || (await this.connect()).pineconeIndex;
     const namespace = await this.namespace(pineconeIndex, _namespace);
     return namespace?.recordCount || 0;
   }
@@ -267,6 +268,7 @@ class PineconeDB extends VectorDatabase {
     similarityThreshold = 0.25,
     topN = 4,
     filterIdentifiers = [],
+    rerank = false,
   }) {
     if (!namespace || !input || !LLMConnector)
       throw new Error("Invalid request to performSimilaritySearch.");
@@ -278,14 +280,24 @@ class PineconeDB extends VectorDatabase {
       );
 
     const queryVector = await LLMConnector.embedTextInput(input);
-    const { contextTexts, sourceDocuments } = await this.similarityResponse({
-      client: pineconeIndex,
-      namespace,
-      queryVector,
-      similarityThreshold,
-      topN,
-      filterIdentifiers,
-    });
+    const { contextTexts, sourceDocuments } = rerank
+      ? await this.rerankedSimilarityResponse({
+          client: pineconeIndex,
+          namespace,
+          query: input,
+          queryVector,
+          similarityThreshold,
+          topN,
+          filterIdentifiers,
+        })
+      : await this.similarityResponse({
+          client: pineconeIndex,
+          namespace,
+          queryVector,
+          similarityThreshold,
+          topN,
+          filterIdentifiers,
+        });
 
     const sources = sourceDocuments.map((doc, i) => {
       return { metadata: doc, text: contextTexts[i] };

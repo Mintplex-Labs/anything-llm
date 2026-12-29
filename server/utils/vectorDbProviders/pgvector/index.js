@@ -350,7 +350,18 @@ class PGVector extends VectorDatabase {
     return 1 - distance;
   }
 
-  async namespaceCount(namespace = null) {
+  async namespaceCount(namespace = null, existingClient = null) {
+    if (existingClient) {
+      try {
+        const result = await existingClient.query(
+          `SELECT COUNT(id) FROM "${PGVector.tableName()}" WHERE namespace = $1`,
+          [namespace]
+        );
+        return result.rows[0].count;
+      } catch {
+        return 0;
+      }
+    }
     if (!(await this.dbTableExists())) return 0;
     let connection = null;
     try {
@@ -729,6 +740,7 @@ class PGVector extends VectorDatabase {
     similarityThreshold = 0.25,
     topN = 4,
     filterIdentifiers = [],
+    rerank = false,
   }) {
     let connection = null;
     if (!namespace || !input || !LLMConnector)
@@ -749,14 +761,24 @@ class PGVector extends VectorDatabase {
       }
 
       const queryVector = await LLMConnector.embedTextInput(input);
-      const result = await this.similarityResponse({
-        client: connection,
-        namespace,
-        queryVector,
-        similarityThreshold,
-        topN,
-        filterIdentifiers,
-      });
+      const result = rerank
+        ? await this.rerankedSimilarityResponse({
+            client: connection,
+            namespace,
+            query: input,
+            queryVector,
+            similarityThreshold,
+            topN,
+            filterIdentifiers,
+          })
+        : await this.similarityResponse({
+            client: connection,
+            namespace,
+            queryVector,
+            similarityThreshold,
+            topN,
+            filterIdentifiers,
+          });
 
       const { contextTexts, sourceDocuments } = result;
       const sources = sourceDocuments.map((metadata, i) => {

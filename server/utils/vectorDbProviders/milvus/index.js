@@ -67,8 +67,8 @@ class Milvus extends VectorDatabase {
     return total;
   }
 
-  async namespaceCount(_namespace = null) {
-    const { client } = await this.connect();
+  async namespaceCount(_namespace = null, existingClient = null) {
+    const client = existingClient || (await this.connect()).client;
     const collectionName = this.normalize(_namespace);
     const { collection_names } = await client.listCollections();
     if (!collection_names.includes(collectionName)) return 0;
@@ -322,6 +322,7 @@ class Milvus extends VectorDatabase {
     similarityThreshold = 0.25,
     topN = 4,
     filterIdentifiers = [],
+    rerank = false,
   }) {
     if (!namespace || !input || !LLMConnector)
       throw new Error("Invalid request to performSimilaritySearch.");
@@ -336,14 +337,24 @@ class Milvus extends VectorDatabase {
     }
 
     const queryVector = await LLMConnector.embedTextInput(input);
-    const { contextTexts, sourceDocuments } = await this.similarityResponse({
-      client,
-      namespace,
-      queryVector,
-      similarityThreshold,
-      topN,
-      filterIdentifiers,
-    });
+    const { contextTexts, sourceDocuments } = rerank
+      ? await this.rerankedSimilarityResponse({
+          client,
+          namespace,
+          query: input,
+          queryVector,
+          similarityThreshold,
+          topN,
+          filterIdentifiers,
+        })
+      : await this.similarityResponse({
+          client,
+          namespace,
+          queryVector,
+          similarityThreshold,
+          topN,
+          filterIdentifiers,
+        });
 
     const sources = sourceDocuments.map((doc, i) => {
       return { metadata: doc, text: contextTexts[i] };

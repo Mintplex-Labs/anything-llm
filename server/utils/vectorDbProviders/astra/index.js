@@ -62,8 +62,8 @@ class AstraDB extends VectorDatabase {
     return totalVectors;
   }
 
-  async namespaceCount(_namespace = null) {
-    const { client } = await this.connect();
+  async namespaceCount(_namespace = null, existingClient = null) {
+    const client = existingClient || (await this.connect()).client;
     const namespace = await this.namespace(client, _namespace);
     return namespace?.vectorCount || 0;
   }
@@ -317,6 +317,7 @@ class AstraDB extends VectorDatabase {
     similarityThreshold = 0.25,
     topN = 4,
     filterIdentifiers = [],
+    rerank = false,
   }) {
     if (!namespace || !input || !LLMConnector)
       throw new Error("Invalid request to performSimilaritySearch.");
@@ -335,14 +336,24 @@ class AstraDB extends VectorDatabase {
     }
 
     const queryVector = await LLMConnector.embedTextInput(input);
-    const { contextTexts, sourceDocuments } = await this.similarityResponse({
-      client,
-      namespace: sanitizedNamespace,
-      queryVector,
-      similarityThreshold,
-      topN,
-      filterIdentifiers,
-    });
+    const { contextTexts, sourceDocuments } = rerank
+      ? await this.rerankedSimilarityResponse({
+          client,
+          namespace: sanitizedNamespace,
+          query: input,
+          queryVector,
+          similarityThreshold,
+          topN,
+          filterIdentifiers,
+        })
+      : await this.similarityResponse({
+          client,
+          namespace: sanitizedNamespace,
+          queryVector,
+          similarityThreshold,
+          topN,
+          filterIdentifiers,
+        });
 
     const sources = sourceDocuments.map((metadata, i) => {
       return { ...metadata, text: contextTexts[i] };
