@@ -113,6 +113,7 @@ const WorkspaceParsedFiles = {
    * @returns {Promise<string>} The document location, eg: custom-documents/my-file-uuid.json
    */
   moveToDocuments: async function (user = null, fileId, workspace) {
+    let moved = false;
     try {
       const parsedFile = await this.get({
         id: parseInt(fileId),
@@ -139,13 +140,19 @@ const WorkspaceParsedFiles = {
       const targetPath = path.join(customDocsPath, path.basename(location));
       fs.copyFileSync(sourceFile, targetPath);
       fs.unlinkSync(sourceFile);
+      moved = true;
       return `custom-documents/${path.basename(location)}`;
     } finally {
-      await this.delete({
-        id: parseInt(fileId),
-        ...(user ? { userId: user.id } : {}),
-        workspaceId: workspace.id,
-      });
+      // Only remove the record once the file is actually in
+      // custom-documents. Deleting it on failure would strand the source
+      // file with no record referencing it (the orphan cleanup job then
+      // removes it) and leave the user nothing to retry from.
+      if (moved)
+        await this.delete({
+          id: parseInt(fileId),
+          ...(user ? { userId: user.id } : {}),
+          workspaceId: workspace.id,
+        });
     }
   },
 
