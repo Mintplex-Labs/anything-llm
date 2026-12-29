@@ -10,7 +10,9 @@ const DEFAULT_TTL = 5 * 60 * 1000;
  * - Concurrent lookups share a single in-flight request.
  * - A failed refresh keeps the last known values.
  * - A `null` limit from `fetchAll` forgets the model, for providers whose
- *   models can lose their context window (eg: when unloaded).
+ *   models can lose their context window (eg: when unloaded). A `null`
+ *   limit from `fetchOne` is likewise remembered for the `ttl`, so a model
+ *   with no reported window is not re-inspected on every message.
  *
  * Providers supply `fetchAll` (one request returns every model's limit) and
  * optionally `fetchOne` (inspect a single model). With `fetchOne`, a chat
@@ -73,9 +75,25 @@ class ContextWindowCache {
     });
   }
 
+  /**
+   * Remember that `fetchOne` reported no context window for the model,
+   * replacing any expired value, until the entry itself expires.
+   */
+  #forget(bucket, model) {
+    bucket.windows.set(this.#normalize(model), {
+      limit: null,
+      expiresAt: Date.now() + this.#ttl,
+    });
+  }
+
   /** Number of models with a known context window. */
   get size() {
-    return this.#current().windows.size;
+    // Negative entries (models with no reported window) do not count:
+    // providers use `size === 0` to fall back to their default limit.
+    let count = 0;
+    for (const entry of this.#current().windows.values())
+      if (entry.limit > 0) count++;
+    return count;
   }
 
   /**
@@ -141,7 +159,8 @@ class ContextWindowCache {
         Promise.resolve()
           .then(() => this.#fetchOne(model))
           .then((limit) => {
-            this.#store(bucket, model, limit);
+            if (Number(limit) > 0) this.#store(bucket, model, limit);
+            else this.#forget(bucket, model);
             this.#log(
               `Context window for ${model} (${reason}): ${Number(limit) > 0 ? limit : "none reported"}.`
             );
