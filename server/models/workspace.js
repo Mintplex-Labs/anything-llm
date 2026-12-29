@@ -83,7 +83,7 @@ const Workspace = {
     openAiTemp: (value) => {
       if (value === null || value === undefined) return null;
       const temp = parseFloat(value);
-      if (isNullOrNaN(temp) || temp < 0) return null;
+      if (!Number.isFinite(temp) || temp < 0) return null;
       return temp;
     },
     messageHistoryOverflow: (value) => {
@@ -147,7 +147,7 @@ const Workspace = {
     router_id: (value) => {
       if ([null, undefined, "", "none"].includes(value)) return null;
       const id = Number(value);
-      if (isNaN(id)) return null;
+      if (!Number.isInteger(id) || id < 1) return null;
       return id;
     },
     lastUpdatedAt: (value) => {

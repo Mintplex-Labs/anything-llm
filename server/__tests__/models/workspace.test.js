@@ -50,6 +50,12 @@ describeValidation("openAiTemp", () => {
   it("returns null for NaN input", () => {
     expect(Workspace.validations.openAiTemp("not-a-number")).toBeNull();
   });
+
+  it("returns null for non-finite values", () => {
+    expect(Workspace.validations.openAiTemp("Infinity")).toBeNull();
+    expect(Workspace.validations.openAiTemp(Infinity)).toBeNull();
+    expect(Workspace.validations.openAiTemp("1e999")).toBeNull();
+  });
 });
 
 describeValidation("messageHistoryOverflow", () => {
@@ -248,6 +254,14 @@ describeValidation("router_id", () => {
 
   it("returns null for NaN input", () => {
     expect(Workspace.validations.router_id("abc")).toBeNull();
+  });
+
+  it("returns null for non-integer or non-positive values", () => {
+    expect(Workspace.validations.router_id(2.5)).toBeNull();
+    expect(Workspace.validations.router_id("2.5")).toBeNull();
+    expect(Workspace.validations.router_id(0)).toBeNull();
+    expect(Workspace.validations.router_id(-1)).toBeNull();
+    expect(Workspace.validations.router_id("Infinity")).toBeNull();
   });
 });
 
