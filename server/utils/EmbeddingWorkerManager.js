@@ -1,8 +1,25 @@
 const path = require("path");
 const { EventLogs } = require("../models/eventLogs");
 
-/** @type {Map<string, { worker: ChildProcess, jobId: string }>} */
+/** @type {Map<string, { worker: ChildProcess, jobId: string, pendingBatches: Array<{ files: string[], workspaceId: number, userId: number|null }>, closing: boolean }>} */
 const runningWorkers = new Map();
+
+/** @type {Map<string, { queuedFiles: string[] }>} */
+const spawningWorkers = new Map();
+
+function sendIpcMessage(worker, payload) {
+  return new Promise((resolve) => {
+    if (!worker || worker.connected === false) {
+      resolve(new Error("Worker IPC channel is not connected"));
+      return;
+    }
+    try {
+      worker.send(payload, (err) => resolve(err || null));
+    } catch (err) {
+      resolve(err);
+    }
+  });
+}
 
 /** @type {Map<string, Set<import("express").Response>>} */
 const sseConnections = new Map();
@@ -89,12 +106,25 @@ function removeSSEConnection(slug, res) {
  * @param {number|null} userId
  */
 async function embedFiles(slug, files, workspaceId, userId) {
+  if (spawningWorkers.has(slug)) {
+    spawningWorkers.get(slug).queuedFiles.push(...files);
+    return;
+  }
+
   if (runningWorkers.has(slug)) {
-    const { worker } = runningWorkers.get(slug);
-    try {
-      worker.send({ type: "add_files", files });
-      return;
-    } catch {
+    const entry = runningWorkers.get(slug);
+    if (!entry.closing && entry.worker.connected !== false) {
+      const batch = { files: [...files], workspaceId, userId };
+      entry.pendingBatches.push(batch);
+      const sendErr = await sendIpcMessage(entry.worker, {
+        type: "add_files",
+        files,
+      });
+      if (!sendErr) return;
+      const idx = entry.pendingBatches.indexOf(batch);
+      if (idx !== -1) entry.pendingBatches.splice(idx, 1);
+    }
+    if (runningWorkers.get(slug) === entry) {
       runningWorkers.delete(slug);
     }
   }
@@ -103,18 +133,48 @@ async function embedFiles(slug, files, workspaceId, userId) {
   // connections don't replay old events (including all_complete).
   eventHistory.delete(slug);
 
+  const spawnState = { queuedFiles: [...files] };
+  spawningWorkers.set(slug, spawnState);
+
+  let worker;
+  let jobId;
   const { BackgroundService } = require("./BackgroundWorkers");
   const bg = new BackgroundService();
-  const scriptPath = path.resolve(bg.jobsRoot, "embedding-worker.js");
-  const { worker, jobId } = await bg.spawnWorker(scriptPath);
+  try {
+    const scriptPath = path.resolve(bg.jobsRoot, "embedding-worker.js");
+    ({ worker, jobId } = await bg.spawnWorker(scriptPath));
+  } finally {
+    spawningWorkers.delete(slug);
+  }
 
-  runningWorkers.set(slug, { worker, jobId });
+  const initialFiles = spawnState.queuedFiles;
+  const entry = { worker, jobId, pendingBatches: [], closing: false };
+  runningWorkers.set(slug, entry);
   let workerCompleted = false;
   worker.on("message", (msg) => {
     if (!msg || !msg.type) return;
+    if (msg.type === "add_files_ack") {
+      entry.pendingBatches.shift();
+      return;
+    }
     if (msg.type === "all_complete") {
-      workerCompleted = true;
       logEmbeddingEvent(msg);
+      // If add_files was sent before all_complete arrived, keep the worker
+      // registered and alive until it processes those in-flight files.
+      if (entry.pendingBatches.length > 0) return;
+
+      workerCompleted = true;
+      entry.closing = true;
+      if (runningWorkers.get(slug)?.worker === worker) {
+        runningWorkers.delete(slug);
+      }
+      if (worker.connected !== false) {
+        try {
+          worker.send({ type: "shutdown" }, () => {});
+        } catch {
+          // Worker already disconnected
+        }
+      }
     }
     emitProgress(slug, msg);
   });
@@ -124,6 +184,23 @@ async function embedFiles(slug, files, workspaceId, userId) {
       runningWorkers.delete(slug);
     }
     bg.removeJob(jobId).catch(() => {});
+
+    // Re-dispatch any add_files batches that were sent right before exit
+    // and never acknowledged by the worker.
+    if (entry.pendingBatches.length > 0) {
+      const unacked = entry.pendingBatches.splice(0);
+      const retryFiles = unacked.flatMap((b) => b.files);
+      const first = unacked[0];
+      embedFiles(slug, retryFiles, first.workspaceId, first.userId).catch(
+        (err) => {
+          console.error(
+            `[EmbeddingWorkerManager] Failed to re-dispatch unacked files for ${slug}:`,
+            err.message
+          );
+        }
+      );
+      return;
+    }
 
     if (!workerCompleted) {
       emitProgress(slug, {
@@ -148,7 +225,7 @@ async function embedFiles(slug, files, workspaceId, userId) {
 
   worker.send({
     type: "embed",
-    files,
+    files: initialFiles,
     workspaceSlug: slug,
     workspaceId,
     userId,
@@ -163,9 +240,9 @@ async function embedFiles(slug, files, workspaceId, userId) {
  */
 function removeQueuedFile(slug, filename) {
   const entry = runningWorkers.get(slug);
-  if (!entry) return false;
+  if (!entry || entry.closing || entry.worker.connected === false) return false;
   try {
-    entry.worker.send({ type: "remove_file", filename });
+    entry.worker.send({ type: "remove_file", filename }, () => {});
   } catch {
     return false;
   }

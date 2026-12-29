@@ -32,6 +32,14 @@ let processing = false;
 let workspaceSlug = null;
 let workspaceId = null;
 let userId = null;
+let shutdownFallbackTimer = null;
+
+function clearShutdownTimer() {
+  if (shutdownFallbackTimer) {
+    clearTimeout(shutdownFallbackTimer);
+    shutdownFallbackTimer = null;
+  }
+}
 
 function emit(event) {
   try {
@@ -157,7 +165,16 @@ async function processQueue() {
     embeddedFiles: embedded,
     failedFiles: failedToEmbed,
   });
-  process.exit(0);
+
+  // Wait briefly for the parent to acknowledge shutdown so any in-flight
+  // add_files IPC message can still be received instead of dropped on exit.
+  clearShutdownTimer();
+  shutdownFallbackTimer = setTimeout(() => {
+    if (!processing && queue.length === 0) process.exit(0);
+  }, 10_000);
+  if (typeof shutdownFallbackTimer.unref === "function") {
+    shutdownFallbackTimer.unref();
+  }
 }
 
 process.on("message", async (msg) => {
@@ -175,7 +192,9 @@ process.on("message", async (msg) => {
   }
 
   if (msg.type === "add_files") {
+    clearShutdownTimer();
     queue.push(...msg.files);
+    emit({ type: "add_files_ack", workspaceSlug });
     // If we're not currently processing (worker is idle between batches),
     // kick off processing immediately.
     if (!processing) {
@@ -183,6 +202,13 @@ process.on("message", async (msg) => {
         console.error("[embedding-worker] Fatal error:", err);
         process.exit(1);
       });
+    }
+  }
+
+  if (msg.type === "shutdown") {
+    if (!processing && queue.length === 0) {
+      clearShutdownTimer();
+      process.exit(0);
     }
   }
 
