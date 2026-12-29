@@ -238,7 +238,7 @@ const TRANSLATIONS = {
       automatic: {
         description:
           "wird automatisch Werkzeuge verwenden, wenn das Modell und der Anbieter native Werkzeugaufrufe unterstützen. <br />Wenn native Werkzeugaufrufe nicht unterstützt werden, müssen Sie den Befehl `@agent` verwenden, um Werkzeuge zu nutzen.",
-        title: "Vertreter",
+        title: "Agent",
       },
     },
     prompt: {
@@ -864,7 +864,7 @@ const TRANSLATIONS = {
       },
       "clarifying-questions": {
         title:
-          "Ermöglichen Sie dem Vertreter, Nachfragen zu stellen, um Unklarheiten zu beseitigen.",
+          "Ermöglichen Sie dem Agenten, Nachfragen zu stellen, um Unklarheiten zu beseitigen.",
         "beta-badge": "TESTVERSION",
         description:
           "Wenn die Funktion aktiviert ist, können die Agenten eine kurze, klärende Frage stellen, falls Ihre Anfrage unklar ist.",
