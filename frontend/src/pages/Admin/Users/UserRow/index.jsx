@@ -28,12 +28,10 @@ export default function UserRow({ currUser, user, roles = [] }) {
   const [suspended, setSuspended] = useState(user.suspended === 1);
   const { isOpen, openModal, closeModal } = useModal();
   const handleSuspend = async () => {
-    if (
-      !window.confirm(
-        `Are you sure you want to suspend ${user.username}?\nAfter you do this they will be logged out and unable to log back into this instance of AnythingLLM until unsuspended by an admin.`
-      )
-    )
-      return false;
+    const confirmMessage = suspended
+      ? `Are you sure you want to unsuspend ${user.username}?\nAfter you do this they will be able to log back into this instance of AnythingLLM.`
+      : `Are you sure you want to suspend ${user.username}?\nAfter you do this they will be logged out and unable to log back into this instance of AnythingLLM until unsuspended by an admin.`;
+    if (!window.confirm(confirmMessage)) return false;
 
     const { success, error } = await Admin.updateUser(user.id, {
       suspended: suspended ? 0 : 1,
