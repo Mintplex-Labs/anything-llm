@@ -1086,6 +1086,8 @@ const SystemSettings = {
         port: parsed.hosts?.[0]?.port,
         database: parsed.endpoint,
         scheme: parsed.scheme,
+        encrypt: parsed.options?.encrypt === "true",
+        ssl: parsed.options?.sslmode === "no-verify",
       };
     });
 
