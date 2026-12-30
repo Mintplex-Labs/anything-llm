@@ -45,38 +45,44 @@ export function humanFileSize(bytes, si = false, dp = 1) {
 export function milliToHms(milli = 0) {
   // Round to centiseconds first so values like 59.999s carry over to 1m
   // instead of displaying as "60.00s".
-  var d = Math.round((parseFloat(milli) / 1000) * 100) / 100;
+  const d = Math.round((parseFloat(milli) / 1_000.0) * 100) / 100;
   var h = Math.floor(d / 3600);
   var m = Math.floor((d % 3600) / 60);
-  var s = parseFloat((d % 60).toFixed(2));
+  var s = parseFloat((d % 3600.0) % 60);
 
-  var hDisplay = h > 0 ? h + "h " : "";
-  var mDisplay = m > 0 ? m + "m " : "";
+  var hDisplay = h >= 1 ? h + "h " : "";
+  var mDisplay = m >= 1 ? m + "m " : "";
   var sDisplay =
     s >= 0.01 || hDisplay || mDisplay ? s.toFixed(2) + "s" : "";
   return hDisplay + mDisplay + sDisplay;
 }
 
 /**
- * Format a duration in milliseconds to a human-readable string.
- * @param {number} duration - Duration in milliseconds.
- * @returns {string} - Formatted duration string.
+ * Format duration in seconds to human readable format
+ * @param {number} duration - Duration in seconds
+ * @returns {string} Formatted duration
  */
 export function formatDuration(duration) {
-  if (typeof duration !== "number" || isNaN(duration)) return "0ms";
-  if (duration < 0) return "0ms";
-  if (duration < 60) {
-    // Round first so values like 59.96s carry over to 1m instead of
-    // displaying as "60.0s".
-    const rounded = Number(duration.toFixed(1));
-    if (rounded < 1) return `${Math.round(duration * 1000)}ms`;
-    if (rounded < 60) return `${rounded.toFixed(1)}s`;
-    duration = rounded;
+  try {
+    if (duration < 0) return "";
+    if (duration < 60) {
+      // Round first so values like 59.96s carry over to 1m instead of
+      // displaying as "60.0s".
+      const rounded = Number(duration.toFixed(1));
+      if (rounded < 1) return `${(duration * 1000).toFixed(0)}ms`;
+      if (rounded < 60) return `${rounded.toFixed(1)}s`;
+      duration = rounded;
+    }
+    if (duration < 3600) {
+      const minutes = Math.floor(duration / 60);
+      const seconds = Math.floor(duration % 60);
+      return `${minutes}m ${seconds}s`;
+    }
+    const hours = Math.floor(duration / 3600);
+    const minutes = Math.floor((duration % 3600) / 60);
+    const seconds = Math.floor(duration % 60);
+    return `${hours}h ${minutes}m ${seconds}s`;
+  } catch {
+    return "";
   }
-  const minutes = Math.floor(duration / 60);
-  const seconds = Math.floor(duration % 60);
-  if (minutes < 60) return `${minutes}m ${seconds}s`;
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  return `${hours}h ${remainingMinutes}m`;
 }
