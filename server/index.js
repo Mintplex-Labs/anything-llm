@@ -22,7 +22,7 @@ const { inviteEndpoints } = require("./endpoints/invite");
 const { utilEndpoints } = require("./endpoints/utils");
 const { developerEndpoints } = require("./endpoints/api");
 const { extensionEndpoints } = require("./endpoints/extensions");
-const { bootHTTP, bootSSL } = require("./utils/boot");
+const { bootHTTP, bootSSL, mountWebSockets } = require("./utils/boot");
 const { workspaceThreadEndpoints } = require("./endpoints/workspaceThreads");
 const { documentEndpoints } = require("./endpoints/document");
 const { agentWebsocket } = require("./endpoints/agentWebsocket");
@@ -94,7 +94,7 @@ app.use((err, request, response, next) => {
 if (!!process.env.ENABLE_HTTPS) {
   bootSSL(app, process.env.SERVER_PORT || 3001);
 } else {
-  require("@mintplex-labs/express-ws").default(app); // load WebSockets in non-SSL mode.
+  mountWebSockets(app); // load WebSockets in non-SSL mode.
 }
 
 app.use("/api", apiRouter);
