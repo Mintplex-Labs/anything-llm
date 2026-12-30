@@ -1087,7 +1087,6 @@ const SystemSettings = {
         port: parsed.hosts?.[0]?.port,
         database: parsed.endpoint,
         scheme: parsed.scheme,
-        // The edit form reads these toggles back, so a saved connection keeps them.
         encrypt: parsed.options?.encrypt === "true",
         ssl: parsed.options?.sslmode === "no-verify",
       };
