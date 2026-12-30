@@ -1577,6 +1577,7 @@ const TRANSLATIONS = {
     microphone: "Parla el teu missatge.",
     send: "Envia el missatge a l'espai de treball",
     tts_speak_message: "TTS Llegeix el missatge",
+    pause_tts_speech_message: null,
     copy: "Copia",
     regenerate: "Regenera",
     regenerate_response: "Regenera la resposta",

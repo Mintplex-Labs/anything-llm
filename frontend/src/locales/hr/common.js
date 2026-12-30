@@ -1739,6 +1739,7 @@ const TRANSLATIONS = {
     stt_transcription_failed: "Transkripcija nije uspjela: {{error}}",
     send: "Pošalji poruku upita radnom prostoru",
     tts_speak_message: "TTS izgovori poruku",
+    pause_tts_speech_message: null,
     copy: "Kopiraj",
     regenerate: "Regeneriraj",
     regenerate_response: "Regeneriraj odgovor",

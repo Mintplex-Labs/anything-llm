@@ -234,7 +234,7 @@ const TRANSLATIONS = {
       query: {
         title: "Interogare",
         description:
-          "vor oferi răspunsuri doar dacă contextul documentului este identificat.<b>Veți avea nevoie să utilizați comanda @agent pentru a utiliza instrumentele.",
+          "va oferi răspunsuri <b>doar</b> dacă contextul documentului este identificat.<br />Veți avea nevoie să utilizați comanda @agent pentru a utiliza instrumentele.",
       },
       automatic: {
         description:
@@ -513,7 +513,7 @@ const TRANSLATIONS = {
       deselect_all: "Deselectează tot",
       remove_selected: "Elimină selectate",
       save_embed: "Salvează și încorporează",
-      "total-documents_one": "{{count}}",
+      "total-documents_one": "{{count}} document",
       "total-documents_other": "{{count}} documente",
       "search-results_one": "{{count}} rezultat",
       "search-results_other": "Rezultatele {{count}}",
@@ -631,6 +631,8 @@ const TRANSLATIONS = {
     microphone: "Vorbește promptul tău.",
     send: "Trimite prompt către spațiul de lucru",
     tts_speak_message: "Rostește mesajul TTS",
+    pause_tts_speech_message:
+      "Pauză în redarea vocii prin Text-to-Speech (TTS) a mesajului.",
     copy: "Copiază",
     regenerate: "Regenerare",
     regenerate_response: "Regenerare răspuns",

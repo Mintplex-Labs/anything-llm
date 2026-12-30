@@ -588,17 +588,17 @@ const TRANSLATIONS = {
         configuration: "Outlook Yapılandırması",
         authType: "Hesap Türü",
         authTypeHelp:
-          'Hangi tür Microsoft hesaplarının kimlik doğrulamasına izin verileceğini seçin. "Tüm hesaplar" hem kişisel hem de iş/okul hesaplarını destekler. "Sadece kişisel hesaplar" yalnızca kişisel Microsoft hesaplarını kısıtlar. "Sadece kuruluş hesapları" belirli bir Azure AD kiracısından iş/okul hesaplarını kısıtlar.',
+          'Hangi tür Microsoft hesaplarının kimlik doğrulamasına izin verileceğini seçin. "Tüm hesaplar" hem kişisel hem de iş/okul hesaplarını destekler. "Sadece kişisel hesaplar" seçeneği, erişimi kişisel Microsoft hesaplarıyla sınırlar. "Sadece kuruluş hesapları" seçeneği, erişimi belirli bir Azure AD kiracısındaki iş/okul hesaplarıyla sınırlar.',
         authTypeCommon: "Tüm hesaplar (kişisel ve iş/okul)",
         authTypeConsumers: "Sadece bireysel Microsoft hesapları",
         authTypeOrganization:
-          "Sadece kuruluş hesapları (Kira sahibi kimlik numarası gerektirir)",
+          "Sadece kuruluş hesapları (Kiracı Kimliği gerekir)",
         clientId: "Uygulama (Müşteri) Kimliği",
         clientIdHelp:
           "Azure AD uygulamanızın kaydından elde ettiğiniz Uygulama (Müşteri) Kimliği",
-        tenantId: "Kiralık Konut Kimlik No",
+        tenantId: "Dizin (Kiracı) Kimliği",
         tenantIdHelp:
-          "Azure AD uygulamanızın kayıt bilgilerinden elde edilen (Kiralık Alan) Kimliği. Sadece kuruluş içi kimlik doğrulama için gereklidir.",
+          "Azure AD uygulama kaydınızdaki Dizin (Kiracı) Kimliği. Yalnızca kuruluş hesaplarına izin verildiğinde gereklidir.",
         clientSecret: "Müşteri sırrı",
         clientSecretHelp:
           "Azure AD uygulamanızın kaydından elde edilen istemci sır değeri",
@@ -1309,6 +1309,7 @@ const TRANSLATIONS = {
     send: "Çalışma alanına istem gönder",
     attachments_processing: "Ekler işleniyor. Lütfen bekleyin...",
     tts_speak_message: "TTS Mesajı Seslendir",
+    pause_tts_speech_message: "Mesajın metin okuma (TTS) özelliğini durdur",
     copy: "Kopyala",
     regenerate: "Yeniden Oluştur",
     regenerate_response: "Yanıtı yeniden oluştur",

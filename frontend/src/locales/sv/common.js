@@ -1747,6 +1747,7 @@ const TRANSLATIONS = {
     stt_transcription_failed: "Transkriberingen misslyckades: {{error}}",
     send: "Skicka promptmeddelande till arbetsyta",
     tts_speak_message: "Läs upp meddelande med TTS",
+    pause_tts_speech_message: null,
     copy: "Kopiera",
     regenerate: "Generera på nytt",
     regenerate_response: "Generera svar på nytt",
