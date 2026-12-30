@@ -46,6 +46,44 @@ describe("TokenManager.statsFrom", () => {
   });
 });
 
+describe("TokenManager.tokensFromString", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const longestRun = (text) =>
+    Math.max(0, ...(text.match(/\S+|\s+/g) || []).map((run) => run.length));
+
+  it.each([
+    ["letters", "a".repeat(5_000)],
+    ["spaces", " ".repeat(5_000)],
+    ["newlines", "\n".repeat(5_000)],
+    ["punctuation", "!".repeat(5_000)],
+    ["accented letters", "é".repeat(5_000)],
+    ["emoji", "😀".repeat(5_000)],
+    ["a run inside text", `start ${"x".repeat(5_000)} end`],
+  ])(
+    "encodes a long run of %s in short pieces that decode to the input",
+    (_, text) => {
+      const encode = jest.spyOn(tm.encoder, "encode");
+      const tokens = tm.tokensFromString(text);
+
+      expect(tm.bytesFromTokens(tokens)).toBe(text);
+      for (const [piece] of encode.mock.calls)
+        expect(longestRun(piece)).toBeLessThanOrEqual(32);
+    }
+  );
+
+  it("encodes text without long runs exactly as the encoder does", () => {
+    const text = `${prompt} 5d41402abc4b2a76b9719d911017c592\n\n`;
+    expect(tm.tokensFromString(text)).toEqual(
+      tm.encoder.encode(text, undefined, [])
+    );
+  });
+
+  it("returns no tokens for an empty string", () => {
+    expect(tm.tokensFromString("")).toEqual([]);
+  });
+});
+
 describe("TokenManager.countFromString", () => {
   const long = "the quick brown fox jumps over the lazy dog ".repeat(100);
 
