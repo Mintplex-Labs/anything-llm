@@ -1,6 +1,7 @@
 const { MobileDevice } = require("../../../models/mobileDevice");
 const { SystemSettings } = require("../../../models/systemSettings");
 const { User } = require("../../../models/user");
+const { PERMISSIONS, userCan } = require("../../../utils/permissions");
 
 /**
  * Validates the device id from the request headers by checking if the device
@@ -15,24 +16,28 @@ async function validDeviceToken(request, response, next) {
     if (!token)
       return response.status(400).json({ error: "Device token is required" });
 
-    const device = await MobileDevice.get(
-      { token: String(token) },
-      { user: true }
-    );
+    const device = await MobileDevice.get({ token: String(token) });
     if (!device)
       return response.status(400).json({ error: "Device not found" });
     if (!device.approved)
       return response.status(400).json({ error: "Device not approved" });
 
-    // If the device is associated with a user then we can associate it with the locals
-    // so we can reuse it later.
-    if (device.user) {
-      if (device.user.suspended)
+    // In multi-user mode every device acts as the user who paired it, and that
+    // user must still exist, be active and be allowed to use mobile devices.
+    if (await SystemSettings.isMultiUserMode()) {
+      const user = device.userId
+        ? await User.get({ id: Number(device.userId) })
+        : null;
+      if (!user) return response.status(400).json({ error: "User not found." });
+      if (user.suspended)
         return response.status(400).json({ error: "User is suspended." });
-      response.locals.user = device.user;
+      if (!userCan(user, PERMISSIONS.mobileManage))
+        return response
+          .status(403)
+          .json({ error: "User does not have permission to use this device." });
+      response.locals.user = user;
     }
 
-    delete device.user;
     response.locals.device = device;
     next();
   } catch (error) {
