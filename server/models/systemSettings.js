@@ -1187,6 +1187,7 @@ function mergeConnections(existingConnections = [], updates = []) {
       case "update": {
         if (!connectionString) continue;
         const newId = slugifyConnectionName(database_id);
+        if (!newId) continue;
 
         // Verify original connection exists
         if (!connectionsMap.has(originalDatabaseId)) {
@@ -1218,6 +1219,7 @@ function mergeConnections(existingConnections = [], updates = []) {
       case "add": {
         if (!connectionString) continue;
         const slugifiedId = slugifyConnectionName(database_id);
+        if (!slugifiedId) continue;
 
         // Skip if already exists
         if (connectionsMap.has(slugifiedId)) {
