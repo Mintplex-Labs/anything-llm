@@ -41,7 +41,9 @@ class LocalWhisper {
 
   #validateAudioFile(wavFile) {
     const sampleRate = wavFile.fmt.sampleRate;
-    const duration = wavFile.data.samples / sampleRate;
+    // data.samples is the raw bytes; one frame is blockAlign bytes.
+    const frames = wavFile.data.samples.length / wavFile.fmt.blockAlign;
+    const duration = frames / sampleRate;
 
     // Most speech recognition systems expect minimum 8kHz
     // But we'll set it lower to be safe
@@ -70,6 +72,10 @@ class LocalWhisper {
     return true;
   }
 
+  /**
+   * @returns {Promise<{audioData: Float32Array|null, error: string|null}>}
+   * error explains why the audio was rejected, when it was.
+   */
   async #convertToWavAudioData(sourcePath) {
     try {
       let buffer;
@@ -95,7 +101,10 @@ class LocalWhisper {
         this.#validateAudioFile(wavFile);
       } catch (error) {
         this.#log(`Audio validation failed: ${error.message}`);
-        throw new Error(`Invalid audio file: ${error.message}`);
+        return {
+          audioData: null,
+          error: `Invalid audio file: ${error.message}`,
+        };
       }
 
       // Although we use ffmpeg to convert to the correct format (16k hz 32f),
@@ -118,10 +127,10 @@ class LocalWhisper {
         audioData = audioData[0];
       }
 
-      return audioData;
+      return { audioData, error: null };
     } catch (error) {
       console.error(`convertToWavAudioData`, error);
-      return null;
+      return { audioData: null, error: null };
     }
   }
 
@@ -232,11 +241,11 @@ class LocalWhisper {
   async transcribe(fullFilePath, filename) {
     try {
       const audioDataPromise = new Promise((resolve) =>
-        this.#convertToWavAudioData(fullFilePath).then((audioData) =>
-          resolve(audioData)
+        this.#convertToWavAudioData(fullFilePath).then((result) =>
+          resolve(result)
         )
       );
-      const [audioData, transcriber] = await Promise.all([
+      const [{ audioData, error }, transcriber] = await Promise.all([
         audioDataPromise,
         this.client(),
       ]);
@@ -245,7 +254,7 @@ class LocalWhisper {
         this.#log(`Failed to parse content from ${filename}.`);
         return {
           content: null,
-          error: `Failed to parse content from ${filename}.`,
+          error: error || `Failed to parse content from ${filename}.`,
         };
       }
 
