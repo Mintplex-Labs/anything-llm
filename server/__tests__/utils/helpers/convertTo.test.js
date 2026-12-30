@@ -1,5 +1,8 @@
 /* eslint-env jest */
-const { prepareChatsForExport, exportChatsAsType } = require("../../../utils/helpers/chat/convertTo");
+const {
+  prepareChatsForExport,
+  exportChatsAsType,
+} = require("../../../utils/helpers/chat/convertTo");
 
 // Mock the database models
 jest.mock("../../../models/workspaceChats");
@@ -279,5 +282,162 @@ describe("prepareChatsForExport", () => {
     expect(Object.keys(result)).toEqual(["1", "2"]);
     expect(result[1].messages[0].content[0].text).toBe("Prompt A");
     expect(result[2].messages[0].content[0].text).toBe("Prompt B");
+  });
+
+  test("filters embed chat export when workspaceIds is provided", async () => {
+    const embedChat = {
+      id: 1,
+      embed_id: 10,
+      prompt: "Scoped prompt",
+      response: JSON.stringify({ text: "Scoped response", sources: [] }),
+      createdAt: new Date("2026-01-01T00:00:00Z"),
+      embed_config: { workspace: { name: "Workspace 1" } },
+      feedbackScore: true,
+    };
+    EmbedConfig.getWithWorkspace.mockResolvedValue({
+      id: 10,
+      workspace: { id: 1, openAiPrompt: "Prompt A" },
+    });
+    EmbedChats.whereWithEmbedAndWorkspace.mockResolvedValue([embedChat]);
+
+    const jsonResult = await exportChatsAsType("json", "embed", {
+      workspaceIds: [1, 3],
+    });
+    expect(JSON.parse(jsonResult.data)).toEqual([
+      expect.objectContaining({
+        id: 1,
+        prompt: "Scoped prompt",
+        response: "Scoped response",
+        workspace: "Workspace 1",
+      }),
+    ]);
+    expect(EmbedChats.whereWithEmbedAndWorkspace).toHaveBeenCalledWith(
+      { embed_config: { workspace_id: { in: [1, 3] } } },
+      null,
+      { id: "asc" },
+      null
+    );
+
+    EmbedChats.whereWithEmbedAndWorkspace.mockClear();
+    const csvResult = await exportChatsAsType("csv", "embed", {
+      workspaceIds: [1, 3],
+    });
+    expect(csvResult.data).toContain("Scoped prompt");
+    expect(EmbedChats.whereWithEmbedAndWorkspace).toHaveBeenCalledWith(
+      { embed_config: { workspace_id: { in: [1, 3] } } },
+      null,
+      { id: "asc" },
+      null
+    );
+
+    EmbedChats.whereWithEmbedAndWorkspace.mockClear();
+    const alpacaResult = await exportChatsAsType("jsonAlpaca", "embed", {
+      workspaceIds: [1, 3],
+    });
+    expect(JSON.parse(alpacaResult.data)).toEqual([
+      {
+        instruction: "Prompt A",
+        input: "Scoped prompt",
+        output: "Scoped response",
+      },
+    ]);
+    expect(EmbedConfig.getWithWorkspace).toHaveBeenCalledWith({
+      id: 10,
+      workspace_id: { in: [1, 3] },
+    });
+
+    EmbedChats.whereWithEmbedAndWorkspace.mockClear();
+    EmbedConfig.getWithWorkspace.mockClear();
+    const jsonlResult = await prepareChatsForExport("jsonl", "embed", {
+      workspaceIds: [1, 3],
+    });
+    expect(Object.keys(jsonlResult)).toEqual(["1"]);
+    expect(EmbedChats.whereWithEmbedAndWorkspace).toHaveBeenCalledWith(
+      { embed_config: { workspace_id: { in: [1, 3] } } },
+      null,
+      { id: "asc" },
+      null
+    );
+    expect(EmbedConfig.getWithWorkspace).toHaveBeenCalledWith({
+      id: 10,
+      workspace_id: { in: [1, 3] },
+    });
+  });
+
+  test("drops embed chat rows if embed moved outside workspaceIds before lookup", async () => {
+    EmbedConfig.getWithWorkspace.mockResolvedValue(null);
+    EmbedChats.whereWithEmbedAndWorkspace.mockResolvedValue([
+      {
+        id: 1,
+        embed_id: 10,
+        prompt: "Moved prompt",
+        response: JSON.stringify({ text: "Moved response", sources: [] }),
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+        embed_config: { workspace: { name: "Workspace 1" } },
+      },
+    ]);
+
+    const jsonlResult = await prepareChatsForExport("jsonl", "embed", {
+      workspaceIds: [1],
+    });
+    expect(jsonlResult).toEqual({});
+  });
+
+  test("throws TypeError when workspaceIds is neither an array nor null", async () => {
+    await expect(
+      prepareChatsForExport("json", "embed", { workspaceIds: 1 })
+    ).rejects.toThrow(TypeError);
+    await expect(
+      exportChatsAsType("json", "embed", { workspaceIds: "1" })
+    ).rejects.toThrow(TypeError);
+  });
+
+  test("returns empty embed export without querying when workspaceIds is empty", async () => {
+    const jsonResult = await exportChatsAsType("json", "embed", {
+      workspaceIds: [],
+    });
+    expect(JSON.parse(jsonResult.data)).toEqual([]);
+
+    const csvResult = await exportChatsAsType("csv", "embed", {
+      workspaceIds: [],
+    });
+    expect(csvResult.data).toBe("id,workspace,prompt,response,sent_at");
+
+    const alpacaResult = await exportChatsAsType("jsonAlpaca", "embed", {
+      workspaceIds: [],
+    });
+    expect(JSON.parse(alpacaResult.data)).toEqual([]);
+
+    const jsonlResult = await prepareChatsForExport("jsonl", "embed", {
+      workspaceIds: [],
+    });
+    expect(jsonlResult).toEqual({});
+    expect(EmbedChats.whereWithEmbedAndWorkspace).not.toHaveBeenCalled();
+  });
+
+  test("keeps embed export unscoped when options are omitted or null", async () => {
+    await prepareChatsForExport("json", "embed");
+    expect(EmbedChats.whereWithEmbedAndWorkspace).toHaveBeenCalledWith(
+      {},
+      null,
+      { id: "asc" },
+      null
+    );
+
+    EmbedChats.whereWithEmbedAndWorkspace.mockClear();
+    await exportChatsAsType("json", "embed", null);
+    expect(EmbedChats.whereWithEmbedAndWorkspace).toHaveBeenCalledWith(
+      {},
+      null,
+      { id: "asc" },
+      null
+    );
+  });
+
+  test("ignores workspaceIds for workspace chat exports", async () => {
+    await exportChatsAsType("json", "workspace", { workspaceIds: [] });
+    expect(WorkspaceChats.whereWithData).toHaveBeenCalledWith({}, null, null, {
+      id: "asc",
+    });
   });
 });

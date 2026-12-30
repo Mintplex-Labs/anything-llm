@@ -2,7 +2,9 @@ const { v4: uuidv4, validate } = require("uuid");
 const { VALID_CHAT_MODE } = require("../chats/stream");
 const { EmbedChats } = require("../../models/embedChats");
 const { EmbedConfig } = require("../../models/embedConfig");
-const { reqBody } = require("../http");
+const { Workspace } = require("../../models/workspace");
+const { reqBody, multiUserMode, toValidNumber } = require("../http");
+const { PERMISSIONS, userCan } = require("../permissions");
 
 // Finds or Aborts request for a /:embedId/ url. This should always
 // be the first middleware and the :embedID should be in the URL.
@@ -213,10 +215,54 @@ async function canRespond(request, response, next) {
   }
 }
 
+const MAX_INT32 = 2147483647;
+
+/**
+ * Returns the workspace IDs an embed-management caller may access, or `null`
+ * when the caller is unrestricted (single-user mode or holds `workspaces.viewAll`).
+ * Callers must run behind `validatedRequest`, which populates
+ * `response.locals.multiUserMode`.
+ * @param {Object|null} user
+ * @param {import("express").Response} response
+ * @returns {Promise<number[]|null>}
+ */
+async function scopedEmbedWorkspaceIds(user, response) {
+  if (!multiUserMode(response)) return null;
+  if (userCan(user, PERMISSIONS.workspacesViewAll)) return null;
+  if (!user?.id) return [];
+  const workspaces = await Workspace.whereWithUser(user);
+  return workspaces.map((w) => w.id);
+}
+
+/**
+ * Checks whether an embed-management caller may act on `workspaceId`.
+ * Always returns `true` in single-user mode or when the caller holds
+ * `workspaces.viewAll`. Callers must run behind `validatedRequest`, which
+ * populates `response.locals.multiUserMode`. Accepts positive INT32 integers
+ * and numeric strings accepted by `toValidNumber`; rejects non-number/non-string
+ * types (such as booleans, arrays, objects, and null), blank strings,
+ * non-integers, non-positive values, and values above INT32 max before querying
+ * Prisma.
+ * @param {Object|null} user
+ * @param {unknown} workspaceId
+ * @param {import("express").Response} response
+ * @returns {Promise<boolean>}
+ */
+async function canReachEmbedWorkspace(user, workspaceId, response) {
+  if (!multiUserMode(response)) return true;
+  if (userCan(user, PERMISSIONS.workspacesViewAll)) return true;
+  const parsedId = toValidNumber(workspaceId);
+  if (!Number.isSafeInteger(parsedId) || parsedId <= 0 || parsedId > MAX_INT32)
+    return false;
+  return await Workspace.userCanReach(user, parsedId);
+}
+
 module.exports = {
   setConnectionMeta,
   validEmbedConfig,
   validEmbedConfigId,
   canRespond,
   canAccessHistory,
+  scopedEmbedWorkspaceIds,
+  canReachEmbedWorkspace,
 };

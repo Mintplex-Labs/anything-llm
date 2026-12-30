@@ -67,6 +67,9 @@ const {
 } = require("../utils/middleware/multiUserProtected");
 const { fetchPfp, determinePfpFilepath } = require("../utils/files/pfp");
 const { exportChatsAsType } = require("../utils/helpers/chat/convertTo");
+const {
+  scopedEmbedWorkspaceIds,
+} = require("../utils/middleware/embedMiddleware");
 const { EventLogs } = require("../models/eventLogs");
 const { CollectorApi } = require("../utils/collectorApi");
 const {
@@ -1303,24 +1306,33 @@ function systemEndpoints(app) {
     async (request, response) => {
       try {
         const { type = "jsonl", chatType = "workspace" } = request.query;
+        const user = await userFromSession(request, response);
         if (
           multiUserMode(response) &&
           !userCan(
-            response.locals.user,
+            user,
             chatType === "embed"
               ? PERMISSIONS.embedsManage
               : PERMISSIONS.chatsViewAll
           )
         )
           return response.sendStatus(401).end();
-        const { contentType, data } = await exportChatsAsType(type, chatType);
+        const workspaceIds =
+          chatType === "embed"
+            ? await scopedEmbedWorkspaceIds(user, response)
+            : null;
+        const { contentType, data } = await exportChatsAsType(
+          type,
+          chatType,
+          workspaceIds !== null ? { workspaceIds } : undefined
+        );
         await EventLogs.logEvent(
           "exported_chats",
           {
             type,
             chatType,
           },
-          response.locals.user?.id
+          user?.id
         );
         response.setHeader("Content-Type", contentType);
         response.status(200).send(data);

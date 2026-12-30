@@ -44,24 +44,48 @@ async function convertToJSONL(workspaceChatsMap) {
     .join("\n");
 }
 
-async function prepareChatsForExport(format = "jsonl", chatType = "workspace") {
+/**
+ * Prepare chat records for export in the requested format.
+ * When `options.workspaceIds` is provided as an array, `chatType === "embed"`
+ * exports are restricted to those workspace IDs; `chatType === "workspace"`
+ * is unaffected.
+ * @param {string} [format="jsonl"]
+ * @param {string} [chatType="workspace"]
+ * @param {{workspaceIds?: number[]|null}} [options={}]
+ */
+async function prepareChatsForExport(
+  format = "jsonl",
+  chatType = "workspace",
+  options = {}
+) {
   if (!exportMap.hasOwnProperty(format))
     throw new Error(`Invalid export type: ${format}`);
 
+  const { workspaceIds = null } = options || {};
+  if (workspaceIds !== null && !Array.isArray(workspaceIds))
+    throw new TypeError("workspaceIds must be an array or null");
+  const isScoped = Array.isArray(workspaceIds);
   let chats;
   if (chatType === "workspace") {
     chats = await WorkspaceChats.whereWithData({}, null, null, {
       id: "asc",
     });
   } else if (chatType === "embed") {
-    chats = await EmbedChats.whereWithEmbedAndWorkspace(
-      {},
-      null,
-      {
-        id: "asc",
-      },
-      null
-    );
+    if (isScoped && workspaceIds.length === 0) {
+      chats = [];
+    } else {
+      const clause = isScoped
+        ? { embed_config: { workspace_id: { in: workspaceIds } } }
+        : {};
+      chats = await EmbedChats.whereWithEmbedAndWorkspace(
+        clause,
+        null,
+        {
+          id: "asc",
+        },
+        null
+      );
+    }
   } else {
     throw new Error(`Invalid chat type: ${chatType}`);
   }
@@ -122,11 +146,16 @@ async function prepareChatsForExport(format = "jsonl", chatType = "workspace") {
     if (!(key in workspaces)) {
       workspaces[key] =
         chatType === "embed"
-          ? (await EmbedConfig.getWithWorkspace({ id: chat.embed_id }))
-              ?.workspace
+          ? (
+              await EmbedConfig.getWithWorkspace({
+                id: chat.embed_id,
+                ...(isScoped ? { workspace_id: { in: workspaceIds } } : {}),
+              })
+            )?.workspace
           : await Workspace.get({ id: chat.workspaceId });
     }
     const workspace = workspaces[key];
+    if (chatType === "embed" && isScoped && !workspace) continue;
     chatsWithWorkspace.push({
       ...chat,
       workspace,
@@ -236,11 +265,15 @@ function escapeCsv(str) {
   return `"${str.replace(/"/g, '""').replace(/\n/g, " ")}"`;
 }
 
-async function exportChatsAsType(format = "jsonl", chatType = "workspace") {
+async function exportChatsAsType(
+  format = "jsonl",
+  chatType = "workspace",
+  options = {}
+) {
   const { contentType, func } = exportMap.hasOwnProperty(format)
     ? exportMap[format]
     : exportMap.jsonl;
-  const chats = await prepareChatsForExport(format, chatType);
+  const chats = await prepareChatsForExport(format, chatType, options);
   return {
     contentType,
     data: await func(chats),
