@@ -22,8 +22,10 @@ let cachedChars = 0;
  * Longest run of whitespace or of non-whitespace characters that is encoded
  * in one piece. js-tiktoken merges a piece in time quadratic in its length, so
  * a single unbroken run such as 16,000 repeated letters, spaces or punctuation
- * marks would block the event loop for seconds. Splitting a run can change
- * its count by a token or so, and its tokens still decode to the same text.
+ * marks would block the event loop for seconds. A split run still decodes to
+ * the same text. A split run of letters or digits counts the same; a long run
+ * of spaces or of one punctuation mark counts about one more token for every
+ * 32 characters.
  */
 const MAX_RUN_CHARS = 32;
 const LONG_RUN = new RegExp(

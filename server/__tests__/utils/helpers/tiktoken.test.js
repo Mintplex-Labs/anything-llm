@@ -59,7 +59,7 @@ describe("TokenManager.tokensFromString", () => {
     ["punctuation", "!".repeat(5_000)],
     ["accented letters", "é".repeat(5_000)],
     ["emoji", "😀".repeat(5_000)],
-    ["a run inside text", `start ${"x".repeat(5_000)} end`],
+    ["letters inside other text", `start ${"x".repeat(5_000)} end`],
   ])(
     "encodes a long run of %s in short pieces that decode to the input",
     (_, text) => {
