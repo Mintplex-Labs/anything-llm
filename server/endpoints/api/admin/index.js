@@ -556,11 +556,10 @@ function apiAdminEndpoints(app) {
 
         const { userIds } = reqBody(request);
         if (!Array.isArray(userIds)) {
-          response.status(400).json({
+          return response.status(400).json({
             success: false,
             error: "userIds must be an array of user ids.",
           });
-          return;
         }
 
         const { success, error } = await Workspace.updateUsers(
@@ -634,11 +633,10 @@ function apiAdminEndpoints(app) {
 
         const { userIds: _uids, reset = false } = reqBody(request);
         if (!Array.isArray(_uids)) {
-          response.status(400).json({
+          return response.status(400).json({
             success: false,
             error: "userIds must be an array of user ids.",
           });
-          return;
         }
 
         const userIds = (
