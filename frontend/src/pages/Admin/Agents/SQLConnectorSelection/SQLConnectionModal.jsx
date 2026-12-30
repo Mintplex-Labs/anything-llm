@@ -14,17 +14,19 @@ import showToast from "@/utils/toast";
 import Toggle from "@/components/lib/Toggle";
 
 /**
- * Converts a string to a URL-friendly slug format.
- * Matches backend slugify behavior for consistent database_id generation.
+ * Converts a connection name to its database_id.
+ * Letters and digits of every script are kept, so names such as "销售" and "库存" do not both end up empty.
+ * Matches slugifyConnectionName in server/models/systemSettings.js for consistent database_id generation.
  * @param {string} str - The string to slugify
  * @returns {string} - The slugified string (lowercase, hyphens, no special chars)
  */
 function slugify(str) {
   return str
+    .normalize("NFC")
     .toLowerCase()
     .trim()
-    .replace(/[^\w\s-]/g, "") // Remove special characters
-    .replace(/[\s_]+/g, "-") // Replace spaces and underscores with hyphens
+    .replace(/[^\p{L}\p{M}\p{N}_\s-]/gu, "") // Remove special characters
+    .replace(/[\s_-]+/g, "-") // Replace spaces and underscores with single hyphens
     .replace(/^-+|-+$/g, ""); // Remove leading/trailing hyphens
 }
 
@@ -201,6 +203,13 @@ export default function SQLConnectionModal({
 
     // Slugify the database_id immediately to match backend behavior
     const slugifiedDatabaseId = slugify(form.get("name"));
+
+    if (!slugifiedDatabaseId) {
+      showToast("Connection name must contain letters or numbers.", "error", {
+        clear: true,
+      });
+      return;
+    }
 
     // Check for duplicate connection names before validation
     if (isDuplicateConnectionName(slugifiedDatabaseId)) {

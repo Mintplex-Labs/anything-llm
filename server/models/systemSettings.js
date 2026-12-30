@@ -2,7 +2,6 @@ process.env.NODE_ENV === "development"
   ? require("dotenv").config({ path: `.env.${process.env.NODE_ENV}` })
   : require("dotenv").config();
 
-const { default: slugify } = require("slugify");
 const { isValidUrl, safeJsonParse } = require("../utils/http");
 const prisma = require("../utils/prisma");
 const { MetaGenerator } = require("../utils/boot/MetaGenerator");
@@ -1141,6 +1140,23 @@ const SystemSettings = {
 };
 
 /**
+ * Converts the name of a SQL connection to its database_id.
+ * Letters and digits of every script are kept, so names such as "销售" and
+ * "库存" do not both end up empty. Matches slugify in the SQL connection form.
+ * @param {string} name
+ * @returns {string}
+ */
+function slugifyConnectionName(name = "") {
+  return String(name)
+    .normalize("NFC")
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{M}\p{N}_\s-]/gu, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/**
  * Merges SQL connection updates from the frontend with existing backend connections.
  * Processes three types of actions: "remove", "update", and "add".
  *
@@ -1170,7 +1186,8 @@ function mergeConnections(existingConnections = [], updates = []) {
       }
       case "update": {
         if (!connectionString) continue;
-        const newId = slugify(database_id);
+        const newId = slugifyConnectionName(database_id);
+        if (!newId) continue;
 
         // Verify original connection exists
         if (!connectionsMap.has(originalDatabaseId)) {
@@ -1201,7 +1218,8 @@ function mergeConnections(existingConnections = [], updates = []) {
 
       case "add": {
         if (!connectionString) continue;
-        const slugifiedId = slugify(database_id);
+        const slugifiedId = slugifyConnectionName(database_id);
+        if (!slugifiedId) continue;
 
         // Skip if already exists
         if (connectionsMap.has(slugifiedId)) {
