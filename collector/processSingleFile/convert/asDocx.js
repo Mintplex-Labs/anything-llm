@@ -18,6 +18,35 @@ const preserveBreaks = transforms.run((run) => ({
   ),
 }));
 
+/**
+ * Raw text of a docx document. mammoth's raw text skips footnotes and endnotes,
+ * so each reference is written as [n] and the notes are listed after the body.
+ * @param {Object} document - the document from mammoth's docx reader
+ * @returns {string}
+ */
+function documentToText(document) {
+  const notes = [];
+  const numberNotes = transforms.run((run) => ({
+    ...run,
+    children: run.children.map((child) => {
+      if (child.type !== "noteReference") return child;
+      const note = document.notes.resolve(child);
+      if (!note) return child;
+      notes.push(note);
+      return { type: "text", value: `[${notes.length}]` };
+    }),
+  }));
+
+  const body = convertElementToRawText(preserveBreaks(numberNotes(document)));
+  const noteTexts = notes.map((note, i) => {
+    const text = convertElementToRawText(
+      preserveBreaks({ children: note.body })
+    );
+    return `[${i + 1}] ${text.trim()}\n\n`;
+  });
+  return body + noteTexts.join("");
+}
+
 async function asDocX({
   fullFilePath = "",
   filename = "",
@@ -28,7 +57,7 @@ async function asDocX({
   let content = "";
   try {
     const { value } = await readDocx(await openZip({ path: fullFilePath }));
-    content = convertElementToRawText(preserveBreaks(value));
+    content = documentToText(value);
   } catch (error) {
     console.error(`Could not parse docx file ${filename}`, error);
   }
