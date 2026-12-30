@@ -42,7 +42,7 @@ async function grepCommand(message, user = null) {
   // built-in name are not hijacked.
   for (let i = 0; i < availableCommands.length; i++) {
     const cmd = availableCommands[i];
-    const re = new RegExp(`^(${cmd})(?![a-z0-9_-])`, "i");
+    const re = new RegExp(`^(${cmd})(?![\\p{L}\\p{M}\\p{N}_-])`, "iu");
     if (re.test(message)) {
       return cmd;
     }
@@ -87,7 +87,10 @@ function expandPresetCommands(message, presets = []) {
     // Match the command when it starts the message or follows a space (`lead`),
     // and is not part of a longer command (e.g. don't match /weather in /weatherman).
     // `lead` is captured so we can keep the space when swapping in the prompt.
-    const regex = new RegExp(`(^|\\s)(${preset.command})(?![a-z0-9_-])`, "g");
+    const regex = new RegExp(
+      `(^|\\s)(${preset.command})(?![\\p{L}\\p{M}\\p{N}_-])`,
+      "gu"
+    );
     updatedMessage = updatedMessage.replace(
       regex,
       (_match, lead) => `${lead}${preset.prompt}`

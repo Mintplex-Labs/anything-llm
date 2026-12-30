@@ -1,4 +1,4 @@
-export const CMD_REGEX = /[^\p{L}\p{N}_-]/gu;
+export const CMD_REGEX = /[^\p{L}\p{M}\p{N}_-]/gu;
 
 // Built-in commands reserved for system use. A preset command cannot
 // exactly match one of these, but may extend one (eg: /reset-all is valid).

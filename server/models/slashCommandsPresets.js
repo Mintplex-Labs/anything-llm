@@ -1,6 +1,6 @@
 const { v4 } = require("uuid");
 const prisma = require("../utils/prisma");
-const CMD_REGEX = /[^\p{L}\p{N}_-]/gu;
+const CMD_REGEX = /[^\p{L}\p{M}\p{N}_-]/gu;
 
 const SlashCommandPresets = {
   formatCommand: function (command = "") {
