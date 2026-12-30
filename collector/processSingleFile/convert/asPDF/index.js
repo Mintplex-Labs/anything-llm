@@ -81,8 +81,8 @@ async function asPdf({
       success: false,
       reason:
         error.name === "PasswordException"
-          ? `${filename} is password protected. Remove the password and try again.`
-          : `${filename} could not be opened. The file may be damaged.`,
+          ? "This PDF is password protected."
+          : "This PDF could not be opened.",
       documents: [],
     };
   }
