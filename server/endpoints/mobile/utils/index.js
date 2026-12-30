@@ -186,6 +186,7 @@ async function handleMobileCommand(request, response) {
       user: user,
       sessionId: null,
       attachments: [],
+      userSlashCommands: true,
       reset: false,
     });
     // If thread was renamed emit event to the client via special `action` response.

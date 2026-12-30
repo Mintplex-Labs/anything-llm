@@ -156,6 +156,8 @@ describe("handleMobileCommand: stream-chat", () => {
         mode: "automatic",
         message: "hi",
         thread: null,
+        user: null,
+        userSlashCommands: true,
       })
     );
     expect(response.end).toHaveBeenCalled();
@@ -174,7 +176,11 @@ describe("handleMobileCommand: stream-chat", () => {
     expect(Workspace.get).not.toHaveBeenCalled();
     expect(Workspace.getWithUser).toHaveBeenCalledWith(user, { slug: "123" });
     expect(ApiChatHandler.streamChat).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: "query", user })
+      expect.objectContaining({
+        mode: "query",
+        user,
+        userSlashCommands: true,
+      })
     );
   });
 
