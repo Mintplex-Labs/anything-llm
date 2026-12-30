@@ -36,4 +36,16 @@ describe("toBoundedInt", () => {
   it("does not clamp the fallback", () => {
     expect(toBoundedInt("abc", 0, { min: 1 })).toBe(0);
   });
+
+  it("parses exponent notation as the full number, not a prefix", () => {
+    expect(toBoundedInt("1e3", 100)).toBe(1000);
+    expect(toBoundedInt("1e3", 100, { min: 1, max: 200 })).toBe(200);
+  });
+
+  it.each(["10abc", "1_000", [5]])(
+    "returns the fallback for partially numeric input %p",
+    (value) => {
+      expect(toBoundedInt(value, 100)).toBe(100);
+    }
+  );
 });

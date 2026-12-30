@@ -127,9 +127,9 @@ function toBoundedInt(
   fallback,
   { min = -Infinity, max = Infinity } = {}
 ) {
-  const parsed = Number.parseInt(value, 10);
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.min(max, Math.max(min, parsed));
+  const parsed = toValidNumber(value, null);
+  if (parsed === null) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(parsed)));
 }
 
 /**
