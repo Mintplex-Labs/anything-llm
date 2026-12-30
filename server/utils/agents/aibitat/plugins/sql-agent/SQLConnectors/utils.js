@@ -179,4 +179,25 @@ class ConnectionStringParser {
   }
 }
 
-module.exports = { ConnectionStringParser };
+/**
+ * Makes the column names of a query result unique, so that a row object can
+ * hold every column. The first column keeps its name and later ones get a
+ * number, eg: `sum, sum` becomes `sum, sum_2`.
+ * @param {string[]} names - The column names in query order
+ * @returns {string[]} The names in the same order, all different
+ */
+function uniqueColumnNames(names = []) {
+  const taken = new Set(names);
+  const used = new Set();
+  return names.map((name) => {
+    let unique = name;
+    for (let n = 2; used.has(unique); n++) {
+      const candidate = `${name}_${n}`;
+      if (!taken.has(candidate)) unique = candidate;
+    }
+    used.add(unique);
+    return unique;
+  });
+}
+
+module.exports = { ConnectionStringParser, uniqueColumnNames };
