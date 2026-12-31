@@ -5,6 +5,7 @@ const {
   validateCSVData,
   detectDelimiter,
   inferCellType,
+  cellNumberFormat,
   resolveDateFormat,
   resolveSheetName,
   applyBranding,
@@ -547,6 +548,73 @@ describe("inferCellType", () => {
   });
 });
 
+describe("cellNumberFormat", () => {
+  const formatOf = (text) => cellNumberFormat(text, inferCellType(text));
+
+  test.each([
+    ["$1,250.00", '"$"#,##0.00'],
+    ["€980.00", '"€"#,##0.00'],
+    ["£410.50", '"£"#,##0.00'],
+    ["¥1500", '"¥"#,##0'],
+    ["US$5", '"US$"#,##0'],
+    ["R$ 10.50", '"R$ "#,##0.00'],
+    ["80 €", '#,##0" €"'],
+    ["80.50€", '#,##0.00"€"'],
+    ["$0.0025", '"$"#,##0.0000'],
+  ])("keeps the currency and decimals of %j", (text, expected) => {
+    expect(formatOf(text)).toBe(expected);
+  });
+
+  test.each([
+    ["-$450.00", '"$"#,##0.00'],
+    ["$-450.00", '"$"#,##0.00'],
+    ["($450.00)", '"$"#,##0.00'],
+    ["−€80", '"€"#,##0'],
+    ["-80 €", '#,##0" €"'],
+    ["(80 €)", '#,##0" €"'],
+  ])("formats the negative amount %j like a positive one", (text, expected) => {
+    expect(formatOf(text)).toBe(expected);
+  });
+
+  test("formats dates and percentages", () => {
+    expect(formatOf("2024-03-01")).toBe("yyyy-mm-dd");
+    expect(formatOf("12.5%")).toBe("0.00%");
+  });
+
+  test.each([
+    "1250",
+    "1,234.56",
+    "-5",
+    "007",
+    "true",
+    "",
+    "Price in $",
+    "$1.2M",
+    "€1.234,56",
+    "$5 €",
+  ])("leaves %j in the General format", (text) => {
+    expect(formatOf(text)).toBeNull();
+  });
+
+  test("the saved workbook keeps each amount a number in its own currency", async () => {
+    const { workbook, worksheet } = sheetWith([["Amount"]]);
+    ["$1,250.00", "€980.00", "-£410.50"].forEach((text, i) => {
+      const cell = worksheet.getCell(i + 2, 1);
+      cell.value = inferCellType(text);
+      cell.numFmt = cellNumberFormat(text, cell.value);
+    });
+
+    const saved = new ExcelJS.Workbook();
+    await saved.xlsx.load(await workbook.xlsx.writeBuffer());
+    const cells = [2, 3, 4].map((row) => saved.worksheets[0].getCell(row, 1));
+    expect(cells.map((cell) => [cell.value, cell.numFmt])).toEqual([
+      [1250, '"$"#,##0.00'],
+      [980, '"€"#,##0.00'],
+      [-410.5, '"£"#,##0.00'],
+    ]);
+  });
+});
+
 describe("resolveDateFormat", () => {
   test("uses the sheet's format when it is a real one", () => {
     expect(
@@ -738,6 +806,19 @@ describe("autoFitColumns", () => {
     expect(worksheet.getColumn(1).width).toBe(14);
     expect(worksheet.getColumn(2).width).toBe(6);
     expect(worksheet.getColumn(3).width).toBe(20);
+  });
+});
+
+describe("autoFitColumns with currency amounts", () => {
+  test.each([
+    [1234567.5, '"$"#,##0.00', "$1,234,567.50"],
+    [-1234567.5, '#,##0.00" €"', "-1,234,567.50 €"],
+    [1234567.5, undefined, "1234567.5"],
+  ])("makes room for %d in the format %s", (value, numFmt, shown) => {
+    const { worksheet } = sheetWith([["Amount"], [value]]);
+    if (numFmt) worksheet.getCell("A2").numFmt = numFmt;
+    autoFitColumns(worksheet);
+    expect(worksheet.getColumn(1).width).toBe(shown.length + 2);
   });
 });
 
