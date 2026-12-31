@@ -36,6 +36,7 @@ function unitOfFormat(format = "") {
  * the parser only returns the number: 12.5% is 0.125 and € 980.00 is 980. The
  * number keeps every digit, also those the sheet rounds away.
  * @param {Object} sheet - The worksheet, changed in place
+ * @returns {void}
  */
 function addUnits(sheet) {
   for (const address in sheet) {
