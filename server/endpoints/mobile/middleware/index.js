@@ -3,52 +3,9 @@ const { SystemSettings } = require("../../../models/systemSettings");
 const { User } = require("../../../models/user");
 const { PERMISSIONS, userCan } = require("../../../utils/permissions");
 
-async function resolveMobileUser(
-  userId,
-  response,
-  {
-    missingIdError = "User not found.",
-    notFoundError = "User not found.",
-    suspendedError = "User is suspended.",
-    forbiddenError = "User does not have permission to use this device.",
-  } = {}
-) {
-  let numericUserId = null;
-  if (typeof userId === "number") {
-    numericUserId = userId;
-  } else if (typeof userId === "string" && /^[1-9]\d*$/.test(userId)) {
-    numericUserId = Number(userId);
-  }
-  if (
-    numericUserId === null ||
-    !Number.isSafeInteger(numericUserId) ||
-    numericUserId <= 0
-  ) {
-    response.status(400).json({ error: missingIdError });
-    return null;
-  }
-  const user = await User.get({ id: numericUserId });
-  if (!user) {
-    response.status(400).json({ error: notFoundError });
-    return null;
-  }
-  if (user.suspended) {
-    response.status(400).json({ error: suspendedError });
-    return null;
-  }
-  if (!userCan(user, PERMISSIONS.mobileManage)) {
-    response.status(403).json({ error: forbiddenError });
-    return null;
-  }
-  return user;
-}
-
 /**
- * Validates the device token from the request headers by checking if the
- * device exists and is approved, and sets `response.locals.multiUserMode`.
- * In multi-user mode, hydrates the associated user via `User.get`, fails
- * closed if the user is missing or suspended, and enforces
- * `PERMISSIONS.mobileManage`.
+ * Validates the device id from the request headers by checking if the device
+ * exists in the database and is approved.
  * @param {import("express").Request} request
  * @param {import("express").Response} response
  * @param {import("express").NextFunction} next
@@ -65,14 +22,19 @@ async function validDeviceToken(request, response, next) {
     if (!device.approved)
       return response.status(400).json({ error: "Device not approved" });
 
-    const multiUserMode = await SystemSettings.isMultiUserMode();
-    response.locals.multiUserMode = multiUserMode;
-
     // In multi-user mode every device acts as the user who paired it, and that
     // user must still exist, be active and be allowed to use mobile devices.
-    if (multiUserMode) {
-      const user = await resolveMobileUser(device.userId, response);
-      if (!user) return;
+    if (await SystemSettings.isMultiUserMode()) {
+      const user = device.userId
+        ? await User.get({ id: Number(device.userId) })
+        : null;
+      if (!user) return response.status(400).json({ error: "User not found." });
+      if (user.suspended)
+        return response.status(400).json({ error: "User is suspended." });
+      if (!userCan(user, PERMISSIONS.mobileManage))
+        return response
+          .status(403)
+          .json({ error: "User does not have permission to use this device." });
       response.locals.user = user;
     }
 
@@ -85,11 +47,9 @@ async function validDeviceToken(request, response, next) {
 }
 
 /**
- * Validates a temporary registration token that is passed in the request,
- * sets `response.locals.multiUserMode`, and (in multi-user mode) resolves the
- * associated user via `User.get`, checks suspension, and enforces
- * `PERMISSIONS.mobileManage`. Temporary token is consumed and cannot be used
- * again after this middleware is called.
+ * Validates a temporary registration token that is passed in the request
+ * and associates the user with the token (if valid). Temporary token is consumed
+ * and cannot be used again after this middleware is called.
  * @param {*} request
  * @param {*} response
  * @param {*} next
@@ -113,16 +73,21 @@ async function validRegistrationToken(request, response, next) {
     // associated exists, is not banned and then associate with locals so we can reuse it later.
     // If not in multi-user mode then simply having a valid token is enough.
     const multiUserMode = await SystemSettings.isMultiUserMode();
-    response.locals.multiUserMode = multiUserMode;
     if (multiUserMode) {
-      const user = await resolveMobileUser(tempTokenData.userId, response, {
-        missingIdError: "User id not found in registration token",
-        notFoundError: "User not found",
-        suspendedError: "User is suspended - cannot register device",
-        forbiddenError:
-          "User does not have permission to register a mobile device.",
-      });
-      if (!user) return;
+      if (!tempTokenData.userId)
+        return response
+          .status(400)
+          .json({ error: "User id not found in registration token" });
+      const user = await User.get({ id: Number(tempTokenData.userId) });
+      if (!user) return response.status(400).json({ error: "User not found" });
+      if (user.suspended)
+        return response
+          .status(400)
+          .json({ error: "User is suspended - cannot register device" });
+      if (!userCan(user, PERMISSIONS.mobileManage))
+        return response.status(403).json({
+          error: "User does not have permission to register a mobile device.",
+        });
       response.locals.user = user;
     }
 

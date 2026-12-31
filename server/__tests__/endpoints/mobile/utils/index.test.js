@@ -134,9 +134,9 @@ describe("handleMobileCommand: stream-chat", () => {
     expect(response.json).toHaveBeenCalledWith({ error: "Thread not found" });
   });
 
-  function streamResponse(user = null, multiUserMode = false) {
+  function streamResponse(user = null) {
     return {
-      locals: { user, multiUserMode },
+      locals: { user },
       status: jest.fn().mockReturnThis(),
       json: jest.fn().mockReturnThis(),
       setHeader: jest.fn(),
@@ -176,7 +176,7 @@ describe("handleMobileCommand: stream-chat", () => {
       ...workspace,
       chatMode: "query",
     });
-    const response = streamResponse(user, true);
+    const response = streamResponse(user);
 
     await streamChat({ workspaceSlug: 123, message: "hi" }, response);
 
@@ -224,7 +224,7 @@ describe("handleMobileCommand: stream-chat", () => {
       chatMode: "query",
     });
     User.canSendChat.mockResolvedValue(false);
-    const response = streamResponse(user, true);
+    const response = streamResponse(user);
 
     await streamChat({ workspaceSlug: "my-ws", message: "hi" }, response);
 
@@ -248,7 +248,7 @@ describe("handleMobileCommand: stream-chat", () => {
       chatMode: "query",
     });
     User.canSendChat.mockResolvedValue(true);
-    const response = streamResponse(user, true);
+    const response = streamResponse(user);
 
     await streamChat({ workspaceSlug: "my-ws", message: "hi" }, response);
 
@@ -260,7 +260,7 @@ describe("handleMobileCommand: stream-chat", () => {
 
   it("skips daily quota checks in single-user mode", async () => {
     Workspace.get.mockResolvedValue({ ...workspace, chatMode: "automatic" });
-    const response = streamResponse(null, false);
+    const response = streamResponse(null);
 
     await streamChat({ workspaceSlug: "my-ws", message: "hi" }, response);
 

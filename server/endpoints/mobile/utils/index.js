@@ -3,7 +3,7 @@ const { WorkspaceChats } = require("../../../models/workspaceChats");
 const { WorkspaceThread } = require("../../../models/workspaceThread");
 const { ApiChatHandler } = require("../../../utils/chats/apiChatHandler");
 const { writeResponseChunk } = require("../../../utils/helpers/chat/responses");
-const { reqBody, multiUserMode } = require("../../../utils/http");
+const { reqBody } = require("../../../utils/http");
 const prisma = require("../../../utils/prisma");
 const { getModelTag } = require("../../utils");
 const { MobileDevice } = require("../../../models/mobileDevice");
@@ -173,9 +173,9 @@ async function handleMobileCommand(request, response) {
     if (threadSlug && !thread)
       return response.status(404).json({ error: "Thread not found" });
 
-    if (multiUserMode(response) && !(await User.canSendChat(user))) {
+    if (user && !(await User.canSendChat(user))) {
       return response.status(429).json({
-        error: `You have met your maximum 24 hour chat quota of ${user?.dailyMessageLimit} chats. Try again later.`,
+        error: `You have met your maximum 24 hour chat quota of ${user.dailyMessageLimit} chats. Try again later.`,
       });
     }
 
