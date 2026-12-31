@@ -145,7 +145,7 @@ class TelegramBotService {
 
   /**
    * Process a single pending message from startup.
-   * Handles both commands and regular messages. Errors are logged, not thrown.
+   * Handles both commands and regular messages.
    * @param {object} ctx - Bot context from #createContext
    * @param {object} msg - Telegram message object
    * @returns {Promise<void>}
@@ -444,8 +444,6 @@ class TelegramBotService {
 
   #setupHandlers() {
     const ctx = this.#createContext();
-    // Telegram can refuse any reply (bot blocked, no right to write in a group),
-    // and an uncaught rejection here would stop the whole server.
     const logUpdateError = (error) =>
       this.#log("Failed to handle update:", error.message);
     const guard = async (msg, handler) => {
