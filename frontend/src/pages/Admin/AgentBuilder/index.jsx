@@ -12,6 +12,7 @@ import HeaderMenu from "./HeaderMenu";
 import paths from "@/utils/paths";
 import PublishEntityModal from "@/components/CommunityHub/PublishEntityModal";
 import { AvailableVariablesProvider } from "./useAvailableVariables";
+import { removeFlowVariable } from "./removeFlowVariable";
 
 const DEFAULT_BLOCKS = [
   {
@@ -268,28 +269,8 @@ export default function AgentBuilder() {
     </select>
   );
 
-  const deleteVariable = (variableName) => {
-    // Clean up references in other blocks
-    blocks.forEach((block) => {
-      if (block.type === BLOCK_TYPES.START) return;
-
-      let configUpdated = false;
-      const newConfig = { ...block.config };
-
-      // Check and clean responseVariable/resultVariable
-      if (newConfig.responseVariable === variableName) {
-        newConfig.responseVariable = "";
-        configUpdated = true;
-      }
-      if (newConfig.resultVariable === variableName) {
-        newConfig.resultVariable = "";
-        configUpdated = true;
-      }
-
-      if (configUpdated) {
-        updateBlockConfig(block.id, newConfig);
-      }
-    });
+  const deleteVariable = (index) => {
+    setBlocks((current) => removeFlowVariable(current, index));
   };
 
   const clearFlow = () => {

@@ -32,13 +32,6 @@ export default function StartNode({
   onConfigChange,
   onDeleteVariable,
 }) {
-  const handleDeleteVariable = (index, variableName) => {
-    // First clean up references, then delete the variable
-    onDeleteVariable(variableName);
-    const newVars = config.variables.filter((_, i) => i !== index);
-    onConfigChange({ variables: newVars });
-  };
-
   const updateVariable = (index, updates) => {
     const newVars = [...config.variables];
     newVars[index] = { ...newVars[index], ...updates };
@@ -138,7 +131,7 @@ export default function StartNode({
               </select>
               {config.variables.length > 1 && (
                 <button
-                  onClick={() => handleDeleteVariable(index, variable.name)}
+                  onClick={() => onDeleteVariable(index)}
                   className="p-2.5 rounded-lg border-none bg-theme-settings-input-bg text-theme-text-primary hover:text-red-500 hover:border-red-500/20 hover:bg-red-500/10 transition-colors duration-300"
                   title="Delete variable"
                 >
