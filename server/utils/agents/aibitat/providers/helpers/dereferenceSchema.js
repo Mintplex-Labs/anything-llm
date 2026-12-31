@@ -43,7 +43,23 @@ function dereferenceSchema(schema = {}) {
 
   // Keys of these maps are parameter names (which may be "definitions" or "$defs"),
   // not schema keywords, so every key is kept and only the values are walked.
-  const NAME_MAPS = new Set(["properties", "patternProperties"]);
+  const NAME_MAPS = new Set([
+    "properties",
+    "patternProperties",
+    "dependentSchemas",
+  ]);
+
+  // These keywords hold literal instance values, not schemas. Walking them
+  // would rewrite a value that happens to contain "$ref"/"$defs" keys (e.g.
+  // an enum of objects or an object default), so they are copied as-is.
+  const LITERAL_KEYS = new Set(["enum", "const", "default", "examples"]);
+  const cloneLiteral = (value) => {
+    try {
+      return structuredClone(value);
+    } catch {
+      return value;
+    }
+  };
   const walkNameMap = (map, seenRefs) =>
     map && typeof map === "object" && !Array.isArray(map)
       ? Object.fromEntries(
@@ -76,9 +92,11 @@ function dereferenceSchema(schema = {}) {
     const output = {};
     for (const [key, value] of Object.entries(node)) {
       if (key === "$defs" || key === "definitions") continue;
-      output[key] = NAME_MAPS.has(key)
-        ? walkNameMap(value, seenRefs)
-        : walk(value, seenRefs);
+      output[key] = LITERAL_KEYS.has(key)
+        ? cloneLiteral(value)
+        : NAME_MAPS.has(key)
+          ? walkNameMap(value, seenRefs)
+          : walk(value, seenRefs);
     }
     return output;
   };

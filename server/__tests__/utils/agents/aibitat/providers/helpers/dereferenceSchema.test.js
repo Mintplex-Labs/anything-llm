@@ -220,6 +220,49 @@ describe("dereferenceSchema", () => {
     });
   });
 
+  it("keeps literal enum/const/default/examples values untouched", () => {
+    const schema = {
+      type: "object",
+      properties: {
+        mode: {
+          type: "object",
+          enum: [{ $ref: "#/not-a-ref", $defs: { a: 1 } }],
+          default: { $defs: { b: 2 }, keep: 1 },
+          examples: [{ definitions: { c: 3 } }],
+        },
+        cfg: { const: { $ref: "literal" } },
+        target: { $ref: "#/$defs/Leaf" },
+      },
+      $defs: { Leaf: { type: "string" } },
+    };
+
+    expect(dereferenceSchema(schema)).toEqual({
+      type: "object",
+      properties: {
+        mode: {
+          type: "object",
+          enum: [{ $ref: "#/not-a-ref", $defs: { a: 1 } }],
+          default: { $defs: { b: 2 }, keep: 1 },
+          examples: [{ definitions: { c: 3 } }],
+        },
+        cfg: { const: { $ref: "literal" } },
+        target: { type: "string" },
+      },
+    });
+  });
+
+  it("keeps dependentSchemas entries named `definitions` or `$defs`", () => {
+    const schema = {
+      type: "object",
+      dependentSchemas: {
+        definitions: { required: ["term"] },
+        $defs: { required: ["other"] },
+      },
+    };
+
+    expect(dereferenceSchema(schema)).toEqual(schema);
+  });
+
   it("handles non-object inputs defensively", () => {
     expect(dereferenceSchema(null)).toBeNull();
     expect(dereferenceSchema(undefined)).toEqual({});
