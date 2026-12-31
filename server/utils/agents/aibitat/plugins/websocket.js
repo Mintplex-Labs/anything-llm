@@ -59,6 +59,29 @@ async function agentTurnRejectionMessage(userId = null, workspaceId = null) {
 }
 
 /**
+ * Enforces the same documents.attach permission on agent WebSocket
+ * follow-up attachments that the HTTP chat routes enforce via
+ * `allowedAttachments`. The WebSocket continuation path otherwise receives
+ * `data.attachments` unchecked. Single-user mode is unrestricted (matching
+ * the HTTP helper); in multi-user mode callers without the permission send
+ * no attachments.
+ * @param {number|null} userId - User id from the agent invocation.
+ * @param {Array} [attachments] - Attachments from the awaitingFeedback frame.
+ * @returns {Promise<Array>} The attachments the user is allowed to send.
+ */
+async function allowedSocketAttachments(userId = null, attachments = []) {
+  if (!Array.isArray(attachments) || attachments.length === 0) return [];
+
+  const { SystemSettings } = require("../../../../models/systemSettings");
+  if (!(await SystemSettings.isMultiUserMode())) return attachments;
+  if (!userId) return [];
+
+  const { User } = require("../../../../models/user");
+  const user = await User.get({ id: Number(userId) });
+  return userCan(user, PERMISSIONS.documentsAttach) ? attachments : [];
+}
+
+/**
  * Returns the timeout in ms for agent tool-call approval prompts.
  * Reads from `TOOL_CALL_APPROVAL_TIMEOUT_MS` env var; defaults to 120 000 ms (2 min).
  * @returns {number}
@@ -576,7 +599,11 @@ const websocket = {
           if (reasoningEffort !== undefined)
             await aibitat.updateReasoningEffort?.(reasoningEffort);
           await aibitat.reloadChatHistory?.();
-          await aibitat.continue(feedback, attachments);
+          const permittedAttachments = await allowedSocketAttachments(
+            userId,
+            attachments
+          );
+          await aibitat.continue(feedback, permittedAttachments);
         });
 
         /**
@@ -675,4 +702,5 @@ module.exports = {
   WEBSOCKET_BAIL_COMMANDS,
   notifySessionExited,
   toolApprovalTimeoutMs,
+  allowedSocketAttachments,
 };
