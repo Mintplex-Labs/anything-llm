@@ -138,6 +138,15 @@ async function fetchGitlabFile({
       content: null,
       reason: "Could not prepare GitLab repo for loading! Check URL or PAT.",
     };
+
+  // A stored branch that no longer exists fails the sync instead of reading the default branch.
+  if (branch && repo.branch !== branch)
+    return {
+      success: false,
+      content: null,
+      reason: `Branch "${branch}" no longer exists in this repository.`,
+    };
+
   console.log(
     `-- Working GitLab ${repo.author}/${repo.project}:${repo.branch} file:${sourceFilePath} --`
   );

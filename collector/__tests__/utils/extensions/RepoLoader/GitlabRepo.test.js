@@ -1348,6 +1348,48 @@ describe("fetchGitlabFile", () => {
       content: null,
     });
   });
+
+  test("fails instead of syncing from the default branch when the watched branch was deleted", async () => {
+    const fetchMock = mockGitlabApi({
+      branches: [{ name: "main" }],
+      defaultBranch: "main",
+      files: { "README.md": "default branch content" },
+    });
+
+    await expect(
+      realFetchGitlabFile({
+        repoUrl: "https://gitlab.example.com/acme/widgets",
+        branch: "deleted-branch",
+        sourceFilePath: "README.md",
+      })
+    ).resolves.toEqual({
+      success: false,
+      content: null,
+      reason: 'Branch "deleted-branch" no longer exists in this repository.',
+    });
+    expect(
+      requestedUrls(fetchMock).some((url) => url.includes("/repository/files/"))
+    ).toBe(false);
+  });
+
+  test("still uses the default branch when no branch was stored", async () => {
+    mockGitlabApi({
+      branches: [{ name: "main" }],
+      defaultBranch: "main",
+      files: { "README.md": "default branch content" },
+    });
+
+    await expect(
+      realFetchGitlabFile({
+        repoUrl: "https://gitlab.example.com/acme/widgets",
+        sourceFilePath: "README.md",
+      })
+    ).resolves.toEqual({
+      success: true,
+      reason: null,
+      content: "default branch content",
+    });
+  });
 });
 
 describe("issueToMarkdown", () => {
