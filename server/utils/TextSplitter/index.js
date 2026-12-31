@@ -196,13 +196,22 @@ class RecursiveSplitter {
     const {
       RecursiveCharacterTextSplitter,
     } = require("@langchain/textsplitters");
+
+    class UnicodeTextSplitter extends RecursiveCharacterTextSplitter {
+      splitOnSeparator(text, separator) {
+        // Keep surrogate pairs intact while merging chunks and trimming overlap.
+        if (separator === "") return Array.from(text);
+        return super.splitOnSeparator(text, separator);
+      }
+    }
+
     this.log(`Will split with`, {
       chunkSize,
       chunkOverlap,
       chunkHeader: chunkHeader ? `${chunkHeader?.slice(0, 50)}...` : null,
     });
     this.chunkHeader = chunkHeader;
-    this.engine = new RecursiveCharacterTextSplitter({
+    this.engine = new UnicodeTextSplitter({
       chunkSize,
       chunkOverlap,
     });

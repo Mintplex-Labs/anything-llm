@@ -12,6 +12,22 @@ describe("TextSplitter", () => {
     expect(chunks.length).toEqual(5);
   });
 
+  test("moves a whole surrogate pair to the next chunk when only one code unit fits", async () => {
+    const splitter = new TextSplitter({ chunkSize: 4, chunkOverlap: 0 });
+    const chunks = await splitter.splitText("甲乙丙𠮷丁戊");
+    expect(chunks).toEqual(["甲乙丙", "𠮷丁戊"]);
+  });
+
+  test("shortens the overlap when it would start inside a surrogate pair", async () => {
+    const splitter = new TextSplitter({
+      chunkSize: 5,
+      chunkOverlap: 2,
+      chunkPrefix: "passage: ",
+    });
+    const chunks = await splitter.splitText("甲乙😀丙丁戊己庚");
+    expect(chunks).toEqual(["passage: 甲乙😀丙", "passage: 丙丁戊己庚"]);
+  });
+
   test("applies chunk overlap of 20 characters on invalid chunkOverlap", async () => {
     const text = "This is a test text to be split into chunks".repeat(2);
     const textSplitter = new TextSplitter({
