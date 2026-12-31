@@ -72,12 +72,14 @@ let resolved = null;
 /**
  * The pool config for DATABASE_URL, resolved once per process. With `sslmode=prefer` (the default) this
  * connects once to find out whether the server accepts TLS, since node-postgres has no such fallback.
+ * @param {number} [connectTimeoutMs] - connection timeout if DATABASE_URL sets no `connect_timeout`.
  * @returns {Promise<{config: import("pg").PoolConfig, schema: string}>}
  */
-function postgresConfig() {
+function postgresConfig(connectTimeoutMs) {
   if (!resolved)
     resolved = (async () => {
       const { config, schema, sslmode } = parseDatabaseUrl();
+      if (connectTimeoutMs) config.connectionTimeoutMillis ??= connectTimeoutMs;
       if (sslmode !== "prefer") return { config, schema };
 
       const { Client } = require("pg");
