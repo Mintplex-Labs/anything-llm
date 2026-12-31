@@ -333,12 +333,13 @@ describe("AIbitat non-streaming final reply", () => {
     return { agent, streamEvents };
   }
 
-  test("sends the result once, before usage metrics, and stops calling the model", async () => {
+  test("sends the direct result once before metrics, then reports its chat ID", async () => {
     const { agent, streamEvents } = setup({
       complete: async () => ({
         functionCall: { name: "digest", arguments: {} },
       }),
     });
+    agent.registerChatId(42);
 
     await expect(agent.handleExecution([], [], null, 0, "turn")).resolves.toBe(
       "receipt"
@@ -354,6 +355,12 @@ describe("AIbitat non-streaming final reply", () => {
     const types = agent.socket.send.mock.calls.map(([, data]) => data?.type);
     expect(types.indexOf("fullTextResponse")).toBeLessThan(
       types.indexOf("usageMetrics")
+    );
+    expect(streamEvents("chatId")).toEqual([
+      ["reportStreamEvent", { type: "chatId", uuid: "turn", chatId: 42 }],
+    ]);
+    expect(types.indexOf("fullTextResponse")).toBeLessThan(
+      types.indexOf("chatId")
     );
     expect(agent.providerInstance.complete).toHaveBeenCalledTimes(1);
     expect(agent.skipHandleExecution).toBe(false);
