@@ -1,5 +1,5 @@
 /* eslint-env jest */
-const { ConnectionStringParser, uniqueColumnNames } = require("../../../utils/agents/aibitat/plugins/sql-agent/SQLConnectors/utils");
+const { ConnectionStringParser, uniqueColumnNames, rowsToObjects } = require("../../../utils/agents/aibitat/plugins/sql-agent/SQLConnectors/utils");
 
 describe("ConnectionStringParser", () => {
   describe("Basic Parsing", () => {
@@ -206,5 +206,42 @@ describe("uniqueColumnNames", () => {
   test("returns an empty list when there are no columns", () => {
     expect(uniqueColumnNames([])).toEqual([]);
     expect(uniqueColumnNames(undefined)).toEqual([]);
+  });
+});
+
+describe("rowsToObjects", () => {
+  test("keys each row by its column names", () => {
+    expect(
+      rowsToObjects(
+        [{ name: "id" }, { name: "name" }],
+        [
+          [1, "Acme"],
+          [2, "Globex"],
+        ]
+      )
+    ).toEqual([
+      { id: 1, name: "Acme" },
+      { id: 2, name: "Globex" },
+    ]);
+  });
+
+  test("keeps every column when two share a name", () => {
+    expect(
+      rowsToObjects(
+        [{ name: "id" }, { name: "name" }, { name: "id" }, { name: "name" }],
+        [[101, "Dana", 2, "Acme"]]
+      )
+    ).toEqual([{ id: 101, name: "Dana", id_2: 2, name_2: "Acme" }]);
+  });
+
+  test("keeps null values", () => {
+    expect(rowsToObjects([{ name: "note" }], [[null]])).toEqual([
+      { note: null },
+    ]);
+  });
+
+  test("returns an empty list when there are no rows", () => {
+    expect(rowsToObjects([{ name: "id" }], [])).toEqual([]);
+    expect(rowsToObjects(undefined, undefined)).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 const pgSql = require("pg");
-const { uniqueColumnNames } = require("./utils");
+const { rowsToObjects } = require("./utils");
 
 /**
  * Type OIDs that are parsed as another type.
@@ -51,17 +51,12 @@ class PostgresSQLConnector {
     const result = { rows: [], count: 0, error: null };
     try {
       if (!this.#connected) await this.connect();
-      // Read rows as arrays, since an object can only hold one of the columns
-      // that share a name, eg: SELECT SUM(amount), SUM(refunded).
       const query = await this._client.query({
         text: queryString,
         values: params,
         rowMode: "array",
       });
-      const columns = uniqueColumnNames(query.fields?.map(({ name }) => name));
-      result.rows = query.rows?.map((row) =>
-        Object.fromEntries(columns.map((column, i) => [column, row[i]]))
-      );
+      result.rows = rowsToObjects(query.fields, query.rows);
       result.count = query.rowCount;
     } catch (err) {
       console.log(this.className, err);

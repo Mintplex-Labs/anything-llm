@@ -200,4 +200,19 @@ function uniqueColumnNames(names = []) {
   });
 }
 
-module.exports = { ConnectionStringParser, uniqueColumnNames };
+/**
+ * Turns query rows read as arrays into objects keyed by column name. Reading
+ * rows as arrays keeps every column, and repeated names are numbered by
+ * `uniqueColumnNames`, so `SELECT c.name, r.name` gives `{ name, name_2 }`.
+ * @param {{ name: string }[]} fields - The result's columns, in query order
+ * @param {Array[]} rows - The rows, each an array of values in column order
+ * @returns {Object[]} One object per row
+ */
+function rowsToObjects(fields = [], rows = []) {
+  const columns = uniqueColumnNames(fields.map(({ name }) => name));
+  return rows.map((row) =>
+    Object.fromEntries(columns.map((column, i) => [column, row[i]]))
+  );
+}
+
+module.exports = { ConnectionStringParser, uniqueColumnNames, rowsToObjects };
