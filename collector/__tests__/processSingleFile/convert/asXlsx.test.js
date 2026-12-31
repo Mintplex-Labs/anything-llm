@@ -50,6 +50,14 @@ function writeBook(sheets) {
   return fullFilePath;
 }
 
+// A sheet whose cells were formatted (borders, fills) but never filled in keeps
+// its range, so it parses as rows of empty cells.
+const formattedBlankSheet = (name) => ({
+  name,
+  data: [],
+  options: { "!ref": "A1:C4" },
+});
+
 // Imports a one-cell workbook and returns the cell's text.
 async function importCell(v, z) {
   const cell = typeof v === "number" ? { t: "n", v, z } : { t: "s", v, z };
@@ -241,6 +249,54 @@ describe("asXlsx with parseOnly", () => {
     expect(writeToServerDocuments).not.toHaveBeenCalled();
     expect(trashFile).toHaveBeenCalledWith(fullFilePath);
   });
+
+  test("leaves out a sheet whose cells are formatted but empty", async () => {
+    const { success, documents } = await asXlsx({
+      fullFilePath: writeBook([
+        {
+          name: "Data",
+          data: [
+            ["name", "qty"],
+            ["apple", 3],
+          ],
+        },
+        formattedBlankSheet("Blank"),
+      ]),
+      filename: "book.xlsx",
+      options: { parseOnly: true },
+    });
+
+    expect(success).toBe(true);
+    expect(documents).toHaveLength(1);
+    expect(documents[0].title).toBe("book.xlsx (Sheet: Data)");
+    expect(documents[0].pageContent).toBe("\nSheet: Data\nname,qty\napple,3");
+  });
+
+  test("fails when every sheet only has formatted empty cells", async () => {
+    const result = await asXlsx({
+      fullFilePath: writeBook([formattedBlankSheet("Blank")]),
+      filename: "book.xlsx",
+      options: { parseOnly: true },
+    });
+
+    expect(result).toEqual({
+      success: false,
+      reason: "No valid sheets found in book.xlsx.",
+      documents: [],
+    });
+    expect(writeToServerDocuments).not.toHaveBeenCalled();
+  });
+
+  test("keeps a sheet whose only values are zero and false", async () => {
+    const { success, documents } = await asXlsx({
+      fullFilePath: writeBook([{ name: "S", data: [[0, false]] }]),
+      filename: "book.xlsx",
+      options: { parseOnly: true },
+    });
+
+    expect(success).toBe(true);
+    expect(documents[0].pageContent).toBe("\nSheet: S\n0,FALSE");
+  });
 });
 
 describe("asXlsx without parseOnly", () => {
@@ -324,6 +380,20 @@ describe("asXlsx without parseOnly", () => {
       reason: "No valid sheets found in book.xlsx.",
       documents: [],
     });
+  });
+
+  test("writes no document for a sheet whose cells are formatted but empty", async () => {
+    const result = await asXlsx({
+      fullFilePath: writeBook([
+        { name: "Sales", data: [["west"]] },
+        formattedBlankSheet("Blank"),
+      ]),
+      filename: "book.xlsx",
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.documents).toHaveLength(1);
+    expect(result.documents[0].title).toBe("book.xlsx - Sheet:Sales");
   });
 });
 
