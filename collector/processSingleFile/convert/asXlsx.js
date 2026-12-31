@@ -12,16 +12,16 @@ const { tokenizeString } = require("../../utils/tokenizer");
 const { default: slugify } = require("slugify");
 
 /**
- * Reads the unit an Excel number format shows next to a number.
+ * Reads the percent sign or currency an Excel number format shows.
  * @param {string} [format] - The number format, eg: `"$"#,##0.00` or `0.0%`
- * @returns {{percent?: boolean, currency?: string, after?: boolean}|null}
- * `after` is true for a currency behind the number. Null if there is no unit.
+ * @returns {{percent?: boolean, currency?: string, after?: boolean}|null} The
+ * unit, with `after` set when the currency follows the number, or null.
  */
 function unitOfFormat(format = "") {
   const shown = format
-    // `_x` is a gap as wide as x and `*x` repeats x, so `0.00_€` has no unit.
+    // `_x` pads with the width of x and `*x` repeats x; neither shows x.
     .replace(/\\(.)|[_*]./g, "$1")
-    // `[$€-407]` is a currency. `[$-409]` is only a locale and `[Red]` a color.
+    // Keep `[$€-407]` currency tags; drop other brackets (`[$-409]`, `[Red]`, `[>=1000]`).
     .replace(/\[(?!\$[^\]-])[^\]]*\]/g, "");
   if (shown.replace(/"[^"]*"/g, "").includes("%")) return { percent: true };
 
@@ -32,9 +32,9 @@ function unitOfFormat(format = "") {
 }
 
 /**
- * Writes the unit of percentages and amounts of money into their cells, since
- * the parser only returns the number: 12.5% is 0.125 and € 980.00 is 980. The
- * number keeps every digit, also those the sheet rounds away.
+ * Replaces percent and currency cells with text that includes the unit, since
+ * the parser returns only the raw number (12.5% is 0.125). Digits the sheet
+ * rounds away for display are kept.
  * @param {Object} sheet - The worksheet, changed in place
  * @returns {void}
  */
@@ -47,7 +47,7 @@ function addUnits(sheet) {
 
     const amount = Math.abs(cell.v);
     let text;
-    // Rounded to the digits Excel keeps, as 0.07 * 100 is 7.000000000000001.
+    // Excel keeps 15 significant digits; this avoids 0.07 * 100 = 7.000000000000001.
     if (unit.percent) text = `${Number((amount * 100).toPrecision(15))}%`;
     else if (unit.after) text = `${amount} ${unit.currency}`;
     else if (/\p{L}$/u.test(unit.currency)) text = `${unit.currency} ${amount}`;
@@ -99,8 +99,8 @@ async function asXlsx({
       rawNumbers: true,
       dateNF: "yyyy-mm-dd",
       cellNF: true,
-      // Called with each sheet before its rows are read. Returning nothing
-      // keeps the sheet's own range.
+      // node-xlsx calls this with each sheet before reading rows; returning
+      // undefined keeps the full range.
       range: (sheet) => addUnits(sheet),
     });
 

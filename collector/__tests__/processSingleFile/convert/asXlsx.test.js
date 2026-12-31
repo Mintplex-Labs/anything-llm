@@ -44,23 +44,13 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-/**
- * Writes a workbook to disk.
- * @param {{name: string, data: Array<Array<*>>}[]} sheets
- * @returns {string} The file path
- */
 function writeBook(sheets) {
   const fullFilePath = path.join(dir, "book.xlsx");
   fs.writeFileSync(fullFilePath, xlsx.build(sheets));
   return fullFilePath;
 }
 
-/**
- * Saves one cell with a number format and returns the text the import reads.
- * @param {string|number} v - The cell value
- * @param {string} z - The number format
- * @returns {Promise<string>}
- */
+// Imports a one-cell workbook and returns the cell's text.
 async function importCell(v, z) {
   const cell = typeof v === "number" ? { t: "n", v, z } : { t: "s", v, z };
   const { documents } = await asXlsx({
