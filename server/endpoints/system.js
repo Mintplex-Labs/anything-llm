@@ -885,9 +885,10 @@ function systemEndpoints(app) {
           if (fs.existsSync(oldPfpPath)) fs.unlinkSync(oldPfpPath);
         }
 
-        const { success, error } = await User.update(user.id, {
-          pfpFilename: uploadedFileName,
-        });
+        const { success, error } = await User.setPfpFilename(
+          user.id,
+          uploadedFileName
+        );
 
         return response.status(success ? 200 : 500).json({
           message: success
@@ -975,9 +976,7 @@ function systemEndpoints(app) {
           if (fs.existsSync(oldPfpPath)) fs.unlinkSync(oldPfpPath);
         }
 
-        const { success, error } = await User.update(user.id, {
-          pfpFilename: null,
-        });
+        const { success, error } = await User.setPfpFilename(user.id, null);
 
         return response.status(success ? 200 : 500).json({
           message: success
