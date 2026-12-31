@@ -37,6 +37,14 @@ async function executeLLMInstruction(config, context) {
       completion = await provider.complete([{ role: "user", content: input }]);
     }
 
+    // A truncated reply saved to a variable would silently feed a partial
+    // answer to later steps. Direct output and steps without a variable keep
+    // their current behavior.
+    if (provider.truncated && resultVariable && !config.directOutput)
+      throw new Error(
+        `LLM response was truncated at the output token limit; result was not saved to "${resultVariable}"`
+      );
+
     introspect(`Successfully received LLM response`);
     if (resultVariable) config.resultVariable = resultVariable;
     const { textResponse } = completion;
