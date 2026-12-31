@@ -227,9 +227,13 @@ async function openAiModels(apiKey = null) {
   const openai = new OpenAIApi({
     apiKey: apiKey || process.env.OPEN_AI_KEY,
   });
+  let listed = false;
   const allModels = await openai.models
     .list()
-    .then((results) => results.data)
+    .then((results) => {
+      listed = true;
+      return results.data;
+    })
     .catch((e) => {
       console.error(`OpenAI:listModels`, e.message);
       return [
@@ -314,7 +318,7 @@ async function openAiModels(apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if ((gpts.length > 0 || customModels.length > 0) && !!apiKey)
+  if (listed && (gpts.length > 0 || customModels.length > 0) && !!apiKey)
     process.env.OPEN_AI_KEY = apiKey;
   return { models: [...gpts, ...customModels], error: null };
 }
@@ -758,9 +762,13 @@ async function getMinimaxModels(_apiKey = null) {
     baseURL: "https://api.minimax.io/v1",
     apiKey,
   });
+  let listed = false;
   const models = await openai.models
     .list()
-    .then((results) => results.data)
+    .then((results) => {
+      listed = true;
+      return results.data;
+    })
     .then((models) =>
       models.map((model) => ({
         id: model.id,
@@ -810,7 +818,8 @@ async function getMinimaxModels(_apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.MINIMAX_API_KEY = apiKey;
+  if (listed && models.length > 0 && !!apiKey)
+    process.env.MINIMAX_API_KEY = apiKey;
   return { models, error: null };
 }
 
@@ -820,9 +829,13 @@ async function getDeepSeekModels(apiKey = null) {
     apiKey: apiKey || process.env.DEEPSEEK_API_KEY,
     baseURL: "https://api.deepseek.com/v1",
   });
+  let listed = false;
   const models = await openai.models
     .list()
-    .then((results) => results.data)
+    .then((results) => {
+      listed = true;
+      return results.data;
+    })
     .then((models) =>
       models.map((model) => ({
         id: model.id,
@@ -846,7 +859,8 @@ async function getDeepSeekModels(apiKey = null) {
       ];
     });
 
-  if (models.length > 0 && !!apiKey) process.env.DEEPSEEK_API_KEY = apiKey;
+  if (listed && models.length > 0 && !!apiKey)
+    process.env.DEEPSEEK_API_KEY = apiKey;
   return { models, error: null };
 }
 
@@ -874,9 +888,13 @@ async function getXAIModels(_apiKey = null) {
     baseURL: "https://api.x.ai/v1",
     apiKey,
   });
+  let listed = false;
   const models = await openai.models
     .list()
-    .then((results) => results.data)
+    .then((results) => {
+      listed = true;
+      return results.data;
+    })
     .catch((e) => {
       console.error(`XAI:listModels`, e.message);
       return [
@@ -890,7 +908,8 @@ async function getXAIModels(_apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.XAI_LLM_API_KEY = apiKey;
+  if (listed && models.length > 0 && !!apiKey)
+    process.env.XAI_LLM_API_KEY = apiKey;
   return { models, error: null };
 }
 
