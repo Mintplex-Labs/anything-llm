@@ -23,6 +23,8 @@ const CONNECT_TIMEOUT_MS = 5_000;
 /**
  * If the database can't be reached right now (network error, still starting up, no free connection slot).
  * Errors that waiting won't fix, such as a wrong password, are not included.
+ * @param {{code?: string, message?: string}} error - The error from connecting
+ * @returns {boolean} Whether retrying could succeed
  */
 function isUnreachable({ code, message }) {
   return (
@@ -35,6 +37,7 @@ function isUnreachable({ code, message }) {
 /**
  * Connects to the database, retrying for up to DATABASE_CONNECT_WAIT_MS while it can't be reached.
  * Without it, the first failed attempt throws.
+ * @returns {Promise<{db: import("pg").Client, schema: string}>} The connected client and its schema
  */
 async function connect() {
   // Required lazily so this file can be loaded for its export without DATABASE_URL set.
