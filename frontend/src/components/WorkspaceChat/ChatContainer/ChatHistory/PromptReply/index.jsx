@@ -1,8 +1,9 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Warning } from "@phosphor-icons/react";
 import renderMarkdown from "@/utils/chat/markdown";
 import DOMPurify from "@/utils/chat/purify";
+import useThrottledValue from "@/hooks/useThrottledValue";
 import Citations from "../Citation";
 import {
   THOUGHT_REGEX_CLOSE,
@@ -77,21 +78,27 @@ const PromptReply = ({ uuid, reply, pending, error, sources = [] }) => {
 };
 
 function RenderAssistantChatContent({ message }) {
+  // Rendering markdown gets slower as the reply grows, so do not repeat it for every token.
+  const latest = useThrottledValue(message);
+  const html = useMemo(() => renderReply(latest), [latest]);
+  if (!html) return null;
+
+  return (
+    <span
+      className="break-words flex flex-col gap-y-1"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
+function renderReply(message) {
   // Thought segments are rendered by the activity chain (buildMessages splits
   // them out) - this only renders the visible remainder of the reply.
   if (message.match(THOUGHT_REGEX_OPEN) && !message.match(THOUGHT_REGEX_CLOSE))
     return null;
   const msgToRender = message.replace(THOUGHT_REGEX_COMPLETE, "");
   if (!msgToRender.trim().length) return null;
-
-  return (
-    <span
-      className="break-words flex flex-col gap-y-1"
-      dangerouslySetInnerHTML={{
-        __html: DOMPurify.sanitize(renderMarkdown(msgToRender)),
-      }}
-    />
-  );
+  return DOMPurify.sanitize(renderMarkdown(msgToRender));
 }
 
 export default memo(PromptReply);

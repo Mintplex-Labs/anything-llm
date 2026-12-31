@@ -5,6 +5,7 @@ import { Brain } from "@phosphor-icons/react";
 import AgentAnimation from "@/media/animations/agent-animation.webm";
 import AgentStatic from "@/media/animations/agent-static.png";
 import { renderThoughtMarkdown } from "@/utils/chat/markdown";
+import useThrottledValue from "@/hooks/useThrottledValue";
 import { formatDuration } from "@/utils/numbers";
 import {
   THOUGHT_REGEX_CLOSE,
@@ -212,9 +213,10 @@ function ElapsedTime({ since }) {
 }
 
 const ThoughtNode = memo(function ThoughtNode({ content }) {
+  const latest = useThrottledValue(content);
   const html = useMemo(
-    () => DOMPurify.sanitize(renderThoughtMarkdown(stripThoughtTags(content))),
-    [content]
+    () => DOMPurify.sanitize(renderThoughtMarkdown(stripThoughtTags(latest))),
+    [latest]
   );
   return (
     <div className="break-words" dangerouslySetInnerHTML={{ __html: html }} />
