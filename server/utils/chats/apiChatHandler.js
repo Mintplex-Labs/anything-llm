@@ -187,9 +187,13 @@ async function chatSync({
     }
   }
 
-  // Process slash commands
-  // Since preset commands are not supported in API calls, we can just process the message here
-  const processedMessage = await grepAllSlashCommands(message);
+  // Process slash commands.
+  // When the call is attributed to a user, expand only that user's presets so
+  // another user's slash-command preset can never be expanded into this chat.
+  // Userless/legacy calls retain the global expansion behavior.
+  const processedMessage = user
+    ? await grepUserSlashCommands(message, user)
+    : await grepAllSlashCommands(message);
   message = processedMessage;
 
   // Document attachments are parsed to text up front so agent and normal chats
@@ -591,11 +595,15 @@ async function streamChat({
     }
   }
 
-  // Check for and process slash commands
-  // Since preset commands are not supported in API calls, we can just process the message here
-  message = userSlashCommands
-    ? await grepUserSlashCommands(message, user)
-    : await grepAllSlashCommands(message);
+  // Check for and process slash commands.
+  // An explicit userSlashCommands opt-in OR an attributed user scopes preset
+  // expansion to that user; the `user` fallback protects callers (mobile,
+  // developer-API threads, ...) that omit the explicit flag. Only userless
+  // calls use global presets.
+  message =
+    userSlashCommands || user
+      ? await grepUserSlashCommands(message, user)
+      : await grepAllSlashCommands(message);
 
   // Document attachments are parsed to text up front so agent and normal chats
   // both receive their contents as context, leaving only images as attachments.

@@ -40,6 +40,7 @@ jest.mock("../../../utils/chats/index", () => ({
   recentChatHistory: jest.fn(),
   fitChatMessages: jest.fn(),
   grepAllSlashCommands: jest.fn(async (message) => message),
+  grepUserSlashCommands: jest.fn(async (message) => message),
 }));
 jest.mock("../../../utils/helpers", () => ({
   getVectorDbClass: jest.fn(),
@@ -95,6 +96,8 @@ const {
   chatPrompt,
   recentChatHistory,
   fitChatMessages,
+  grepAllSlashCommands,
+  grepUserSlashCommands,
 } = require("../../../utils/chats/index");
 const { DocumentManager } = require("../../../utils/DocumentManager");
 const { capabilityCache } = require("../../../utils/helpers/reasoningEffort");
@@ -590,4 +593,63 @@ describe("ApiChatHandler reasoning effort", () => {
       );
     }
   );
+});
+
+describe("slash-command preset scoping", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    EphemeralAgentHandler.isAgentInvocation.mockResolvedValue(true);
+    WorkspaceChats.new.mockResolvedValue({ chat: { id: 123 } });
+    ephemeralMocks.waitForClose.mockResolvedValue(agentResult);
+    ephemeralMocks.streamAgentEvents.mockResolvedValue(agentResult);
+  });
+
+  test("chatSync expands only the attributed user's presets", async () => {
+    await ApiChatHandler.chatSync({
+      workspace,
+      message: "@agent summarize this",
+      mode: "chat",
+      user: { id: 2 },
+      thread: null,
+      sessionId: null,
+      attachments: [],
+    });
+    expect(grepUserSlashCommands).toHaveBeenCalledWith(
+      expect.any(String),
+      { id: 2 }
+    );
+    expect(grepAllSlashCommands).not.toHaveBeenCalled();
+  });
+
+  test("streamChat scopes to the attributed user even without userSlashCommands", async () => {
+    await ApiChatHandler.streamChat({
+      response: {},
+      workspace,
+      message: "@agent summarize this",
+      mode: "chat",
+      user: { id: 2 },
+      thread: null,
+      sessionId: null,
+      attachments: [],
+    });
+    expect(grepUserSlashCommands).toHaveBeenCalledWith(
+      expect.any(String),
+      { id: 2 }
+    );
+    expect(grepAllSlashCommands).not.toHaveBeenCalled();
+  });
+
+  test("userless calls retain global preset expansion", async () => {
+    await ApiChatHandler.chatSync({
+      workspace,
+      message: "@agent summarize this",
+      mode: "chat",
+      user: null,
+      thread: null,
+      sessionId: null,
+      attachments: [],
+    });
+    expect(grepAllSlashCommands).toHaveBeenCalled();
+    expect(grepUserSlashCommands).not.toHaveBeenCalled();
+  });
 });
