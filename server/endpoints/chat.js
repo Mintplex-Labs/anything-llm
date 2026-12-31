@@ -75,8 +75,7 @@ function chatEndpoints(app) {
             close: true,
             error: `You have met your maximum 24 hour chat quota of ${user.dailyMessageLimit} chats. Try again later.`,
           });
-          response.end();
-          return;
+          return response.end();
         }
 
         await streamChatWithWorkspace(
@@ -169,8 +168,7 @@ function chatEndpoints(app) {
             close: true,
             error: `You have met your maximum 24 hour chat quota of ${user.dailyMessageLimit} chats. Try again later.`,
           });
-          response.end();
-          return;
+          return response.end();
         }
 
         await streamChatWithWorkspace(
