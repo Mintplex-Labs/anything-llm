@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { fetchEventSource } from "@microsoft/fetch-event-source";
+import { fetchEventSource } from "fetch-sse-kit";
 import { API_BASE } from "@/utils/constants";
 import { baseHeaders, safeJsonParse } from "@/utils/request";
 import Workspace from "@/models/workspace";

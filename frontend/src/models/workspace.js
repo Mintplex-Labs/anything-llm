@@ -1,6 +1,6 @@
 import { API_BASE, fullApiUrl } from "@/utils/constants";
 import { baseHeaders, safeJsonParse } from "@/utils/request";
-import { fetchEventSource } from "@microsoft/fetch-event-source";
+import { fetchEventSource } from "fetch-sse-kit";
 import WorkspaceThread from "@/models/workspaceThread";
 import { v4 } from "uuid";
 import { ABORT_STREAM_EVENT } from "@/utils/chat";
