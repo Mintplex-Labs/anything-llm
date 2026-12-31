@@ -1739,7 +1739,7 @@ async function getGeminiImageModels(apiKey = null) {
       models: models
         .filter(
           (model) =>
-            /image/i.test(model.name) &&
+            /image|nano-banana/i.test(model.name) &&
             model.supportedGenerationMethods?.includes("generateContent")
         )
         .map((model) => {
