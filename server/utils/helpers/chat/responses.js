@@ -312,6 +312,13 @@ function formatClarifyingSurveyForPrompt(survey) {
   return `<clarifying_questions>\n${body}\n</clarifying_questions>`;
 }
 
+/**
+ * Append the saved clarifying-question surveys of a reply to its text, so the
+ * model sees what the user answered.
+ * @param {string} text - the assistant's reply
+ * @param {Object[]|undefined} surveys - the surveys saved on the chat record
+ * @returns {string} the reply, followed by one tagged block per survey
+ */
 function appendClarifyingQuestions(text, surveys) {
   if (!Array.isArray(surveys)) return text;
   const blocks = surveys
