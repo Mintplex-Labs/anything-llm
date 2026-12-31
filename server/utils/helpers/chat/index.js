@@ -85,7 +85,7 @@ function fillSourceWindow({
         filterIdentifiers.includes(sourceIdentifier(source)) == false && // source cannot be in current pins
         source.hasOwnProperty("score") && // source cannot have come from a pinned document that was previously pinned
         typeof source.text === "string" &&
-        source.text.trim().length > 0
+        source.text.trim().length > 0 // source has non-blank text we can use
       );
     });
 
