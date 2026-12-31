@@ -47,8 +47,7 @@ class OpenAiTTS {
    * @param {Object} options
    * @param {(pcm: Buffer) => void} options.onChunk - raw 24kHz 16-bit mono PCM
    * @param {AbortSignal} [options.signal] - stops the request when aborted
-   * @returns {Promise<void>} resolves once all of the audio has arrived; rejects
-   *   on a non-completed `response.done` status, abort, timeout, error, or premature close
+   * @returns {Promise<void>} resolves once all of the audio has arrived, rejects if the response did not complete
    */
   ttsStream(textInput, { onChunk, signal } = {}) {
     return new Promise((resolve, reject) => {
@@ -106,26 +105,17 @@ class OpenAiTTS {
           case "response.output_audio.delta":
             if (!settled) onChunk?.(Buffer.from(event.delta, "base64"));
             break;
-          case "response.done": {
-            if (settled) break;
-            const status = event.response?.status;
-            if (status !== "completed") {
-              const label =
-                typeof status === "string" && status ? status : "unknown";
+          case "response.done":
+            if (event.response?.status !== "completed") {
               this.#log(
-                `Response ended as ${label}`,
+                `Response ended as ${event.response?.status}`,
                 event.response?.status_details
               );
-              finish(
-                new Error(
-                  `Response ended as ${label} before the audio was done.`
-                )
-              );
+              finish(new Error(`Response ended as ${event.response?.status}.`));
               break;
             }
             finish();
             break;
-          }
           case "error":
             finish(new Error(event.error?.message ?? "Unknown error"));
             break;
