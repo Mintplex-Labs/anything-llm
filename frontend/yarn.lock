@@ -923,11 +923,6 @@
     lucide-react "^0.469.0"
     polished "^4.3.1"
 
-"@microsoft/fetch-event-source@^2.0.1":
-  version "2.0.1"
-  resolved "https://registry.yarnpkg.com/@microsoft/fetch-event-source/-/fetch-event-source-2.0.1.tgz#9ceecc94b49fbaa15666e38ae8587f64acce007d"
-  integrity sha512-W6CLUJ2eBMw3Rec70qrsEW0jOm/3twwJv21mrmj2yORiaVmVYGS4sSS5yUwvQc1ZlDLYGPnClVWmUUMagKNsfA==
-
 "@mintplex-labs/piper-tts-web@^1.0.5":
   version "1.0.5"
   resolved "https://registry.yarnpkg.com/@mintplex-labs/piper-tts-web/-/piper-tts-web-1.0.5.tgz#d7f831e73ebb64b5d2a412eb8f1fc27c68c3f742"
@@ -2499,6 +2494,11 @@ fastq@^1.6.0:
   integrity sha512-sRVD3lWVIXWg6By68ZN7vho9a1pQcN/WBFaAAsDDFzlJjvoGx0P8z7V1t72grFJfJhu3YPZBuu25f7Kaw2jN1w==
   dependencies:
     reusify "^1.0.4"
+
+fetch-sse-kit@^0.1.0:
+  version "0.1.0"
+  resolved "https://registry.yarnpkg.com/fetch-sse-kit/-/fetch-sse-kit-0.1.0.tgz#da1af48f8d934966f8f6e9514da63e3ec08107c8"
+  integrity sha512-UR9puhX5kiGAbS0pegDuVCDFM1ofY+3bnlqPJl2NMFdRXgzvrtVa5aBQUPSdWNNhDBuvhTLUuGhPnsaQZ12sAg==
 
 file-entry-cache@^8.0.0:
   version "8.0.0"

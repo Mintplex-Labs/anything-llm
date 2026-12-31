@@ -1,7 +1,7 @@
 import { ABORT_STREAM_EVENT } from "@/utils/chat";
 import { API_BASE } from "@/utils/constants";
 import { baseHeaders, safeJsonParse } from "@/utils/request";
-import { fetchEventSource } from "@microsoft/fetch-event-source";
+import { fetchEventSource } from "fetch-sse-kit";
 import { v4 } from "uuid";
 
 const WorkspaceThread = {
