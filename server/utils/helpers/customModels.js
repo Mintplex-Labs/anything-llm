@@ -222,15 +222,18 @@ async function getCustomModels(
   }
 }
 
-async function openAiModels(apiKey = null) {
+async function openAiModels(_apiKey = null) {
   const { OpenAI: OpenAIApi } = require("openai");
+  const providedKey = unmaskedSecret(_apiKey);
   const openai = new OpenAIApi({
-    apiKey: apiKey || process.env.OPEN_AI_KEY,
+    apiKey: providedKey || process.env.OPEN_AI_KEY,
   });
+  let fetchSucceeded = true;
   const allModels = await openai.models
     .list()
     .then((results) => results.data)
     .catch((e) => {
+      fetchSucceeded = false;
       console.error(`OpenAI:listModels`, e.message);
       return [
         {
@@ -314,8 +317,12 @@ async function openAiModels(apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if ((gpts.length > 0 || customModels.length > 0) && !!apiKey)
-    process.env.OPEN_AI_KEY = apiKey;
+  if (
+    fetchSucceeded &&
+    (gpts.length > 0 || customModels.length > 0) &&
+    providedKey
+  )
+    process.env.OPEN_AI_KEY = providedKey;
   return { models: [...gpts, ...customModels], error: null };
 }
 
@@ -366,10 +373,8 @@ async function openAiSttModels(apiKey = null) {
 }
 
 async function anthropicModels(_apiKey = null) {
-  const apiKey =
-    _apiKey === true
-      ? process.env.ANTHROPIC_API_KEY
-      : _apiKey || process.env.ANTHROPIC_API_KEY || null;
+  const providedKey = unmaskedSecret(_apiKey);
+  const apiKey = providedKey || process.env.ANTHROPIC_API_KEY || null;
   const AnthropicAI = require("@anthropic-ai/sdk");
   const anthropic = new AnthropicAI({ apiKey });
   const models = await anthropic.models
@@ -391,15 +396,17 @@ async function anthropicModels(_apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.ANTHROPIC_API_KEY = apiKey;
+  if (models.length > 0 && providedKey)
+    process.env.ANTHROPIC_API_KEY = providedKey;
   return { models, error: null };
 }
 
-async function localAIModels(basePath = null, apiKey = null) {
+async function localAIModels(basePath = null, _apiKey = null) {
   const { OpenAI: OpenAIApi } = require("openai");
+  const providedKey = unmaskedSecret(_apiKey);
   const openai = new OpenAIApi({
     baseURL: basePath || process.env.LOCAL_AI_BASE_PATH,
-    apiKey: apiKey || process.env.LOCAL_AI_API_KEY || null,
+    apiKey: providedKey || process.env.LOCAL_AI_API_KEY || null,
   });
   const models = await openai.models
     .list()
@@ -410,16 +417,15 @@ async function localAIModels(basePath = null, apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.LOCAL_AI_API_KEY = apiKey;
+  if (models.length > 0 && providedKey)
+    process.env.LOCAL_AI_API_KEY = providedKey;
   return { models, error: null };
 }
 
 async function getGroqAiModels(_apiKey = null) {
   const { OpenAI: OpenAIApi } = require("openai");
-  const apiKey =
-    _apiKey === true
-      ? process.env.GROQ_API_KEY
-      : _apiKey || process.env.GROQ_API_KEY || null;
+  const providedKey = unmaskedSecret(_apiKey);
+  const apiKey = providedKey || process.env.GROQ_API_KEY || null;
   const openai = new OpenAIApi({
     baseURL: "https://api.groq.com/openai/v1",
     apiKey,
@@ -437,16 +443,14 @@ async function getGroqAiModels(_apiKey = null) {
   );
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.GROQ_API_KEY = apiKey;
+  if (models.length > 0 && providedKey) process.env.GROQ_API_KEY = providedKey;
   return { models, error: null };
 }
 
 async function getGroqSTTModels(_apiKey = null) {
   const { OpenAI: OpenAIApi } = require("openai");
-  const apiKey =
-    _apiKey === true
-      ? process.env.STT_GROQ_API_KEY
-      : _apiKey || process.env.STT_GROQ_API_KEY || null;
+  const providedKey = unmaskedSecret(_apiKey);
+  const apiKey = providedKey || process.env.STT_GROQ_API_KEY || null;
 
   const openai = new OpenAIApi({
     baseURL: "https://api.groq.com/openai/v1",
@@ -463,15 +467,17 @@ async function getGroqSTTModels(_apiKey = null) {
   ).filter((model) => model.id.includes("whisper"));
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.STT_GROQ_API_KEY = apiKey;
+  if (models.length > 0 && providedKey)
+    process.env.STT_GROQ_API_KEY = providedKey;
   return { models, error: null };
 }
 
-async function liteLLMModels(basePath = null, apiKey = null) {
+async function liteLLMModels(basePath = null, _apiKey = null) {
   const { OpenAI: OpenAIApi } = require("openai");
+  const providedKey = unmaskedSecret(_apiKey);
   const openai = new OpenAIApi({
     baseURL: basePath || process.env.LITE_LLM_BASE_PATH,
-    apiKey: apiKey || process.env.LITE_LLM_API_KEY || null,
+    apiKey: providedKey || process.env.LITE_LLM_API_KEY || null,
   });
   const models = await openai.models
     .list()
@@ -482,7 +488,8 @@ async function liteLLMModels(basePath = null, apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.LITE_LLM_API_KEY = apiKey;
+  if (models.length > 0 && providedKey)
+    process.env.LITE_LLM_API_KEY = providedKey;
   return { models, error: null };
 }
 
@@ -549,7 +556,8 @@ async function ollamaAIModels(basePath = null, _authToken = null) {
     return { models: [], error: "Not a valid URL." };
   }
 
-  const authToken = _authToken || process.env.OLLAMA_AUTH_TOKEN || null;
+  const providedToken = unmaskedSecret(_authToken);
+  const authToken = providedToken || process.env.OLLAMA_AUTH_TOKEN || null;
   const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
   const models = await fetch(`${url}/api/tags`, { headers: headers })
     .then((res) => {
@@ -569,21 +577,19 @@ async function ollamaAIModels(basePath = null, _authToken = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!authToken)
-    process.env.OLLAMA_AUTH_TOKEN = authToken;
+  if (models.length > 0 && providedToken)
+    process.env.OLLAMA_AUTH_TOKEN = providedToken;
   return { models, error: null };
 }
 
 async function getTogetherAiModels(apiKey = null) {
-  const _apiKey =
-    apiKey === true
-      ? process.env.TOGETHER_AI_API_KEY
-      : apiKey || process.env.TOGETHER_AI_API_KEY || null;
+  const providedKey = unmaskedSecret(apiKey);
+  const _apiKey = providedKey || process.env.TOGETHER_AI_API_KEY || null;
   try {
     const { togetherAiModels } = require("../AiProviders/togetherAi");
     const models = await togetherAiModels(_apiKey);
-    if (models.length > 0 && !!_apiKey)
-      process.env.TOGETHER_AI_API_KEY = _apiKey;
+    if (models.length > 0 && providedKey)
+      process.env.TOGETHER_AI_API_KEY = providedKey;
     return { models, error: null };
   } catch (error) {
     console.error("Error in getTogetherAiModels:", error);
@@ -692,10 +698,11 @@ async function getAPIPieModels(apiKey = null) {
   return { models, error: null };
 }
 
-async function getMistralModels(apiKey = null) {
+async function getMistralModels(_apiKey = null) {
   const { OpenAI: OpenAIApi } = require("openai");
+  const providedKey = unmaskedSecret(_apiKey);
   const openai = new OpenAIApi({
-    apiKey: apiKey || process.env.MISTRAL_API_KEY || null,
+    apiKey: providedKey || process.env.MISTRAL_API_KEY || null,
     baseURL: "https://api.mistral.ai/v1",
   });
   const models = await openai.models
@@ -718,11 +725,14 @@ async function getMistralModels(apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.MISTRAL_API_KEY = apiKey;
+  if (models.length > 0 && providedKey)
+    process.env.MISTRAL_API_KEY = providedKey;
   return { models, error: null };
 }
 
-async function getElevenLabsModels(apiKey = null) {
+async function getElevenLabsModels(_apiKey = null) {
+  const providedKey = unmaskedSecret(_apiKey);
+  const apiKey = providedKey || process.env.TTS_ELEVEN_LABS_KEY || null;
   const models = (await ElevenLabsTTS.voices(apiKey)).map((model) => {
     return {
       id: model.voice_id,
@@ -744,20 +754,20 @@ async function getElevenLabsModels(apiKey = null) {
     };
   }
 
-  if (models.length > 0 && !!apiKey) process.env.TTS_ELEVEN_LABS_KEY = apiKey;
+  if (models.length > 0 && providedKey)
+    process.env.TTS_ELEVEN_LABS_KEY = providedKey;
   return { models, error: null };
 }
 
 async function getMinimaxModels(_apiKey = null) {
   const { OpenAI: OpenAIApi } = require("openai");
-  const apiKey =
-    _apiKey === true
-      ? process.env.MINIMAX_API_KEY
-      : _apiKey || process.env.MINIMAX_API_KEY || null;
+  const providedKey = unmaskedSecret(_apiKey);
+  const apiKey = providedKey || process.env.MINIMAX_API_KEY || null;
   const openai = new OpenAIApi({
     baseURL: "https://api.minimax.io/v1",
     apiKey,
   });
+  let fetchSucceeded = true;
   const models = await openai.models
     .list()
     .then((results) => results.data)
@@ -769,6 +779,7 @@ async function getMinimaxModels(_apiKey = null) {
       }))
     )
     .catch((e) => {
+      fetchSucceeded = false;
       console.error(`Minimax:listModels`, e.message);
       return [
         {
@@ -810,16 +821,19 @@ async function getMinimaxModels(_apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.MINIMAX_API_KEY = apiKey;
+  if (fetchSucceeded && models.length > 0 && providedKey)
+    process.env.MINIMAX_API_KEY = providedKey;
   return { models, error: null };
 }
 
-async function getDeepSeekModels(apiKey = null) {
+async function getDeepSeekModels(_apiKey = null) {
   const { OpenAI: OpenAIApi } = require("openai");
+  const providedKey = unmaskedSecret(_apiKey);
   const openai = new OpenAIApi({
-    apiKey: apiKey || process.env.DEEPSEEK_API_KEY,
+    apiKey: providedKey || process.env.DEEPSEEK_API_KEY,
     baseURL: "https://api.deepseek.com/v1",
   });
+  let fetchSucceeded = true;
   const models = await openai.models
     .list()
     .then((results) => results.data)
@@ -831,6 +845,7 @@ async function getDeepSeekModels(apiKey = null) {
       }))
     )
     .catch((e) => {
+      fetchSucceeded = false;
       console.error(`DeepSeek:listModels`, e.message);
       return [
         {
@@ -846,7 +861,8 @@ async function getDeepSeekModels(apiKey = null) {
       ];
     });
 
-  if (models.length > 0 && !!apiKey) process.env.DEEPSEEK_API_KEY = apiKey;
+  if (fetchSucceeded && models.length > 0 && providedKey)
+    process.env.DEEPSEEK_API_KEY = providedKey;
   return { models, error: null };
 }
 
@@ -866,18 +882,18 @@ async function getGiteeAIModels() {
 
 async function getXAIModels(_apiKey = null) {
   const { OpenAI: OpenAIApi } = require("openai");
-  const apiKey =
-    _apiKey === true
-      ? process.env.XAI_LLM_API_KEY
-      : _apiKey || process.env.XAI_LLM_API_KEY || null;
+  const providedKey = unmaskedSecret(_apiKey);
+  const apiKey = providedKey || process.env.XAI_LLM_API_KEY || null;
   const openai = new OpenAIApi({
     baseURL: "https://api.x.ai/v1",
     apiKey,
   });
+  let fetchSucceeded = true;
   const models = await openai.models
     .list()
     .then((results) => results.data)
     .catch((e) => {
+      fetchSucceeded = false;
       console.error(`XAI:listModels`, e.message);
       return [
         {
@@ -890,7 +906,8 @@ async function getXAIModels(_apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.XAI_LLM_API_KEY = apiKey;
+  if (fetchSucceeded && models.length > 0 && providedKey)
+    process.env.XAI_LLM_API_KEY = providedKey;
   return { models, error: null };
 }
 
@@ -926,13 +943,12 @@ async function getNvidiaNimModels(basePath = null) {
 }
 
 async function getGeminiModels(_apiKey = null) {
-  const apiKey =
-    _apiKey === true
-      ? process.env.GEMINI_API_KEY
-      : _apiKey || process.env.GEMINI_API_KEY || null;
+  const providedKey = unmaskedSecret(_apiKey);
+  const apiKey = providedKey || process.env.GEMINI_API_KEY || null;
   const models = await GeminiLLM.fetchModels(apiKey);
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.GEMINI_API_KEY = apiKey;
+  if (models.length > 0 && providedKey)
+    process.env.GEMINI_API_KEY = providedKey;
   return { models, error: null };
 }
 
@@ -955,10 +971,8 @@ function getNativeEmbedderModels() {
 }
 
 async function getMoonshotAiModels(_apiKey = null) {
-  const apiKey =
-    _apiKey === true
-      ? process.env.MOONSHOT_AI_API_KEY
-      : _apiKey || process.env.MOONSHOT_AI_API_KEY || null;
+  const providedKey = unmaskedSecret(_apiKey);
+  const apiKey = providedKey || process.env.MOONSHOT_AI_API_KEY || null;
 
   const { OpenAI: OpenAIApi } = require("openai");
   const openai = new OpenAIApi({
@@ -974,7 +988,8 @@ async function getMoonshotAiModels(_apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0) process.env.MOONSHOT_AI_API_KEY = apiKey;
+  if (models.length > 0 && providedKey)
+    process.env.MOONSHOT_AI_API_KEY = providedKey;
   return { models, error: null };
 }
 
@@ -1037,10 +1052,8 @@ async function getCohereModels(_apiKey = null, type = "chat") {
 
 async function getZAiModels(_apiKey = null) {
   const { OpenAI: OpenAIApi } = require("openai");
-  const apiKey =
-    _apiKey === true
-      ? process.env.ZAI_API_KEY
-      : _apiKey || process.env.ZAI_API_KEY || null;
+  const providedKey = unmaskedSecret(_apiKey);
+  const apiKey = providedKey || process.env.ZAI_API_KEY || null;
   const openai = new OpenAIApi({
     baseURL: "https://api.z.ai/api/paas/v4",
     apiKey,
@@ -1054,7 +1067,7 @@ async function getZAiModels(_apiKey = null) {
     });
 
   // Api Key was successful so lets save it for future uses
-  if (models.length > 0 && !!apiKey) process.env.ZAI_API_KEY = apiKey;
+  if (models.length > 0 && providedKey) process.env.ZAI_API_KEY = providedKey;
   return { models, error: null };
 }
 
@@ -1088,7 +1101,8 @@ async function llmmanModels(basePath = null, _authToken = null) {
     return { models: [], error: "Not a valid URL." };
   }
 
-  const authToken = _authToken || process.env.LLMMAN_AUTH_TOKEN || null;
+  const providedToken = unmaskedSecret(_authToken);
+  const authToken = providedToken || process.env.LLMMAN_AUTH_TOKEN || null;
   const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {};
   const models = await fetch(`${url}/api/tags`, { headers: headers })
     .then((res) => {
@@ -1102,8 +1116,8 @@ async function llmmanModels(basePath = null, _authToken = null) {
       return [];
     });
 
-  if (models.length > 0 && !!authToken)
-    process.env.LLMMAN_AUTH_TOKEN = authToken;
+  if (models.length > 0 && providedToken)
+    process.env.LLMMAN_AUTH_TOKEN = providedToken;
   return { models, error: null };
 }
 
@@ -1168,10 +1182,8 @@ async function getOMLXModels(basePath = null, _apiKey = null) {
  * @returns {Promise<{models: Array<{id: string, name: string, organization: string}>, error: string | null}>}
  */
 async function getDeepgramSTTModels(_apiKey = null) {
-  const apiKey =
-    _apiKey === true
-      ? process.env.STT_DEEPGRAM_API_KEY
-      : _apiKey || process.env.STT_DEEPGRAM_API_KEY || null;
+  const providedKey = unmaskedSecret(_apiKey);
+  const apiKey = providedKey || process.env.STT_DEEPGRAM_API_KEY || null;
   if (!apiKey)
     return { models: [], error: "No Deepgram API key was provided." };
 
@@ -1197,7 +1209,8 @@ async function getDeepgramSTTModels(_apiKey = null) {
 
     models = Array.from(models.values());
     // Api Key was successful so lets save it for future uses
-    if (models.length > 0 && _apiKey) process.env.STT_DEEPGRAM_API_KEY = apiKey;
+    if (models.length > 0 && providedKey)
+      process.env.STT_DEEPGRAM_API_KEY = providedKey;
     return { models, error: null };
   } catch (e) {
     console.error(`Deepgram:getDeepgramSTTModels`, e.message);
@@ -1335,12 +1348,13 @@ async function getCerebrasModels() {
   }
 }
 
-async function getGenericOpenAiModels(basePath = null, apiKey = null) {
+async function getGenericOpenAiModels(basePath = null, _apiKey = null) {
   try {
     const { OpenAI: OpenAIApi } = require("openai");
+    const providedKey = unmaskedSecret(_apiKey);
     const openai = new OpenAIApi({
       baseURL: basePath || process.env.GENERIC_OPEN_AI_BASE_PATH,
-      apiKey: apiKey || process.env.GENERIC_OPEN_AI_API_KEY || null,
+      apiKey: providedKey || process.env.GENERIC_OPEN_AI_API_KEY || null,
     });
     const models = await openai.models
       .list()
@@ -1357,8 +1371,8 @@ async function getGenericOpenAiModels(basePath = null, apiKey = null) {
         return [];
       });
 
-    if (models.length > 0 && !!apiKey)
-      process.env.GENERIC_OPEN_AI_API_KEY = apiKey;
+    if (models.length > 0 && providedKey)
+      process.env.GENERIC_OPEN_AI_API_KEY = providedKey;
     return { models, error: null };
   } catch (e) {
     console.error(`GenericOpenAI:getGenericOpenAiModels`, e.message);
@@ -1456,10 +1470,8 @@ async function getVertexModels() {
 
 async function getBedrockModels(_apiKey = null, options = {}) {
   try {
-    const apiKey =
-      _apiKey === true
-        ? process.env.AWS_BEDROCK_LLM_API_KEY
-        : _apiKey || process.env.AWS_BEDROCK_LLM_API_KEY || null;
+    const providedKey = unmaskedSecret(_apiKey);
+    const apiKey = providedKey || process.env.AWS_BEDROCK_LLM_API_KEY || null;
     const region =
       options?.region || process.env.AWS_BEDROCK_LLM_REGION || "us-west-2";
 
@@ -1479,6 +1491,7 @@ async function getBedrockModels(_apiKey = null, options = {}) {
     // The control plane accepts the same bearer key and lists them, so both
     // sources are merged. Only Anthropic profiles are listed since profile
     // IDs are only routable through the bedrock-runtime `/anthropic` path.
+    let catalogSucceeded = true;
     const catalogModels = await openai.models
       .list()
       .then((results) => results.data)
@@ -1490,15 +1503,23 @@ async function getBedrockModels(_apiKey = null, options = {}) {
         }))
       )
       .catch((e) => {
+        catalogSucceeded = false;
         console.error(`AWSBedrock:listModels`, e.message);
         return [];
       });
 
+    let profilesSucceeded = true;
     const profileModels = await fetch(
       `${controlPlaneHost(region)}/inference-profiles?maxResults=1000`,
       { headers: { Authorization: `Bearer ${apiKey}` } }
     )
-      .then((res) => (res.ok ? res.json() : { inferenceProfileSummaries: [] }))
+      .then((res) => {
+        if (!res.ok) {
+          profilesSucceeded = false;
+          return { inferenceProfileSummaries: [] };
+        }
+        return res.json();
+      })
       .then((data) =>
         (data.inferenceProfileSummaries ?? [])
           .filter(
@@ -1513,6 +1534,7 @@ async function getBedrockModels(_apiKey = null, options = {}) {
           }))
       )
       .catch((e) => {
+        profilesSucceeded = false;
         console.error(`AWSBedrock:listInferenceProfiles`, e.message);
         return [];
       });
@@ -1521,8 +1543,12 @@ async function getBedrockModels(_apiKey = null, options = {}) {
       a.name.localeCompare(b.name)
     );
 
-    if (models.length > 0 && !!apiKey)
-      process.env.AWS_BEDROCK_LLM_API_KEY = apiKey;
+    if (
+      (catalogSucceeded || profilesSucceeded) &&
+      models.length > 0 &&
+      providedKey
+    )
+      process.env.AWS_BEDROCK_LLM_API_KEY = providedKey;
     return { models, error: null };
   } catch (e) {
     console.error(`AWSBedrock:getBedrockModels`, e.message);
