@@ -19,6 +19,44 @@ const MAX_CACHED_CHARS = 4_000_000;
 let cachedChars = 0;
 
 /**
+ * Longest run of whitespace or of non-whitespace characters that is encoded
+ * in one piece. js-tiktoken merges a piece in time quadratic in its length, so
+ * a single unbroken run such as 16,000 repeated letters, spaces or punctuation
+ * marks would block the event loop for seconds. A split run still decodes to
+ * the same text. A split run of letters or digits counts the same; a long run
+ * of spaces or of one punctuation mark counts about one more token for every
+ * 32 characters.
+ */
+const MAX_RUN_CHARS = 32;
+const LONG_RUN = new RegExp(
+  `\\S{${MAX_RUN_CHARS + 1},}|\\s{${MAX_RUN_CHARS + 1},}`
+);
+const LONG_RUNS = new RegExp(LONG_RUN.source, "g");
+
+/**
+ * Splits text so that no long run is encoded in one piece. Joined together,
+ * the segments are the original text, and a cut never separates the two
+ * halves of a surrogate pair.
+ * @param {string} text
+ * @returns {Generator<string>}
+ */
+function* segmentsOf(text) {
+  let last = 0;
+  for (const { 0: run, index } of text.matchAll(LONG_RUNS)) {
+    if (index > last) yield text.slice(last, index);
+    for (let start = 0; start < run.length; ) {
+      let end = Math.min(start + MAX_RUN_CHARS, run.length);
+      const code = run.charCodeAt(end - 1);
+      if (end < run.length && code >= 0xd800 && code <= 0xdbff) end--;
+      yield run.slice(start, end);
+      start = end;
+    }
+    last = index + run.length;
+  }
+  if (last < text.length) yield text.slice(last);
+}
+
+/**
  * @class TokenManager
  *
  * @notice
@@ -65,7 +103,13 @@ class TokenManager {
    */
   tokensFromString(input = "") {
     try {
-      const tokens = this.encoder.encode(String(input), undefined, []);
+      const text = String(input);
+      if (!LONG_RUN.test(text)) return this.encoder.encode(text, undefined, []);
+
+      const tokens = [];
+      for (const segment of segmentsOf(text))
+        for (const token of this.encoder.encode(segment, undefined, []))
+          tokens.push(token);
       return tokens;
     } catch (e) {
       console.error(e);

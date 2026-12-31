@@ -1,4 +1,5 @@
 const pgSql = require("pg");
+const { rowsToObjects } = require("./utils");
 
 /**
  * Type OIDs that are parsed as another type.
@@ -50,8 +51,12 @@ class PostgresSQLConnector {
     const result = { rows: [], count: 0, error: null };
     try {
       if (!this.#connected) await this.connect();
-      const query = await this._client.query(queryString, params);
-      result.rows = query.rows;
+      const query = await this._client.query({
+        text: queryString,
+        values: params,
+        rowMode: "array",
+      });
+      result.rows = rowsToObjects(query.fields, query.rows);
       result.count = query.rowCount;
     } catch (err) {
       console.log(this.className, err);

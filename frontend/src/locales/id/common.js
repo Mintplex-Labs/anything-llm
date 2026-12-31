@@ -1735,6 +1735,7 @@ const TRANSLATIONS = {
     stt_transcription_failed: "Transkripsi gagal: {{error}}",
     send: "Kirim pesan prompt ke ruang kerja",
     tts_speak_message: "TTS Bacakan pesan",
+    pause_tts_speech_message: null,
     copy: "Salin",
     regenerate: "Regenerasi",
     regenerate_response: "Regenerasi respons",

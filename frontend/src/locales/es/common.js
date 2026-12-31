@@ -1497,6 +1497,7 @@ const TRANSLATIONS = {
     microphone: "Habla tu prompt.",
     send: "Enviar mensaje de prompt al espacio de trabajo",
     tts_speak_message: "Mensaje de voz TTS",
+    pause_tts_speech_message: "Pausa la lectura de voz del mensaje.",
     copy: "Copiar",
     regenerate: "Regenerar",
     regenerate_response: "Regenerar respuesta",
@@ -1854,7 +1855,7 @@ const TRANSLATIONS = {
       step1: {
         title: "Paso 1: Crea tu bot de Telegram.",
         description:
-          "Abra el bot @BotFather en Telegram, envíe /newbot al chat con <code>@BotFather, siga las instrucciones y copie el token de la API.",
+          "Abra el bot @BotFather en Telegram, envíe <code>/newbot</code> al chat con <code>@BotFather</code>, siga las instrucciones y copie el token de la API.",
         "open-botfather": "Iniciar BotFather",
         "instruction-1": "1. Abra el enlace o escanee el código QR.",
         "instruction-2":
@@ -2079,8 +2080,7 @@ const TRANSLATIONS = {
       "Los enrutadores de modelos le permiten definir reglas para dirigir automáticamente los mensajes de chat a diferentes proveedores y modelos de LLM, según las condiciones.",
     table: {
       name: "Nombre",
-      fallback:
-        "Plan de contingencia\nOpción alternativa\nSolución alternativa\nRecurso alternativo",
+      fallback: "Respaldo",
       rules: "Reglas",
       workspaces: "Espacios de trabajo",
     },

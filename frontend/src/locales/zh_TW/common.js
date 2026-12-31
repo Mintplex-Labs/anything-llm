@@ -59,7 +59,7 @@ const TRANSLATIONS = {
     no: "否",
     search: "搜尋",
     username_requirements:
-      "使用者名稱必須為64 個字元，以小寫字母開頭，且只能包含小寫字母、數字、底線、連字號和句點。",
+      "使用者名稱必須為 2-64 個字元，以小寫字母開頭，且只能包含小寫字母、數字、底線、連字號和句點。",
     on: "關於",
     none: "沒有",
     stopped: "停止",
@@ -189,7 +189,7 @@ const TRANSLATIONS = {
       query: {
         title: "查詢",
         description:
-          "將提供答案，但僅在確認文件內容時.<b>您需要使用 `@agent` 命令來使用工具。",
+          "將<b>僅</b>在找到文件內容時提供答案。<br />您需要使用 @agent 命令來使用工具。",
       },
       automatic: {
         description:
@@ -1213,6 +1213,7 @@ const TRANSLATIONS = {
     send: "將提示詞送到工作區",
     attachments_processing: "附件正在處理中，請稍後...",
     tts_speak_message: "朗讀訊息",
+    pause_tts_speech_message: "暫停朗讀訊息",
     copy: "複製",
     regenerate: "重新產生",
     regenerate_response: "重新產生回應",
@@ -1691,7 +1692,7 @@ const TRANSLATIONS = {
       step1: {
         title: "第一步：建立您的 Telegram 機器人",
         description:
-          '在 Telegram 中開啟 @BotFather，將 "<code>/newbot" 訊息發送至 <code>@BotFather</code>，按照指示操作，並複製 API 令牌。',
+          "在 Telegram 中開啟 @BotFather，將 <code>/newbot</code> 訊息發送至 <code>@BotFather</code>，按照指示操作，並複製 API 令牌。",
         "open-botfather": "開啟 BotFather",
         "instruction-1": "1. 點擊連結或掃描 QR 碼",
         "instruction-2":

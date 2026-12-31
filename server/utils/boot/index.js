@@ -9,6 +9,22 @@ const migrateWebBrowsingToDefault = require("./migrateWebBrowsingToDefault");
 const { PushNotifications } = require("../PushNotifications");
 const { TelegramBotService } = require("../telegramBot");
 
+/**
+ * Adds WebSocket routes to the app. A socket emits `error` when a client sends
+ * a frame that breaks the protocol, and an `error` event with no listener ends
+ * the process, so every accepted socket gets one that drops the connection.
+ * @param {import("express").Application} app
+ * @param {import("https").Server} [server] - the HTTPS server, when there is one
+ * @returns {{ app: import("express").Application, getWss: () => import("ws").Server }}
+ */
+function mountWebSockets(app, server) {
+  const wsInstance = require("@mintplex-labs/express-ws").default(app, server);
+  wsInstance.getWss().on("connection", (socket) => {
+    socket.on("error", () => socket.terminate());
+  });
+  return wsInstance;
+}
+
 // Testing SSL? You can make a self signed certificate and point the ENVs to that location
 // make a directory in server called 'sslcert' - cd into it
 // - openssl genrsa -aes256 -passout pass:gsahdg -out server.pass.key 4096
@@ -45,7 +61,7 @@ function bootSSL(app, port = 3001) {
       })
       .on("error", catchSigTerms);
 
-    require("@mintplex-labs/express-ws").default(app, server);
+    mountWebSockets(app, server);
     return { app, server };
   } catch (e) {
     console.error(
@@ -96,4 +112,5 @@ function catchSigTerms() {
 module.exports = {
   bootHTTP,
   bootSSL,
+  mountWebSockets,
 };

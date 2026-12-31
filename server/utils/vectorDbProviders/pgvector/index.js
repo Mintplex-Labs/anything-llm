@@ -24,6 +24,8 @@ class PGVector extends VectorDatabase {
   }
 
   connectionTimeout = 30_000;
+  // Rows written per INSERT, so a document does not need one round trip per chunk.
+  insertBatchSize = 100;
   // Possible for this to be a user-configurable option in the future.
   // Will require a handler per operator to ensure scores are normalized.
   operator = {
@@ -328,7 +330,7 @@ class PGVector extends VectorDatabase {
       const result = await connection.query(
         `SELECT COUNT(id) FROM "${PGVector.tableName()}"`
       );
-      return result.rows[0].count;
+      return Number(result.rows[0].count);
     } catch {
       return 0;
     } finally {
@@ -359,7 +361,7 @@ class PGVector extends VectorDatabase {
         `SELECT COUNT(id) FROM "${PGVector.tableName()}" WHERE namespace = $1`,
         [namespace]
       );
-      return result.rows[0].count;
+      return Number(result.rows[0].count);
     } catch {
       return 0;
     } finally {
@@ -447,12 +449,20 @@ class PGVector extends VectorDatabase {
     try {
       // Create a transaction of all inserts
       await connection.query(`BEGIN`);
-      for (const submission of submissions) {
-        const embedding = `[${submission.vector.map(Number).join(",")}]`; // stringify the vector for pgvector
-        const sanitizedMetadata = this.sanitizeForJsonb(submission.metadata);
+      for (const batch of toChunks(submissions, this.insertBatchSize)) {
+        const values = [namespace];
+        const rows = batch.map(({ id, vector, metadata }) => {
+          const embedding = `[${vector.map(Number).join(",")}]`; // stringify the vector for pgvector
+          const last = values.push(
+            id,
+            embedding,
+            this.sanitizeForJsonb(metadata)
+          );
+          return `($${last - 2}, $1, $${last - 1}, $${last})`;
+        });
         await connection.query(
-          `INSERT INTO "${PGVector.tableName()}" (id, namespace, embedding, metadata) VALUES ($1, $2, $3, $4)`,
-          [submission.id, namespace, embedding, sanitizedMetadata]
+          `INSERT INTO "${PGVector.tableName()}" (id, namespace, embedding, metadata) VALUES ${rows.join(", ")}`,
+          values
         );
       }
       this.logger(`Committing ${submissions.length} vectors to ${namespace}`);
@@ -497,7 +507,7 @@ class PGVector extends VectorDatabase {
       `SELECT COUNT(id) FROM "${PGVector.tableName()}" WHERE namespace = $1`,
       [namespace]
     );
-    return { name: namespace, vectorCount: result.rows[0].count };
+    return { name: namespace, vectorCount: Number(result.rows[0].count) };
   }
 
   /**
@@ -530,7 +540,7 @@ class PGVector extends VectorDatabase {
       `SELECT COUNT(id) FROM "${PGVector.tableName()}" WHERE namespace = $1 LIMIT 1`,
       [namespace]
     );
-    return result.rows[0].count > 0;
+    return Number(result.rows[0].count) > 0;
   }
 
   /**
@@ -695,18 +705,10 @@ class PGVector extends VectorDatabase {
       );
       if (vectorIds.length === 0) return;
 
-      try {
-        await connection.query(`BEGIN`);
-        for (const vectorId of vectorIds)
-          await connection.query(
-            `DELETE FROM "${PGVector.tableName()}" WHERE id = $1`,
-            [vectorId]
-          );
-        await connection.query(`COMMIT`);
-      } catch (err) {
-        await connection.query(`ROLLBACK`);
-        throw err;
-      }
+      await connection.query(
+        `DELETE FROM "${PGVector.tableName()}" WHERE id = ANY($1)`,
+        [vectorIds]
+      );
 
       this.logger(
         `Deleted ${vectorIds.length} vectors from namespace ${namespace}`

@@ -91,6 +91,41 @@ describe("grepCommand", () => {
     expect(await grepCommand("/reset-all")).toBe("clear every workspace");
   });
 
+  it("expands a non-ASCII preset that extends a built-in command name", async () => {
+    SlashCommandPresets.getUserPresets.mockResolvedValue([
+      preset("/reset总结", "summarize then reset"),
+    ]);
+    expect(await grepCommand("/reset总结")).toBe("summarize then reset");
+  });
+
+  describe("non-ASCII preset expansion", () => {
+    beforeEach(() => {
+      SlashCommandPresets.getUserPresets.mockResolvedValue([
+        preset("/总结", "summarize"),
+        preset("/总结报告", "summarize as a report"),
+        preset("/सारांश", "summarize in hindi"),
+      ]);
+    });
+
+    it("expands a non-ASCII command", async () => {
+      expect(await grepCommand("/总结 this")).toBe("summarize this");
+      expect(await grepCommand("ok /सारांश")).toBe("ok summarize in hindi");
+    });
+
+    it("does not expand a non-ASCII command inside a longer one", async () => {
+      expect(await grepCommand("/总结报告 this")).toBe(
+        "summarize as a report this"
+      );
+    });
+
+    it("does not expand a command followed by a combining mark", async () => {
+      SlashCommandPresets.getUserPresets.mockResolvedValue([
+        preset("/स", "short"),
+      ]);
+      expect(await grepCommand("/सा")).toBe("/सा");
+    });
+  });
+
   describe("preset expansion", () => {
     beforeEach(() => {
       SlashCommandPresets.getUserPresets.mockResolvedValue([

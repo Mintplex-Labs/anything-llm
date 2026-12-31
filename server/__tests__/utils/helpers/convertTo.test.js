@@ -1,5 +1,5 @@
 /* eslint-env jest */
-const { prepareChatsForExport } = require("../../../utils/helpers/chat/convertTo");
+const { prepareChatsForExport, exportChatsAsType } = require("../../../utils/helpers/chat/convertTo");
 
 // Mock the database models
 jest.mock("../../../models/workspaceChats");
@@ -121,6 +121,15 @@ describe("prepareChatsForExport", () => {
       username: chatExample.user.username,
       workspace: chatExample.workspace.name,
     }]);
+  });
+
+  test("should escape formulas in csv but not the placeholder of an unrated chat", async () => {
+    WorkspaceChats.whereWithData.mockResolvedValue([
+      { ...mockChat(), prompt: "--1+1", feedbackScore: null },
+    ]);
+    const { data } = await exportChatsAsType("csv", "workspace");
+    expect(data).toContain(`"'--1+1"`);
+    expect(data).toMatch(/,"--"$/);
   });
 
   test("should return prepared data in jsonAlpaca format for workspace chat type", async () => {

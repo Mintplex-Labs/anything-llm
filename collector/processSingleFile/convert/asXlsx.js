@@ -12,6 +12,51 @@ const { tokenizeString } = require("../../utils/tokenizer");
 const { default: slugify } = require("slugify");
 
 /**
+ * Reads the percent sign or currency an Excel number format shows.
+ * @param {string} [format] - The number format, eg: `"$"#,##0.00` or `0.0%`
+ * @returns {{percent?: boolean, currency?: string, after?: boolean}|null} The
+ * unit, with `after` set when the currency follows the number, or null.
+ */
+function unitOfFormat(format = "") {
+  const shown = format
+    // `_x` pads with the width of x and `*x` repeats x; neither shows x.
+    .replace(/\\(.)|[_*]./g, "$1")
+    // Keep `[$€-407]` currency tags; drop other brackets (`[$-409]`, `[Red]`, `[>=1000]`).
+    .replace(/\[(?!\$[^\]-])[^\]]*\]/g, "");
+  if (shown.replace(/"[^"]*"/g, "").includes("%")) return { percent: true };
+
+  const match = /\[\$([^\]-]+)[^\]]*\]|[A-Z]{0,3}\p{Sc}/u.exec(shown);
+  const currency = (match?.[1] ?? match?.[0])?.trim();
+  if (!currency) return null;
+  return { currency, after: match.index > shown.search(/[0#?]/) };
+}
+
+/**
+ * Replaces percent and currency cells with text that includes the unit, since
+ * the parser returns only the raw number (12.5% is 0.125). Digits the sheet
+ * rounds away for display are kept.
+ * @param {Object} sheet - The worksheet, changed in place
+ * @returns {void}
+ */
+function addUnits(sheet) {
+  for (const address in sheet) {
+    const cell = sheet[address];
+    if (cell?.t !== "n") continue;
+    const unit = unitOfFormat(cell.z);
+    if (!unit) continue;
+
+    const amount = Math.abs(cell.v);
+    let text;
+    // Excel keeps 15 significant digits; this avoids 0.07 * 100 = 7.000000000000001.
+    if (unit.percent) text = `${Number((amount * 100).toPrecision(15))}%`;
+    else if (unit.after) text = `${amount} ${unit.currency}`;
+    else if (/\p{L}$/u.test(unit.currency)) text = `${unit.currency} ${amount}`;
+    else text = `${unit.currency}${amount}`;
+    sheet[address] = { t: "s", v: cell.v < 0 ? `-${text}` : text };
+  }
+}
+
+/**
  * Renders a sheet's rows as RFC 4180 CSV. Fields containing a comma, double quote,
  * or line break are quoted, with embedded quotes doubled.
  * @param {Array<Array<string|number|null|undefined>>} data - Rows of cell values
@@ -53,6 +98,10 @@ async function asXlsx({
       raw: false,
       rawNumbers: true,
       dateNF: "yyyy-mm-dd",
+      cellNF: true,
+      // node-xlsx calls this with each sheet before reading rows; returning
+      // undefined keeps the full range.
+      range: (sheet) => addUnits(sheet),
     });
 
     if (options.parseOnly) {

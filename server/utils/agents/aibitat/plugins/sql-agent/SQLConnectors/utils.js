@@ -179,4 +179,40 @@ class ConnectionStringParser {
   }
 }
 
-module.exports = { ConnectionStringParser };
+/**
+ * Makes the column names of a query result unique, so that a row object can
+ * hold every column. The first column keeps its name and later ones get a
+ * number, eg: `sum, sum` becomes `sum, sum_2`.
+ * @param {string[]} names - The column names in query order
+ * @returns {string[]} The names in the same order, all different
+ */
+function uniqueColumnNames(names = []) {
+  const taken = new Set(names);
+  const used = new Set();
+  return names.map((name) => {
+    let unique = name;
+    for (let n = 2; used.has(unique); n++) {
+      const candidate = `${name}_${n}`;
+      if (!taken.has(candidate)) unique = candidate;
+    }
+    used.add(unique);
+    return unique;
+  });
+}
+
+/**
+ * Turns query rows read as arrays into objects keyed by column name. Reading
+ * rows as arrays keeps every column, and repeated names are numbered by
+ * `uniqueColumnNames`, so `SELECT c.name, r.name` gives `{ name, name_2 }`.
+ * @param {{ name: string }[]} fields - The result's columns, in query order
+ * @param {Array[]} rows - The rows, each an array of values in column order
+ * @returns {Object[]} One object per row
+ */
+function rowsToObjects(fields = [], rows = []) {
+  const columns = uniqueColumnNames(fields.map(({ name }) => name));
+  return rows.map((row) =>
+    Object.fromEntries(columns.map((column, i) => [column, row[i]]))
+  );
+}
+
+module.exports = { ConnectionStringParser, uniqueColumnNames, rowsToObjects };

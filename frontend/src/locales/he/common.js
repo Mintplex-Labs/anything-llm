@@ -1411,6 +1411,8 @@ const TRANSLATIONS = {
     microphone: "אמור את ההנחיה שלך.",
     send: "שלח הודעת הנחיה לסביבת העבודה",
     tts_speak_message: "הקרא הודעה (TTS)",
+    pause_tts_speech_message:
+      "השהייה של קריאת טקסט באמצעות תוכנת TTS (Text-to-Speech)",
     copy: "העתק",
     regenerate: "צור מחדש",
     regenerate_response: "צור תגובה מחדש",
@@ -1745,7 +1747,7 @@ const TRANSLATIONS = {
       step1: {
         title: "שלב 1: צרו את הבוט שלכם ב-Telegram",
         description:
-          "פתח את <code> ב-Telegram, שלח </code> לכתובת <code>@BotFather, עקוב אחר ההוראות, והעתק את מזהה ה-API.",
+          "פתח את @BotFather ב-Telegram, שלח <code>/newbot</code> לכתובת <code>@BotFather</code>, עקוב אחר ההוראות, והעתק את מזהה ה-API.",
         "open-botfather": "פתוח את BotFather",
         "instruction-1": "1. פתחו את הקישור או סרקו את קוד ה-QR",
         "instruction-2":

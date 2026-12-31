@@ -1587,7 +1587,7 @@ const TRANSLATIONS = {
     directory: {
       "my-documents": "मेरे दस्तावेज़",
       "new-folder": "नया फ़ोल्डर",
-      "total-documents_one": "{{count}}",
+      "total-documents_one": "{{count}} दस्तावेज़",
       "total-documents_other": "{{count}} दस्तावेज़",
       "search-document": "दस्तावेज़ खोजें",
       "no-documents": "कोई दस्तावेज़ उपलब्ध नहीं हैं।",
@@ -1722,6 +1722,7 @@ const TRANSLATIONS = {
     stt_transcription_failed: "ट्रांसक्रिप्शन विफल: {{error}}",
     send: "वर्कस्पेस में प्रॉम्प्ट संदेश भेजें",
     tts_speak_message: "TTS से संदेश सुनाएँ",
+    pause_tts_speech_message: null,
     copy: "कॉपी करें",
     regenerate: "फिर से बनाएँ",
     regenerate_response: "प्रतिक्रिया फिर से बनाएँ",
