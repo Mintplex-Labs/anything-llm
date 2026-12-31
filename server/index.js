@@ -74,17 +74,24 @@ app.use("/api/embed", [
   bodyParser.json({ limit: EMBED_BODY_LIMIT }),
   bodyParser.urlencoded({ limit: EMBED_BODY_LIMIT, extended: true }),
 ]);
-app.use(bodyParser.text({ limit: FILE_LIMIT }));
-app.use(bodyParser.json({ limit: FILE_LIMIT }));
+// Request bodies sent with a Content-Encoding (gzip, deflate) are refused instead of
+// decompressed, so the size limit always applies to the bytes actually received.
+app.use(bodyParser.text({ limit: FILE_LIMIT, inflate: false }));
+app.use(bodyParser.json({ limit: FILE_LIMIT, inflate: false }));
 app.use(
   bodyParser.urlencoded({
     limit: FILE_LIMIT,
     extended: true,
+    inflate: false,
   })
 );
 app.use((err, request, response, next) => {
   if (err?.type === "entity.too.large")
     return response.status(413).json({ error: "Request payload too large." });
+  if (err?.type === "encoding.unsupported")
+    return response
+      .status(415)
+      .json({ error: "Compressed request bodies are not supported." });
   if (err instanceof SyntaxError && "body" in err)
     return response.status(400).json({ error: "Malformed request body." });
   if (err) return response.status(400).json({ error: "Invalid request body." });
