@@ -1,5 +1,5 @@
 const mysql = require("mysql2/promise");
-const { ConnectionStringParser } = require("./utils");
+const { ConnectionStringParser, uniqueColumnNames } = require("./utils");
 
 class MySQLConnector {
   #connected = false;
@@ -43,12 +43,21 @@ class MySQLConnector {
     const result = { rows: [], count: 0, error: null };
     try {
       if (!this.#connected) await this.connect();
-      const [query] =
+      // Read rows as arrays, since an object can only hold one of the columns
+      // that share a name, eg: SELECT c.name, r.name.
+      const query = { sql: queryString, rowsAsArray: true };
+      const [rows, fields] =
         params.length > 0
-          ? await this._client.execute(queryString, params)
-          : await this._client.query(queryString);
-      result.rows = query;
-      result.count = query?.length;
+          ? await this._client.execute(query, params)
+          : await this._client.query(query);
+      // A statement that returns no rows has no fields either.
+      const columns = uniqueColumnNames(fields?.map(({ name }) => name));
+      result.rows = fields
+        ? rows.map((row) =>
+            Object.fromEntries(columns.map((column, i) => [column, row[i]]))
+          )
+        : rows;
+      result.count = rows?.length;
     } catch (err) {
       console.log(this.className, err);
       result.error = err.message;
