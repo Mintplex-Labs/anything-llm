@@ -3,6 +3,7 @@ const {
   PuppeteerWebBaseLoader,
 } = require("../../../utils/puppeteer/PuppeteerWebBaseLoader");
 const { PuppeteerLoader } = require("../../../utils/puppeteer");
+const RuntimeSettings = require("../../../utils/runtimeSettings");
 
 const URL = "https://example.com";
 
@@ -120,6 +121,31 @@ describe("PuppeteerLoader", () => {
         timeout: 180000,
         waitUntil: "networkidle2",
       });
+    });
+
+    it("limits navigation and browser calls by the page load timeout", async () => {
+      const runtimeSettings = new RuntimeSettings();
+      runtimeSettings.set("pageLoadTimeout", 5000);
+      try {
+        const browser = mockBrowser();
+        const launch = mockLaunch(browser, mockBrowser());
+
+        await scrape();
+        expect(launch).toHaveBeenLastCalledWith(
+          expect.objectContaining({ protocolTimeout: 5000 })
+        );
+        expect(browser.page.goto).toHaveBeenCalledWith(
+          URL,
+          expect.objectContaining({ timeout: 5000 })
+        );
+
+        await scrape({ launchOptions: { protocolTimeout: 60000 } });
+        expect(launch).toHaveBeenLastCalledWith(
+          expect.objectContaining({ protocolTimeout: 60000 })
+        );
+      } finally {
+        delete runtimeSettings.settings.pageLoadTimeout;
+      }
     });
 
     it("sets custom headers before navigating", async () => {
