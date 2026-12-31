@@ -142,6 +142,64 @@ describe("FlowExecutor: replaceVariables", () => {
     expect(replaced.body).toBe(`Plan: ${executor.variables.plan}`);
   });
 
+  describe("urls", () => {
+    const urlFor = (url, variables) => {
+      const flow = new FlowExecutor();
+      flow.variables = variables;
+      return flow.replaceVariables({ url }).url;
+    };
+    const deals = "https://crm.test/deals?year=2026&company=${company}&stage=won";
+
+    it.each(["AT&T", "Team #1", "A+ Plumbing", "50% off & more", "a=b", "Müller"])(
+      "sends %s as the whole value of a query parameter",
+      (company) => {
+        const { searchParams } = new URL(urlFor(deals, { company }));
+        expect([...searchParams]).toEqual([
+          ["year", "2026"],
+          ["company", company],
+          ["stage", "won"],
+        ]);
+      }
+    );
+
+    it("encodes a variable that is only part of a value", () => {
+      const url = urlFor("${base}?${key}=name:${company}", {
+        base: "https://crm.test/deals",
+        key: "q",
+        company: "AT&T",
+      });
+      expect(new URL(url).searchParams.get("q")).toBe("name:AT&T");
+    });
+
+    it("does not encode a value twice", () => {
+      expect(urlFor(deals, { company: "AT%26T" })).toBe(
+        "https://crm.test/deals?year=2026&company=AT%26T&stage=won"
+      );
+    });
+
+    it("uses variables outside of query values as they are", () => {
+      const variables = {
+        link: "https://crm.test/deals?stage=won&year=2026",
+        path: "v1/deals",
+        query: "stage=won&year=2026",
+      };
+      expect(urlFor("${link}", variables)).toBe(variables.link);
+      expect(urlFor("https://crm.test/${path}?${query}", variables)).toBe(
+        "https://crm.test/v1/deals?stage=won&year=2026"
+      );
+      expect(urlFor("https://crm.test/a?b=1&${query}", variables)).toBe(
+        "https://crm.test/a?b=1&stage=won&year=2026"
+      );
+      expect(urlFor("https://crm.test/a?b=1#${query}", variables)).toBe(
+        "https://crm.test/a?b=1#stage=won&year=2026"
+      );
+    });
+
+    it("leaves unknown variables untouched", () => {
+      expect(urlFor(deals, { other: 1 })).toBe(deals);
+    });
+  });
+
   describe("json bodies", () => {
     it("escapes values embedded inside string literals", () => {
       const replaced = executor.replaceVariables({

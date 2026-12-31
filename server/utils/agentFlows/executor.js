@@ -25,6 +25,18 @@ function isInsideJsonString(text, position) {
   return inString;
 }
 
+/**
+ * URL-encodes a query parameter value. A value that is already encoded is returned as is.
+ * @param {string} value
+ * @returns {string}
+ */
+function encodeQueryValue(value) {
+  const isEncoded =
+    /%[0-9a-f]{2}/i.test(value) &&
+    /^(?:[\w.!~*'()+-]|%[0-9a-f]{2})*$/i.test(value);
+  return isEncoded ? value : encodeURIComponent(value);
+}
+
 class FlowExecutor {
   constructor() {
     this.variables = {};
@@ -179,7 +191,26 @@ class FlowExecutor {
     const replaced = deepReplace(config);
     if (config?.bodyType === "json" && typeof config.body === "string")
       replaced.body = this.replaceJsonBodyVariables(config.body);
+    if (typeof config?.url === "string")
+      replaced.url = this.replaceUrlVariables(config.url);
     return replaced;
+  }
+
+  /**
+   * Replaces variables in a URL template.
+   * A ${var} in the value of a query parameter (eg: ?company=${company}) is URL-encoded
+   * so a & or # in the value does not cut it short or change the other parameters.
+   * Anywhere else (eg: a whole URL, a path, or a full query string) it is used as is.
+   * @param {string} url - The URL template
+   * @returns {string} The URL with variables replaced
+   */
+  replaceUrlVariables(url) {
+    return url.replace(/\${([^}]+)}/g, (match, varName, offset) => {
+      const value = this.getValueFromPath(this.variables, varName);
+      if (value === undefined) return match;
+      const inQueryValue = /[?&][^=&#]*=[^&#]*$/.test(url.slice(0, offset));
+      return inQueryValue ? encodeQueryValue(String(value)) : value;
+    });
   }
 
   /**
