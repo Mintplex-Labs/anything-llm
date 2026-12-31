@@ -1365,8 +1365,7 @@ describe("fetchGitlabFile", () => {
     ).resolves.toEqual({
       success: false,
       content: null,
-      reason:
-        'Branch "deleted-branch" no longer exists in this repository, so the file was not synced from "main" instead.',
+      reason: 'Branch "deleted-branch" no longer exists in this repository.',
     });
     expect(
       requestedUrls(fetchMock).some((url) => url.includes("/repository/files/"))

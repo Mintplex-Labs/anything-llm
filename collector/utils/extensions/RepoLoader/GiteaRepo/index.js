@@ -115,16 +115,12 @@ async function fetchGiteaFile({
       reason: "Could not prepare Gitea repo for loading! Check URL or PAT.",
     };
 
-  // Resync passes the branch the document was imported from. If that branch
-  // no longer exists, init() falls back to the default branch - fetching from
-  // it would silently replace the watched document with another branch's
-  // content, so fail instead and leave the last imported content in place.
-  // An omitted branch (legacy chunk sources) keeps the default assignment.
+  // A stored branch that no longer exists fails the sync instead of reading the default branch.
   if (branch && repo.branch !== branch)
     return {
       success: false,
       content: null,
-      reason: `Branch "${branch}" no longer exists in this repository, so the file was not synced from "${repo.branch}" instead.`,
+      reason: `Branch "${branch}" no longer exists in this repository.`,
     };
 
   console.log(
