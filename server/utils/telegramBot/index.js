@@ -145,22 +145,28 @@ class TelegramBotService {
 
   /**
    * Process a single pending message from startup.
-   * Handles both commands and regular messages.
+   * Handles both commands and regular messages. Errors are logged, not thrown.
+   * @param {object} ctx - Bot context from #createContext
+   * @param {object} msg - Telegram message object
+   * @returns {Promise<void>}
    */
-  #processPendingMessage(ctx, msg) {
+  async #processPendingMessage(ctx, msg) {
     const text = msg.text || "";
+    try {
+      const command = BOT_COMMANDS.find((c) =>
+        commandPattern(c.command).test(text)
+      );
+      if (command) {
+        const handler = command.initHandler();
+        await handler(ctx, msg.chat.id, text);
+        return;
+      }
 
-    const command = BOT_COMMANDS.find((c) =>
-      commandPattern(c.command).test(text)
-    );
-    if (command) {
-      const handler = command.initHandler();
-      handler(ctx, msg.chat.id, text);
-      return;
+      // Everything else, including slash command presets, goes to the chat.
+      await this.#handleMessage(ctx, msg);
+    } catch (error) {
+      this.#log("Failed to handle pending message:", error.message);
     }
-
-    // Everything else, including slash command presets, goes to the chat.
-    this.#handleMessage(ctx, msg);
   }
 
   /**
@@ -438,18 +444,26 @@ class TelegramBotService {
 
   #setupHandlers() {
     const ctx = this.#createContext();
+    // Telegram can refuse any reply (bot blocked, no right to write in a group),
+    // and an uncaught rejection here would stop the whole server.
+    const logUpdateError = (error) =>
+      this.#log("Failed to handle update:", error.message);
     const guard = async (msg, handler) => {
-      if (!this.#config) return;
-      this.#resetPollingRetry(); // Reset the polling on successful message receipt
+      try {
+        if (!this.#config) return;
+        this.#resetPollingRetry(); // Reset the polling on successful message receipt
 
-      if (!isVerified(this.#config.approved_users, msg.chat.id)) {
-        sendPairingRequest(this.#bot, msg, this.#pendingPairings);
-        return;
+        if (!isVerified(this.#config.approved_users, msg.chat.id)) {
+          await sendPairingRequest(this.#bot, msg, this.#pendingPairings);
+          return;
+        }
+
+        const isSingleUserMode = await this.#assertSingleUserMode();
+        if (!isSingleUserMode) return;
+        await handler();
+      } catch (error) {
+        logUpdateError(error);
       }
-
-      const isSingleUserMode = await this.#assertSingleUserMode();
-      if (!isSingleUserMode) return;
-      handler();
     };
 
     // Register all commands (history is registered separately below)
@@ -475,7 +489,7 @@ class TelegramBotService {
       handleKeyboardQueryCallback(ctx, query, {
         pendingToolApprovals: this.#pendingToolApprovals,
         log: this.#log.bind(this),
-      })
+      }).catch(logUpdateError)
     );
 
     this.#bot.on("message", (msg) => {
