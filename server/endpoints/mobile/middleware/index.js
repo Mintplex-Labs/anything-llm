@@ -84,6 +84,10 @@ async function validRegistrationToken(request, response, next) {
         return response
           .status(400)
           .json({ error: "User is suspended - cannot register device" });
+      if (!userCan(user, PERMISSIONS.mobileManage))
+        return response.status(403).json({
+          error: "User does not have permission to register a mobile device.",
+        });
       response.locals.user = user;
     }
 

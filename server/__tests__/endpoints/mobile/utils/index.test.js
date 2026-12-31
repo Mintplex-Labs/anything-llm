@@ -11,6 +11,9 @@ jest.mock("../../../../models/workspaceThread", () => ({
   WorkspaceThread: { autoRenameThread: jest.fn() },
 }));
 jest.mock("../../../../models/mobileDevice", () => ({ MobileDevice: {} }));
+jest.mock("../../../../models/user", () => ({
+  User: { canSendChat: jest.fn() },
+}));
 jest.mock("../../../../utils/chats/apiChatHandler", () => ({
   ApiChatHandler: { streamChat: jest.fn() },
 }));
@@ -19,6 +22,8 @@ jest.mock("../../../../endpoints/utils", () => ({ getModelTag: () => "test" }));
 const prisma = require("../../../../utils/prisma");
 const { WorkspaceChats } = require("../../../../models/workspaceChats");
 const { Workspace } = require("../../../../models/workspace");
+const { WorkspaceThread } = require("../../../../models/workspaceThread");
+const { User } = require("../../../../models/user");
 const { ApiChatHandler } = require("../../../../utils/chats/apiChatHandler");
 const {
   handleMobileCommand,
@@ -102,6 +107,8 @@ describe("handleMobileCommand: stream-chat", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     Workspace.get.mockResolvedValue(workspace);
+    User.canSendChat.mockResolvedValue(true);
+    ApiChatHandler.streamChat.mockResolvedValue(undefined);
   });
 
   it("rejects an unknown threadSlug instead of chatting in the default thread", async () => {
@@ -208,5 +215,56 @@ describe("handleMobileCommand: stream-chat", () => {
     ).rejects.toThrow("bad provider");
     expect(response.flushHeaders).toHaveBeenCalled();
     expect(response.end).not.toHaveBeenCalled();
+  });
+
+  it("rejects with 429 before opening the stream when the user exceeds their daily quota", async () => {
+    const user = { id: 3, dailyMessageLimit: 5 };
+    Workspace.getWithUser.mockResolvedValue({
+      ...workspace,
+      chatMode: "query",
+    });
+    User.canSendChat.mockResolvedValue(false);
+    const response = streamResponse(user);
+
+    await streamChat({ workspaceSlug: "my-ws", message: "hi" }, response);
+
+    expect(User.canSendChat).toHaveBeenCalledWith(user);
+    expect(response.status).toHaveBeenCalledWith(429);
+    expect(response.json).toHaveBeenCalledWith({
+      error:
+        "You have met your maximum 24 hour chat quota of 5 chats. Try again later.",
+    });
+    expect(response.setHeader).not.toHaveBeenCalled();
+    expect(response.flushHeaders).not.toHaveBeenCalled();
+    expect(response.end).not.toHaveBeenCalled();
+    expect(ApiChatHandler.streamChat).not.toHaveBeenCalled();
+    expect(WorkspaceThread.autoRenameThread).not.toHaveBeenCalled();
+  });
+
+  it("streams normally in multi-user mode when the user is within their daily quota", async () => {
+    const user = { id: 3, dailyMessageLimit: 5 };
+    Workspace.getWithUser.mockResolvedValue({
+      ...workspace,
+      chatMode: "query",
+    });
+    User.canSendChat.mockResolvedValue(true);
+    const response = streamResponse(user);
+
+    await streamChat({ workspaceSlug: "my-ws", message: "hi" }, response);
+
+    expect(User.canSendChat).toHaveBeenCalledWith(user);
+    expect(response.flushHeaders).toHaveBeenCalled();
+    expect(ApiChatHandler.streamChat).toHaveBeenCalledTimes(1);
+    expect(response.end).toHaveBeenCalled();
+  });
+
+  it("skips daily quota checks in single-user mode", async () => {
+    Workspace.get.mockResolvedValue({ ...workspace, chatMode: "automatic" });
+    const response = streamResponse(null);
+
+    await streamChat({ workspaceSlug: "my-ws", message: "hi" }, response);
+
+    expect(User.canSendChat).not.toHaveBeenCalled();
+    expect(ApiChatHandler.streamChat).toHaveBeenCalledTimes(1);
   });
 });

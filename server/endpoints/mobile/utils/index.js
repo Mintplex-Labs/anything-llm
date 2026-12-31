@@ -7,6 +7,7 @@ const { reqBody } = require("../../../utils/http");
 const prisma = require("../../../utils/prisma");
 const { getModelTag } = require("../../utils");
 const { MobileDevice } = require("../../../models/mobileDevice");
+const { User } = require("../../../models/user");
 
 /**
  *
@@ -171,6 +172,12 @@ async function handleMobileCommand(request, response) {
     // Same contract as reset-chat: no threadSlug is the default thread, an unknown one is rejected.
     if (threadSlug && !thread)
       return response.status(404).json({ error: "Thread not found" });
+
+    if (user && !(await User.canSendChat(user))) {
+      return response.status(429).json({
+        error: `You have met your maximum 24 hour chat quota of ${user.dailyMessageLimit} chats. Try again later.`,
+      });
+    }
 
     response.setHeader("Cache-Control", "no-cache");
     response.setHeader("Content-Type", "text/event-stream");
