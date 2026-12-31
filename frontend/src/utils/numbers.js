@@ -43,8 +43,6 @@ export function humanFileSize(bytes, si = false, dp = 1) {
 }
 
 export function milliToHms(milli = 0) {
-  // Round to centiseconds first so values like 59.999s carry over to 1m
-  // instead of displaying as "60.00s".
   const d = Math.round((parseFloat(milli) / 1_000.0) * 100) / 100;
   var h = Math.floor(d / 3600);
   var m = Math.floor((d % 3600) / 60);
@@ -52,24 +50,26 @@ export function milliToHms(milli = 0) {
 
   var hDisplay = h >= 1 ? h + "h " : "";
   var mDisplay = m >= 1 ? m + "m " : "";
-  var sDisplay =
-    s >= 0.01 || hDisplay || mDisplay ? s.toFixed(2) + "s" : "";
+  var sDisplay = s >= 0.01 || hDisplay || mDisplay ? s.toFixed(2) + "s" : "";
   return hDisplay + mDisplay + sDisplay;
 }
 
 /**
- * Format duration in seconds to human readable format
- * @param {number} duration - Duration in seconds
- * @returns {string} Formatted duration
+ * Format a duration in seconds to a human readable string
+ * - Less than 1 second - show milliseconds (50ms)
+ * - Less than 60 seconds - show seconds (5.0s)
+ * - Less than 1 hour - show min:sec (1m 30s)
+ * - 1 hour or more - show h:min:sec (1h 30m 5s)
+ * @param {number} duration - duration in seconds
+ * @returns {string}
  */
 export function formatDuration(duration) {
   try {
     if (duration < 0) return "";
     if (duration < 60) {
-      // Round first so values like 59.96s carry over to 1m instead of
-      // displaying as "60.0s".
+      const ms = Math.round(duration * 1000);
+      if (ms < 1000) return `${ms}ms`;
       const rounded = Number(duration.toFixed(1));
-      if (rounded < 1) return `${(duration * 1000).toFixed(0)}ms`;
       if (rounded < 60) return `${rounded.toFixed(1)}s`;
       duration = rounded;
     }
@@ -78,6 +78,7 @@ export function formatDuration(duration) {
       const seconds = Math.floor(duration % 60);
       return `${minutes}m ${seconds}s`;
     }
+
     const hours = Math.floor(duration / 3600);
     const minutes = Math.floor((duration % 3600) / 60);
     const seconds = Math.floor(duration % 60);
