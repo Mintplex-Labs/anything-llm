@@ -103,14 +103,22 @@ class MSSQLConnector {
     }
   }
 
+  /**
+   * A query can only use the plain name of a table in the login's default schema,
+   * so any other table is listed with its schema (eg: Sales.Orders).
+   */
   getTablesSql() {
-    return `SELECT name FROM sysobjects WHERE xtype='U';`;
+    return `SELECT CASE WHEN SCHEMA_NAME(schema_id) = SCHEMA_NAME() THEN name ELSE SCHEMA_NAME(schema_id) + '.' + name END AS name FROM sys.tables`;
   }
 
+  /**
+   * @param {string} table_name - with or without its schema. TABLE_SCHEMA in the result
+   * tells apart tables that have the same name.
+   */
   getTableSchemaSql(table_name) {
     return {
-      query: `SELECT COLUMN_NAME, COLUMN_DEFAULT, IS_NULLABLE, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = @p0`,
-      params: [table_name],
+      query: `SELECT TABLE_SCHEMA, COLUMN_NAME, COLUMN_DEFAULT, IS_NULLABLE, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS WHERE @p0 IN (TABLE_NAME, TABLE_SCHEMA + '.' + TABLE_NAME)`,
+      params: [table_name.replace(/[[\]]/g, "")],
     };
   }
 }
