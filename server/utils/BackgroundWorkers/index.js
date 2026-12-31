@@ -172,12 +172,26 @@ class BackgroundService {
     this.#log("Service stopped");
   }
 
+  /**
+   * Resolves an explicit `path` on a Bree job object so `@mintplex-labs/bree`
+   * does not leave `job.path` undefined when `this.#root` contains characters
+   * rejected by `is-valid-path` (such as parentheses in Windows paths).
+   * @param {import("@mintplex-labs/bree").Job} job
+   * @returns {import("@mintplex-labs/bree").Job}
+   */
+  #withJobPath(job) {
+    return {
+      ...job,
+      path: job.path || path.resolve(this.#root, `${job.name}.js`),
+    };
+  }
+
   /** @returns {import("@mintplex-labs/bree").Job[]} */
   jobs() {
     const activeJobs = [...this.#alwaysRunJobs];
     if (this.memoryExtractionEnabled) activeJobs.push(...this.#memoryJobs);
     if (this.documentSyncEnabled) activeJobs.push(...this.#documentSyncJobs);
-    return activeJobs;
+    return activeJobs.map((job) => this.#withJobPath(job));
   }
 
   /**
@@ -195,7 +209,7 @@ class BackgroundService {
 
     if (enabled && !isCurrentlyRunning) {
       this.memoryExtractionEnabled = true;
-      await this.bree.add(this.#memoryJobs[0]);
+      await this.bree.add(this.#withJobPath(this.#memoryJobs[0]));
       await this.bree.start(jobName);
       this.#log(`Added and started ${jobName} job`);
     } else if (!enabled && isCurrentlyRunning) {
@@ -221,7 +235,7 @@ class BackgroundService {
 
     if (enabled && !isCurrentlyRunning) {
       this.documentSyncEnabled = true;
-      await this.bree.add(this.#documentSyncJobs[0]);
+      await this.bree.add(this.#withJobPath(this.#documentSyncJobs[0]));
       await this.bree.start(jobName);
       this.#log(`Added and started ${jobName} job`);
     } else if (!enabled && isCurrentlyRunning) {
