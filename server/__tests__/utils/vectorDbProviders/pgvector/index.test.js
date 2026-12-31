@@ -137,6 +137,64 @@ describe("PGVector.addDocumentToNamespace", () => {
   });
 });
 
+describe("PGVector batched writes", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("inserts many rows per query and keeps each row's own values", async () => {
+    const pgvector = new PGVectorClass();
+    const connection = { query: jest.fn().mockResolvedValue({ rows: [] }) };
+    const submissions = Array.from({ length: 250 }, (_, i) => ({
+      id: `id-${i}`,
+      vector: [i, i + 1],
+      metadata: { text: `chunk ${i}` },
+    }));
+
+    await pgvector.updateOrCreateCollection({
+      connection,
+      submissions,
+      namespace: "workspace",
+      dimensions: 2,
+    });
+
+    const inserts = connection.query.mock.calls.filter(([sql]) =>
+      sql.startsWith("INSERT")
+    );
+    expect(inserts).toHaveLength(3);
+
+    // Read every row back through its own placeholders
+    const written = inserts.flatMap(([sql, values]) =>
+      sql
+        .match(/\(\$[^)]+\)/g)
+        .map((row) => row.match(/\d+/g).map((n) => values[n - 1]))
+    );
+    expect(written).toEqual(
+      submissions.map(({ id, vector, metadata }) => [
+        id,
+        "workspace",
+        JSON.stringify(vector),
+        metadata,
+      ])
+    );
+  });
+
+  it("deletes all vectors of a document with one query", async () => {
+    const pgvector = new PGVectorClass();
+    const { DocumentVectors } = require("../../../../models/vectors");
+    const client = { query: jest.fn(), end: jest.fn() };
+    jest.spyOn(pgvector, "connect").mockResolvedValue(client);
+    jest.spyOn(pgvector, "namespaceExists").mockResolvedValue(true);
+    jest
+      .spyOn(DocumentVectors, "where")
+      .mockResolvedValue([{ vectorId: "a" }, { vectorId: "b" }]);
+
+    expect(await pgvector.deleteDocumentFromNamespace("workspace", "doc")).toBe(
+      true
+    );
+    expect(client.query).toHaveBeenCalledTimes(1);
+    expect(client.query.mock.calls[0][1]).toEqual([["a", "b"]]);
+  });
+});
+
 describe("PGVector vector counts", () => {
   afterEach(() => jest.restoreAllMocks());
 
