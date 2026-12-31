@@ -7,6 +7,11 @@ class NativeEmbeddingReranker {
   // for the life of the app. Callers pass as many documents as they like.
   static maxBatchSize = 10;
 
+  // The query and the document share the model's 512 token window, and only what
+  // fits after the query is read from the document. Without a limit, a long query
+  // fills the window and every document gets the same score.
+  static maxQueryTokens = 256;
+
   static #model = null;
   static #tokenizer = null;
   static #transformers = null;
@@ -219,6 +224,21 @@ class NativeEmbeddingReranker {
   }
 
   /**
+   * Shortens a query that would not leave enough of the model's window for the documents.
+   * @param {string} query
+   * @returns {string}
+   */
+  #limitQuery(query) {
+    const tokenizer = NativeEmbeddingReranker.#tokenizer;
+    const tokens = tokenizer.encode(query, null, { add_special_tokens: false });
+    if (tokens.length <= NativeEmbeddingReranker.maxQueryTokens) return query;
+    return tokenizer.decode(
+      tokens.slice(0, NativeEmbeddingReranker.maxQueryTokens),
+      { skip_special_tokens: true }
+    );
+  }
+
+  /**
    * Reranks a list of documents based on the query.
    * @param {string} query - The query to rerank the documents against.
    * @param {{text: string}[]} documents - The list of document text snippets to rerank. Should be output from a vector search.
@@ -230,6 +250,7 @@ class NativeEmbeddingReranker {
     await this.initClient();
     const model = NativeEmbeddingReranker.#model;
     const tokenizer = NativeEmbeddingReranker.#tokenizer;
+    query = this.#limitQuery(query);
 
     const start = Date.now();
     this.log(`Reranking ${documents.length} documents...`);
