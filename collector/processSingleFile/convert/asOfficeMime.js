@@ -1,5 +1,6 @@
 const { v4 } = require("uuid");
 const officeParser = require("officeparser");
+const { openZip } = require("mammoth/lib/unzip");
 const {
   createdDate,
   trashFile,
@@ -7,6 +8,47 @@ const {
 } = require("../../utils/files");
 const { tokenizeString } = require("../../utils/tokenizer");
 const { default: slugify } = require("slugify");
+
+/**
+ * officeparser reads only text nodes, so the elements that stand for a line
+ * break, tab or run of spaces are dropped and the words around them are joined.
+ * Returns a copy of the file with those elements written as plain text.
+ * @param {string} fullFilePath
+ * @returns {Promise<Buffer>}
+ */
+async function withPlainTextBreaks(fullFilePath) {
+  const zip = await openZip({ path: fullFilePath });
+  const rewrite = async (part, replacer) =>
+    zip.write(part, replacer(await zip.read(part, "utf-8")));
+
+  if (zip.exists("content.xml")) {
+    // .odt and .odp
+    await rewrite("content.xml", (xml) =>
+      xml
+        .replace(/<text:line-break\s*\/>/g, "\n")
+        .replace(/<text:tab(\s[^>]*)?\/>/g, "\t")
+        .replace(/<text:s(\s[^>]*)?\/>/g, (_, attributes) =>
+          " ".repeat(Number(attributes?.match(/text:c="(\d{1,3})"/)?.[1] ?? 1))
+        )
+    );
+  } else {
+    // .pptx
+    const contentTypes = await zip.read("[Content_Types].xml", "utf-8");
+    const slides = contentTypes.matchAll(
+      /"\/(ppt\/(?:slides\/slide|notesSlides\/notesSlide)\d+\.xml)"/g
+    );
+    for (const [, slide] of slides) {
+      if (!zip.exists(slide)) continue;
+      await rewrite(slide, (xml) =>
+        xml.replace(
+          /<a:br(?:\s[^>]*)?(?:\/>|>.*?<\/a:br>)/gs,
+          "<a:r><a:t>\n</a:t></a:r>"
+        )
+      );
+    }
+  }
+  return Buffer.from(await zip.toArrayBuffer());
+}
 
 async function asOfficeMime({
   fullFilePath = "",
@@ -17,12 +59,14 @@ async function asOfficeMime({
   console.log(`-- Working ${filename} --`);
   let content = "";
   try {
-    content = await officeParser.parseOfficeAsync(fullFilePath);
+    content = await withPlainTextBreaks(fullFilePath)
+      .then((file) => officeParser.parseOfficeAsync(file))
+      .catch(() => officeParser.parseOfficeAsync(fullFilePath));
   } catch (error) {
     console.error(`Could not parse office or office-like file`, error);
   }
 
-  if (!content.length) {
+  if (!content?.trim()) {
     console.error(`Resulting text content was empty for ${filename}.`);
     if (!options.absolutePath) trashFile(fullFilePath);
     return {
