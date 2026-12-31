@@ -261,6 +261,8 @@ class NativeEmbeddingReranker {
             ...documents[offset + i],
           });
         });
+      // The model runs on the main thread, so let other requests in between batches
+      await new Promise((resolve) => setImmediate(resolve));
     }
 
     // Sort once across all batches so topK is global, not per-batch
