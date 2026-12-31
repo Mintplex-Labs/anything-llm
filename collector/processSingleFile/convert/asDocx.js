@@ -1,7 +1,6 @@
 const { v4 } = require("uuid");
 const { transforms } = require("mammoth");
 const { read: readDocx } = require("mammoth/lib/docx/docx-reader");
-const { convertElementToRawText } = require("mammoth/lib/raw-text");
 const { openZip } = require("mammoth/lib/unzip");
 const {
   createdDate,
@@ -18,6 +17,29 @@ const preserveBreaks = transforms.run((run) => ({
   ),
 }));
 
+// Mammoth's raw-text conversion emits every cell paragraph separately, which
+// loses which cells belong to the same table row. Keep each row on one line
+// so row-level relationships survive chunking and retrieval.
+function extractText(element) {
+  if (element.type === "text") return element.value;
+  if (element.type === "tab") return "\t";
+  if (element.type === "tableRow") {
+    const cells = (element.children || [])
+      .filter((child) => child.type === "tableCell")
+      .map((cell) =>
+        extractText(cell)
+          .trim()
+          .replace(/\s*\n+\s*/g, " ")
+      );
+    return `${cells.join(" | ")}\n`;
+  }
+
+  const text = (element.children || []).map(extractText).join("");
+  if (element.type === "paragraph") return `${text}\n\n`;
+  if (element.type === "table") return `${text}\n`;
+  return text;
+}
+
 async function asDocX({
   fullFilePath = "",
   filename = "",
@@ -28,7 +50,7 @@ async function asDocX({
   let content = "";
   try {
     const { value } = await readDocx(await openZip({ path: fullFilePath }));
-    content = convertElementToRawText(preserveBreaks(value));
+    content = extractText(preserveBreaks(value));
   } catch (error) {
     console.error(`Could not parse docx file ${filename}`, error);
   }
