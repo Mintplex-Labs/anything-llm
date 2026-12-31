@@ -136,3 +136,53 @@ describe("PGVector.addDocumentToNamespace", () => {
     expect(link).toHaveBeenCalledWith([{ docId: "new-link", vectorId: row.id }]);
   });
 });
+
+describe("PGVector vector counts", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  // node-postgres returns COUNT() (a bigint) as a string, eg: "42".
+  function mockCount(pgvector, count) {
+    const client = {
+      query: jest.fn().mockResolvedValue({ rows: [{ count }] }),
+      end: jest.fn(),
+    };
+    jest.spyOn(pgvector, "dbTableExists").mockResolvedValue(true);
+    jest.spyOn(pgvector, "connect").mockResolvedValue(client);
+    return client;
+  }
+
+  it("returns totalVectors and namespaceCount as numbers", async () => {
+    const pgvector = new PGVectorClass();
+    mockCount(pgvector, "42");
+
+    expect(await pgvector.totalVectors()).toBe(42);
+    expect(await pgvector.namespaceCount("workspace")).toBe(42);
+  });
+
+  it("returns the namespace vectorCount as a number", async () => {
+    const pgvector = new PGVectorClass();
+    const client = mockCount(pgvector, "7");
+
+    expect(await pgvector.namespace(client, "workspace")).toEqual({
+      name: "workspace",
+      vectorCount: 7,
+    });
+  });
+
+  it("does not delete an empty namespace", async () => {
+    const pgvector = new PGVectorClass();
+    mockCount(pgvector, "0");
+    const drop = jest
+      .spyOn(pgvector, "deleteVectorsInNamespace")
+      .mockResolvedValue(true);
+
+    const result = await pgvector["delete-namespace"]({
+      namespace: "workspace",
+    });
+
+    expect(drop).not.toHaveBeenCalled();
+    expect(result.message).toBe(
+      "Namespace workspace does not exist or has no vectors."
+    );
+  });
+});
