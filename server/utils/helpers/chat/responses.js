@@ -312,6 +312,15 @@ function formatClarifyingSurveyForPrompt(survey) {
   return `<clarifying_questions>\n${body}\n</clarifying_questions>`;
 }
 
+function appendClarifyingQuestions(text, surveys) {
+  if (!Array.isArray(surveys)) return text;
+  const blocks = surveys
+    .map(formatClarifyingSurveyForPrompt)
+    .filter(Boolean)
+    .join("\n\n");
+  return blocks ? `${text}\n\n${blocks}` : text;
+}
+
 /**
  * Converts a chat history to a prompt history.
  * @param {Object[]} history - The chat history to convert
@@ -343,19 +352,6 @@ function convertToPromptHistory(history = []) {
     // break every later chat in the thread.
     if (!data.text) continue;
 
-    // If the agent saved one or more clarifying-question surveys on this
-    // record, append them to the assistant content so future LLM turns
-    // (agent or normal chat) can recall what the user answered.
-    let assistantContent = data.text;
-    if (data?.clarifyingQuestions?.length > 0) {
-      const surveyBlocks = data.clarifyingQuestions
-        .map(formatClarifyingSurveyForPrompt)
-        .filter(Boolean)
-        .join("\n\n");
-      if (surveyBlocks)
-        assistantContent = `${assistantContent}\n\n${surveyBlocks}`;
-    }
-
     const { chatHistoryAttachments } = require("../../files");
     const attachments = chatHistoryAttachments(data);
 
@@ -368,7 +364,7 @@ function convertToPromptHistory(history = []) {
       },
       {
         role: "assistant",
-        content: assistantContent,
+        content: appendClarifyingQuestions(data.text, data.clarifyingQuestions),
       },
     ]);
   }
@@ -440,6 +436,7 @@ function formatChatHistory(
 }
 
 module.exports = {
+  appendClarifyingQuestions,
   handleDefaultStreamResponseV2,
   convertToChatHistory,
   convertToPromptHistory,

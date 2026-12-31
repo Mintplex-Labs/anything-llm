@@ -25,7 +25,9 @@ const {
   WorkspaceChatSummary,
 } = require("../../../models/workspaceChatSummary");
 const { resolveProviderConnector } = require("../../../utils/helpers");
+const { TokenManager } = require("../../../utils/helpers/tiktoken");
 const {
+  convertToPromptHistory,
   handleDefaultStreamResponseV2,
 } = require("../../../utils/helpers/chat/responses");
 const {
@@ -40,10 +42,10 @@ const workspace = { id: 1, slug: "workspace-one" };
 const thread = { id: 5 };
 const user = { id: 10 };
 
-const chat = (id, prompt, text) => ({
+const chat = (id, prompt, text, clarifyingQuestions) => ({
   id,
   prompt,
-  response: JSON.stringify({ text }),
+  response: JSON.stringify({ text, clarifyingQuestions }),
 });
 
 /** The SSE response of the chat request, recording the chunks sent to the client. */
@@ -175,6 +177,41 @@ describe("compactChat", () => {
     expect(response.chunks).toEqual([
       { uuid: "uuid-1", type: "chatCompactionPending", close: false },
     ]);
+  });
+
+  it("includes saved clarifications once and counts them as part of the reply", async () => {
+    const chats = [
+      chat(1, "Plan a trip", "<think>private</think>Ready.", [
+        {
+          questions: [{ question: "Where?" }],
+          result: { answers: [{ answer: ["Rome", "Paris"] }] },
+        },
+        { questions: [{ question: "When?" }], result: { skipped: true } },
+      ]),
+    ];
+    WorkspaceChats.where.mockResolvedValue(chats);
+    const connector = fakeConnector(["A trip to Rome and Paris."]);
+
+    const result = await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      user,
+      thread,
+      fakeResponse()
+    );
+
+    const prompt = sentPrompt(connector);
+    expect(prompt).toContain(
+      "Assistant: Ready.\n\n" +
+        "<clarifying_questions>\nQ: Where?\nA: Rome, Paris\n</clarifying_questions>\n\n" +
+        "<clarifying_questions>\n[user let the agent decide]\n</clarifying_questions>"
+    );
+    expect(prompt.match(/<clarifying_questions>/g)).toHaveLength(2);
+    expect(prompt).not.toContain("private");
+    expect(result.summary.originalTokens).toBe(
+      new TokenManager(connector.model).statsFrom(convertToPromptHistory(chats))
+    );
   });
 
   it("extends the previous summary with only the chats after it", async () => {
@@ -533,6 +570,38 @@ describe("compactOverflowingChat", () => {
     expect(result.summary.lastChatId).toBe(5);
     expect(result.rawHistory).toEqual([longChats[5]]);
     expect(result.chatHistory).toEqual(asHistory([longChats[5]]));
+  });
+
+  it("summarizes a recent chat when its clarification exceeds the keep budget", async () => {
+    const chats = [
+      ...longChats.slice(0, 2),
+      chat(3, "Plan the trip", "Ready.", [
+        {
+          questions: [{ question: "Which itinerary?" }],
+          result: { answers: [{ answer: words(1_800, "train") }] },
+        },
+      ]),
+      chat(4, "Next?", "Book tickets."),
+    ];
+    WorkspaceChats.where.mockResolvedValue(chats);
+    const connector = chatConnector(summaryOf("Trip planned."), {
+      promptWindowLimit: 4_000,
+    });
+
+    const result = await compact(connector, {
+      promptArgs: {
+        systemPrompt: "You are helpful.",
+        chatHistory: convertToPromptHistory(chats),
+        userPrompt: "And then?",
+      },
+      rawHistory: chats,
+    });
+
+    const sent = connector.streamGetChatCompletion.mock.calls
+      .map(([messages]) => messages[1].content)
+      .join("\n");
+    expect(result.rawHistory).toEqual([chats[3]]);
+    expect(sent).toContain("Q: Which itinerary?\nA: train");
   });
 
   it("extends the summary the conversation already has", async () => {
