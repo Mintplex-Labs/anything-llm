@@ -127,7 +127,7 @@ async function parseAttachment(attachment) {
 /**
  * Collect attachments from messages and optionally parse them with user approval.
  * Specific files may not show (images) and are pre-stripped by the app script.
- * If two attachments have the same name, only the first one will be kept (handling fwd emails)
+ * If two attachments have the same name and size, only the first one will be kept (handling fwd emails)
  * @param {Object} context - The handler context (this) from the aibitat function
  * @param {Array} messages - Array of message objects (single message should be wrapped in array)
  * @returns {Promise<{allAttachments: Array, parsedContent: string}>}
@@ -138,8 +138,9 @@ async function handleAttachments(context, messages) {
   messages.forEach((msg, msgIndex) => {
     if (msg.attachments?.length > 0) {
       msg.attachments.forEach((att) => {
-        if (uniqueAttachments.has(att.name)) return;
-        uniqueAttachments.add(att.name);
+        const key = `${att.name}:${att.size}`;
+        if (uniqueAttachments.has(key)) return;
+        uniqueAttachments.add(key);
         allAttachments.push({
           ...att,
           messageIndex: msgIndex + 1,

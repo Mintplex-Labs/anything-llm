@@ -399,7 +399,7 @@ function isParseableMimeType(contentType) {
 /**
  * Collect attachments from messages and optionally parse them with user approval.
  * Only attachments with parseable MIME types will be offered for parsing.
- * If two attachments have the same name, only the first one will be kept (handling fwd emails)
+ * If two attachments have the same name and size, only the first one will be kept (handling fwd emails)
  * Attachments without `contentBytes` are downloaded with `loadContent` only after
  * approval, up to MAX_TOTAL_ATTACHMENT_SIZE in total.
  * @param {Object} context - The handler context (this) from the aibitat function
@@ -413,8 +413,9 @@ async function handleAttachments(context, messages, loadContent = null) {
   messages.forEach((msg, msgIndex) => {
     if (msg.attachments?.length > 0) {
       msg.attachments.forEach((att) => {
-        if (uniqueAttachments.has(att.name)) return;
-        uniqueAttachments.add(att.name);
+        const key = `${att.name}:${att.size}`;
+        if (uniqueAttachments.has(key)) return;
+        uniqueAttachments.add(key);
         allAttachments.push({
           ...att,
           messageIndex: msgIndex + 1,
