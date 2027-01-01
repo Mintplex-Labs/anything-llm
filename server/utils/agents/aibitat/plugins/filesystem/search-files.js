@@ -285,11 +285,16 @@ const RG_MAX_STDOUT_BYTES = 10 * 1024 * 1024;
  * it, stalling every other request the server is handling.
  * `onLine` returns true once it has collected enough results; ripgrep is
  * then killed rather than left to finish walking the tree.
+ *
+ * Ripgrep matches a glob that contains a slash (eg. "reports/*.csv") against
+ * paths relative to its working directory, so it runs inside the searched
+ * directory and prints paths relative to it.
+ * @param {string} searchPath - the directory to search
  * @param {string[]} args
  * @param {(line: string) => boolean|void} onLine
  * @returns {Promise<void>} rejects if ripgrep is missing or exits with a real error
  */
-function runRipgrep(args, onLine) {
+function runRipgrep(searchPath, args, onLine) {
   let rgPath;
   try {
     ({ rgPath } = require("@vscode/ripgrep"));
@@ -298,7 +303,10 @@ function runRipgrep(args, onLine) {
   }
 
   return new Promise((resolve, reject) => {
-    const child = spawn(rgPath, args, { windowsHide: true });
+    const child = spawn(rgPath, args, {
+      cwd: searchPath,
+      windowsHide: true,
+    });
     let pending = "";
     let bytes = 0;
     let stderr = "";
@@ -347,6 +355,20 @@ function runRipgrep(args, onLine) {
 }
 
 /**
+ * Ripgrep runs inside searchPath, so a glob written as an absolute path inside
+ * it (eg. "/data/reports/*.csv") must be made relative to match.
+ * @param {string} searchPath - the directory ripgrep runs in
+ * @param {string} glob
+ * @returns {string} the glob relative to searchPath, or unchanged if it is not inside it
+ */
+function relativeGlob(searchPath, glob) {
+  if (!path.isAbsolute(glob)) return glob;
+  const relative = path.relative(searchPath, glob);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) return glob;
+  return relative.split(path.sep).join("/");
+}
+
+/**
  * Search for files by glob pattern using ripgrep (fast file listing).
  * @returns {Promise<{ files: string[], method: string }>}
  */
@@ -363,16 +385,16 @@ async function searchFilesWithRipgrepGlob({
   ];
 
   // Add glob patterns (ripgrep uses --glob for filtering --files output)
-  for (const pattern of patterns) args.push("--glob", pattern);
-  for (const exclude of excludePatterns) args.push("--glob", `!${exclude}`);
+  for (const pattern of patterns)
+    args.push("--glob", relativeGlob(searchPath, pattern));
+  for (const exclude of excludePatterns)
+    args.push("--glob", `!${relativeGlob(searchPath, exclude)}`);
 
-  // The "--" prevents searchPath from being parsed as an option if it starts with "-"
-  // (defense against argument injection attacks)
-  args.push("--", searchPath);
+  args.push("--", ".");
 
   const files = new Set();
-  await runRipgrep(args, (line) => {
-    files.add(line);
+  await runRipgrep(searchPath, args, (line) => {
+    files.add(path.join(searchPath, line));
     return files.size >= maxResults;
   }).catch((error) => {
     if (files.size === 0) throw error;
@@ -402,8 +424,9 @@ async function searchWithRipgrep({
   ];
 
   if (!caseSensitive) args.push("--ignore-case");
-  if (filePattern) args.push("--glob", filePattern);
-  for (const exclude of excludePatterns) args.push("--glob", `!${exclude}`);
+  if (filePattern) args.push("--glob", relativeGlob(searchPath, filePattern));
+  for (const exclude of excludePatterns)
+    args.push("--glob", `!${relativeGlob(searchPath, exclude)}`);
 
   // Security: prevent argument injection attacks where a malicious pattern like
   // "--pre=/bin/sh" could cause ripgrep to execute arbitrary commands.
@@ -412,15 +435,15 @@ async function searchWithRipgrep({
   if (typeof pattern === "string" && pattern.startsWith("-")) {
     throw new Error("search pattern must not start with '-'");
   }
-  args.push("--", pattern, searchPath);
+  args.push("--", pattern, ".");
 
   // --json emits one JSON event per line; only "match" events are results.
   const results = [];
-  await runRipgrep(args, (line) => {
+  await runRipgrep(searchPath, args, (line) => {
     const event = safeJsonParse(line, null);
     if (event?.type !== "match" || !event.data) return false;
     results.push({
-      file: event.data.path?.text || event.data.path,
+      file: path.join(searchPath, event.data.path?.text ?? ""),
       line: event.data.line_number,
       content: (event.data.lines?.text || "").trim(),
     });
