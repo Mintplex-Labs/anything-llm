@@ -281,4 +281,43 @@ describe("validYoutubeVideoUrl", () => {
     expect(validYoutubeVideoUrl(`https://youtu.be/invalid`, true)).toBe(null);
     expect(validYoutubeVideoUrl(`https://youtu.be/invalid?si=abc`, true)).toBe(null);
   });
+
+  it("returns null for empty, whitespace, or bad inputs when returnVideoId is true", () => {
+    expect(validYoutubeVideoUrl("   ")).toBe(false);
+    expect(validYoutubeVideoUrl("", true)).toBe(null);
+    expect(validYoutubeVideoUrl("   ", true)).toBe(null);
+    expect(validYoutubeVideoUrl(null, true)).toBe(null);
+    expect(validYoutubeVideoUrl(undefined, true)).toBe(null);
+  });
+
+  it("trims surrounding whitespace on valid YouTube URLs", () => {
+    expect(
+      validYoutubeVideoUrl(`  https://www.youtube.com/watch?v=${ID}  `)
+    ).toBe(true);
+    expect(validYoutubeVideoUrl(`  https://youtu.be/${ID}  `, true)).toBe(ID);
+    expect(validYoutubeVideoUrl(`  youtube.com/watch?v=${ID}  `, true)).toBe(
+      ID
+    );
+  });
+
+  it("ignores v= parameters inside URL fragments and prefers the first query v=", () => {
+    expect(
+      validYoutubeVideoUrl(`https://www.youtube.com/watch?foo=1#&v=${ID}`)
+    ).toBe(false);
+    expect(
+      validYoutubeVideoUrl(`https://www.youtube.com/watch?foo=1#&v=${ID}`, true)
+    ).toBe(null);
+    expect(
+      validYoutubeVideoUrl(
+        `https://www.youtube.com/watch?v=${ID}#section&v=ZZZZZZZZZZZ`,
+        true
+      )
+    ).toBe(ID);
+    expect(
+      validYoutubeVideoUrl(
+        `https://www.youtube.com/watch?v=${ID}&next=x&v=ZZZZZZZZZZZ`,
+        true
+      )
+    ).toBe(ID);
+  });
 });

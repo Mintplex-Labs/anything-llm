@@ -127,12 +127,16 @@ function decodePathname(pathname = "") {
  */
 function validYoutubeVideoUrl(link, returnVideoId = false) {
   try {
-    if (!link || typeof link !== "string") return false;
-    const withScheme = /^https?:\/\//i.test(link) ? link : `https://${link}`;
+    if (!link || typeof link !== "string") return returnVideoId ? null : false;
+    const trimmed = link.trim();
+    if (!trimmed) return returnVideoId ? null : false;
+    const withScheme = /^https?:\/\//i.test(trimmed)
+      ? trimmed
+      : `https://${trimmed}`;
     const urlToValidate = new URL(withScheme).toString();
 
     const regex =
-      /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?(?:.*&)?v=|live\/|shorts\/))([\w-]{11})(?:[?&#/]\S*)?$/;
+      /^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?(?:[^#]*?&)??v=|live\/|shorts\/))([\w-]{11})(?:[?&#/]\S*)?$/;
     const match = urlToValidate.match(regex);
     if (returnVideoId) return match?.[1] ?? null;
     return !!match?.[1];
