@@ -40,13 +40,23 @@ async function loadAndStoreSpaces(
     };
   }
 
+  // Validate before any request is made. An unparsable entry - a trailing comma,
+  // a space name or a typo - would otherwise be sent as ?space=0 or ?space=NaN and
+  // surface as a raw fetch error after part of the import already ran.
+  const { spaceIdsArr, invalidSpaceIds } = parseSpaceIds(spaceIds);
+  if (invalidSpaceIds.length) {
+    return {
+      success: false,
+      reason: `These spaceIds are not valid numeric ids: ${invalidSpaceIds
+        .map((id) => `"${id}"`)
+        .join(", ")}. Please provide a list of spaceIds like 21,56,67.`,
+    };
+  }
+
   console.log(`-- Working Drupal Wiki ${baseUrl} for spaceIds: ${spaceIds} --`);
   const drupalWiki = new DrupalWiki({ baseUrl, accessToken });
 
   const encryptionWorker = response.locals.encryptionWorker;
-  const spaceIdsArr = spaceIds.split(",").map((idStr) => {
-    return Number(idStr.trim());
-  });
 
   let storedPages = 0;
   for (const spaceId of spaceIdsArr) {
@@ -85,6 +95,29 @@ async function loadAndStoreSpaces(
 }
 
 /**
+ * Splits the comma separated spaceIds input into positive integers, collecting every
+ * entry that is not one so the caller can name them back to the user.
+ * @param {string} spaceIds - comma separated list of spaceIds
+ * @returns {{spaceIdsArr: number[], invalidSpaceIds: string[]}}
+ */
+function parseSpaceIds(spaceIds) {
+  const spaceIdsArr = [];
+  const invalidSpaceIds = [];
+
+  for (const entry of spaceIds.split(",")) {
+    const trimmed = entry.trim();
+    const spaceId = Number(trimmed);
+    if (!trimmed || !Number.isInteger(spaceId) || spaceId <= 0) {
+      invalidSpaceIds.push(trimmed);
+      continue;
+    }
+    spaceIdsArr.push(spaceId);
+  }
+
+  return { spaceIdsArr, invalidSpaceIds };
+}
+
+/**
  * Gets the page content from a specific Confluence page, not all pages in a workspace.
  * @returns
  */
@@ -110,4 +143,5 @@ async function loadPage({ baseUrl, pageId, accessToken }) {
 module.exports = {
   loadAndStoreSpaces,
   loadPage,
+  parseSpaceIds,
 };
