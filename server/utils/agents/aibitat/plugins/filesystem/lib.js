@@ -189,6 +189,46 @@ class FilesystemManager {
   }
 
   /**
+   * Decodes a text file without losing any bytes, so it can be edited and saved
+   * in the encoding it already has. Bytes that are not valid UTF-8 are read as
+   * Windows-1252, which gives every byte its own character.
+   * @param {Buffer} buffer - The file's bytes
+   * @returns {{text: string, encode: (text: string) => Buffer}}
+   */
+  #decodeForEdit(buffer) {
+    if (buffer[0] === 0xff && buffer[1] === 0xfe)
+      return {
+        text: buffer.toString("utf16le"),
+        encode: (text) => Buffer.from(text, "utf16le"),
+      };
+
+    try {
+      const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+      return { text: utf8.decode(buffer), encode: (text) => Buffer.from(text) };
+    } catch {}
+
+    const windows1252 = new TextDecoder("windows-1252");
+    const byteOf = new Map(
+      Array.from({ length: 256 }, (_, byte) => [
+        windows1252.decode(Uint8Array.of(byte)),
+        byte,
+      ])
+    );
+    return {
+      text: windows1252.decode(buffer),
+      encode: (text) =>
+        Buffer.from(
+          Array.from(text, (char) => {
+            if (byteOf.has(char)) return byteOf.get(char);
+            throw new Error(
+              `"${char}" cannot be saved in this file because it is not UTF-8 encoded.`
+            );
+          })
+        ),
+    };
+  }
+
+  /**
    * Detects the line ending a file predominantly uses: CRLF when more of its
    * line breaks are CRLF than bare LF, otherwise LF.
    * @param {string} text - Text to inspect
@@ -203,7 +243,7 @@ class FilesystemManager {
   /**
    * Writes content to a file atomically using a temp file and rename.
    * @param {string} filePath - Path to the file
-   * @param {string} content - Content to write
+   * @param {string|Buffer} content - Content to write
    * @returns {Promise<void>}
    */
   async #atomicWrite(filePath, content) {
@@ -570,7 +610,9 @@ class FilesystemManager {
    * @returns {Promise<string>} Diff of changes
    */
   async applyFileEdits(filePath, edits, dryRun = false) {
-    const originalContent = await fs.readFile(filePath, "utf-8");
+    const { text: originalContent, encode } = this.#decodeForEdit(
+      await fs.readFile(filePath)
+    );
     const lineEnding = this.#detectLineEnding(originalContent);
     const content = this.#normalizeLineEndings(originalContent);
 
@@ -648,9 +690,11 @@ class FilesystemManager {
       // predominant line ending so untouched lines keep their bytes.
       await this.#atomicWrite(
         filePath,
-        lineEnding === "\n"
-          ? modifiedContent
-          : modifiedContent.replace(/\n/g, lineEnding)
+        encode(
+          lineEnding === "\n"
+            ? modifiedContent
+            : modifiedContent.replace(/\n/g, lineEnding)
+        )
       );
     }
 
