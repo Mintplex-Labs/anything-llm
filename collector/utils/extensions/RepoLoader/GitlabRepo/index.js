@@ -314,11 +314,10 @@ function issueToMarkdown(issue) {
     .filter((item) => item != null)
     .join("\n");
 
+  const description = issue.description ? `${issue.description}\n\n` : "";
   let markdown = `# ${issue.title} (${issue.iid})
 
-${issue.description}
-
-## Metadata
+${description}## Metadata
 
 ${metadataString}`;
 

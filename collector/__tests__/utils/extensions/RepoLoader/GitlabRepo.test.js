@@ -1418,6 +1418,11 @@ describe("issueToMarkdown", () => {
     expect(markdown).not.toContain("## Activity");
   });
 
+  test("leaves out a description GitLab returns as null", () => {
+    const markdown = issueToMarkdown({ ...base, description: null });
+    expect(markdown).toMatch(/^# Widgets fall over \(7\)\n\n## Metadata/);
+  });
+
   test("user fields collapse to usernames, arrays as nested lists", () => {
     const markdown = issueToMarkdown({
       ...base,
