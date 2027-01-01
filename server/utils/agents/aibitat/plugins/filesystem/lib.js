@@ -209,7 +209,11 @@ class FilesystemManager {
   async #atomicWrite(filePath, content) {
     const tempPath = `${filePath}.${randomBytes(16).toString("hex")}.tmp`;
     try {
-      await fs.writeFile(tempPath, content, "utf-8");
+      // Keep the permissions, so a script stays executable and a private file private.
+      const { mode } = await fs.stat(filePath);
+      await fs.writeFile(tempPath, content, { encoding: "utf-8", mode });
+      // The umask limits the mode above. Some mounts do not support chmod.
+      await fs.chmod(tempPath, mode).catch(() => {});
       await fs.rename(tempPath, filePath);
     } catch (error) {
       try {
