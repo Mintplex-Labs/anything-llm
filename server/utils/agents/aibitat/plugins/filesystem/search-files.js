@@ -355,6 +355,20 @@ function runRipgrep(searchPath, args, onLine) {
 }
 
 /**
+ * Ripgrep runs inside searchPath, so a glob written as an absolute path inside
+ * it (eg. "/data/reports/*.csv") must be made relative to match.
+ * @param {string} searchPath - the directory ripgrep runs in
+ * @param {string} glob
+ * @returns {string} the glob relative to searchPath, or unchanged if it is not inside it
+ */
+function relativeGlob(searchPath, glob) {
+  if (!path.isAbsolute(glob)) return glob;
+  const relative = path.relative(searchPath, glob);
+  if (relative.startsWith("..") || path.isAbsolute(relative)) return glob;
+  return relative.split(path.sep).join("/");
+}
+
+/**
  * Search for files by glob pattern using ripgrep (fast file listing).
  * @returns {Promise<{ files: string[], method: string }>}
  */
@@ -371,8 +385,10 @@ async function searchFilesWithRipgrepGlob({
   ];
 
   // Add glob patterns (ripgrep uses --glob for filtering --files output)
-  for (const pattern of patterns) args.push("--glob", pattern);
-  for (const exclude of excludePatterns) args.push("--glob", `!${exclude}`);
+  for (const pattern of patterns)
+    args.push("--glob", relativeGlob(searchPath, pattern));
+  for (const exclude of excludePatterns)
+    args.push("--glob", `!${relativeGlob(searchPath, exclude)}`);
 
   args.push("--", ".");
 
@@ -408,8 +424,9 @@ async function searchWithRipgrep({
   ];
 
   if (!caseSensitive) args.push("--ignore-case");
-  if (filePattern) args.push("--glob", filePattern);
-  for (const exclude of excludePatterns) args.push("--glob", `!${exclude}`);
+  if (filePattern) args.push("--glob", relativeGlob(searchPath, filePattern));
+  for (const exclude of excludePatterns)
+    args.push("--glob", `!${relativeGlob(searchPath, exclude)}`);
 
   // Security: prevent argument injection attacks where a malicious pattern like
   // "--pre=/bin/sh" could cause ripgrep to execute arbitrary commands.
