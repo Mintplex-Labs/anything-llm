@@ -66,6 +66,23 @@ describe("htmlToMarkdown", () => {
   });
 
   describe("junk and hidden element stripping", () => {
+    it("keeps the headline and byline in an article's header", async () => {
+      const md = await htmlToMarkdown(
+        "<header><h1>Site name</h1></header><main><article>" +
+          "<header><nav>menu</nav><h1>Profit up 12%</h1><p>By Ann Lee</p></header>" +
+          "<p>Body.</p></article></main>"
+      );
+      expect(md).toBe("# Profit up 12%\n\nBy Ann Lee\n\nBody.");
+    });
+
+    it("removes a site header with a heading when the page has no content container", async () => {
+      expect(
+        await htmlToMarkdown(
+          "<header><h1>Site name</h1></header><p>Body.</p>"
+        )
+      ).toBe("Body.");
+    });
+
     it("removes nav, header, footer, and aside even inside the content container", async () => {
       const markdown = await htmlToMarkdown(
         "<nav>menu</nav><article><header>h</header><p>keep</p><aside>ad</aside><footer>f</footer></article>"

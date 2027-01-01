@@ -300,7 +300,6 @@ function htmlToMarkdown(html, baseUrl) {
       "noscript",
       "nav",
       "footer",
-      "header",
       "aside",
       "iframe",
       "svg",
@@ -312,6 +311,12 @@ function htmlToMarkdown(html, baseUrl) {
     ];
     for (const sel of junkSelectors) {
       root.querySelectorAll(sel).forEach((el) => el.remove());
+    }
+
+    // An article's own header holds its headline and byline (WordPress and
+    // Docusaurus put the <h1> there), so only drop headers without a heading.
+    for (const el of root.querySelectorAll("header")) {
+      if (!content || !el.querySelector("h1, h2, h3, h4, h5, h6")) el.remove();
     }
 
     for (const el of root.querySelectorAll("[style]")) {
