@@ -84,7 +84,8 @@ module.exports.CreateTextFile = {
               this.super.handlerProps.log(`Using the create-text-file tool.`);
 
               const normalizedExt = extension.toLowerCase().replace(/^\./, "");
-              const hasExtension = /\.\w+$/.test(filename);
+              // An extension starts with a letter: "Notes v2.0" has none.
+              const hasExtension = /\.[a-z]\w*$/i.test(filename);
 
               if (!hasExtension) {
                 filename = `${filename}.${normalizedExt}`;
