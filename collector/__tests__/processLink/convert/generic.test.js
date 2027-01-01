@@ -487,14 +487,21 @@ describe("scrapeGenericUrl", () => {
       processAsFile.mockResolvedValue(expected);
 
       const options = { whisperProvider: "openai", ocr: { langList: "deu" } };
-      const result = await scrape("text", { options });
+      const scraperHeaders = { Authorization: " Bearer token " };
+      const result = await scrape("text", { options, scraperHeaders });
 
       expect(result).toBe(expected);
+      const headers = { Authorization: "Bearer token" };
+      expect(global.fetch.mock.calls[0][1]).toMatchObject({
+        method: "HEAD",
+        headers,
+      });
       expect(processAsFile).toHaveBeenCalledWith({
         uri: LINK,
         saveAsDocument: false,
         metadata: {},
         options,
+        headers,
       });
       expect(PuppeteerWebBaseLoader).not.toHaveBeenCalled();
     });

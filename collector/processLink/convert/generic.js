@@ -40,7 +40,8 @@ async function scrapeGenericUrl({
 }) {
   /** @type {'web' | 'file' | 'youtube'} */
   console.log(`-- Working URL ${link} => (captureAs: ${captureAs}) --`);
-  let { contentType, processVia } = await determineContentType(link);
+  const headers = validatedHeaders(scraperHeaders);
+  let { contentType, processVia } = await determineContentType(link, headers);
   console.log(`-- URL determined to be ${contentType} (${processVia}) --`);
 
   /**
@@ -54,6 +55,7 @@ async function scrapeGenericUrl({
       saveAsDocument,
       metadata,
       options,
+      headers,
     });
   else if (processVia === "youtube")
     return await loadYouTubeTranscript(
@@ -65,7 +67,7 @@ async function scrapeGenericUrl({
   const content = await getPageContent({
     link,
     captureAs,
-    headers: scraperHeaders,
+    headers,
   });
   if (!content || !content.length) {
     console.error(`Resulting URL content was empty at ${link}.`);
@@ -178,7 +180,7 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
       gotoOptions: {
         waitUntil: "networkidle2",
       },
-      headers: validatedHeaders(headers),
+      headers,
       async evaluate(page) {
         const innerHTML = await page.evaluate(
           () => document.documentElement.innerHTML
@@ -205,7 +207,7 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
         "Content-Type": "text/plain",
         "User-Agent":
           "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_4) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/85.0.4183.83 Safari/537.36,gzip(gfe)",
-        ...validatedHeaders(headers),
+        ...headers,
       },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });

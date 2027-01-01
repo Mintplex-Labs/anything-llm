@@ -19,9 +19,10 @@ function parseContentType(contentTypeHeader) {
  * Get the content type of a resource
  * - Sends a HEAD request to the URL and returns the Content-Type header with a 5 second timeout
  * @param {string} url - The URL to get the content type of
+ * @param {{[key: string]: string}} headers - Custom headers to use when making the request
  * @returns {Promise<{success: boolean, reason: string|null, contentType: string|null}>} - The content type of the resource
  */
-async function getContentTypeFromURL(url) {
+async function getContentTypeFromURL(url, headers = {}) {
   try {
     if (!url || typeof url !== "string" || !validURL(url))
       return { success: false, reason: "Not a valid URL.", contentType: null };
@@ -34,6 +35,7 @@ async function getContentTypeFromURL(url) {
 
     const res = await fetch(url, {
       method: "HEAD",
+      headers,
       signal: abortController.signal,
     }).finally(() => clearTimeout(timeout));
 
@@ -95,16 +97,17 @@ function returnResult({
 /**
  * Determine the content type of a link - should be a URL
  * @param {string} uri - The link to determine the content type of
+ * @param {{[key: string]: string}} headers - Custom headers to use when making the request
  * @returns {Promise<{contentType: string|null, processVia: 'web' | 'file' | 'youtube'}>} - The content type of the link
  */
-async function determineContentType(uri) {
+async function determineContentType(uri, headers = {}) {
   let processVia = "web";
 
   // Dont check for content type if it is a YouTube video URL
   if (validYoutubeVideoUrl(uri))
     return { contentType: "text/html", processVia: "youtube" };
 
-  return await getContentTypeFromURL(uri)
+  return await getContentTypeFromURL(uri, headers)
     .then((result) => {
       if (!!result.reason) console.error(result.reason);
 
@@ -131,6 +134,7 @@ async function determineContentType(uri) {
  * @param {boolean} saveAsDocument - Whether to save the content as a document. Default is true
  * @param {{[key: string]: string}} metadata - Metadata to use when creating the document
  * @param {Object} options - The collector options sent by the server (eg: transcription provider, OCR languages)
+ * @param {{[key: string]: string}} headers - Custom headers to use when downloading the file
  * @returns {Promise<{success: boolean, reason: string|null, documents: Object[], content: string|null, saveAsDocument: boolean}>} - The content of the file
  */
 async function processAsFile({
@@ -138,8 +142,9 @@ async function processAsFile({
   saveAsDocument = true,
   metadata = {},
   options = {},
+  headers = {},
 }) {
-  const fileContentResult = await downloadURIToFile(uri);
+  const fileContentResult = await downloadURIToFile(uri, { headers });
   if (!fileContentResult.success)
     return returnResult({
       success: false,

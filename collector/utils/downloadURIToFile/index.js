@@ -13,10 +13,15 @@ slugify.extend({ "/": "-" });
 /**
  * Download a file to the hotdir
  * @param {string} url - The URL of the file to download
- * @param {number} maxTimeout - The maximum timeout in milliseconds
+ * @param {Object} options
+ * @param {number} options.maxTimeout - The maximum timeout in milliseconds
+ * @param {{[key: string]: string}} options.headers - Custom headers to use when making the request
  * @returns {Promise<{success: boolean, fileLocation: string|null, originalFilename?: string, reason: string|null}>} - The temporary path and display name of the downloaded file
  */
-async function downloadURIToFile(url, maxTimeout = 10_000) {
+async function downloadURIToFile(
+  url,
+  { maxTimeout = 10_000, headers = {} } = {}
+) {
   if (!url || typeof url !== "string" || !validURL(url))
     return { success: false, reason: "Not a valid URL.", fileLocation: null };
 
@@ -30,7 +35,7 @@ async function downloadURIToFile(url, maxTimeout = 10_000) {
       );
     }, maxTimeout);
 
-    const res = await fetch(url, { signal: abortController.signal })
+    const res = await fetch(url, { headers, signal: abortController.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
         return res;
