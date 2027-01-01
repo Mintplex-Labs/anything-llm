@@ -47,8 +47,7 @@ async function loadObsidianVault({ files = [] }) {
   for (const file of files) {
     try {
       const fullPageContent = file?.content;
-      // If the file has no content or is just whitespace, skip it.
-      // It is still recorded so the counts below account for every input file.
+      // Empty notes are skipped but still recorded, so the counts include every file.
       if (!fullPageContent || fullPageContent.trim() === "") {
         results.push({ file: file.path, status: "skipped", reason: "empty" });
         continue;
