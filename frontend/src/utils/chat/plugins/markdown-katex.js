@@ -185,7 +185,6 @@ function math_block(state, startLine, endLine, silent) {
     firstLine = trimmedFirst.slice(0, -closeDelim.length);
     found = true;
   } else if (findDelim(firstLine, closeDelim) !== -1) {
-    // Text follows the closing delimiter, so this line is not a math block.
     return false;
   }
 
@@ -209,7 +208,6 @@ function math_block(state, startLine, endLine, silent) {
       lastLine = lineText.slice(0, endIndex);
       found = true;
     } else if (findDelim(lineText, closeDelim) !== -1) {
-      // The block closes mid-line with text after it, so it is not a math block.
       break;
     }
   }
