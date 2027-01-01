@@ -188,4 +188,23 @@ describe("PDFLoader with several text runs on one line", () => {
     );
     expect(text).toBe("Hello, world");
   });
+
+  it("keeps a hyphenated word whole unless its runs are a column apart", async () => {
+    // Each run starts 0.2 of the text height after the previous one ends.
+    const text = await textOf(
+      formPdf(
+        [
+          "BT /F1 11 Tf 50 730 Td (Sign) Tj ET",
+          "BT /F1 11 Tf 74.2 730 Td (-) Tj ET",
+          "BT /F1 11 Tf 80.1 730 Td (in) Tj ET",
+          "BT /F1 11 Tf 50 710 Td (co) Tj ET",
+          "BT /F1 11 Tf 63.8 710 Td (-marketing) Tj ET",
+          line("2D-", 690),
+          line("acc", 690, 200),
+        ].join("\n"),
+        []
+      )
+    );
+    expect(text).toBe("Sign-in\nco-marketing\n2D- acc");
+  });
 });
