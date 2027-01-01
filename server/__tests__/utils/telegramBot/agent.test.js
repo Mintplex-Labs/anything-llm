@@ -326,7 +326,7 @@ describe("agent charts", () => {
   test("places scatter points on named categories", async () => {
     const { type, options } = await chartConfig("scatter");
     expect(type).toBe("scatter");
-    expect(options.scales.x.type).toBe("category");
+    expect(options.scales.x).toEqual({ type: "category", offset: true });
   });
 
   test("keeps the numeric axis of a scatter chart with numeric names", async () => {

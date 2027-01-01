@@ -469,7 +469,9 @@ async function renderChartToBuffer(chart) {
     },
     options: {
       plugins: { title: { display: true, text: chart.title } },
-      ...(isNamedScatter && { scales: { x: { type: "category" } } }),
+      ...(isNamedScatter && {
+        scales: { x: { type: "category", offset: true } },
+      }),
     },
   };
 
