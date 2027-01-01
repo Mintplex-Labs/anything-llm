@@ -186,8 +186,9 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
     const formatted = [];
     for (const message of messages) {
       if (message.role === "function") {
-        const funcName =
-          message.originalFunctionCall?.name || message.name || "unknown";
+        const resolvedName =
+          message.originalFunctionCall?.name || message.name || null;
+        const funcName = resolvedName || "unknown";
         const funcArgs = message.originalFunctionCall?.arguments || {};
         formatted.push({
           role: "assistant",
@@ -206,6 +207,7 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
         });
         formatted.push({
           role: "tool",
+          ...(resolvedName ? { tool_name: resolvedName } : {}),
           content:
             typeof message.content === "string"
               ? message.content
