@@ -282,7 +282,7 @@ class DrupalWiki {
           options: {
             colSpacing: 3,
             rowSpacing: 1,
-            uppercaseHeaderCells: true,
+            uppercaseHeaderCells: false,
             maxColumnWidth: Infinity,
           },
         },
