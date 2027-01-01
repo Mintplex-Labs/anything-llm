@@ -1,5 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from "react";
-import debounce from "lodash.debounce";
+import { useState, useRef, useEffect } from "react";
 import { ArrowUp, At } from "@phosphor-icons/react";
 import StopGenerationButton from "./StopGenerationButton";
 import SpeechToText from "./SpeechToText";
@@ -16,6 +15,7 @@ import useTextSize from "@/hooks/useTextSize";
 import { useTranslation } from "react-i18next";
 import Appearance from "@/models/appearance";
 import usePromptInputStorage from "@/hooks/usePromptInputStorage";
+import usePromptInputHistory from "@/hooks/usePromptInputHistory";
 import ToolsMenu, { TOOLS_MENU_KEYBOARD_EVENT } from "./ToolsMenu";
 import { useSearchParams } from "react-router-dom";
 import { useIsAgentSessionActive } from "@/utils/chat/agent";
@@ -23,7 +23,6 @@ import { isMobile } from "react-device-detect";
 
 export const PROMPT_INPUT_ID = "primary-prompt-input";
 export const PROMPT_INPUT_EVENT = "set_prompt_input";
-const MAX_EDIT_STACK_SIZE = 100;
 
 /**
  * @param {Workspace} props.workspace - workspace object
@@ -58,8 +57,6 @@ export default function PromptInput({
   const formRef = useRef(null);
   const textareaRef = useRef(null);
   const [_, setFocused] = useState(false);
-  const undoStack = useRef([]);
-  const redoStack = useRef([]);
   const { textSize, textSizeClass } = useTextSize();
   // iOS Safari zooms into inputs under 16px on focus, so mobile devices get at least 16px.
   const inputTextSizeClass =
@@ -73,6 +70,13 @@ export default function PromptInput({
     workspaceSlug: workspaceSlug ?? workspace?.slug,
     threadSlug,
   });
+
+  const { saveCurrentState, debouncedSaveState, handleHistoryKeyDown } =
+    usePromptInputHistory({
+      promptInput,
+      setPromptInput,
+      textareaRef,
+    });
 
   /*
    * @checklist-item
@@ -112,31 +116,6 @@ export default function PromptInput({
     resetTextAreaHeight();
   }, [isStreaming]);
 
-  /**
-   * Save the current state before changes
-   * @param {number} adjustment
-   */
-  function saveCurrentState(adjustment = 0) {
-    if (!textareaRef.current) return;
-    if (undoStack.current.length >= MAX_EDIT_STACK_SIZE)
-      undoStack.current.shift();
-    undoStack.current.push({
-      value: promptInput,
-      cursorPositionStart: textareaRef.current.selectionStart + adjustment,
-      cursorPositionEnd: textareaRef.current.selectionEnd + adjustment,
-    });
-  }
-  const saveCurrentStateRef = useRef(saveCurrentState);
-  saveCurrentStateRef.current = saveCurrentState;
-  const debouncedSaveState = useMemo(
-    () =>
-      debounce((adjustment) => saveCurrentStateRef.current(adjustment), 250, {
-        leading: true,
-        trailing: false,
-      }),
-    []
-  );
-
   function handleSubmit(e) {
     // Ignore submits from portaled modals (slash command preset forms)
     if (e.target !== e.currentTarget) return;
@@ -148,32 +127,6 @@ export default function PromptInput({
   function resetTextAreaHeight() {
     if (!textareaRef.current) return;
     textareaRef.current.style.height = "auto";
-  }
-
-  /**
-   * Apply one undo/redo step between history stacks and restore cursor position.
-   * @param {React.MutableRefObject<Array>} sourceStack
-   * @param {React.MutableRefObject<Array>} targetStack
-   */
-  function applyHistoryStep(sourceStack, targetStack) {
-    if (!textareaRef.current || sourceStack.current.length === 0) return;
-    const targetState = sourceStack.current.pop();
-    if (!targetState) return;
-    // Typing after an undo/redo starts a new burst.
-    debouncedSaveState.cancel();
-
-    targetStack.current.push({
-      value: promptInput,
-      cursorPositionStart: textareaRef.current.selectionStart,
-      cursorPositionEnd: textareaRef.current.selectionEnd,
-    });
-    setPromptInput(targetState.value);
-    setTimeout(() => {
-      textareaRef.current?.setSelectionRange(
-        targetState.cursorPositionStart,
-        targetState.cursorPositionEnd
-      );
-    }, 0);
   }
 
   /**
@@ -236,31 +189,7 @@ export default function PromptInput({
       return submit(event);
     }
 
-    const isModifierPressed = event.ctrlKey || event.metaKey;
-    const normalizedKey = event.key?.toLowerCase();
-
-    // Redo with Ctrl+Shift+Z, Cmd+Shift+Z, Ctrl+Y, or Cmd+Y
-    if (
-      isModifierPressed &&
-      !event.altKey &&
-      ((normalizedKey === "z" && event.shiftKey) ||
-        (normalizedKey === "y" && !event.shiftKey))
-    ) {
-      event.preventDefault();
-      applyHistoryStep(redoStack, undoStack);
-      return;
-    }
-
-    // Undo with Ctrl+Z or Cmd+Z
-    if (
-      isModifierPressed &&
-      !event.altKey &&
-      normalizedKey === "z" &&
-      !event.shiftKey
-    ) {
-      event.preventDefault();
-      applyHistoryStep(undoStack, redoStack);
-    }
+    handleHistoryKeyDown(event);
   }
 
   function adjustTextArea(event) {
