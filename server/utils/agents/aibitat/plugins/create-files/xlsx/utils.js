@@ -264,7 +264,7 @@ function parseNumber(text) {
  * Picks the Excel number format for a cell, so that a converted value still
  * shows what was written: a date, a percentage or a currency amount. Currency
  * keeps its symbol, the side the symbol is on and the decimals ($0.0025 is not
- * shown as $0.00).
+ * shown as $0.00). Percentages show at least two decimals.
  * @param {string} text - The cell value as written.
  * @param {string|number|Date|boolean} value - The result of inferCellType for it.
  * @returns {string|null} The format, or null to keep Excel's General format.
@@ -272,14 +272,14 @@ function parseNumber(text) {
 function cellNumberFormat(text, value) {
   if (value instanceof Date) return "yyyy-mm-dd";
   if (typeof value !== "number") return null;
-  if (text.includes("%")) return "0.00%";
+  const decimals = /\.(\d+)/.exec(text)?.[1].length ?? 0;
+  if (text.includes("%")) return `0.${"0".repeat(Math.max(2, decimals))}%`;
 
   const match = CURRENCY_SYMBOL_RE.exec(text);
   if (!match) return null;
   const symbol = match[0];
   const before = text.slice(0, match.index);
   const after = text.slice(match.index + symbol.length);
-  const decimals = /\.(\d+)/.exec(text)?.[1].length ?? 0;
   const amount = decimals ? `#,##0.${"0".repeat(decimals)}` : "#,##0";
 
   if (/\d/.test(before))

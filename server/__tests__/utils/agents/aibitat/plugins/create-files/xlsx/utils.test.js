@@ -579,6 +579,7 @@ describe("cellNumberFormat", () => {
   test("formats dates and percentages", () => {
     expect(formatOf("2024-03-01")).toBe("yyyy-mm-dd");
     expect(formatOf("12.5%")).toBe("0.00%");
+    expect(formatOf("0.004%")).toBe("0.000%");
   });
 
   test.each([
