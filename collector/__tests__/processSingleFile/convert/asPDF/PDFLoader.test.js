@@ -48,7 +48,7 @@ function formPdf(pageText, annots, others = []) {
   return Buffer.from(out, "latin1");
 }
 
-const line = (text, y) => `BT /F1 11 Tf 50 ${y} Td (${text}) Tj ET`;
+const line = (text, y, x = 50) => `BT /F1 11 Tf ${x} ${y} Td (${text}) Tj ET`;
 
 let dir;
 beforeAll(() => {
@@ -157,5 +157,54 @@ describe("PDFLoader with a filled-in form", () => {
     );
     expect(blank).toBe(await textOf(formPdf(pageText, [])));
     expect(blank).toBe("Name:\nApproved:");
+  });
+});
+
+describe("PDFLoader with several text runs on one line", () => {
+  it("separates table cells with a space", async () => {
+    const text = await textOf(
+      formPdf(
+        [
+          line("Attribute", 730),
+          line("Required?", 730, 200),
+          line("Value", 730, 350),
+          line("name", 710),
+          line("yes", 710, 200),
+          line("Erika", 710, 350),
+        ].join("\n"),
+        []
+      )
+    );
+    expect(text).toBe("Attribute Required? Value\nname yes Erika");
+  });
+
+  it("joins runs that touch", async () => {
+    // "Hel" is 16.5 units wide at 11pt, so "lo, " starts where it ends.
+    const text = await textOf(
+      formPdf(
+        "BT /F1 11 Tf 50 730 Td (Hel) Tj ET\nBT /F1 11 Tf 66.5 730 Td (lo, ) Tj ET\nBT /F1 11 Tf 81.2 730 Td (world) Tj ET",
+        []
+      )
+    );
+    expect(text).toBe("Hello, world");
+  });
+
+  it("keeps a hyphenated word whole unless its runs are a column apart", async () => {
+    // Each run starts 0.2 of the text height after the previous one ends.
+    const text = await textOf(
+      formPdf(
+        [
+          "BT /F1 11 Tf 50 730 Td (Sign) Tj ET",
+          "BT /F1 11 Tf 74.2 730 Td (-) Tj ET",
+          "BT /F1 11 Tf 80.1 730 Td (in) Tj ET",
+          "BT /F1 11 Tf 50 710 Td (co) Tj ET",
+          "BT /F1 11 Tf 63.8 710 Td (-marketing) Tj ET",
+          line("2D-", 690),
+          line("acc", 690, 200),
+        ].join("\n"),
+        []
+      )
+    );
+    expect(text).toBe("Sign-in\nco-marketing\n2D- acc");
   });
 });

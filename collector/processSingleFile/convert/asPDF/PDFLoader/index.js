@@ -1,6 +1,50 @@
 const fs = require("fs").promises;
 const { filledFields } = require("./formFields");
 
+/**
+ * Whether two text runs on one line are far enough apart to be separate words,
+ * as table cells are. Runs that touch, as around a font change, are not.
+ * @param {{str: string, width: number, height: number, transform: number[]}} prev
+ * @param {{str: string, width: number, height: number, transform: number[]}} item
+ * @param {string} lineText - the text of the line so far
+ * @returns {boolean}
+ */
+function hasGap(prev, item, lineText) {
+  if (!item.str) return false;
+  if (/\s$/.test(prev.str) || /^\s/.test(item.str)) return false;
+  const [prevLeft, prevRight] = span(prev);
+  const [left, right] = span(item);
+  const gap = Math.max(left - prevRight, prevLeft - right);
+  // pdf.js can misjudge glyph widths in embedded fonts, opening a false gap
+  // around the hyphen of a word like "sign-in", so only a column gap splits it.
+  const minGap = splitsHyphenatedWord(lineText, item.str) ? 1 : 0.15;
+  return gap > minGap * Math.max(prev.height, item.height);
+}
+
+/**
+ * Whether a space between these would fall beside a hyphen joining two letters.
+ * @param {string} before - the text of the line so far
+ * @param {string} str - the next text run
+ * @returns {boolean}
+ */
+function splitsHyphenatedWord(before, str) {
+  return (
+    (/\p{L}$/u.test(before) && /^-(?!-)/.test(str)) ||
+    (/\p{L}-$/u.test(before) && /^\p{L}/u.test(str))
+  );
+}
+
+/**
+ * The left and right x of a text run. Upside-down text runs leftwards from
+ * its origin.
+ * @param {{width: number, transform: number[]}} item
+ * @returns {[number, number]}
+ */
+function span({ transform, width }) {
+  const end = transform[4] + (transform[0] < 0 ? -width : width);
+  return [Math.min(transform[4], end), Math.max(transform[4], end)];
+}
+
 class PDFLoader {
   constructor(filePath, { splitPages = true } = {}) {
     this.filePath = filePath;
@@ -35,15 +79,22 @@ class PDFLoader {
       }
 
       let lastY;
+      let last;
+      let lineText = "";
       const textItems = [];
       for (const item of content.items) {
         if ("str" in item) {
           if (lastY === item.transform[5] || !lastY) {
-            textItems.push(item.str);
+            const str =
+              last && hasGap(last, item, lineText) ? ` ${item.str}` : item.str;
+            textItems.push(str);
+            lineText += str;
           } else {
             textItems.push(`\n${item.str}`);
+            lineText = item.str;
           }
           lastY = item.transform[5];
+          if (item.str) last = item;
         }
       }
 
