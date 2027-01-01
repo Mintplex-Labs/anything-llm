@@ -57,6 +57,10 @@ describe("loadConfluence", () => {
     jest.spyOn(ConfluencePagesLoader.prototype, "load").mockResolvedValue([
       { pageContent: "", metadata: { title: "Diagram only", url: "u1" } },
       { pageContent: "", metadata: { title: "Layout macro", url: "u2" } },
+      {
+        pageContent: "\u00a0\n",
+        metadata: { title: "Empty paragraph", url: "u3" },
+      },
     ]);
 
     const result = await loadConfluence(

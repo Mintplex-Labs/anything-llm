@@ -94,9 +94,10 @@ async function loadConfluence(
 
   let storedPages = 0;
   for (const doc of docs) {
-    // A page whose body is only an image, a layout macro or whitespace
-    // converts to an empty string and has nothing to embed.
-    if (!doc.pageContent) continue;
+    // A page whose body is only an image, a layout macro or whitespace has
+    // nothing to embed - it converts to an empty string or to whitespace such
+    // as the &nbsp; an empty paragraph leaves behind.
+    if (!doc.pageContent?.trim()) continue;
 
     const data = {
       id: v4(),
