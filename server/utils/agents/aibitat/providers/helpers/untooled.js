@@ -481,7 +481,7 @@ ${JSON.stringify(def.parameters.properties, null, 4)}\n`;
       let textResponse = completion.content;
       const reasoning = extractReasoningContent(completion);
       if (reasoning && reasoning.trim().length > 0)
-        textResponse = `<think>${reasoning}</think>${textResponse}`;
+        textResponse = `<think>${reasoning}</think>${textResponse ?? ""}`;
 
       // The UnTooled class inherited Deduplicator is mostly useful to prevent the agent
       // from calling the exact same function over and over in a loop within a single chat exchange

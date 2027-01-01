@@ -496,7 +496,7 @@ async function tooledComplete(
   const reasoning = extractReasoningContent(completion);
   let textResponse = completion.content;
   if (reasoning && reasoning.trim().length > 0) {
-    textResponse = `<think>${reasoning}</think>${textResponse}`;
+    textResponse = `<think>${reasoning}</think>${textResponse ?? ""}`;
   }
 
   return {

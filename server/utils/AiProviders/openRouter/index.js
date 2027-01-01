@@ -224,7 +224,7 @@ class OpenRouterLLM {
    * @returns {string}
    */
   #parseReasoningFromResponse({ message }) {
-    let textResponse = message?.content;
+    let textResponse = message?.content ?? "";
     if (!!message?.reasoning && message.reasoning.trim().length > 0)
       textResponse = `<think>${message.reasoning}</think>${textResponse}`;
     return textResponse;
