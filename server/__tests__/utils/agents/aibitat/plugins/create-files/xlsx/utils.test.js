@@ -189,6 +189,22 @@ describe("detectDelimiter", () => {
     expect(detectDelimiter("a\tb\tc,d")).toBe("\t");
   });
 
+  test.each([
+    ["\nname;qty\nAda;2", ";"],
+    [" \r\n\r\nname|qty\r\nAda|2", "|"],
+    ["\rname\tqty\rAda\t2", "\t"],
+  ])("skips leading blank lines when detecting %j", (csv, delimiter) => {
+    expect(detectDelimiter(csv)).toBe(delimiter);
+    expect(parseCSV(csv, detectDelimiter(csv))).toEqual([
+      ["name", "qty"],
+      ["Ada", "2"],
+    ]);
+  });
+
+  test("keeps a leading tab that separates an empty first cell", () => {
+    expect(detectDelimiter("\n\tqty\nAda\t2")).toBe("\t");
+  });
+
   test("looks only at the first line, with LF or CRLF endings", () => {
     expect(detectDelimiter("a;b\r\n1,2,3,4")).toBe(";");
   });

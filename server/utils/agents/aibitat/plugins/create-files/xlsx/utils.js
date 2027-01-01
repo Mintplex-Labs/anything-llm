@@ -108,7 +108,8 @@ function detectDelimiter(csvString) {
   ]);
   let inQuotes = false;
 
-  for (const char of csvString) {
+  const data = csvString.replace(/^(?:[^\S\r\n]*[\r\n])+/, "");
+  for (const char of data) {
     if (char === '"') {
       inQuotes = !inQuotes;
       continue;
