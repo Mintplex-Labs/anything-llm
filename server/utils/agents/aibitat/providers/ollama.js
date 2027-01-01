@@ -207,9 +207,6 @@ class OllamaProvider extends InheritMultiple([Provider, UnTooled]) {
         });
         formatted.push({
           role: "tool",
-          // Ollama's glimmer-1.5 renderer (Muse Glimmer 1.5) rejects tool results
-          // without tool_name. Other models ignore it. Skip the field when we
-          // only have the "unknown" fallback.
           ...(resolvedName ? { tool_name: resolvedName } : {}),
           content:
             typeof message.content === "string"
