@@ -21,16 +21,21 @@ const {
 
 const longAnswer = "A".repeat(80) + "B".repeat(4900) + "THE END";
 
+/** The length Telegram checks: the text after the HTML is parsed. */
+const parsedLength = (text) =>
+  text.replace(/<[^>]*>/g, "").replace(/&[a-z]+;/g, "_").length;
+
 async function runAgent({
   chunks = [],
   finalResponse = "",
   configureBot,
+  messageLength = (text) => text.length,
 } = {}) {
   const messages = new Map();
   let nextId = 1;
   const bot = {
     sendMessage: jest.fn(async (_chatId, text) => {
-      if (text.length > 4096) throw new Error("message is too long");
+      if (messageLength(text) > 4096) throw new Error("message is too long");
       if (Buffer.from(text).toString("utf8") !== text)
         throw new Error("invalid Unicode");
       const message_id = nextId++;
@@ -38,7 +43,7 @@ async function runAgent({
       return { message_id };
     }),
     editMessageText: jest.fn(async (text, { message_id }) => {
-      if (text.length > 4096) throw new Error("message is too long");
+      if (messageLength(text) > 4096) throw new Error("message is too long");
       if (Buffer.from(text).toString("utf8") !== text)
         throw new Error("invalid Unicode");
       messages.set(message_id, text);
@@ -173,6 +178,18 @@ describe("Telegram agent final-answer delivery", () => {
       finalResponse: "**Answer**",
     });
     expect(messages).toEqual(["<b>Answer</b>"]);
+  });
+
+  test("keeps formatting when only the HTML is over the limit", async () => {
+    const answer = "**b** & ".repeat(480) + "THE END";
+    const { messages } = await runAgent({
+      chunks: [answer.slice(0, 80), answer.slice(80)],
+      finalResponse: answer,
+      messageLength: parsedLength,
+    });
+    expect(messages).toHaveLength(1);
+    expect(messages[0].startsWith("<b>b</b> &amp; ")).toBe(true);
+    expect(messages[0].endsWith("THE END")).toBe(true);
   });
 
   test("uses plain text rather than truncating expanded HTML", async () => {

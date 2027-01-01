@@ -4,7 +4,9 @@ const { WorkspaceChats } = require("../../../models/workspaceChats");
 const { safeJsonParse } = require("../../http");
 const {
   editMessage,
+  fitsTelegramLimit,
   sendFormattedMessage,
+  shouldRetryAsPlainText,
   splitMessageText,
   upsertMessage,
 } = require("../utils");
@@ -309,7 +311,7 @@ async function handleAgentResponse(
       let canEditPreviews = true;
       for (const chunk of splitMessageText(responseText)) {
         const formatted = markdownToTelegram(chunk);
-        const format = formatted.length <= 4096;
+        const format = fitsTelegramLimit(formatted);
         const messageId = canEditPreviews
           ? responseMsgIds[usedPreviewCount]
           : null;
@@ -332,8 +334,7 @@ async function handleAgentResponse(
                 delivered = true;
                 break;
               }
-              if (attempt.parse_mode && error.message?.includes("parse"))
-                continue;
+              if (attempt.parse_mode && shouldRetryAsPlainText(error)) continue;
               ctx.log?.warn?.(
                 "Failed to finalize response message:",
                 error.message

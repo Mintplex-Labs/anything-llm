@@ -5,6 +5,29 @@ const { EncryptionManager } = require("../../EncryptionManager");
 const ENCRYPTED_PREFIX = "enc:";
 
 /**
+ * Whether Telegram accepts this HTML as one message. Its 4096-character limit
+ * counts the text after the HTML is parsed, so tags do not count and an entity
+ * such as &lt; counts as one character.
+ * @param {string} html
+ * @returns {boolean}
+ */
+function fitsTelegramLimit(html) {
+  const visible = html
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(?:#\d+|#x[\da-f]+|[a-z]+);/gi, "_");
+  return visible.length <= 4096;
+}
+
+/**
+ * Whether a refused HTML message should be sent again as plain text.
+ * @param {Error} error
+ * @returns {boolean}
+ */
+function shouldRetryAsPlainText(error) {
+  return /parse|can't|too long/i.test(error?.message ?? "");
+}
+
+/**
  * Edit a Telegram message with truncation to stay under the 4096 char limit.
  * @param {import("../commands").BotContext} ctx
  * @param {number} chatId
@@ -25,15 +48,20 @@ async function editMessage(bot, chatId, messageId, text, log, opts = {}) {
     parseMode = "HTML";
   } else if (format) {
     try {
-      finalText = markdownToTelegram(text);
-      parseMode = "HTML";
+      const formatted = markdownToTelegram(text);
+      if (fitsTelegramLimit(formatted)) {
+        finalText = formatted;
+        parseMode = "HTML";
+      }
     } catch {
       finalText = text;
     }
   }
 
   const truncated =
-    finalText.length > 4096 ? finalText.slice(0, 4090) + "\n..." : finalText;
+    (parseMode && fitsTelegramLimit(finalText)) || finalText.length <= 4096
+      ? finalText
+      : finalText.slice(0, 4090) + "\n...";
 
   try {
     await bot.editMessageText(truncated, {
@@ -46,8 +74,7 @@ async function editMessage(bot, chatId, messageId, text, log, opts = {}) {
     if (!error.message?.includes("message is not modified")) {
       log("Edit error:", error.message);
     }
-    // If HTML parsing failed, retry without formatting
-    if (parseMode && error.message?.includes("parse")) {
+    if (parseMode && shouldRetryAsPlainText(error)) {
       try {
         const plainTruncated =
           text.length > 4096 ? text.slice(0, 4090) + "\n..." : text;
@@ -84,7 +111,7 @@ async function sendFormattedMessage(bot, chatId, text, opts = {}) {
     return await bot.sendMessage(chatId, formatted, { parse_mode: "HTML" });
   } catch (error) {
     // If HTML parsing failed, retry without formatting
-    if (error.message?.includes("parse") || error.message?.includes("can't")) {
+    if (shouldRetryAsPlainText(error)) {
       return bot.sendMessage(chatId, text);
     }
     throw error;
@@ -119,7 +146,7 @@ function splitMessageText(text) {
  */
 async function sendLongFormattedMessage(bot, chatId, text) {
   for (const chunk of splitMessageText(text)) {
-    const format = markdownToTelegram(chunk).length <= 4096;
+    const format = fitsTelegramLimit(markdownToTelegram(chunk));
     await sendFormattedMessage(bot, chatId, chunk, { format });
   }
 }
@@ -227,6 +254,8 @@ async function upsertMessage(bot, chatId, msgId, text, log, opts = {}) {
 
 module.exports = {
   editMessage,
+  fitsTelegramLimit,
+  shouldRetryAsPlainText,
   upsertMessage,
   sendBatchedMessages,
   sendFormattedMessage,
