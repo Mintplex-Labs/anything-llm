@@ -13,6 +13,15 @@ jest.mock("../../../utils/telegramBot/utils/media", () => ({
   sendVoiceResponse: jest.fn(),
 }));
 
+const mockRenderToBuffer = jest.fn(async () => Buffer.from("png"));
+jest.mock(
+  "chartjs-node-canvas",
+  () => ({
+    ChartJSNodeCanvas: jest.fn(() => ({ renderToBuffer: mockRenderToBuffer })),
+  }),
+  { virtual: true }
+);
+
 const { EphemeralAgentHandler } = require("../../../utils/agents/ephemeral");
 const { WorkspaceChats } = require("../../../models/workspaceChats");
 const {
@@ -28,6 +37,7 @@ const parsedLength = (text) =>
 async function runAgent({
   chunks = [],
   finalResponse = "",
+  chart = null,
   configureBot,
   messageLength = (text) => text.length,
 } = {}) {
@@ -52,6 +62,7 @@ async function runAgent({
       messages.delete(messageId);
     }),
     sendChatAction: jest.fn(async () => {}),
+    sendPhoto: jest.fn(async () => {}),
   };
   configureBot?.(bot, messages);
   EphemeralAgentHandler.mockImplementation(() => ({
@@ -69,6 +80,10 @@ async function runAgent({
             type: "reportStreamEvent",
             content: { type, content },
           })
+        );
+      if (chart)
+        this.handler.send(
+          JSON.stringify({ type: "rechartVisualize", content: chart })
         );
       for (const chunk of chunks) {
         emit("textResponseChunk", chunk);
@@ -281,4 +296,54 @@ describe("Telegram agent final-answer delivery", () => {
       })
     ).rejects.toThrow("Telegram unavailable");
   });
+});
+
+describe("agent charts", () => {
+  const budget = [
+    { name: "Eng", cost: 50 },
+    { name: "Sales", cost: 30 },
+    { name: "Ops", cost: 20 },
+  ];
+
+  async function chartConfig(type, dataset = budget) {
+    await runAgent({
+      chart: {
+        type,
+        title: "Budget by team",
+        dataset: JSON.stringify(dataset),
+      },
+      finalResponse: "Done",
+    });
+    return mockRenderToBuffer.mock.calls[0][0];
+  }
+
+  test("gives every pie slice its own color", async () => {
+    const { type, data } = await chartConfig("pie");
+    expect(type).toBe("pie");
+    expect(new Set(data.datasets[0].backgroundColor).size).toBe(3);
+  });
+
+  test("places scatter points on named categories", async () => {
+    const { type, options } = await chartConfig("scatter");
+    expect(type).toBe("scatter");
+    expect(options.scales.x.type).toBe("category");
+  });
+
+  test("keeps the numeric axis of a scatter chart with numeric names", async () => {
+    const { type, options } = await chartConfig("scatter", [
+      { name: 1, cost: 10 },
+      { name: 100, cost: 50 },
+    ]);
+    expect(type).toBe("scatter");
+    expect(options.scales).toBeUndefined();
+  });
+
+  test.each(["composed", "radialBar", "treemap", "funnel"])(
+    "draws %s charts, which Chart.js does not have, as bars",
+    async (chartType) => {
+      const { type, data } = await chartConfig(chartType);
+      expect(type).toBe("bar");
+      expect(data.datasets[0].data).toEqual([50, 30, 20]);
+    }
+  );
 });
