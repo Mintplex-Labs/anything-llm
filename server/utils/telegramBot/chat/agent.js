@@ -423,6 +423,15 @@ async function sendFilesAsTelegramDocuments(ctx, chatId, files) {
   }
 }
 
+// Recharts types the agent can pick that Chart.js lacks.
+const CHART_JS_TYPES = {
+  area: "line",
+  composed: "bar",
+  radialBar: "bar",
+  treemap: "bar",
+  funnel: "bar",
+};
+
 /**
  * Render a chart to a PNG buffer using chartjs-node-canvas.
  * @param {object} chart - { type, title, dataset }
@@ -436,9 +445,12 @@ async function renderChartToBuffer(chart) {
   const labels = data.map((d) => d.name);
   const valueKey = Object.keys(data[0]).find((k) => k !== "name");
   const values = data.map((d) => d[valueKey]);
+  const isPie = chart.type === "pie";
+  const isNamedScatter =
+    chart.type === "scatter" && labels.some((label) => isNaN(label));
 
   const config = {
-    type: chart.type === "area" ? "line" : chart.type,
+    type: CHART_JS_TYPES[chart.type] ?? chart.type,
     data: {
       labels,
       datasets: [
@@ -446,13 +458,20 @@ async function renderChartToBuffer(chart) {
           label: chart.title,
           data: values,
           fill: chart.type === "area",
-          borderColor: "rgb(59, 130, 246)",
-          backgroundColor: "rgba(59, 130, 246, 0.2)",
+          borderColor: isPie ? "white" : "rgb(59, 130, 246)",
+          backgroundColor: isPie
+            ? values.map(
+                (_, i) => `hsl(${217 + (i * 360) / values.length}, 75%, 60%)`
+              )
+            : "rgba(59, 130, 246, 0.2)",
         },
       ],
     },
     options: {
       plugins: { title: { display: true, text: chart.title } },
+      ...(isNamedScatter && {
+        scales: { x: { type: "category", offset: true } },
+      }),
     },
   };
 
