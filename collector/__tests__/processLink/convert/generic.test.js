@@ -35,10 +35,15 @@ const PAGE =
   '<div id="target"><h1>Hello</h1><p>Some <a href="install.html">link</a></p></div>' +
   "</body></html>";
 
-function mockFetch({ contentType = "text/html", body = PAGE, finalUrl } = {}) {
+function mockFetch({
+  contentType = "text/html",
+  body = PAGE,
+  finalUrl,
+  status = 200,
+} = {}) {
   return jest.spyOn(global, "fetch").mockImplementation(async (url) => ({
-    ok: true,
-    status: 200,
+    ok: status < 400,
+    status,
     statusText: "OK",
     url: finalUrl ?? url,
     headers: { get: () => contentType },
@@ -160,6 +165,14 @@ describe("getPageContent captureAs", () => {
       expect(init.headers).not.toHaveProperty("X-Number");
       expect(init.headers).not.toHaveProperty("   ");
       expect(init.headers["User-Agent"]).toMatch(/Mozilla/);
+    });
+
+    it.each([404, 503])("fails on a %s page", async (status) => {
+      mockFetch({ status });
+      await expect(scrape("text")).resolves.toMatchObject({
+        success: false,
+        content: null,
+      });
     });
 
     describe("limits on what the fallback reads", () => {
