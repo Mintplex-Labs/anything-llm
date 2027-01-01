@@ -1,6 +1,6 @@
 const { Document } = require("../../../../models/documents");
 const { safeJsonParse } = require("../../../http");
-const { summarizeContent } = require("../utils/summarize");
+const { summarizeContent, fitsWholeInContext } = require("../utils/summarize");
 const Provider = require("../providers/ai-provider");
 
 const docSummarizer = {
@@ -144,11 +144,14 @@ const docSummarizer = {
                 score: null,
               });
 
-              const { TokenManager } = require("../../../helpers/tiktoken");
+              // The document is sent back with the rest of the prompt, so it
+              // has to fit in part of the context window, not all of it.
               if (
-                new TokenManager(this.super.model).countFromString(
-                  document.content
-                ) < Provider.contextLimit(this.super.provider, this.super.model)
+                fitsWholeInContext(
+                  document.content,
+                  this.super.model,
+                  Provider.contextLimit(this.super.provider, this.super.model)
+                )
               ) {
                 return document.content;
               }
