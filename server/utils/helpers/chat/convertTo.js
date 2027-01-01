@@ -7,6 +7,10 @@ const { Workspace } = require("../../../models/workspace");
 const { EmbedConfig } = require("../../../models/embedConfig");
 const { safeJsonParse } = require("../../http");
 const { SystemSettings } = require("../../../models/systemSettings");
+const {
+  REMOVED_PROMPT_NOTICE,
+  REMOVED_RESPONSE_NOTICE,
+} = require("../../retention/notices");
 
 async function convertToCSV(preparedData) {
   const headers = new Set(["id", "workspace", "prompt", "response", "sent_at"]);
@@ -71,8 +75,10 @@ async function prepareChatsForExport(format = "jsonl", chatType = "workspace") {
       const responseJson = safeJsonParse(chat.response, {});
       const baseData = {
         id: chat.id,
-        prompt: chat.prompt,
-        response: responseJson.text,
+        prompt: chat.truncatedAt ? REMOVED_PROMPT_NOTICE : chat.prompt,
+        response: chat.truncatedAt
+          ? REMOVED_RESPONSE_NOTICE
+          : responseJson.text,
         sent_at: chat.createdAt,
         // Only add attachments to the json format since we cannot arrange attachments in csv format
         ...(format === "json"
@@ -113,6 +119,10 @@ async function prepareChatsForExport(format = "jsonl", chatType = "workspace") {
 
     return preparedData;
   }
+
+  // The remaining formats are fine-tuning datasets. A chat the retention
+  // policy truncated has no content left to train on.
+  chats = chats.filter((chat) => !chat.truncatedAt);
 
   // Chat rows only carry the workspace name; look up its prompt and id once.
   const workspaces = {};

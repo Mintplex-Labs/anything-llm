@@ -6,10 +6,19 @@ import Modal, { ModalHeader, ModalBody } from "@/components/lib/Modal";
 import { useModal } from "@/hooks/useModal";
 import MarkdownRenderer from "../MarkdownRenderer";
 import { safeJsonParse } from "@/utils/request";
+import { useTranslation } from "react-i18next";
 import useMultiUserMode from "@/hooks/useMultiUserMode";
 
 export default function ChatRow({ chat, onDelete }) {
   const multiUserMode = useMultiUserMode();
+  const { t } = useTranslation();
+  // A chat truncated by the retention policy has no content left to show.
+  const prompt = chat.truncatedAt
+    ? t("chat.retention_prompt_removed")
+    : chat.prompt;
+  const response = chat.truncatedAt
+    ? t("chat.retention_response_removed")
+    : safeJsonParse(chat.response, {})?.text;
   const {
     isOpen: isPromptOpen,
     openModal: openPromptModal,
@@ -48,13 +57,13 @@ export default function ChatRow({ chat, onDelete }) {
           onClick={openPromptModal}
           className="px-6 border-transparent cursor-pointer transform transition-transform duration-200 hover:scale-105 hover:shadow-lg"
         >
-          {truncate(chat.prompt, 40)}
+          {truncate(prompt, 40)}
         </td>
         <td
           onClick={openResponseModal}
           className="px-6 cursor-pointer transform transition-transform duration-200 hover:scale-105 hover:shadow-lg"
         >
-          {truncate(safeJsonParse(chat.response, {})?.text, 40)}
+          {truncate(response, 40)}
         </td>
         <td className="px-6">{moment(chat.createdAt).format("lll")}</td>
         <td className="px-6 flex items-center gap-x-6 h-full mt-1">
@@ -67,15 +76,11 @@ export default function ChatRow({ chat, onDelete }) {
         </td>
       </tr>
       <Modal isOpen={isPromptOpen} onClose={closePromptModal}>
-        <TextPreview text={chat.prompt} closeModal={closePromptModal} />
+        <TextPreview text={prompt} closeModal={closePromptModal} />
       </Modal>
       <Modal isOpen={isResponseOpen} onClose={closeResponseModal}>
         <TextPreview
-          text={
-            <MarkdownRenderer
-              content={safeJsonParse(chat.response, {})?.text}
-            />
-          }
+          text={<MarkdownRenderer content={response} />}
           closeModal={closeResponseModal}
         />
       </Modal>

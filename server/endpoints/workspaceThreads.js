@@ -251,6 +251,9 @@ function workspaceThreadEndpoints(app) {
           thread_id: thread.id,
           user_id: user?.id,
           id: Number(chatId),
+          // A tab left open can still show a chat the retention policy has
+          // since wiped. Saving an edit from it would store content again.
+          truncatedAt: null,
         });
         if (!existingChat) throw new Error("Invalid chat.");
 

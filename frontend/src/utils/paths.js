@@ -110,6 +110,9 @@ export default {
     roles: () => {
       return `/settings/roles`;
     },
+    retentionPolicy: () => {
+      return `/settings/retention-policy`;
+    },
     invites: () => {
       return `/settings/invites`;
     },

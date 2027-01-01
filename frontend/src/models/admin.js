@@ -1,6 +1,12 @@
 import { API_BASE } from "@/utils/constants";
 import { baseHeaders } from "@/utils/request";
 
+/**
+ * @typedef {Object} RetentionPolicy
+ * @property {{enabled: boolean, days: number, mode: "truncate"|"delete"}} chats
+ * @property {{enabled: boolean, days: number}} eventLogs
+ */
+
 const Admin = {
   // User Management
   users: async () => {
@@ -235,6 +241,51 @@ const Admin = {
         console.error(e);
         return { success: false, error: e.message };
       });
+  },
+
+  // Retention Policy
+  /**
+   * @returns {Promise<RetentionPolicy|null>} null when the policy could not be loaded
+   */
+  retentionPolicy: async () => {
+    return await fetch(`${API_BASE}/admin/retention-policy`, {
+      method: "GET",
+      headers: baseHeaders(),
+    })
+      .then((res) => res.json())
+      .then((res) => res?.policy || null)
+      .catch((e) => {
+        console.error(e);
+        return null;
+      });
+  },
+  /**
+   * @param {RetentionPolicy} policy
+   * @returns {Promise<{success: boolean, error: string|null}>}
+   */
+  updateRetentionPolicy: async (policy) => {
+    return await fetch(`${API_BASE}/admin/retention-policy`, {
+      method: "POST",
+      headers: baseHeaders(),
+      body: JSON.stringify(policy),
+    })
+      .then((res) => res.json())
+      .catch((e) => ({ success: false, error: e.message }));
+  },
+  /**
+   * How many rows the next run would remove under a policy that is not saved yet.
+   * @param {RetentionPolicy} policy
+   * @returns {Promise<{workspaceChats: number, embedChats: number, eventLogs: number}|null>} null when it could not be counted
+   */
+  previewRetentionPolicy: async (policy) => {
+    return await fetch(`${API_BASE}/admin/retention-policy/preview`, {
+      method: "POST",
+      headers: baseHeaders(),
+      body: JSON.stringify(policy),
+    })
+      .then((res) => res.json())
+      .then((res) => res?.affected || null)
+      .catch(() => null);
   },
 
   // API Keys

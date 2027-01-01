@@ -52,6 +52,12 @@ class BackgroundService {
       timeout: "7m",
       interval: "10hr",
     },
+    {
+      name: "retention-policy",
+      // No timeout: the first run is a full interval after boot, so a restart
+      // never removes data the moment the server comes up.
+      interval: "24hr",
+    },
   ];
 
   #memoryJobs = [

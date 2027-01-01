@@ -486,6 +486,15 @@ const router = createBrowserRouter([
         },
       },
       {
+        path: "/settings/retention-policy",
+        lazy: async () => {
+          const { default: AdminRetentionPolicy } = await import(
+            "@/pages/Admin/RetentionPolicy"
+          );
+          return { element: <AdminRoute Component={AdminRetentionPolicy} /> };
+        },
+      },
+      {
         path: "/settings/users",
         lazy: async () => {
           const { default: AdminUsers } = await import("@/pages/Admin/Users");

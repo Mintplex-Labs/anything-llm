@@ -18,6 +18,7 @@ import { ArrowDown } from "@phosphor-icons/react";
 import Chartable from "./Chartable";
 import ModelRouteNotification from "./ModelRouteNotification";
 import ChatCompaction from "./ChatCompaction";
+import RetentionRemovedMessage from "./RetentionRemovedMessage";
 import { CHAT_COMPACTION } from "@/utils/chat/compaction";
 import Workspace from "@/models/workspace";
 import { useNavigate, useParams } from "react-router-dom";
@@ -274,6 +275,18 @@ function buildMessages({
 
     if (props.type === CHAT_COMPACTION) {
       acc.push(<ChatCompaction key={props.uuid} compaction={props} />);
+      return acc;
+    }
+
+    // Checked before anything reads the content: there is none left to show,
+    // edit, copy or regenerate.
+    if (props.retentionRemoved) {
+      acc.push(
+        <RetentionRemovedMessage
+          key={`retention-removed-${props.chatId}-${props.role}`}
+          role={props.role}
+        />
+      );
       return acc;
     }
 
