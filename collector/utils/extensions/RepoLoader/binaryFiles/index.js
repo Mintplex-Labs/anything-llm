@@ -5,7 +5,6 @@ const extensions = new Set(binaryExtensions);
 
 /**
  * Whether a path points at a file with a known binary extension.
- * Repo loaders use this to skip such files instead of storing their bytes as text.
  * @param {string} name
  * @returns {boolean}
  */
