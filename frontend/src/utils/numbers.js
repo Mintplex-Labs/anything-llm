@@ -43,31 +43,36 @@ export function humanFileSize(bytes, si = false, dp = 1) {
 }
 
 export function milliToHms(milli = 0) {
-  const d = parseFloat(milli) / 1_000.0;
+  const d = Math.round((parseFloat(milli) / 1_000.0) * 100) / 100;
   var h = Math.floor(d / 3600);
   var m = Math.floor((d % 3600) / 60);
   var s = parseFloat((d % 3600.0) % 60);
 
   var hDisplay = h >= 1 ? h + "h " : "";
   var mDisplay = m >= 1 ? m + "m " : "";
-  var sDisplay = s >= 0.01 ? s.toFixed(2) + "s" : "";
-  return hDisplay + mDisplay + sDisplay;
+  var sDisplay = Number(s.toFixed(2)) > 0 ? s.toFixed(2) + "s" : "";
+  return (hDisplay + mDisplay + sDisplay).trim();
 }
 
 /**
- * Format a duration in milliseconds to a human readable string
+ * Format a duration in seconds to a human readable string
  * - Less than 1 second - show milliseconds (50ms)
- * - Less than 60 seconds - show seconds (5s)
+ * - Less than 60 seconds - show seconds (5.0s)
  * - Less than 1 hour - show min:sec (1m 30s)
  * - 1 hour or more - show h:min:sec (1h 30m 5s)
- * @param {number} duration - duration in milliseconds
+ * @param {number} duration - duration in seconds
  * @returns {string}
  */
 export function formatDuration(duration) {
   try {
     if (duration < 0) return "";
-    if (duration < 1) return `${(duration * 1000).toFixed(0)}ms`;
-    if (duration < 60) return `${duration.toFixed(1)}s`;
+    if (duration < 60) {
+      const ms = Math.round(duration * 1000);
+      if (ms < 1000) return `${ms}ms`;
+      const rounded = Number(duration.toFixed(1));
+      if (rounded < 60) return `${rounded.toFixed(1)}s`;
+      duration = rounded;
+    }
     if (duration < 3600) {
       const minutes = Math.floor(duration / 60);
       const seconds = Math.floor(duration % 60);

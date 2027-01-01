@@ -1,5 +1,6 @@
 const { EventEmitter } = require("events");
 const { stripThinkingFromText } = require("../../helpers");
+const { appendClarifyingQuestions } = require("../../helpers/chat/responses");
 const { TokenManager } = require("../../helpers/tiktoken");
 const { safeJsonParse } = require("../../http");
 const { isAbortError } = require("../../helpers/abortSignals");
@@ -82,10 +83,10 @@ function silentStreamResponse(response) {
  * @returns {string[]}
  */
 function transcriptEntries(chats) {
-  return chats.map(
-    ({ prompt, response }) =>
-      `User: ${prompt}\n\nAssistant: ${stripThinkingFromText(String(response.text))}`
-  );
+  return chats.map(({ prompt, response }) => {
+    const reply = stripThinkingFromText(String(response.text));
+    return `User: ${prompt}\n\nAssistant: ${appendClarifyingQuestions(reply, response.clarifyingQuestions)}`;
+  });
 }
 
 /**

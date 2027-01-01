@@ -64,7 +64,7 @@ const TRANSLATIONS = {
     no: "نه",
     search: "جستجو",
     username_requirements:
-      "نام کاربری باید 2 تا 32 کاراکتر باشد، با حرف کوچک شروع شود و فقط شامل حروف کوچک، اعداد، زیرخط، خط تیره و نقطه باشد.",
+      "نام کاربری باید 2 تا 64 کاراکتر باشد، با حرف کوچک شروع شود و فقط شامل حروف کوچک، اعداد، زیرخط، خط تیره و نقطه باشد.",
     on: "در",
     none: "هیچ",
     stopped: "متوقف شده",
@@ -97,7 +97,7 @@ const TRANSLATIONS = {
     "experimental-features": "ویژگی‌های آزمایشی",
     contact: "تماس با پشتیبانی",
     "browser-extension": "افزونه مرورگر",
-    "system-prompt-variables": "متغیرهای اعلان سیستم\n\n\nمتغیرهای اعلان سیستم",
+    "system-prompt-variables": "متغیرهای اعلان سیستم",
     interface: "تنظیمات رابط کاربری",
     branding: "برندسازی و تولید محصولات با برچسب سفید",
     chat: "چت",
@@ -1184,8 +1184,7 @@ const TRANSLATIONS = {
       "remove-from-workspace": "حذف از فضای کاری",
     },
     upload: {
-      "processor-offline":
-        "دسترسی به سیستم پردازش اسناد غیر ممکن است.\n\nدسترسی به سیستم پردازش اسناد غیر ممکن است.",
+      "processor-offline": "پردازشگر اسناد در دسترس نیست",
       "processor-offline-desc":
         "ما نمی‌توانیم فایل‌های شما را در حال حاضر آپلود کنیم، زیرا پردازشگر اسناد غیرفعال است. لطفاً بعداً دوباره امتحان کنید.",
       "click-upload":
@@ -1288,6 +1287,7 @@ const TRANSLATIONS = {
     send: "پیام فوری را برای فضای کاری ارسال کنید",
     attachments_processing: "در حال پردازش پیوست‌ها. لطفاً منتظر بمانید...",
     tts_speak_message: "پیام TTS Speak",
+    pause_tts_speech_message: "مکث در پخش صدای متن",
     copy: "کپی",
     regenerate: "بازسازی",
     regenerate_response: "بازسازی پاسخ",
@@ -1799,7 +1799,7 @@ const TRANSLATIONS = {
         "open-botfather": "شروع با ربات BotFather",
         "instruction-1": "1. لینک را باز کنید یا کد QR را اسکن کنید",
         "instruction-2":
-          "2. پیام <code>/newbot را برای <code>@BotFather ارسال کنید.",
+          "2. پیام <code>/newbot</code> را برای <code>@BotFather</code> ارسال کنید.",
         "instruction-3": "3. یک نام و نام کاربری برای ربات خود انتخاب کنید.",
         "instruction-4": "4. توکنی که دریافت می‌کنید را کپی کنید.",
       },

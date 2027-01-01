@@ -22,6 +22,9 @@ const {
   generateChunkSource,
   fetchGiteaFile,
 } = require("../../../../utils/extensions/RepoLoader/GiteaRepo");
+const { fetchGiteaFile: realFetchGiteaFile } = jest.requireActual(
+  "../../../../utils/extensions/RepoLoader/GiteaRepo"
+);
 const { EncryptionWorker } = require("../../../../utils/EncryptionWorker");
 const resyncHandlers = require("../../../../extensions/resync");
 
@@ -421,6 +424,36 @@ describe("GiteaRepoLoader file loading", () => {
     expect(rawRequests[0]).toContain("/raw/README.md");
   });
 
+  test("skips binary files and never requests their contents", async () => {
+    const fetchMock = mockGiteaApi({
+      tree: [
+        { type: "blob", path: "README.md" },
+        { type: "blob", path: "assets/logo.png" },
+        { type: "blob", path: "docs/manual.PDF" },
+        { type: "blob", path: "dist/release.zip" },
+      ],
+      files: {
+        "README.md": "# widgets",
+        "assets/logo.png": "\u0000PNG\uFFFD\uFFFD",
+        "docs/manual.PDF": "%PDF-1.7\uFFFD",
+        "dist/release.zip": "PK\u0003\u0004\uFFFD",
+      },
+    });
+    const loader = new GiteaRepoLoader({
+      repo: "https://git.example.com/acme/widgets",
+      branch: "main",
+    });
+    await loader.init();
+    const docs = await loader.recursiveLoader();
+
+    expect(docs.map((doc) => doc.metadata.source)).toEqual(["README.md"]);
+    const rawRequests = requestedUrls(fetchMock).filter((url) =>
+      url.includes("/raw/")
+    );
+    expect(rawRequests).toHaveLength(1);
+    expect(rawRequests[0]).toContain("/raw/README.md");
+  });
+
   test("url-encodes path segments without escaping the separators", async () => {
     const fetchMock = mockGiteaApi({
       tree: [{ type: "blob", path: "docs/my notes.md" }],
@@ -606,5 +639,49 @@ describe("Gitea chunkSource round trip", () => {
     await resyncHandlers.gitea({ chunkSource }, response);
 
     expect(json).toHaveBeenCalledWith({ success: false, content: null });
+  });
+});
+
+describe("fetchGiteaFile branch handling", () => {
+  test("fails instead of syncing from the default branch when the watched branch was deleted", async () => {
+    const fetchMock = mockGiteaApi({
+      branches: [{ name: "main" }],
+      defaultBranch: "main",
+      files: { "README.md": "default branch content" },
+    });
+
+    await expect(
+      realFetchGiteaFile({
+        repoUrl: "https://git.example.com/acme/widgets",
+        branch: "deleted-branch",
+        sourceFilePath: "README.md",
+      })
+    ).resolves.toEqual({
+      success: false,
+      content: null,
+      reason: 'Branch "deleted-branch" no longer exists in this repository.',
+    });
+    expect(requestedUrls(fetchMock).some((url) => url.includes("/raw/"))).toBe(
+      false
+    );
+  });
+
+  test("still uses the default branch when no branch was stored", async () => {
+    mockGiteaApi({
+      branches: [{ name: "main" }],
+      defaultBranch: "main",
+      files: { "README.md": "default branch content" },
+    });
+
+    await expect(
+      realFetchGiteaFile({
+        repoUrl: "https://git.example.com/acme/widgets",
+        sourceFilePath: "README.md",
+      })
+    ).resolves.toEqual({
+      success: true,
+      reason: null,
+      content: "default branch content",
+    });
   });
 });

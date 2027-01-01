@@ -71,7 +71,21 @@ async function asPdf({
 
   console.log(`-- Working ${filename} --`);
   const pageContent = [];
-  let docs = await pdfLoader.load();
+  let docs;
+  try {
+    docs = await pdfLoader.load();
+  } catch (error) {
+    console.error(`[asPDF] Could not open ${filename}: ${error.message}`);
+    if (!options.absolutePath) trashFile(fullFilePath);
+    return {
+      success: false,
+      reason:
+        error.name === "PasswordException"
+          ? "This PDF is password protected."
+          : "This PDF could not be opened.",
+      documents: [],
+    };
+  }
 
   // A scan can carry a text layer with no text in it, which gives empty pages.
   // A scan made into a fillable form gives only its field values, so its

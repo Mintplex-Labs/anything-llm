@@ -1477,6 +1477,7 @@ const TRANSLATIONS = {
     microphone: "Wypowiedz swoją prośbę.",
     send: "Wyślij wiadomość do obszaru roboczego",
     tts_speak_message: "Wypowiedz komunikat głosowo",
+    pause_tts_speech_message: "Wstrzymać odtwarzanie mowy z wiadomości",
     copy: "Kopiuj",
     regenerate: "Generuj ponownie",
     regenerate_response: "Wygeneruj ponownie odpowiedź",
@@ -1914,7 +1915,7 @@ const TRANSLATIONS = {
       killFailed: "Nie udało się zatrzymać pracy",
     },
     row: {
-      neverRun: "Nigdy nie należy jechać zbyt szybko.",
+      neverRun: "Nie uruchomiono",
       viewRuns: "Wyświetlanie/Odtwarzanie",
       runNow: "Zacznij od razu",
       enable: "Włącz",

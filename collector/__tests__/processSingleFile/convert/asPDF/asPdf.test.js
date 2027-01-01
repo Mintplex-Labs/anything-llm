@@ -9,6 +9,7 @@ jest.mock("../../../../utils/files", () => ({
 
 const PDFLoader = require("../../../../processSingleFile/convert/asPDF/PDFLoader");
 const OCRLoader = require("../../../../utils/OCRLoader");
+const { trashFile } = require("../../../../utils/files");
 const asPdf = require("../../../../processSingleFile/convert/asPDF");
 
 const page = (pageNumber, pageContent, formFields) => ({
@@ -92,5 +93,26 @@ describe("asPdf", () => {
   it("OCRs a scan without form fields as before", async () => {
     setup([page(1, "")], async () => [page(1, "Scanned text")]);
     expect(await textOf()).toBe("Scanned text");
+  });
+
+  it.each([
+    ["PasswordException", "No password given", /password protected/],
+    ["InvalidPDFException", "Invalid PDF structure", /could not be opened/],
+  ])("fails and removes the upload on a %s", async (name, message, reason) => {
+    PDFLoader.mockImplementation(() => ({
+      load: async () => {
+        throw Object.assign(new Error(message), { name });
+      },
+    }));
+    const result = await asPdf({
+      fullFilePath: "/tmp/form.pdf",
+      filename: "form.pdf",
+    });
+    expect(result).toEqual({
+      success: false,
+      reason: expect.stringMatching(reason),
+      documents: [],
+    });
+    expect(trashFile).toHaveBeenCalledWith("/tmp/form.pdf");
   });
 });

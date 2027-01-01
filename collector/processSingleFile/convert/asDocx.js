@@ -1,7 +1,4 @@
 const { v4 } = require("uuid");
-const { transforms } = require("mammoth");
-const { read: readDocx } = require("mammoth/lib/docx/docx-reader");
-const { convertElementToRawText } = require("mammoth/lib/raw-text");
 const { openZip } = require("mammoth/lib/unzip");
 const {
   createdDate,
@@ -9,14 +6,8 @@ const {
   writeToServerDocuments,
 } = require("../../utils/files");
 const { tokenizeString } = require("../../utils/tokenizer");
+const { docxToText } = require("../../utils/docx");
 const { default: slugify } = require("slugify");
-
-const preserveBreaks = transforms.run((run) => ({
-  ...run,
-  children: run.children.map((child) =>
-    child.type === "break" ? { type: "text", value: "\n" } : child
-  ),
-}));
 
 async function asDocX({
   fullFilePath = "",
@@ -27,8 +18,7 @@ async function asDocX({
   console.log(`-- Working ${filename} --`);
   let content = "";
   try {
-    const { value } = await readDocx(await openZip({ path: fullFilePath }));
-    content = convertElementToRawText(preserveBreaks(value));
+    content = await docxToText(await openZip({ path: fullFilePath }));
   } catch (error) {
     console.error(`Could not parse docx file ${filename}`, error);
   }

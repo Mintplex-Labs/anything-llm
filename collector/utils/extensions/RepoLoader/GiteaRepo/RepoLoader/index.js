@@ -1,4 +1,5 @@
 const ignore = require("ignore");
+const { isBinaryPath } = require("../../binaryFiles");
 const MAX_RETRIES = 3;
 
 /**
@@ -290,6 +291,7 @@ class GiteaRepoLoader {
       const pagePromises = tree
         .filter((object) => {
           if (object.type !== "blob") return false;
+          if (isBinaryPath(object.path)) return false;
           return !this.ignoreFilter.ignores(object.path);
         })
         .map(async (object) => {

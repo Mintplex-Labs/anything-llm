@@ -21,6 +21,10 @@ class NativeEmbeddingReranker {
     // An alternative model to the mixedbread-ai/mxbai-rerank-xsmall-v1 model (speed on CPU is much slower for this model @ 18docs = 6s)
     // Model Card: https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2 (speed on CPU is much faster @ 18docs = 1.6s)
     this.model = "Xenova/ms-marco-MiniLM-L-6-v2";
+    // The query and the document share the model's 512 token window, and only what
+    // fits after the query is read from the document. Without a limit, a long query
+    // fills the window and every document gets the same score.
+    this.maxQueryTokens = 256;
     this.cacheDir = path.resolve(
       process.env.STORAGE_DIR
         ? path.resolve(process.env.STORAGE_DIR, `models`)
@@ -219,6 +223,20 @@ class NativeEmbeddingReranker {
   }
 
   /**
+   * Shortens a query that would not leave enough of the model's window for the documents.
+   * @param {string} query
+   * @returns {string}
+   */
+  #limitQuery(query) {
+    const tokenizer = NativeEmbeddingReranker.#tokenizer;
+    const tokens = tokenizer.encode(query, null, { add_special_tokens: false });
+    if (tokens.length <= this.maxQueryTokens) return query;
+    return tokenizer.decode(tokens.slice(0, this.maxQueryTokens), {
+      skip_special_tokens: true,
+    });
+  }
+
+  /**
    * Reranks a list of documents based on the query.
    * @param {string} query - The query to rerank the documents against.
    * @param {{text: string}[]} documents - The list of document text snippets to rerank. Should be output from a vector search.
@@ -230,6 +248,7 @@ class NativeEmbeddingReranker {
     await this.initClient();
     const model = NativeEmbeddingReranker.#model;
     const tokenizer = NativeEmbeddingReranker.#tokenizer;
+    query = this.#limitQuery(query);
 
     const start = Date.now();
     this.log(`Reranking ${documents.length} documents...`);

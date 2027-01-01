@@ -1,5 +1,5 @@
 const mysql = require("mysql2/promise");
-const { ConnectionStringParser } = require("./utils");
+const { ConnectionStringParser, rowsToObjects } = require("./utils");
 
 class MySQLConnector {
   #connected = false;
@@ -27,6 +27,7 @@ class MySQLConnector {
       // DATE and DATETIME have no time zone, so they are returned as the text
       // the database sent.
       dateStrings: ["DATE", "DATETIME"],
+      supportBigNumbers: true,
     });
     this.#connected = true;
     return this._client;
@@ -42,12 +43,13 @@ class MySQLConnector {
     const result = { rows: [], count: 0, error: null };
     try {
       if (!this.#connected) await this.connect();
-      const [query] =
+      const query = { sql: queryString, rowsAsArray: true };
+      const [rows, fields] =
         params.length > 0
-          ? await this._client.execute(queryString, params)
-          : await this._client.query(queryString);
-      result.rows = query;
-      result.count = query?.length;
+          ? await this._client.execute(query, params)
+          : await this._client.query(query);
+      result.rows = fields ? rowsToObjects(fields, rows) : rows;
+      result.count = rows?.length;
     } catch (err) {
       console.log(this.className, err);
       result.error = err.message;

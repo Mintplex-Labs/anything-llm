@@ -665,7 +665,8 @@ async function renderList(listElement, isOrdered, frame, ctx) {
 
   let reference;
   if (isOrdered) {
-    const start = Number(listElement.getAttribute("start")) || 1;
+    const startAttr = listElement.getAttribute("start")?.trim() ?? "";
+    const start = /^\d+$/.test(startAttr) ? Number(startAttr) : 1;
     // A numbered list that a code block or paragraph interrupted comes back from
     // marked as <ol start="N">, so it keeps counting in the previous list.
     const continues = frame.isBody && ctx.lastOrdered?.next === start;

@@ -4,6 +4,7 @@ const {
   validateCSVData,
   detectDelimiter,
   inferCellType,
+  cellNumberFormat,
   resolveDateFormat,
   resolveSheetName,
   applyBranding,
@@ -304,14 +305,8 @@ module.exports.CreateExcelFile = {
 
                     cell.value = typedValue;
 
-                    if (typedValue instanceof Date) {
-                      cell.numFmt = "yyyy-mm-dd";
-                    } else if (
-                      typeof typedValue === "number" &&
-                      cellValue.includes("%")
-                    ) {
-                      cell.numFmt = "0.00%";
-                    }
+                    const numFmt = cellNumberFormat(cellValue, typedValue);
+                    if (numFmt) cell.numFmt = numFmt;
                   }
 
                   row.commit();

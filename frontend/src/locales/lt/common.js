@@ -1489,6 +1489,7 @@ const TRANSLATIONS = {
     microphone: "Įgarsinti savo užklausą.",
     send: "Siųsti užklausą į darbo sritį",
     tts_speak_message: "Garsinis žinutės skaitymas",
+    pause_tts_speech_message: "Sustabdyti garsinį žinutės skaitymą",
     copy: "Kopijuoti",
     regenerate: "Sugeneruoti iš naujo",
     regenerate_response: "Sugeneruoti atsakymą iš naujo",

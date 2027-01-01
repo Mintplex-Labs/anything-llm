@@ -3,11 +3,25 @@ const {
   PuppeteerWebBaseLoader,
 } = require("../../../utils/puppeteer/PuppeteerWebBaseLoader");
 const { PuppeteerLoader } = require("../../../utils/puppeteer");
+const RuntimeSettings = require("../../../utils/runtimeSettings");
 
 const URL = "https://example.com";
 
 function mockPage(overrides = {}) {
+  const frame = {};
+  const listeners = [];
   return {
+    on: jest.fn((_event, listener) => listeners.push(listener)),
+    mainFrame: () => frame,
+    /** Reports a response to the page, a main frame navigation by default. */
+    respond: (status, { navigation = true, from = frame } = {}) =>
+      listeners.forEach((listener) =>
+        listener({
+          status: () => status,
+          frame: () => from,
+          request: () => ({ isNavigationRequest: () => navigation }),
+        })
+      ),
     setExtraHTTPHeaders: jest.fn().mockResolvedValue(),
     goto: jest.fn().mockResolvedValue(),
     evaluate: jest.fn().mockResolvedValue("<p>body</p>"),
@@ -84,6 +98,7 @@ describe("PuppeteerLoader", () => {
         headless: true,
         defaultViewport: null,
         ignoreDefaultArgs: ["--disable-extensions"],
+        protocolTimeout: 180000,
       });
 
       await scrape({
@@ -97,6 +112,7 @@ describe("PuppeteerLoader", () => {
         headless: "new",
         defaultViewport: null,
         ignoreDefaultArgs: ["--disable-extensions"],
+        protocolTimeout: 180000,
         ignoreHTTPSErrors: true,
         args: ["--no-sandbox"],
       });
@@ -118,6 +134,31 @@ describe("PuppeteerLoader", () => {
         timeout: 180000,
         waitUntil: "networkidle2",
       });
+    });
+
+    it("limits navigation and browser calls by the page load timeout", async () => {
+      const runtimeSettings = new RuntimeSettings();
+      runtimeSettings.set("pageLoadTimeout", 5000);
+      try {
+        const browser = mockBrowser();
+        const launch = mockLaunch(browser, mockBrowser());
+
+        await scrape();
+        expect(launch).toHaveBeenLastCalledWith(
+          expect.objectContaining({ protocolTimeout: 5000 })
+        );
+        expect(browser.page.goto).toHaveBeenCalledWith(
+          URL,
+          expect.objectContaining({ timeout: 5000 })
+        );
+
+        await scrape({ launchOptions: { protocolTimeout: 60000 } });
+        expect(launch).toHaveBeenLastCalledWith(
+          expect.objectContaining({ protocolTimeout: 60000 })
+        );
+      } finally {
+        delete runtimeSettings.settings.pageLoadTimeout;
+      }
     });
 
     it("sets custom headers before navigating", async () => {
@@ -147,6 +188,36 @@ describe("PuppeteerLoader", () => {
 
       await scrape(options);
       expect(browser.page.setExtraHTTPHeaders).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("HTTP errors", () => {
+    const scrapeWith = (...responses) => {
+      const browser = mockBrowser();
+      browser.page.goto.mockImplementation(async () =>
+        responses.forEach((args) => browser.page.respond(...args))
+      );
+      mockLaunch(browser);
+      return { browser, result: scrape() };
+    };
+
+    it.each([404, 410, 500, 503])("throws on a %s page", async (status) => {
+      const { browser, result } = scrapeWith([status]);
+      await expect(result).rejects.toThrow(`HTTP ${status}`);
+      expect(browser.page.evaluate).not.toHaveBeenCalled();
+      expect(browser.close).toHaveBeenCalledTimes(1);
+    });
+
+    it("uses the last page a redirect or challenge leads to", async () => {
+      await expect(scrapeWith([301], [200]).result).resolves.toBeTruthy();
+      await expect(scrapeWith([403], [200]).result).resolves.toBeTruthy();
+    });
+
+    it("ignores failed images, scripts and frames", async () => {
+      await expect(
+        scrapeWith([200], [404, { navigation: false }], [500, { from: {} }])
+          .result
+      ).resolves.toBe("<p>body</p>");
     });
   });
 

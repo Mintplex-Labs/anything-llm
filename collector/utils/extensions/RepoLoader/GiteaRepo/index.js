@@ -115,6 +115,14 @@ async function fetchGiteaFile({
       reason: "Could not prepare Gitea repo for loading! Check URL or PAT.",
     };
 
+  // A stored branch that no longer exists fails the sync instead of reading the default branch.
+  if (branch && repo.branch !== branch)
+    return {
+      success: false,
+      content: null,
+      reason: `Branch "${branch}" no longer exists in this repository.`,
+    };
+
   console.log(
     `-- Working Gitea ${repo.author}/${repo.project}:${repo.branch} file:${sourceFilePath} --`
   );
