@@ -1,5 +1,6 @@
 const TurndownService = require("turndown");
 const { parse } = require("node-html-parser");
+const { superscriptText } = require("../../utils/superscript");
 
 // Image URL base paths to strip entirely - these are typically proxied badges,
 // tracking pixels, avatars, or other non-content images that bloat token counts.
@@ -339,6 +340,16 @@ function htmlToMarkdown(html, baseUrl) {
     });
     turndown.remove(["script", "style", "noscript", "iframe", "svg"]);
     addTableRules(turndown);
+
+    turndown.addRule("superscript", {
+      filter: "sup",
+      // Turndown escapes a leading minus, which a number does not need.
+      replacement: (content, node) =>
+        superscriptText(
+          content.replace(/^\\(?=[+-]\d)/, ""),
+          node.previousSibling?.textContent
+        ),
+    });
 
     turndown.addRule("compactLinks", {
       filter: "a",

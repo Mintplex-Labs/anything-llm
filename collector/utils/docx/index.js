@@ -7,6 +7,7 @@ const { convertElementToRawText } = require("mammoth/lib/raw-text");
 const { parseFromString } = require("mammoth/lib/xml/xmldom");
 const { addListLabels } = require("./listNumbering");
 const { replaceEquations } = require("./math");
+const { superscriptText } = require("../superscript");
 
 const preserveBreaks = transforms.run((run) => ({
   ...run,
@@ -14,6 +15,35 @@ const preserveBreaks = transforms.run((run) => ({
     child.type === "break" ? { type: "text", value: "\n" } : child
   ),
 }));
+
+const isSuperscriptText = (element) =>
+  element.type === "run" &&
+  element.verticalAlignment === "superscript" &&
+  element.children.every((child) => child.type === "text");
+
+// Word can split one superscript over several runs, so neighbours are read together.
+const markSuperscripts = transforms.paragraph((paragraph) => {
+  const children = [];
+  let before = "";
+  for (let i = 0; i < paragraph.children.length; i++) {
+    const element = paragraph.children[i];
+    if (!isSuperscriptText(element)) {
+      before = convertElementToRawText(element) || before;
+      children.push(element);
+      continue;
+    }
+    let text = convertElementToRawText(element);
+    while (
+      i + 1 < paragraph.children.length &&
+      isSuperscriptText(paragraph.children[i + 1])
+    )
+      text += convertElementToRawText(paragraph.children[++i]);
+    const value = superscriptText(text, before);
+    children.push({ ...element, children: [{ type: "text", value }] });
+    before = text || before;
+  }
+  return { ...paragraph, children };
+});
 
 /**
  * @param {Object} zip - a docx opened with mammoth's openZip
@@ -63,10 +93,12 @@ function documentToText(document) {
     }),
   }));
 
-  const body = convertElementToRawText(preserveBreaks(numberNotes(document)));
+  const body = convertElementToRawText(
+    preserveBreaks(numberNotes(markSuperscripts(document)))
+  );
   const noteTexts = notes.map((note, i) => {
     const text = convertElementToRawText(
-      preserveBreaks({ children: note.body })
+      preserveBreaks(markSuperscripts({ children: note.body }))
     );
     return `[${i + 1}] ${text.trim()}\n\n`;
   });

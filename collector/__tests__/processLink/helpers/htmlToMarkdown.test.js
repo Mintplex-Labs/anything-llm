@@ -282,6 +282,14 @@ describe("htmlToMarkdown", () => {
       expect(markdown).toContain("`arr[0]`");
     });
 
+    it("marks numeric superscripts so 10^6 is not read as 106", async () => {
+      expect(
+        await htmlToMarkdown(
+          "<p>3 x 10<sup>6</sup> m<sup>2</sup>, 10<sup>-3</sup>, May 1<sup>st</sup>, H<sub>2</sub>O</p><p><sup>1</sup> Lahore</p>"
+        )
+      ).toBe("3 x 10^6 m^2, 10^-3, May 1st, H2O\n\n1 Lahore");
+    });
+
     it("keeps a footnote link whose visible text is a number", async () => {
       const markdown = await htmlToMarkdown(
         '<p>See note<sup><a href="#fn1">1</a></sup> end.</p>',

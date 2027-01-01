@@ -59,6 +59,24 @@ describe("docxToText", () => {
     expect(zip.write).not.toHaveBeenCalled();
   });
 
+  test("marks numeric superscripts so 10^6 is not read as 106", async () => {
+    const r = (text, align) =>
+      `<w:r>${align ? `<w:rPr><w:vertAlign w:val="${align}"/></w:rPr>` : ""}<w:t xml:space="preserve">${text}</w:t></w:r>`;
+    const sup = (text) => r(text, "superscript");
+    const { lines } = await convert({
+      "word/document.xml": doc(
+        `<w:p>${r("3 x 10")}${sup("6")}${r(" units, 10")}${sup("-")}${sup("3")}${r(" m")}</w:p>` +
+          `<w:p>${r("May 1")}${sup("st")}${r(", CO")}${r("2", "subscript")}</w:p>` +
+          `<w:p>${sup("1")}${r(" Lahore University")}</w:p>`
+      ),
+    });
+    expect(lines).toEqual([
+      "3 x 10^6 units, 10^-3 m",
+      "May 1st, CO2",
+      "1 Lahore University",
+    ]);
+  });
+
   test("keeps line breaks inside a paragraph", async () => {
     const { text } = await convert({
       "word/document.xml": doc(
