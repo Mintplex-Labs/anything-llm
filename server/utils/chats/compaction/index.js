@@ -8,6 +8,7 @@ const { resolveProviderConnector } = require("../../helpers");
 const { TokenManager } = require("../../helpers/tiktoken");
 const { safeJsonParse } = require("../../http");
 const {
+  appendClarifyingQuestions,
   writeResponseChunk,
   convertToPromptHistory,
 } = require("../../helpers/chat/responses");
@@ -224,7 +225,12 @@ async function saveSummary(
         tokenManager.statsFrom(
           chats.flatMap(({ prompt, response }) => [
             { content: prompt },
-            { content: String(response.text) },
+            {
+              content: appendClarifyingQuestions(
+                String(response.text),
+                response.clarifyingQuestions
+              ),
+            },
           ])
         ),
       summaryTokens: tokenManager.countFromString(text),
@@ -268,7 +274,9 @@ async function autoCompact({
   const tokenManager = new TokenManager(LLMConnector.model);
   const chatTokens = ({ prompt, response: reply }) =>
     tokenManager.countFromString(prompt) +
-    tokenManager.countFromString(String(reply.text)) +
+    tokenManager.countFromString(
+      appendClarifyingQuestions(String(reply.text), reply.clarifyingQuestions)
+    ) +
     2 * TOKENS_PER_MESSAGE;
   let kept = 0;
   let keptTokens = 0;

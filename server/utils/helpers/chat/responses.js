@@ -313,6 +313,22 @@ function formatClarifyingSurveyForPrompt(survey) {
 }
 
 /**
+ * Append the saved clarifying-question surveys of a reply to its text, so the
+ * model sees what the user answered.
+ * @param {string} text - the assistant's reply
+ * @param {Object[]|undefined} surveys - the surveys saved on the chat record
+ * @returns {string} the reply, followed by one tagged block per survey
+ */
+function appendClarifyingQuestions(text, surveys) {
+  if (!Array.isArray(surveys)) return text;
+  const blocks = surveys
+    .map(formatClarifyingSurveyForPrompt)
+    .filter(Boolean)
+    .join("\n\n");
+  return blocks ? `${text}\n\n${blocks}` : text;
+}
+
+/**
  * Converts a chat history to a prompt history.
  * @param {Object[]} history - The chat history to convert
  * @returns {{role: string, content: string, attachments?: import("..").Attachment}[]}
@@ -343,19 +359,6 @@ function convertToPromptHistory(history = []) {
     // break every later chat in the thread.
     if (!data.text) continue;
 
-    // If the agent saved one or more clarifying-question surveys on this
-    // record, append them to the assistant content so future LLM turns
-    // (agent or normal chat) can recall what the user answered.
-    let assistantContent = data.text;
-    if (data?.clarifyingQuestions?.length > 0) {
-      const surveyBlocks = data.clarifyingQuestions
-        .map(formatClarifyingSurveyForPrompt)
-        .filter(Boolean)
-        .join("\n\n");
-      if (surveyBlocks)
-        assistantContent = `${assistantContent}\n\n${surveyBlocks}`;
-    }
-
     const { chatHistoryAttachments } = require("../../files");
     const attachments = chatHistoryAttachments(data);
 
@@ -368,7 +371,7 @@ function convertToPromptHistory(history = []) {
       },
       {
         role: "assistant",
-        content: assistantContent,
+        content: appendClarifyingQuestions(data.text, data.clarifyingQuestions),
       },
     ]);
   }
@@ -440,6 +443,7 @@ function formatChatHistory(
 }
 
 module.exports = {
+  appendClarifyingQuestions,
   handleDefaultStreamResponseV2,
   convertToChatHistory,
   convertToPromptHistory,
