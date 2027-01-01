@@ -44,6 +44,51 @@ const {
  */
 
 /**
+ * Saves a failed agent turn so it shows in the chat history. The `error` on the
+ * response keeps the turn out of the history sent to the model.
+ */
+async function saveAgentFailure({
+  workspace,
+  message,
+  error,
+  attachments,
+  chatMode,
+  metrics,
+  thread,
+  sessionId,
+  user,
+}) {
+  await WorkspaceChats.new({
+    workspaceId: workspace.id,
+    prompt: String(message),
+    response: {
+      text: error,
+      sources: [],
+      attachments,
+      type: chatMode,
+      metrics,
+      error,
+    },
+    include: true,
+    threadId: thread?.id || null,
+    apiSessionId: sessionId,
+    user,
+  });
+}
+
+function agentAbortResponse(id, error, metrics) {
+  return {
+    id,
+    type: "abort",
+    textResponse: null,
+    sources: [],
+    close: true,
+    error,
+    metrics,
+  };
+}
+
+/**
  * Users can pass in documents as attachments to the chat API.
  * The name of the document is the name of the attachment and must include the file extension.
  * the mime type for documents is `application/anythingllm-document` - anything else is assumed to be an image.
@@ -234,7 +279,23 @@ async function chatSync({
     // After this, we conclude the call as we normally do.
     return await eventListener
       .waitForClose()
-      .then(async ({ thoughts, textResponse, outputs, metrics, citations }) => {
+      .then(async ({ error, metrics, ...reply }) => {
+        if (error) {
+          await saveAgentFailure({
+            workspace,
+            message,
+            error,
+            attachments,
+            chatMode,
+            metrics,
+            thread,
+            sessionId,
+            user,
+          });
+          return agentAbortResponse(uuid, error, metrics);
+        }
+        const { thoughts, textResponse, outputs, citations } = reply;
+
         // Merge outputs from packMessages with outputs from aibitat (contains file download metadata with proper types)
         // These are needed for the download endpoint to authorize file access
         const allOutputs = [...outputs, ...agentHandler.getPendingOutputs()];
@@ -641,7 +702,26 @@ async function streamChat({
     // and stream back any results we get from agents as they come in.
     return eventListener
       .streamAgentEvents(response, uuid)
-      .then(async ({ thoughts, textResponse, outputs, metrics, citations }) => {
+      .then(async ({ error, metrics, ...reply }) => {
+        if (error) {
+          await saveAgentFailure({
+            workspace,
+            message,
+            error,
+            attachments,
+            chatMode,
+            metrics,
+            thread,
+            sessionId,
+            user,
+          });
+          return writeResponseChunk(
+            response,
+            agentAbortResponse(uuid, error, metrics)
+          );
+        }
+        const { thoughts, textResponse, outputs, citations } = reply;
+
         // Merge outputs from packMessages with outputs from aibitat (contains file download metadata with proper types)
         // These are needed for the download endpoint to authorize file access
         const allOutputs = [...outputs, ...agentHandler.getPendingOutputs()];

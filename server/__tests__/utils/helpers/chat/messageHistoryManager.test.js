@@ -609,6 +609,21 @@ describe("messageHistoryManager", () => {
       );
     });
 
+    it("leaves out a turn saved with an error", () => {
+      const chatHistory = convertToPromptHistory([
+        chatRecord(1),
+        chatRecord(2, { error: "The agent model failed to respond: 503" }),
+        chatRecord(3),
+      ]);
+
+      expect(turnsIn(chatHistory)).toEqual([
+        "user:1",
+        "assistant:1",
+        "user:3",
+        "assistant:3",
+      ]);
+    });
+
     it("works on history that leaves out chats which cannot be sent", () => {
       const chatHistory = convertToPromptHistory([
         chatRecord(1),

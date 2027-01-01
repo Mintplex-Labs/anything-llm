@@ -268,6 +268,7 @@ function convertToChatHistory(history = []) {
         sentAt: moment(createdAt).unix(),
         feedbackScore,
         metrics: data?.metrics || {},
+        ...(data?.error ? { error: data.error } : {}),
         ...(data?.outputs?.length > 0 ? { outputs: data.outputs } : {}),
         ...(data?.clarifyingQuestions?.length > 0
           ? { clarifyingQuestions: data.clarifyingQuestions }
@@ -353,11 +354,11 @@ function convertToPromptHistory(history = []) {
       continue;
     }
 
-    // A prompt that never got a response (failed or abandoned) stays visible
-    // in the thread but is left out of the history sent to the LLM - some
-    // providers (ex: Bedrock) reject a blank assistant message, which would
-    // break every later chat in the thread.
-    if (!data.text) continue;
+    // A prompt that never got a response (failed or abandoned) or whose
+    // response is a saved error stays visible in the thread but is left out of
+    // the history sent to the LLM - some providers (ex: Bedrock) reject a blank
+    // assistant message, which would break every later chat in the thread.
+    if (!data.text || data.error) continue;
 
     const { chatHistoryAttachments } = require("../../files");
     const attachments = chatHistoryAttachments(data);

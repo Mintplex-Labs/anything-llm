@@ -137,9 +137,10 @@ class AgentHandler {
         );
       rawHistory.forEach((chatLog) => {
         const response = safeJsonParse(chatLog.response, {});
-        // A prompt that never got a response is left out of the agent history -
-        // some providers (ex: Bedrock) reject a blank assistant message.
-        if (!response?.text) return;
+        // A prompt that never got a response, or got a saved error, is left out
+        // of the agent history - some providers (ex: Bedrock) reject a blank
+        // assistant message.
+        if (!response?.text || response.error) return;
         const attachments = chatHistoryAttachments(response);
         agentHistory.push(
           {

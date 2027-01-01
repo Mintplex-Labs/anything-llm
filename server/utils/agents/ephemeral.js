@@ -187,7 +187,7 @@ class EphemeralAgentHandler extends AgentHandler {
         );
       rawHistory.forEach((chatLog) => {
         const response = safeJsonParse(chatLog.response, {});
-        if (!response?.text) return;
+        if (!response?.text || response.error) return;
         const attachments = chatHistoryAttachments(response);
         agentHistory.push(
           {
@@ -787,7 +787,7 @@ class EphemeralEventListener extends EventEmitter {
 
   /**
    * Compacts all messages in class and returns them in a condensed format.
-   * @returns {{thoughts: string[], textResponse: string, outputs: object[], metrics: object}}
+   * @returns {{error: string, metrics: object} | {thoughts: string[], textResponse: string|null, outputs: object[], metrics: object, citations: object[]}}
    */
   packMessages() {
     const thoughts = [];
@@ -796,6 +796,8 @@ class EphemeralEventListener extends EventEmitter {
     let textResponse = null;
     let metrics = {};
     for (let msg of this.messages) {
+      if (msg.type === "wssFailure") return { error: msg.content, metrics };
+
       if (msg.type === "statusResponse") {
         thoughts.push(msg.content);
         continue;
@@ -834,7 +836,7 @@ class EphemeralEventListener extends EventEmitter {
   /**
    * Waits on the HTTP plugin to emit the 'closed' event from the agentHandler
    * so that we can compact and return all the messages in the current queue.
-   * @returns {Promise<{thoughts: string[], textResponse: string}>}
+   * @returns {Promise<ReturnType<EphemeralEventListener["packMessages"]>>}
    */
   async waitForClose() {
     return new Promise((resolve) => {
@@ -845,15 +847,15 @@ class EphemeralEventListener extends EventEmitter {
   /**
    * Streams the events with `writeResponseChunk` over HTTP chunked encoding
    * and returns on the close event emission.
-   * ----------
-   * DevNote: Agents do not stream so in here we are simply
-   * emitting the thoughts and text response as soon as we get them.
    * @param {import("express").Response} response
    * @param {string} uuid - Unique identifier that is the same across chunks.
-   * @returns {Promise<{thoughts: string[], textResponse: string}>}
+   * @returns {Promise<ReturnType<EphemeralEventListener["packMessages"]>>}
    */
   async streamAgentEvents(response, uuid) {
     const onChunkHandler = (data) => {
+      // The chat handler sends the abort on close, even after partial output.
+      if (data.type === "wssFailure") return;
+
       if (data.type === "statusResponse") {
         return writeResponseChunk(response, {
           id: uuid,

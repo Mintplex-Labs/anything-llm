@@ -451,6 +451,69 @@ describe("ApiChatHandler @agent persistence", () => {
   });
 });
 
+describe("ApiChatHandler @agent failure", () => {
+  const failure = {
+    error: "The agent model failed to respond: 503",
+    metrics: {},
+  };
+  const request = {
+    workspace,
+    message: "@agent summarize this",
+    mode: "chat",
+    user: null,
+    thread: null,
+    sessionId: null,
+    attachments: [],
+  };
+  const savedFailure = expect.objectContaining({
+    include: true,
+    response: expect.objectContaining({
+      text: failure.error,
+      error: failure.error,
+    }),
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    EphemeralAgentHandler.isAgentInvocation.mockResolvedValue(true);
+    ephemeralMocks.waitForClose.mockResolvedValue(failure);
+    ephemeralMocks.streamAgentEvents.mockResolvedValue(failure);
+  });
+
+  test("chatSync returns an abort and saves the failed turn", async () => {
+    const result = await ApiChatHandler.chatSync(request);
+
+    expect(result).toEqual(
+      expect.objectContaining({
+        type: "abort",
+        textResponse: null,
+        close: true,
+        error: failure.error,
+      })
+    );
+    expect(WorkspaceChats.new).toHaveBeenCalledWith(savedFailure);
+  });
+
+  test("streamChat writes an abort and saves the failed turn", async () => {
+    const response = {};
+    await ApiChatHandler.streamChat({ ...request, response });
+
+    expect(writeResponseChunk).toHaveBeenCalledWith(
+      response,
+      expect.objectContaining({
+        type: "abort",
+        close: true,
+        error: failure.error,
+      })
+    );
+    expect(writeResponseChunk).not.toHaveBeenCalledWith(
+      response,
+      expect.objectContaining({ type: "finalizeResponseStream" })
+    );
+    expect(WorkspaceChats.new).toHaveBeenCalledWith(savedFailure);
+  });
+});
+
 describe("ApiChatHandler reasoning effort", () => {
   /** An LLM connector whose model supports only the given levels. */
   function connectorSupporting(reasoningOptions, { streaming = false } = {}) {
