@@ -40,9 +40,9 @@ async function loadAndStoreSpaces(
     };
   }
 
-  // Validate before any request is made. An unparsable entry - a trailing comma,
-  // a space name or a typo - would otherwise be sent as ?space=0 or ?space=NaN and
-  // surface as a raw fetch error after part of the import already ran.
+  // Validate before any request is made. An entry that is not a space id - a
+  // space name or a typo - would otherwise be sent as ?space=NaN and surface as
+  // a connector error after part of the import already ran.
   const { spaceIdsArr, invalidSpaceIds } = parseSpaceIds(spaceIds);
   if (invalidSpaceIds.length) {
     return {
@@ -50,6 +50,14 @@ async function loadAndStoreSpaces(
       reason: `These spaceIds are not valid numeric ids: ${invalidSpaceIds
         .map((id) => `"${id}"`)
         .join(", ")}. Please provide a list of spaceIds like 21,56,67.`,
+    };
+  }
+
+  if (!spaceIdsArr.length) {
+    return {
+      success: false,
+      reason:
+        "Please provide a list of spaceIds like 21,56,67 you want to extract",
     };
   }
 
@@ -95,8 +103,9 @@ async function loadAndStoreSpaces(
 }
 
 /**
- * Splits the comma separated spaceIds input into positive integers, collecting every
- * entry that is not one so the caller can name them back to the user.
+ * Splits the comma separated spaceIds input into positive integers. Blank entries - a
+ * trailing comma, a double comma - are ignored, and every entry that is not a positive
+ * integer is collected so the caller can name it back to the user.
  * @param {string} spaceIds - comma separated list of spaceIds
  * @returns {{spaceIdsArr: number[], invalidSpaceIds: string[]}}
  */
@@ -106,8 +115,10 @@ function parseSpaceIds(spaceIds) {
 
   for (const entry of spaceIds.split(",")) {
     const trimmed = entry.trim();
+    if (!trimmed) continue;
+
     const spaceId = Number(trimmed);
-    if (!trimmed || !Number.isInteger(spaceId) || spaceId <= 0) {
+    if (!Number.isInteger(spaceId) || spaceId <= 0) {
       invalidSpaceIds.push(trimmed);
       continue;
     }
