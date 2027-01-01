@@ -1,5 +1,7 @@
 const SerpApiEngines = [
   { name: "Google Search", value: "google" },
+  { name: "Google Search (Light)", value: "google_light" },
+  { name: "Search Index", value: "search_index" },
   { name: "Google Images", value: "google_images_light" },
   { name: "Google Jobs", value: "google_jobs" },
   { name: "Google Maps", value: "google_maps" },

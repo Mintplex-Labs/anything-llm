@@ -222,40 +222,49 @@ const webBrowsing = {
               }"`
             );
 
-            const engine = process.env.AGENT_SERPAPI_ENGINE;
+            const engine = process.env.AGENT_SERPAPI_ENGINE || "google";
             const queryParamKey = engine === "amazon" ? "k" : "q";
-
             const params = new URLSearchParams({
-              engine: engine,
+              engine,
               [queryParamKey]: query,
               api_key: process.env.AGENT_SERPAPI_API_KEY,
+              source: "anything-llm",
             });
 
-            const url = `https://serpapi.com/search.json?${params.toString()}`;
-            const { response, error } = await fetch(url, {
-              method: "GET",
-              headers: {},
-            })
-              .then((res) => {
-                if (res.ok) return res.json();
-                throw new Error(
-                  `${res.status} - ${res.statusText}. params: ${JSON.stringify({ q: query })}`
-                );
-              })
-              .then((data) => {
-                return { response: data, error: null };
-              })
-              .catch((e) => {
-                this.super.handlerProps.log(`SerpApi Error: ${e.message}`);
-                return { response: null, error: e.message };
-              });
-            if (error)
-              return `There was an error searching for content. ${error}`;
+            const noResults =
+              "No information was found online for the search query.";
+            const url = `https://serpapi.com/search.json?${params}`;
+            let response;
+            try {
+              const res = await fetch(url, { method: "GET" });
+              if (!res.ok)
+                throw new Error(`HTTP ${res.status} ${res.statusText}`.trim());
+
+              response = await res.json();
+              if (response.error) {
+                const status = response.search_metadata?.status;
+                // SerpApi reports empty searches as successful, with an error message.
+                if (
+                  status === "Success" ||
+                  (!status &&
+                    / hasn't returned any results for this query\.$/i.test(
+                      response.error
+                    ))
+                )
+                  return noResults;
+                throw new Error(response.error);
+              }
+            } catch (error) {
+              this.super.handlerProps.log(`SerpApi Error: ${error.message}`);
+              return `There was an error searching for content. ${error.message}`;
+            }
 
             const data = [];
 
             switch (engine) {
               case "google":
+              case "google_light":
+              case "search_index":
                 if (response.hasOwnProperty("knowledge_graph"))
                   data.push(response.knowledge_graph);
                 if (response.hasOwnProperty("answer_box"))
@@ -458,8 +467,7 @@ const webBrowsing = {
                   });
             }
 
-            if (data.length === 0)
-              return `No information was found online for the search query.`;
+            if (data.length === 0) return noResults;
 
             this.reportSearchResultsCitations(data);
             const result = JSON.stringify(data);
