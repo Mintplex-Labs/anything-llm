@@ -209,7 +209,8 @@ describe("refreshing changed documents", () => {
     ]);
     expect(embedded).toEqual({
       title: "Watched page",
-      wordCount: 7,
+      wordCount: NEW_CONTENT.split(" ").length,
+      token_count_estimate: 7,
       pageContent: NEW_CONTENT,
       docId: "doc-1",
       published: expect.any(String),

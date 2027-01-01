@@ -6,6 +6,7 @@ const { fileData } = require("../utils/files");
 const { log, conclude, updateSourceDocument } = require("./helpers/index.js");
 const { getVectorDbClass } = require("../utils/helpers/index.js");
 const { DocumentSyncRun } = require("../models/documentSyncRun.js");
+const { TokenManager } = require("../utils/helpers/tiktoken");
 
 /**
  * Record a per-document failure without stopping the rest of the queue.
@@ -159,6 +160,8 @@ async function syncQueue(queue, collector) {
     ...currentDocumentData,
     pageContent: newContent,
     published: publishedAt,
+    wordCount: newContent.split(" ").length,
+    token_count_estimate: new TokenManager().countFromString(newContent),
   };
 
   // Embed failures are recorded on the run but not retried. The new content is still saved
@@ -224,7 +227,6 @@ async function syncQueue(queue, collector) {
   updateSourceDocument(document.docpath, {
     ...refreshedData,
     docId: document.docId,
-    // Todo: Update word count and token_estimate?
   });
 
   const nextRefresh = DocumentSyncQueue.calcNextSync(queue);
