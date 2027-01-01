@@ -136,10 +136,14 @@ function apiOpenAICompatibleEndpoints(app) {
           });
         }
 
-        const systemPrompt =
-          extractTextContent(
-            messages.find((chat) => chat.role === "system")?.content
-          ) ?? null;
+        const systemMessages = messages.filter(
+          (chat) => chat.role === "system"
+        );
+        const systemPrompt = systemMessages.length
+          ? systemMessages
+              .map((chat) => extractTextContent(chat.content))
+              .join("\n\n")
+          : null;
         const history = messages
           .filter((chat) => chat.role !== "system")
           .map(formatHistoryMessage);
