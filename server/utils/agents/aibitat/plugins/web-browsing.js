@@ -209,27 +209,16 @@ const webBrowsing = {
            * https://serpapi.com/
            */
           _serpApi: async function (query) {
-            const apiKey = process.env.AGENT_SERPAPI_API_KEY;
-            if (!apiKey) {
+            if (!process.env.AGENT_SERPAPI_API_KEY) {
               this.super.introspect(
                 `${this.caller}: I can't use SerpApi searching because the user has not defined the required API key.\nVisit: https://serpapi.com/ to create the API key for free.`
               );
               return `Search is disabled and no content was found. This functionality is disabled because the user has not set it up yet.`;
             }
 
-            const encodedKey = encodeURIComponent(apiKey);
-            const formEncodedKey = new URLSearchParams({ api_key: apiKey })
-              .toString()
-              .slice("api_key=".length);
-            const redact = (text) =>
-              text
-                .replaceAll(formEncodedKey, "[REDACTED]")
-                .replaceAll(encodedKey, "[REDACTED]")
-                .replaceAll(apiKey, "[REDACTED]");
-            const safeQuery = redact(query);
             this.super.introspect(
               `${this.caller}: Using SerpApi to search for "${
-                safeQuery.length > 100 ? `${safeQuery.slice(0, 100)}...` : safeQuery
+                query.length > 100 ? `${query.slice(0, 100)}...` : query
               }"`
             );
 
@@ -238,7 +227,7 @@ const webBrowsing = {
             const params = new URLSearchParams({
               engine,
               [queryParamKey]: query,
-              api_key: apiKey,
+              api_key: process.env.AGENT_SERPAPI_API_KEY,
               source: "anything-llm",
             });
 
@@ -247,10 +236,7 @@ const webBrowsing = {
             const url = `https://serpapi.com/search.json?${params}`;
             let response;
             try {
-              const res = await fetch(url, {
-                method: "GET",
-                signal: AbortSignal.timeout(30_000),
-              });
+              const res = await fetch(url, { method: "GET" });
               if (!res.ok)
                 throw new Error(`HTTP ${res.status} ${res.statusText}`.trim());
 
@@ -269,9 +255,8 @@ const webBrowsing = {
                 throw new Error(response.error);
               }
             } catch (error) {
-              const message = redact(String(error?.message ?? error));
-              this.super.handlerProps.log(`SerpApi Error: ${message}`);
-              return `There was an error searching for content. ${message}`;
+              this.super.handlerProps.log(`SerpApi Error: ${error.message}`);
+              return `There was an error searching for content. ${error.message}`;
             }
 
             const data = [];
