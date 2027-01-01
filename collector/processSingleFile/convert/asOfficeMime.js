@@ -13,6 +13,7 @@ const { default: slugify } = require("slugify");
 const EMPTY_PART = "<empty/>";
 
 /**
+ * The parts an office file part links to, read from its .rels file.
  * @param {Object} zip - an office file opened with openZip
  * @param {string} part - eg: ppt/slides/slide1.xml
  * @returns {Promise<{id: string, type: string, path: string}[]>} the parts it links to
@@ -41,6 +42,7 @@ async function relatedParts(zip, part) {
  * the order they were created in. Renumbers them in the order the deck shows
  * them, each slide with its own notes, and blanks the parts left over.
  * @param {Object} zip - a pptx opened with openZip
+ * @returns {Promise<void>}
  */
 async function orderSlides(zip) {
   const deck = "ppt/presentation.xml";
@@ -75,6 +77,7 @@ async function orderSlides(zip) {
 }
 
 /**
+ * The slide and notes parts a pptx lists in its content types.
  * @param {Object} zip - a pptx opened with openZip
  * @returns {Promise<string[]>} paths of its slides and notes
  */
