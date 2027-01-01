@@ -108,7 +108,9 @@ function detectDelimiter(csvString) {
   ]);
   let inQuotes = false;
 
-  for (const char of csvString) {
+  // Skip blank lines like parseCSV, but keep leading tabs on the first data row.
+  const data = csvString.replace(/^(?:[^\S\r\n]*[\r\n])+/, "");
+  for (const char of data) {
     if (char === '"') {
       inQuotes = !inQuotes;
       continue;
