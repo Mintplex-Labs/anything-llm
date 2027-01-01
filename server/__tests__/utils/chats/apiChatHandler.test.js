@@ -465,6 +465,13 @@ describe("ApiChatHandler @agent failure", () => {
     sessionId: null,
     attachments: [],
   };
+  const savedFailure = expect.objectContaining({
+    include: true,
+    response: expect.objectContaining({
+      text: failure.error,
+      error: failure.error,
+    }),
+  });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -473,7 +480,7 @@ describe("ApiChatHandler @agent failure", () => {
     ephemeralMocks.streamAgentEvents.mockResolvedValue(failure);
   });
 
-  test("chatSync returns an abort and does not save the turn", async () => {
+  test("chatSync returns an abort and saves the failed turn", async () => {
     const result = await ApiChatHandler.chatSync(request);
 
     expect(result).toEqual(
@@ -484,10 +491,10 @@ describe("ApiChatHandler @agent failure", () => {
         error: failure.error,
       })
     );
-    expect(WorkspaceChats.new).not.toHaveBeenCalled();
+    expect(WorkspaceChats.new).toHaveBeenCalledWith(savedFailure);
   });
 
-  test("streamChat writes an abort and does not save the turn", async () => {
+  test("streamChat writes an abort and saves the failed turn", async () => {
     const response = {};
     await ApiChatHandler.streamChat({ ...request, response });
 
@@ -503,7 +510,7 @@ describe("ApiChatHandler @agent failure", () => {
       response,
       expect.objectContaining({ type: "finalizeResponseStream" })
     );
-    expect(WorkspaceChats.new).not.toHaveBeenCalled();
+    expect(WorkspaceChats.new).toHaveBeenCalledWith(savedFailure);
   });
 });
 

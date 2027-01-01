@@ -187,7 +187,7 @@ class EphemeralAgentHandler extends AgentHandler {
         );
       rawHistory.forEach((chatLog) => {
         const response = safeJsonParse(chatLog.response, {});
-        if (!response?.text) return;
+        if (!response?.text || response.error) return;
         const attachments = chatHistoryAttachments(response);
         agentHistory.push(
           {

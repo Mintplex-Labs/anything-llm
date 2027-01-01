@@ -43,6 +43,39 @@ const {
  * @property {object} metrics
  */
 
+/**
+ * Saves a failed agent turn so it shows in the chat history. The `error` on the
+ * response keeps the turn out of the history sent to the model.
+ */
+async function saveAgentFailure({
+  workspace,
+  message,
+  error,
+  attachments,
+  chatMode,
+  metrics,
+  thread,
+  sessionId,
+  user,
+}) {
+  await WorkspaceChats.new({
+    workspaceId: workspace.id,
+    prompt: String(message),
+    response: {
+      text: error,
+      sources: [],
+      attachments,
+      type: chatMode,
+      metrics,
+      error,
+    },
+    include: true,
+    threadId: thread?.id || null,
+    apiSessionId: sessionId,
+    user,
+  });
+}
+
 function agentAbortResponse(id, error, metrics) {
   return {
     id,
@@ -247,7 +280,20 @@ async function chatSync({
     return await eventListener
       .waitForClose()
       .then(async ({ error, metrics, ...reply }) => {
-        if (error) return agentAbortResponse(uuid, error, metrics);
+        if (error) {
+          await saveAgentFailure({
+            workspace,
+            message,
+            error,
+            attachments,
+            chatMode,
+            metrics,
+            thread,
+            sessionId,
+            user,
+          });
+          return agentAbortResponse(uuid, error, metrics);
+        }
         const { thoughts, textResponse, outputs, citations } = reply;
 
         // Merge outputs from packMessages with outputs from aibitat (contains file download metadata with proper types)
@@ -657,11 +703,23 @@ async function streamChat({
     return eventListener
       .streamAgentEvents(response, uuid)
       .then(async ({ error, metrics, ...reply }) => {
-        if (error)
+        if (error) {
+          await saveAgentFailure({
+            workspace,
+            message,
+            error,
+            attachments,
+            chatMode,
+            metrics,
+            thread,
+            sessionId,
+            user,
+          });
           return writeResponseChunk(
             response,
             agentAbortResponse(uuid, error, metrics)
           );
+        }
         const { thoughts, textResponse, outputs, citations } = reply;
 
         // Merge outputs from packMessages with outputs from aibitat (contains file download metadata with proper types)
