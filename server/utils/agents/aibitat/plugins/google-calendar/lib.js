@@ -192,6 +192,23 @@ class GoogleCalendarBridge {
   }
 
   /**
+   * The time zone of the user's primary calendar, the one Google Calendar shows
+   * events in. The server's own time zone can be another one: a Docker container
+   * runs in UTC.
+   * @returns {Promise<string|undefined>} undefined when it cannot be read
+   */
+  async getTimeZone() {
+    const { data } = await this.getCalendar();
+    try {
+      // Throws on a time zone that Node does not know.
+      new Intl.DateTimeFormat([], { timeZone: data?.timeZone });
+      return data?.timeZone;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
    * Get a single event by ID.
    * @param {string} eventId - The event ID
    * @param {string} calendarId - Optional calendar ID

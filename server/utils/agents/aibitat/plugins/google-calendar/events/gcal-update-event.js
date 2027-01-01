@@ -1,4 +1,5 @@
 const googleCalendarLib = require("../lib.js");
+const { formatDate, formatDateTime } = require("../time.js");
 
 module.exports.GCalUpdateEvent = {
   name: "gcal-update-event",
@@ -141,11 +142,12 @@ module.exports.GCalUpdateEvent = {
                 `${this.caller}: Updated event "${event.title}"`
               );
 
+              const timeZone = await googleCalendarLib.getTimeZone();
               let timeInfo;
               if (event.isAllDayEvent) {
-                timeInfo = `All-day event on ${new Date(event.startDate).toLocaleDateString()}`;
+                timeInfo = `All-day event on ${formatDate(event.startDate, timeZone)}`;
               } else {
-                timeInfo = `${new Date(event.startTime).toLocaleString()} - ${new Date(event.endTime).toLocaleString()}`;
+                timeInfo = `${formatDateTime(event.startTime, timeZone)} - ${formatDateTime(event.endTime, timeZone)}`;
               }
 
               const updatedFields = Object.keys(updates).join(", ");

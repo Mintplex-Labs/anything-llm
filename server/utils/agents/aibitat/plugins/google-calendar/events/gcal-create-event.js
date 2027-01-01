@@ -1,4 +1,5 @@
 const googleCalendarLib = require("../lib.js");
+const { formatDateTime } = require("../time.js");
 
 module.exports.GCalCreateEvent = {
   name: "gcal-create-event",
@@ -196,8 +197,12 @@ module.exports.GCalCreateEvent = {
                 if (params.endDate) {
                   timeInfo += ` to ${params.endDate}`;
                 }
+              } else if (isRecurring) {
+                // A series comes back without its times.
+                timeInfo = `${params.startTime} - ${params.endTime}`;
               } else {
-                timeInfo = `${new Date(params.startTime).toLocaleString()} - ${new Date(params.endTime).toLocaleString()}`;
+                const timeZone = await googleCalendarLib.getTimeZone();
+                timeInfo = `${formatDateTime(eventData.startTime, timeZone)} - ${formatDateTime(eventData.endTime, timeZone)}`;
               }
 
               let response =

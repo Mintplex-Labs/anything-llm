@@ -289,6 +289,7 @@ function rejectedToolsMessage(rejected, fullCatalog, readyCatalog) {
 }
 
 module.exports = {
+  tzOffsetMinutes,
   shiftCron,
   convertCronLocalToUtc,
   catalogIdSet,

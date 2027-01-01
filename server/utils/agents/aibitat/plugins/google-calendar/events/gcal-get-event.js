@@ -1,4 +1,5 @@
 const googleCalendarLib = require("../lib.js");
+const { formatDate, formatDateTime } = require("../time.js");
 
 module.exports.GCalGetEvent = {
   name: "gcal-get-event",
@@ -63,14 +64,15 @@ module.exports.GCalGetEvent = {
                 `${this.caller}: Retrieved event "${event.title}"`
               );
 
+              const timeZone = await googleCalendarLib.getTimeZone();
               let timeInfo;
               if (event.isAllDayEvent) {
-                timeInfo = `All-day event: ${new Date(event.startDate).toLocaleDateString()}`;
+                timeInfo = `All-day event: ${formatDate(event.startDate, timeZone)}`;
                 if (event.endDate) {
-                  timeInfo += ` to ${new Date(event.endDate).toLocaleDateString()}`;
+                  timeInfo += ` to ${formatDate(event.endDate, timeZone)}`;
                 }
               } else {
-                timeInfo = `Time: ${new Date(event.startTime).toLocaleString()} - ${new Date(event.endTime).toLocaleString()}`;
+                timeInfo = `Time: ${formatDateTime(event.startTime, timeZone)} - ${formatDateTime(event.endTime, timeZone)}`;
               }
 
               const guestList =
@@ -92,8 +94,8 @@ module.exports.GCalGetEvent = {
                 `My Status: ${event.myStatus}\n` +
                 `Owned by me: ${event.isOwnedByMe ? "Yes" : "No"}\n` +
                 `Guests:\n${guestList}\n` +
-                `Created: ${new Date(event.dateCreated).toLocaleString()}\n` +
-                `Last Updated: ${new Date(event.lastUpdated).toLocaleString()}`;
+                `Created: ${formatDateTime(event.dateCreated, timeZone)}\n` +
+                `Last Updated: ${formatDateTime(event.lastUpdated, timeZone)}`;
 
               this.super.addCitation?.({
                 id: `google-calendar-${event.eventId}`,

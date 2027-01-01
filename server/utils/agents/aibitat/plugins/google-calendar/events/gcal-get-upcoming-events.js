@@ -1,64 +1,46 @@
 const googleCalendarLib = require("../lib.js");
+const { formatDate, formatTime, startOfDay } = require("../time.js");
 
 /**
  * Helper to compute date ranges for common time periods.
  * @param {string} period - "today", "week", or "month"
+ * @param {string} [timeZone] - The time zone the days start and end in
  * @returns {{startDate: string, endDate: string, label: string}}
  */
-function getDateRangeForPeriod(period) {
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  let startDate, endDate, label;
+function getDateRangeForPeriod(period, timeZone) {
+  // First and last day of the period, counted from today.
+  let firstDay, lastDay, label;
 
   switch (period.toLowerCase()) {
     case "today":
-      startDate = new Date(today);
-      endDate = new Date(today);
-      endDate.setHours(23, 59, 59, 999);
+      [firstDay, lastDay] = [0, 0];
       label = "today";
       break;
 
     case "tomorrow":
-      startDate = new Date(today);
-      startDate.setDate(startDate.getDate() + 1);
-      endDate = new Date(startDate);
-      endDate.setHours(23, 59, 59, 999);
+      [firstDay, lastDay] = [1, 1];
       label = "tomorrow";
       break;
 
     case "week":
     case "this week":
-      startDate = new Date(today);
-      endDate = new Date(today);
-      endDate.setDate(endDate.getDate() + 7);
-      endDate.setHours(23, 59, 59, 999);
+      [firstDay, lastDay] = [0, 7];
       label = "the next 7 days";
       break;
 
     case "next week":
-      startDate = new Date(today);
-      startDate.setDate(startDate.getDate() + 7);
-      endDate = new Date(startDate);
-      endDate.setDate(endDate.getDate() + 7);
-      endDate.setHours(23, 59, 59, 999);
+      [firstDay, lastDay] = [7, 14];
       label = "next week";
       break;
 
     case "month":
     case "this month":
-      startDate = new Date(today);
-      endDate = new Date(today);
-      endDate.setDate(endDate.getDate() + 30);
-      endDate.setHours(23, 59, 59, 999);
+      [firstDay, lastDay] = [0, 30];
       label = "the next 30 days";
       break;
 
     case "next month":
-      startDate = new Date(today);
-      startDate.setDate(startDate.getDate() + 30);
-      endDate = new Date(startDate);
-      endDate.setDate(endDate.getDate() + 30);
-      endDate.setHours(23, 59, 59, 999);
+      [firstDay, lastDay] = [30, 60];
       label = "next month";
       break;
 
@@ -69,8 +51,8 @@ function getDateRangeForPeriod(period) {
   }
 
   return {
-    startDate: startDate.toISOString(),
-    endDate: endDate.toISOString(),
+    startDate: startOfDay(firstDay, timeZone).toISOString(),
+    endDate: new Date(startOfDay(lastDay + 1, timeZone) - 1).toISOString(),
     label,
   };
 }
@@ -155,8 +137,11 @@ module.exports.GCalGetUpcomingEvents = {
                 `Using the gcal-get-upcoming-events tool.`
               );
 
-              const { startDate, endDate, label } =
-                getDateRangeForPeriod(period);
+              const timeZone = await googleCalendarLib.getTimeZone();
+              const { startDate, endDate, label } = getDateRangeForPeriod(
+                period,
+                timeZone
+              );
 
               this.super.introspect(
                 `${this.caller}: Fetching events for ${label}${query ? ` matching "${query}"` : ""}...`
@@ -191,20 +176,9 @@ module.exports.GCalGetUpcomingEvents = {
               events.forEach((event, i) => {
                 let timeStr;
                 if (event.isAllDayEvent) {
-                  timeStr = `All day (${new Date(event.startDate).toLocaleDateString()})`;
+                  timeStr = `All day (${formatDate(event.startDate, timeZone)})`;
                 } else {
-                  const startTime = new Date(event.startTime);
-                  const endTime = new Date(event.endTime);
-                  const dateStr = startTime.toLocaleDateString();
-                  const startTimeStr = startTime.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
-                  const endTimeStr = endTime.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
-                  timeStr = `${dateStr} ${startTimeStr} - ${endTimeStr}`;
+                  timeStr = `${formatDate(event.startTime, timeZone)} ${formatTime(event.startTime, timeZone)} - ${formatTime(event.endTime, timeZone)}`;
                 }
                 const eventDetails =
                   `${i + 1}. "${event.title}"\n` +
