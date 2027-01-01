@@ -26,12 +26,10 @@ export default function EmbedRow({ embed }) {
   } = useModal();
 
   const handleSuspend = async () => {
-    if (
-      !window.confirm(
-        `Are you sure you want to disabled this embed?\nOnce disabled the embed will no longer respond to any chat requests.`
-      )
-    )
-      return false;
+    const confirmMessage = enabled
+      ? `Are you sure you want to disable this embed?\nOnce disabled the embed will no longer respond to any chat requests.`
+      : `Are you sure you want to enable this embed?\nOnce enabled the embed will respond to chat requests.`;
+    if (!window.confirm(confirmMessage)) return false;
 
     const { success, error } = await Embed.updateEmbed(embed.id, {
       enabled: !enabled,
