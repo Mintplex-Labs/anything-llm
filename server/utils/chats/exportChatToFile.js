@@ -10,6 +10,11 @@ const THOUGHT_TAGS = "thinking|think|thought|thought_chain";
 // in angle brackets, like Promise<Response> or a JSX <Thought>, is reply text.
 const TAG_ATTRS = "(?:\\s[^>]*)?";
 const THOUGHT_BLOCK = `<(${THOUGHT_TAGS})${TAG_ATTRS}>([\\s\\S]*?)</(${THOUGHT_TAGS})\\s*>`;
+// A reply stopped while the model was thinking is one thought that never closes.
+// The chat window shows it as a thought, so the export does not print it either.
+const UNFINISHED_THOUGHT = new RegExp(
+  `^\\s*<(?:${THOUGHT_TAGS})${TAG_ATTRS}>(?![\\s\\S]*</(?:${THOUGHT_TAGS}|response|answer)\\s*>)([\\s\\S]*)$`
+);
 const THUMB_EDGE = 96;
 const THUMB_GAP = 8;
 const THUMB_COLUMNS = 4;
@@ -27,6 +32,9 @@ const validExportTypes = ["pdf", "markdown", "plaintext", "json", "html"];
 
 // Extract thought chain content from assistant messages.
 function extractThoughtChain(text = "") {
+  const unfinished = UNFINISHED_THOUGHT.exec(text);
+  if (unfinished) return unfinished[1].trim() || null;
+
   const matches = [];
   const regex = new RegExp(THOUGHT_BLOCK, "g");
   let m;
@@ -37,6 +45,7 @@ function extractThoughtChain(text = "") {
 // Strip the assistant's thought chain so the export only contains the response.
 function stripThoughtChain(text = "") {
   return text
+    .replace(UNFINISHED_THOUGHT, "")
     .replace(new RegExp(THOUGHT_BLOCK, "g"), "")
     .replace(
       new RegExp(`</?(${THOUGHT_TAGS}|response|answer)${TAG_ATTRS}>`, "g"),
