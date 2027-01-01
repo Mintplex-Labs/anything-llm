@@ -628,26 +628,28 @@ function _rgFileSearch(rgPath, searchTerm) {
 }
 
 /**
- * Finds JSON documents whose *content* contains `searchTerm`.
- * `--fixed-strings` keeps the term literal, matching the escaping the filename
- * search does: without it "(2024)" is a capture group and "[pricing]" is a
- * character class, so punctuation silently changes which documents match.
+ * Finds JSON documents whose title or content contains `searchTerm`.
+ * Each field is on its own line of the file. Matching only these two keeps field
+ * names and default values, such as "published", from matching every document.
+ * The term is JSON-encoded because quotes, backslashes and tabs are stored
+ * escaped, and regex-escaped so punctuation like "(2024)" is matched literally.
  * `--` terminates flag parsing, so a term beginning with "-" cannot be
  * interpreted as an option.
  * @returns {Promise<Set<string>>} absolute file paths
  */
 function _rgContentSearch(rgPath, searchTerm) {
+  const stored = JSON.stringify(searchTerm).slice(1, -1);
+  const escaped = stored.replace(/[[\]{}()*+?.\\^$|]/g, "\\$&");
   return _rgRun(rgPath, [
     "--files-with-matches",
     "--no-ignore",
     "--ignore-case",
-    "--fixed-strings",
     "--max-count",
     "1",
     "--glob",
     "*.json",
     "--",
-    searchTerm,
+    `^\\s*"(?:title|pageContent)": ".*${escaped}`,
     documentsPath,
   ]);
 }
