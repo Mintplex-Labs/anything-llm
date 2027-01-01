@@ -371,6 +371,7 @@ describe("asXlsx without parseOnly", () => {
   });
 
   test("fails when every sheet is empty", async () => {
+    const mkdirSync = jest.spyOn(fs, "mkdirSync");
     const result = await asXlsx({
       fullFilePath: writeBook([{ name: "Empty", data: [] }]),
       filename: "book.xlsx",
@@ -380,6 +381,7 @@ describe("asXlsx without parseOnly", () => {
       reason: "No valid sheets found in book.xlsx.",
       documents: [],
     });
+    expect(mkdirSync).not.toHaveBeenCalled();
   });
 
   test("writes no document for a sheet whose cells are formatted but empty", async () => {

@@ -169,12 +169,13 @@ async function asXlsx({
         }
       );
       const outFolderPath = path.resolve(documentsFolder, folderName);
-      if (!fs.existsSync(outFolderPath))
-        fs.mkdirSync(outFolderPath, { recursive: true });
 
       for (const sheet of workSheetsFromFile) {
         const processed = processSheet(sheet);
         if (!processed) continue;
+
+        if (!fs.existsSync(outFolderPath))
+          fs.mkdirSync(outFolderPath, { recursive: true });
 
         const { name, content, wordCount } = processed;
         const sheetData = {
