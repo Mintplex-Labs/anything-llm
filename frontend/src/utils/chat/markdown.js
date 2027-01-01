@@ -58,6 +58,10 @@ const markdown = markdownIt({
   },
 });
 
+// The typographer also swaps (c), (r) and (tm) for symbols and -- for a dash,
+// which changes what was written: "501(c)(3)" became "501©(3)".
+markdown.disable("replacements");
+
 // Add custom renderer for strong tags to handle theme colors
 markdown.renderer.rules.strong_open = () => '<strong class="text-white">';
 markdown.renderer.rules.strong_close = () => "</strong>";
