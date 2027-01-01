@@ -52,6 +52,7 @@ function FileUploadProgressComponent({
         setTimerMs(Number(new Date()) - start);
       }, 100);
 
+      let docpaths = [];
       // Chunk streaming not working in production so we just sit and wait
       try {
         const { response, data } = await Workspace.uploadFile(slug, formData);
@@ -60,6 +61,7 @@ function FileUploadProgressComponent({
           setError(data.error);
         } else {
           setStatus("complete");
+          docpaths = data.docpaths;
         }
       } catch (error) {
         // The request itself failed, e.g. the connection dropped.
@@ -68,7 +70,7 @@ function FileUploadProgressComponent({
       } finally {
         clearInterval(timer);
       }
-      onSettled?.();
+      onSettled?.(docpaths);
 
       // Let the result sit for a beat, fade it, then drop it from the queue.
       track(

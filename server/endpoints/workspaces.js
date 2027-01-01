@@ -52,6 +52,16 @@ const {
   workspaceDeletionProtection,
 } = require("../utils/middleware/workspaceDeletionProtection");
 
+/**
+ * `folder/file.json` paths of the documents an upload produced, so the picker
+ * can point at them. Moving into a folder leaves OS separators in `location`.
+ * @param {Array<{location: string}>} documents - documents returned by the collector
+ * @returns {string[]}
+ */
+function docpathsOf(documents = []) {
+  return documents.map(({ location }) => location.replace(/\\/g, "/"));
+}
+
 function workspaceEndpoints(app) {
   if (!app) return;
 
@@ -183,7 +193,11 @@ function workspaceEndpoints(app) {
           },
           response.locals?.user?.id
         );
-        response.status(200).json({ success: true, error: null });
+        response.status(200).json({
+          success: true,
+          error: null,
+          docpaths: docpathsOf(documents),
+        });
       } catch (e) {
         console.error(e.message, e);
         response.sendStatus(500).end();
@@ -211,7 +225,8 @@ function workspaceEndpoints(app) {
           return;
         }
 
-        const { success, reason } = await Collector.processLink(link);
+        const { success, reason, documents } =
+          await Collector.processLink(link);
         if (!success) {
           response.status(500).json({ success: false, error: reason }).end();
           return;
@@ -226,7 +241,11 @@ function workspaceEndpoints(app) {
           { link },
           response.locals?.user?.id
         );
-        response.status(200).json({ success: true, error: null });
+        response.status(200).json({
+          success: true,
+          error: null,
+          docpaths: docpathsOf(documents),
+        });
       } catch (e) {
         console.error(e.message, e);
         response.sendStatus(500).end();

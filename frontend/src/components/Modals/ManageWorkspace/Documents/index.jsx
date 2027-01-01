@@ -32,9 +32,7 @@ export default function DocumentSettings({ workspace, variant = "default" }) {
   } = picker;
   const hasChanges = movedItems.length > 0;
 
-  // `syncAfterUpload` pre-selects files it has not seen before, so the upload
-  // folder must already be loaded or every existing file in it reads as new.
-  // Desktop loads it on hover, which touch screens never fire.
+  // Desktop loads the upload folder on hover, which touch screens never fire.
   const uploadFolderStatus = picker.contents[UPLOAD_FOLDER]?.status;
   useEffect(() => {
     if (variant !== "mobile") return;
