@@ -69,6 +69,24 @@ function findClosingParen(src, start) {
   return -1;
 }
 
+// Index of the first unescaped `delim` in `text`, or -1.
+function findDelim(text, delim) {
+  let match = 0;
+
+  while ((match = text.indexOf(delim, match)) !== -1) {
+    let pos = match - 1;
+    while (pos >= 0 && text[pos] === "\\") pos--;
+
+    if ((match - pos) % 2 === 1) {
+      return match;
+    }
+
+    match += 1;
+  }
+
+  return -1;
+}
+
 function math_inline(state, silent) {
   const src = state.src;
   const pos = state.pos;
@@ -166,6 +184,9 @@ function math_block(state, startLine, endLine, silent) {
   if (trimmedFirst.endsWith(closeDelim)) {
     firstLine = trimmedFirst.slice(0, -closeDelim.length);
     found = true;
+  } else if (findDelim(firstLine, closeDelim) !== -1) {
+    // Text follows the closing delimiter, so this line is not a math block.
+    return false;
   }
 
   while (!found) {
@@ -187,6 +208,9 @@ function math_block(state, startLine, endLine, silent) {
       const endIndex = lineText.lastIndexOf(closeDelim);
       lastLine = lineText.slice(0, endIndex);
       found = true;
+    } else if (findDelim(lineText, closeDelim) !== -1) {
+      // The block closes mid-line with text after it, so it is not a math block.
+      break;
     }
   }
 
