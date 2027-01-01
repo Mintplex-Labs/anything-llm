@@ -7,7 +7,7 @@ const {
   readyToolsCatalog,
   renderCatalog,
   rejectedToolsMessage,
-} = require("../../../../../../utils/agents/aibitat/plugins/create-scheduled-job/cronUtils");
+} = require("../../../../../../utils/agents/aibitat/plugins/scheduled-jobs/cronUtils");
 
 // Offsets on this date: New York UTC-4, Tokyo UTC+9, Sydney UTC+10, Kolkata UTC+5:30.
 const NOW = new Date("2026-09-30T12:00:00Z");

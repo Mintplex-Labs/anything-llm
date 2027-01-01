@@ -11,6 +11,7 @@ import FileDownloadCard from "./FileDownloadCard";
 import ImageGenerationPending from "./ImageGenerationPending";
 import SlidePreviewCard from "./SlidePreview";
 import ScheduledJobCreatedCard from "./ScheduledJobCreatedCard";
+import ScheduledJobRunCard from "./ScheduledJobRunCard";
 import AgentSessionExited from "./AgentSessionExited";
 import { useManageWorkspaceModal } from "../../../Modals/ManageWorkspace";
 import ManageWorkspace from "../../../Modals/ManageWorkspace";
@@ -317,6 +318,8 @@ function buildMessages({
       acc.push(<SlidePreviewCard key={props.uuid} props={props} />);
     } else if (props.type === "scheduledJobCreated" && !!props.content) {
       acc.push(<ScheduledJobCreatedCard key={props.uuid} props={props} />);
+    } else if (props.type === "scheduledJobRun" && !!props.content) {
+      acc.push(<ScheduledJobRunCard key={props.uuid} props={props} />);
     } else if (props.type === "agentSessionExited") {
       acc.push(<AgentSessionExited key={props.uuid} />);
     } else if (props.type === "imageGenerationPending") {

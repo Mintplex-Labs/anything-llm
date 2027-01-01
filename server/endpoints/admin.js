@@ -578,6 +578,9 @@ function adminEndpoints(app) {
             case "disabled_create_files_skills":
               requestedSettings[label] = safeJsonParse(setting?.value, []);
               break;
+            case "disabled_scheduled_jobs_skills":
+              requestedSettings[label] = safeJsonParse(setting?.value, []);
+              break;
             case "disabled_gmail_skills":
               requestedSettings[label] = safeJsonParse(setting?.value, []);
               break;

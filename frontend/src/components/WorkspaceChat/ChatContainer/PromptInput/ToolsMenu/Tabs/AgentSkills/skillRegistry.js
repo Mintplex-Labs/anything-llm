@@ -4,6 +4,7 @@ import { getFileSystemSubSkills } from "@/pages/Admin/Agents/FileSystemSkillPane
 import { getGmailSkills } from "@/pages/Admin/Agents/GMailSkillPanel/utils";
 import { getGoogleCalendarSkills } from "@/pages/Admin/Agents/GoogleCalendarSkillPanel/utils";
 import { getOutlookSkills } from "@/pages/Admin/Agents/OutlookSkillPanel/utils";
+import { getScheduledJobSubSkills } from "@/pages/Admin/Agents/ScheduledJobsSkillPanel";
 
 /**
  * Flattens categorized skills (used by app integrations) into a flat array.
@@ -50,6 +51,11 @@ export const SUB_SKILL_REGISTRY = {
   "outlook-agent": {
     preferenceKey: "disabled_outlook_skills",
     getSubSkills: (t) => flattenCategorySkills(getOutlookSkills(t)),
+    isMultiUserSupported: false,
+  },
+  "scheduled-jobs-agent": {
+    preferenceKey: "disabled_scheduled_jobs_skills",
+    getSubSkills: (t) => getScheduledJobSubSkills(t),
     isMultiUserSupported: false,
   },
 };
