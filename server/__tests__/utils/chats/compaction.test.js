@@ -116,6 +116,35 @@ describe("compactChat", () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
+  it("leaves a turn saved with an error out of the summary", async () => {
+    WorkspaceChats.where.mockResolvedValue([
+      chat(7, "Where is the Eiffel Tower?", "It is in Paris."),
+      {
+        id: 8,
+        prompt: "This one failed",
+        response: JSON.stringify({
+          text: "The agent model failed to respond: 503",
+          error: "The agent model failed to respond: 503",
+        }),
+      },
+    ]);
+    const connector = fakeConnector(["The user asked about the Eiffel Tower."]);
+
+    await compactChat(
+      workspace,
+      "/compact",
+      "uuid-1",
+      user,
+      thread,
+      fakeResponse()
+    );
+
+    const prompt = sentPrompt(connector);
+    expect(prompt).toContain("Assistant: It is in Paris.");
+    expect(prompt).not.toContain("This one failed");
+    expect(prompt).not.toContain("failed to respond");
+  });
+
   it("saves a streamed summary that covers every chat of the conversation", async () => {
     WorkspaceChats.where.mockResolvedValue([
       chat(7, "Where is the Eiffel Tower?", "It is in Paris."),

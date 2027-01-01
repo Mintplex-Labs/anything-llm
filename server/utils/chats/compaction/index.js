@@ -192,7 +192,10 @@ async function uncompactedChats({ workspace, thread, user }, previous) {
  */
 function answeredChats(chats) {
   return chats.filter(
-    (chat) => typeof chat.prompt === "string" && !!chat.response?.text
+    (chat) =>
+      typeof chat.prompt === "string" &&
+      !!chat.response?.text &&
+      !chat.response?.error
   );
 }
 
