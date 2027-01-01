@@ -291,8 +291,7 @@ class GiteaRepoLoader {
       const pagePromises = tree
         .filter((object) => {
           if (object.type !== "blob") return false;
-          // Binary files would be stored as their bytes decoded as text, so they
-          // are skipped here - before the file is fetched at all.
+          // Binary files are skipped before they are fetched.
           if (isBinaryPath(object.path)) return false;
           return !this.ignoreFilter.ignores(object.path);
         })

@@ -300,8 +300,7 @@ class GitLabRepoLoader {
       pagePromises = filesPage
         .filter((file) => {
           if (file.type !== "blob") return false;
-          // Binary files would be stored as their bytes decoded as text, so they
-          // are skipped here - before the file is fetched at all.
+          // Binary files are skipped before they are fetched.
           if (isBinaryPath(file.path)) return false;
           return !this.ignoreFilter.ignores(file.path);
         })
