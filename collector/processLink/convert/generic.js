@@ -209,6 +209,10 @@ async function getPageContent({ link, captureAs = "text", headers = {} }) {
       },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error(`${link} responded with HTTP ${response.status}`);
+    }
     const pageText = await readPageText(response);
     if (captureAs === "html") return pageText;
     return htmlToMarkdown(pageText, response.url);
