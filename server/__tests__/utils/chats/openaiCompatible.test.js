@@ -104,6 +104,16 @@ describe('OpenAICompatibleChat', () => {
     });
   });
 
+  test.each([
+    [{ truncated: true }, 'length'],
+    [{}, 'stop'],
+  ])('reports why a streamed reply ended for metrics %j', async (metrics, reason) => {
+    mockLLMConnector.streamGetChatCompletion.mockResolvedValue({ metrics });
+    await OpenAICompatibleChat.streamChat({ workspace: mockWorkspace, prompt: 'Hello', response: mockResponse });
+    const lastChunk = mockResponse.write.mock.calls.at(-1)[0];
+    expect(JSON.parse(lastChunk.replace(/^data: /, '')).choices[0].finish_reason).toBe(reason);
+  });
+
   describe('chatSync', () => {
     test('should handle OpenAI vision multimodal messages', async () => {
       const multiModalPrompt = [

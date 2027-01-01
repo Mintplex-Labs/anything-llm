@@ -23,6 +23,15 @@ function countUserTurns(history) {
   return history.filter((message) => message.role === "user").length + 1;
 }
 
+/**
+ * Why a streamed reply ended, in OpenAI's terms.
+ * @param {{truncated?: boolean}} metrics
+ * @returns {"length"|"stop"} "length" when it was cut off at the max output token limit
+ */
+function finishReason(metrics) {
+  return metrics?.truncated ? "length" : "stop";
+}
+
 async function chatSync({
   workspace,
   systemPrompt = null,
@@ -522,7 +531,7 @@ async function streamChat({
         {
           chunked: true,
           model: workspace.slug,
-          finish_reason: "stop",
+          finish_reason: finishReason(metrics),
           usage: metrics,
         }
       )
@@ -543,7 +552,7 @@ async function streamChat({
       {
         chunked: true,
         model: workspace.slug,
-        finish_reason: "stop",
+        finish_reason: finishReason(metrics),
         usage: metrics,
       }
     )
