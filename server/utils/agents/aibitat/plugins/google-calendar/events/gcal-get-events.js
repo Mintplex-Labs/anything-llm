@@ -1,4 +1,5 @@
 const googleCalendarLib = require("../lib.js");
+const { formatDate, formatTime } = require("../time.js");
 
 module.exports.GCalGetEvents = {
   name: "gcal-get-events",
@@ -98,25 +99,15 @@ module.exports.GCalGetEvents = {
                 return `No events found between ${startDate} and ${endDate}${query ? ` matching "${query}"` : ""}.`;
               }
 
+              const timeZone = await googleCalendarLib.getTimeZone();
               const summaries = [];
               const citations = [];
               events.forEach((event, i) => {
                 let timeStr;
                 if (event.isAllDayEvent) {
-                  timeStr = `All day (${new Date(event.startDate).toLocaleDateString()})`;
+                  timeStr = `All day (${formatDate(event.startDate, timeZone)})`;
                 } else {
-                  const startTime = new Date(event.startTime);
-                  const endTime = new Date(event.endTime);
-                  const dateStr = startTime.toLocaleDateString();
-                  const startTimeStr = startTime.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
-                  const endTimeStr = endTime.toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
-                  timeStr = `${dateStr} ${startTimeStr} - ${endTimeStr}`;
+                  timeStr = `${formatDate(event.startTime, timeZone)} ${formatTime(event.startTime, timeZone)} - ${formatTime(event.endTime, timeZone)}`;
                 }
                 const eventDetails =
                   `${i + 1}. "${event.title}"\n` +
