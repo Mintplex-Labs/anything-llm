@@ -1,3 +1,4 @@
+const path = require("path");
 const { v4 } = require("uuid");
 const officeParser = require("officeparser");
 const { openZip } = require("mammoth/lib/unzip");
@@ -9,10 +10,92 @@ const {
 const { tokenizeString } = require("../../utils/tokenizer");
 const { default: slugify } = require("slugify");
 
+const EMPTY_PART = "<empty/>";
+
+/**
+ * The parts an office file part links to, read from its .rels file.
+ * @param {Object} zip - an office file opened with openZip
+ * @param {string} part - eg: ppt/slides/slide1.xml
+ * @returns {Promise<{id: string, type: string, path: string}[]>} the parts it links to
+ */
+async function relatedParts(zip, part) {
+  const { dir, base } = path.posix.parse(part);
+  const rels = `${dir}/_rels/${base}.rels`;
+  if (!zip.exists(rels)) return [];
+  const xml = await zip.read(rels, "utf-8");
+  return Array.from(
+    xml.matchAll(/<(?:\w+:)?Relationship\s[^>]*>/g),
+    ([tag]) => {
+      const attribute = (name) =>
+        tag.match(new RegExp(`\\s${name}=["']([^"']*)["']`))?.[1] ?? "";
+      return {
+        id: attribute("Id"),
+        type: attribute("Type").split("/").pop(),
+        path: path.posix.resolve("/", dir, attribute("Target")).slice(1),
+      };
+    }
+  );
+}
+
+/**
+ * officeparser reads slides and notes by the number in their file name, which is
+ * the order they were created in. Renumbers them in the order the deck shows
+ * them, each slide with its own notes, and blanks the parts left over.
+ * @param {Object} zip - a pptx opened with openZip
+ * @returns {Promise<void>}
+ */
+async function orderSlides(zip) {
+  const deck = "ppt/presentation.xml";
+  if (!zip.exists(deck)) return;
+  const parts = await relatedParts(zip, deck);
+  const ids = (await zip.read(deck, "utf-8")).matchAll(
+    /<p:sldId\s[^>]*?\br:id=["']([^"']+)["']/g
+  );
+  const slides = Array.from(
+    ids,
+    ([, id]) => parts.find((part) => part.id === id)?.path
+  );
+  if (!slides.length || !slides.every((slide) => slide && zip.exists(slide)))
+    return;
+
+  const ordered = [];
+  for (const slide of slides) {
+    const notes = (await relatedParts(zip, slide)).find(
+      ({ type, path }) => type === "notesSlide" && zip.exists(path)
+    );
+    ordered.push({
+      slide: await zip.read(slide, "utf-8"),
+      notes: notes ? await zip.read(notes.path, "utf-8") : null,
+    });
+  }
+
+  for (const part of await slideParts(zip)) zip.write(part, EMPTY_PART);
+  ordered.forEach(({ slide, notes }, i) => {
+    zip.write(`ppt/slides/slide${i + 1}.xml`, slide);
+    if (notes) zip.write(`ppt/notesSlides/notesSlide${i + 1}.xml`, notes);
+  });
+}
+
+/**
+ * The slide and notes parts a pptx lists in its content types.
+ * @param {Object} zip - a pptx opened with openZip
+ * @returns {Promise<string[]>} paths of its slides and notes
+ */
+async function slideParts(zip) {
+  const contentTypes = await zip.read("[Content_Types].xml", "utf-8");
+  return Array.from(
+    contentTypes.matchAll(
+      /"\/(ppt\/(?:slides\/slide|notesSlides\/notesSlide)\d+\.xml)"/g
+    ),
+    ([, part]) => part
+  ).filter((part) => zip.exists(part));
+}
+
 /**
  * officeparser reads only text nodes, so the elements that stand for a line
  * break, tab or run of spaces are dropped and the words around them are joined.
- * Returns a copy of the file with those elements written as plain text.
+ * Returns a copy of the file with those elements written as plain text, and the
+ * slides of a .pptx in the order the deck shows them.
  * @param {string} fullFilePath
  * @returns {Promise<Buffer>}
  */
@@ -33,12 +116,7 @@ async function withPlainTextBreaks(fullFilePath) {
     );
   } else {
     // .pptx
-    const contentTypes = await zip.read("[Content_Types].xml", "utf-8");
-    const slides = contentTypes.matchAll(
-      /"\/(ppt\/(?:slides\/slide|notesSlides\/notesSlide)\d+\.xml)"/g
-    );
-    for (const [, slide] of slides) {
-      if (!zip.exists(slide)) continue;
+    for (const slide of await slideParts(zip)) {
       await rewrite(slide, (xml) =>
         xml.replace(
           /<a:br(?:\s[^>]*)?(?:\/>|>.*?<\/a:br>)/gs,
@@ -46,6 +124,7 @@ async function withPlainTextBreaks(fullFilePath) {
         )
       );
     }
+    await orderSlides(zip);
   }
   return Buffer.from(await zip.toArrayBuffer());
 }
