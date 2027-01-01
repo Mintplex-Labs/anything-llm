@@ -173,7 +173,6 @@ module.exports.FilesystemSearchFiles = {
                       }
                     }
                   } catch (error) {
-                    // Skip directories that fail (e.g., don't exist)
                     searchError = error;
                   }
 
@@ -237,7 +236,6 @@ module.exports.FilesystemSearchFiles = {
 
                   if (allResults.length >= collectLimit) break;
                 } catch (error) {
-                  // Skip directories that fail
                   searchError = error;
                 }
               }
@@ -332,8 +330,8 @@ function runRipgrep(args, onLine) {
       if (stderr.length < 4096) stderr += chunk;
     });
     child.on("error", reject);
-    // Exit 0 = matches, 1 = no matches, >1 = a real error (eg. bad regex, or a
-    // folder that cannot be read, after the matches from all other folders).
+    // Exit 0 = matches, 1 = no matches, >1 = a real error (eg. bad regex, or an
+    // unreadable folder, after the matches from the readable ones).
     // A run we killed ourselves closes with a null code and is a success.
     child.on("close", (code) => {
       if (stopped) return resolve();
