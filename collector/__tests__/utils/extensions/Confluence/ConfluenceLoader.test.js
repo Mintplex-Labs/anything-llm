@@ -1,8 +1,11 @@
 /* eslint-env jest, node */
 process.env.STORAGE_DIR = "test-storage";
 
+const fs = require("fs");
+const path = require("path");
 const {
   fetchConfluencePage,
+  loadConfluence,
   resolveConfluenceBaseUrl,
 } = require("../../../../utils/extensions/Confluence");
 const {
@@ -29,6 +32,70 @@ describe("resolveConfluenceBaseUrl", () => {
     expect(
       resolveConfluenceBaseUrl("https://my.domain.com/", false)
     ).toBe("https://my.domain.com");
+  });
+});
+
+describe("loadConfluence", () => {
+  const documentsFolder = path.resolve(process.env.STORAGE_DIR, "documents");
+  const confluenceFolders = () =>
+    fs.existsSync(documentsFolder)
+      ? fs
+          .readdirSync(documentsFolder)
+          .filter((f) => f.startsWith("confluence-"))
+      : [];
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    for (const folder of confluenceFolders())
+      fs.rmSync(path.resolve(documentsFolder, folder), {
+        recursive: true,
+        force: true,
+      });
+  });
+
+  test("fails instead of reporting an import when no page holds text", async () => {
+    jest.spyOn(ConfluencePagesLoader.prototype, "load").mockResolvedValue([
+      { pageContent: "", metadata: { title: "Diagram only", url: "u1" } },
+      { pageContent: "", metadata: { title: "Layout macro", url: "u2" } },
+    ]);
+
+    const result = await loadConfluence(
+      {
+        baseUrl: "https://example.atlassian.net/wiki",
+        spaceKey: "SP",
+        personalAccessToken: "pat",
+      },
+      { locals: { encryptionWorker: { encrypt: () => "enc" } } }
+    );
+
+    expect(result.success).toBe(false);
+    expect(result.reason).toMatch(/no pages with readable text/i);
+    // The output folder would otherwise be listed in the document picker with
+    // no documents in it.
+    expect(confluenceFolders()).toHaveLength(0);
+  });
+
+  test("still imports the pages that do hold text", async () => {
+    jest.spyOn(ConfluencePagesLoader.prototype, "load").mockResolvedValue([
+      { pageContent: "", metadata: { title: "Diagram only", url: "u1" } },
+      { pageContent: "Real text", metadata: { title: "Notes", url: "u2" } },
+    ]);
+
+    const result = await loadConfluence(
+      {
+        baseUrl: "https://example.atlassian.net/wiki",
+        spaceKey: "SP",
+        personalAccessToken: "pat",
+      },
+      { locals: { encryptionWorker: { encrypt: () => "enc" } } }
+    );
+
+    expect(result.success).toBe(true);
+    expect(confluenceFolders()).toHaveLength(1);
+    const written = fs.readdirSync(
+      path.resolve(documentsFolder, confluenceFolders()[0])
+    );
+    expect(written).toHaveLength(1);
   });
 });
 

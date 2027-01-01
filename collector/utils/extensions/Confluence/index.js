@@ -92,8 +92,11 @@ async function loadConfluence(
   if (!fs.existsSync(outFolderPath))
     fs.mkdirSync(outFolderPath, { recursive: true });
 
-  docs.forEach((doc) => {
-    if (!doc.pageContent) return;
+  let storedPages = 0;
+  for (const doc of docs) {
+    // A page whose body is only an image, a layout macro or whitespace
+    // converts to an empty string and has nothing to embed.
+    if (!doc.pageContent) continue;
 
     const data = {
       id: v4(),
@@ -133,7 +136,24 @@ async function loadConfluence(
       filename: fileName,
       destinationOverride: outFolderPath,
     });
-  });
+    storedPages++;
+  }
+
+  const skippedPages = docs.length - storedPages;
+  if (skippedPages)
+    console.warn(
+      `[Confluence Loader]: Skipped ${skippedPages} of ${docs.length} pages in ${spaceKey} because they hold no text.`
+    );
+
+  // Nothing was written, so reporting success would point the user at a folder
+  // the document picker lists with no documents in it.
+  if (!storedPages) {
+    if (fs.readdirSync(outFolderPath).length === 0) fs.rmdirSync(outFolderPath);
+    return {
+      success: false,
+      reason: `No pages with readable text were found in the Confluence space ${spaceKey}.`,
+    };
+  }
 
   return {
     success: true,
