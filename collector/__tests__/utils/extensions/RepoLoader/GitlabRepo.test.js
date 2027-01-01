@@ -627,6 +627,36 @@ describe("GitLabRepoLoader file loading", () => {
     expect(rawRequests[0]).toContain("/repository/files/README.md/raw");
   });
 
+  test("skips binary files and never requests their contents", async () => {
+    const fetchMock = mockGitlabApi({
+      tree: [
+        { type: "blob", path: "README.md" },
+        { type: "blob", path: "assets/logo.png" },
+        { type: "blob", path: "docs/manual.PDF" },
+        { type: "blob", path: "dist/release.zip" },
+      ],
+      files: {
+        "README.md": "# widgets",
+        "assets/logo.png": "\u0000PNG\uFFFD\uFFFD",
+        "docs/manual.PDF": "%PDF-1.7\uFFFD",
+        "dist/release.zip": "PK\u0003\u0004\uFFFD",
+      },
+    });
+    const loader = new GitLabRepoLoader({
+      repo: "https://gitlab.example.com/acme/widgets",
+      branch: "main",
+    });
+    await loader.init();
+    const docs = await loader.recursiveLoader();
+
+    expect(docs.map((doc) => doc.metadata.source)).toEqual(["README.md"]);
+    const rawRequests = requestedUrls(fetchMock).filter((url) =>
+      url.includes("/repository/files/")
+    );
+    expect(rawRequests).toHaveLength(1);
+    expect(rawRequests[0]).toContain("/repository/files/README.md/raw");
+  });
+
   test("recursiveLoader refuses to run before init", async () => {
     const loader = new GitLabRepoLoader({
       repo: "https://gitlab.example.com/acme/widgets",

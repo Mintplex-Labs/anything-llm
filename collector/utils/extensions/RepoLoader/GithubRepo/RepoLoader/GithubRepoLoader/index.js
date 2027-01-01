@@ -1,18 +1,11 @@
 const ignore = require("ignore");
-const binaryExtensions = require("./binaryExtensions.json");
+const { isBinaryPath } = require("../../../binaryFiles");
 
 const UnknownHandling = {
   Ignore: "ignore",
   Warn: "warn",
   Error: "error",
 };
-
-// Same list as binary-extensions@2.3.0.
-const extensions = new Set(binaryExtensions);
-
-function isBinaryPath(name) {
-  return extensions.has(name.split(".").pop().toLowerCase());
-}
 
 /**
  * Loads the files of a GitHub repository as documents.
