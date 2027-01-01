@@ -149,6 +149,29 @@ const DocumentSyncQueue = {
     }
   },
 
+  /**
+   * Moves queues to another workspace's copy of the same file. A file has one queue for all workspaces, and
+   * it is deleted along with the document it belongs to, so call this before deleting documents.
+   * @param {import("@prisma/client").Prisma.workspace_documentsWhereInput} clause - documents about to be deleted
+   */
+  handOver: async function (clause = {}) {
+    const { Document } = require("./documents");
+    const queues = await this.where({ workspaceDoc: clause }, null, null, {
+      workspaceDoc: true,
+    });
+
+    for (const { id, workspaceDoc } of queues) {
+      const { filename, workspaceId } = workspaceDoc;
+      const remaining = await Document.get({
+        filename,
+        workspaceId: { not: workspaceId },
+      });
+      if (!remaining) continue;
+      await this._update(id, { workspaceDocId: remaining.id });
+      await Document.update(remaining.id, { watched: true });
+    }
+  },
+
   _update: async function (id = null, data = {}) {
     if (!id) throw new Error("No id provided for update");
 

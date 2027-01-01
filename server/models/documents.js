@@ -40,6 +40,8 @@ const Document = {
 
   delete: async function (clause = {}) {
     try {
+      const { DocumentSyncQueue } = require("./documentSyncQueue");
+      await DocumentSyncQueue.handOver(clause);
       await prisma.workspace_documents.deleteMany({ where: clause });
       return true;
     } catch (error) {
@@ -263,8 +265,11 @@ const Document = {
 
     let removed = 0;
     try {
+      const { DocumentSyncQueue } = require("./documentSyncQueue");
+      const clause = { docId: { in: docIds }, workspaceId: workspace.id };
+      await DocumentSyncQueue.handOver(clause);
       const { count } = await prisma.workspace_documents.deleteMany({
-        where: { docId: { in: docIds }, workspaceId: workspace.id },
+        where: clause,
       });
       await prisma.document_vectors.deleteMany({
         where: { docId: { in: docIds } },
