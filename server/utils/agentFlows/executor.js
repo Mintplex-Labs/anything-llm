@@ -74,10 +74,11 @@ class FlowExecutor {
   /**
    * Resolves nested values from objects using dot notation and array indices
    * Supports paths like "data.items[0].name" or "response.users[2].address.city"
-   * Returns undefined for invalid paths or errors
+   * Returns undefined for invalid paths or errors, and null when the path leads
+   * to a null value, so an empty value is not mistaken for a missing one
    * @param {Object|string} obj - The object to resolve the value from
    * @param {string} path - The path to the value
-   * @returns {string} The resolved value
+   * @returns {string|null|undefined} The resolved value
    */
   getValueFromPath(obj = {}, path = "") {
     if (typeof obj === "string") obj = safeJsonParse(obj, {});
@@ -124,7 +125,7 @@ class FlowExecutor {
     let current = obj;
 
     for (const part of parts) {
-      if (current === null || typeof current !== "object") return undefined;
+      if (typeof current !== "object") return undefined;
 
       // Handle bracket notation
       if (part.startsWith("[") && part.endsWith("]")) {
@@ -144,7 +145,7 @@ class FlowExecutor {
         current = current[part];
       }
 
-      if (current === undefined || current === null) return undefined;
+      if (current === undefined || current === null) return current;
     }
 
     return typeof current === "object" ? JSON.stringify(current) : current;
@@ -160,7 +161,7 @@ class FlowExecutor {
       if (typeof obj === "string") {
         return obj.replace(/\${([^}]+)}/g, (match, varName) => {
           const value = this.getValueFromPath(this.variables, varName);
-          return value !== undefined ? value : match;
+          return value !== undefined ? value ?? "" : match;
         });
       }
 
@@ -187,7 +188,7 @@ class FlowExecutor {
    * A ${var} inside a string literal (eg: "prompt": "Do ${plan}") is JSON-escaped
    * so quotes/newlines in the value do not break the body.
    * A bare ${var} (eg: "messages": ${history}) is spliced raw so objects,
-   * arrays, and numbers stay structural.
+   * arrays, numbers, and null stay structural.
    * @param {string} body - The JSON body template
    * @returns {string} The body with variables replaced
    */
@@ -197,7 +198,9 @@ class FlowExecutor {
       if (value === undefined) return match;
       const inString = isInsideJsonString(body, offset);
       // JSON.stringify wraps in quotes, slice them off since the template already has its own
-      return inString ? JSON.stringify(String(value)).slice(1, -1) : value;
+      return inString
+        ? JSON.stringify(String(value ?? "")).slice(1, -1)
+        : value;
     });
   }
 

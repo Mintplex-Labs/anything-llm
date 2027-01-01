@@ -134,6 +134,18 @@ describe("FlowExecutor: replaceVariables", () => {
     expect(replaced.instruction).toBe('Use {"a":1}');
   });
 
+  it("replaces null values, including paths through one, instead of leaving the variable", () => {
+    const nulls = new FlowExecutor();
+    nulls.variables = { c: { name: "Ann", phone: null, address: null } };
+    const replaced = nulls.replaceVariables({
+      instruction: "Call ${c.phone} at ${c.address.city}, not ${c.fax}",
+      bodyType: "json",
+      body: '{"text": "Phone: ${c.phone}", "phone": ${c.phone}}',
+    });
+    expect(replaced.instruction).toBe("Call  at , not ${c.fax}");
+    expect(JSON.parse(replaced.body)).toEqual({ text: "Phone: ", phone: null });
+  });
+
   it("does not escape values for non-json body types", () => {
     const replaced = executor.replaceVariables({
       bodyType: "text",
