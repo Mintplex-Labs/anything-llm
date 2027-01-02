@@ -126,6 +126,38 @@ function mapGraphMessage(msg, options = {}) {
 }
 
 /**
+ * Encodes a Graph @odata.nextLink as an opaque token for the search tool.
+ * @param {string} nextLink - The nextLink returned by Microsoft Graph
+ * @returns {string} Opaque page token
+ */
+function encodeSearchPageToken(nextLink) {
+  return Buffer.from(nextLink, "utf8").toString("base64url");
+}
+
+/**
+ * Decodes a search page token and limits it to Graph message search URLs so a
+ * token cannot redirect the stored bearer token to another host or endpoint.
+ * @param {string} token - Opaque token from a previous search result
+ * @returns {string|null} The Graph nextLink, or null when invalid
+ */
+function decodeSearchPageToken(token) {
+  if (typeof token !== "string" || !token) return null;
+  try {
+    const nextLink = Buffer.from(token, "base64url").toString("utf8");
+    const url = new URL(nextLink);
+    if (
+      url.origin !== "https://graph.microsoft.com" ||
+      url.pathname.replace(/\/+$/, "") !== "/v1.0/me/messages"
+    ) {
+      return null;
+    }
+    return nextLink;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Formats an array of messages into a human-readable summary string.
  * @param {Array} messages - Array of simplified message objects
  * @returns {string} Formatted summary
@@ -1019,35 +1051,46 @@ class OutlookBridge {
   }
 
   /**
-   * Search emails using OData filter syntax.
-   * Note: Microsoft Graph API does not support $skip with $search, so pagination
-   * is only available when no query is provided.
+   * Search emails using Microsoft Search syntax.
+   * Microsoft Graph does not support $skip with $search, so pages after the
+   * first are fetched by following the Graph @odata.nextLink returned with
+   * the previous page through an opaque page token.
    * @param {string} query - Search query (uses Microsoft Search syntax)
    * @param {number} limit - Maximum results to return
-   * @param {number} skip - Number of results to skip for pagination (ignored when query is provided)
+   * @param {string} pageToken - Opaque token from a previous search result's nextPageToken
    * @returns {Promise<{success: boolean, data?: object, error?: string}>}
    */
-  async search(query = "", limit = 10, skip = 0) {
+  async search(query = "", limit = 10, pageToken = "") {
     let endpoint;
 
-    if (query) {
-      // $skip is not supported with $search in Microsoft Graph API
-      // $orderby is also not supported with $search - results are ordered by relevance
+    if (pageToken) {
+      endpoint = decodeSearchPageToken(pageToken);
+      if (!endpoint) {
+        return {
+          success: false,
+          error:
+            "Invalid page token. Pass the pageToken returned by a previous outlook-search result.",
+        };
+      }
+    } else if (query) {
+      // $skip and $orderby are not supported with $search in Microsoft Graph API
       endpoint = `/me/messages?$top=${limit}&$select=id,subject,from,toRecipients,ccRecipients,receivedDateTime,isRead,hasAttachments,bodyPreview,conversationId&$search="${encodeURIComponent(query)}"`;
     } else {
-      endpoint = `/me/messages?$top=${limit}&$skip=${skip}&$orderby=receivedDateTime desc&$select=id,subject,from,toRecipients,ccRecipients,receivedDateTime,isRead,hasAttachments,bodyPreview,conversationId`;
+      endpoint = `/me/messages?$top=${limit}&$orderby=receivedDateTime desc&$select=id,subject,from,toRecipients,ccRecipients,receivedDateTime,isRead,hasAttachments,bodyPreview,conversationId`;
     }
 
     const result = await this.request(endpoint);
     if (!result.success) return result;
 
     const messages = result.data.value || [];
+    const nextLink = result.data["@odata.nextLink"] || null;
     return {
       success: true,
       data: {
         messages: messages.map((msg) => mapGraphMessage(msg)),
         resultCount: messages.length,
-        hasMore: !!result.data["@odata.nextLink"],
+        hasMore: !!nextLink,
+        nextPageToken: nextLink ? encodeSearchPageToken(nextLink) : null,
       },
     };
   }
