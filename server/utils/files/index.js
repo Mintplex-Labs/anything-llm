@@ -4,6 +4,7 @@ const { spawn } = require("child_process");
 const { v5: uuidv5, v4: uuidv4 } = require("uuid");
 const { Document } = require("../../models/documents");
 const { DocumentSyncQueue } = require("../../models/documentSyncQueue");
+const { normalizeDocpath } = require("../../models/documentUploads");
 const documentsPath =
   process.env.NODE_ENV === "development"
     ? path.resolve(__dirname, `../../storage/documents`)
@@ -42,7 +43,7 @@ async function fileData(filePath = null) {
   return JSON.parse(data);
 }
 
-function listFolders() {
+function listFolders(visibleDocpaths = null) {
   if (!fs.existsSync(documentsPath)) fs.mkdirSync(documentsPath);
   const folders = [];
 
@@ -51,9 +52,16 @@ function listFolders() {
     const folderPath = path.resolve(documentsPath, file);
     if (!fs.lstatSync(folderPath).isDirectory()) continue;
 
-    const fileCount = fs
+    const jsonFiles = fs
       .readdirSync(folderPath)
-      .filter((f) => path.extname(f) === ".json").length;
+      .filter((f) => path.extname(f) === ".json");
+    const fileCount =
+      visibleDocpaths instanceof Set
+        ? jsonFiles.filter((f) =>
+            visibleDocpaths.has(normalizeDocpath(`${file}/${f}`))
+          ).length
+        : jsonFiles.length;
+    if (visibleDocpaths instanceof Set && fileCount === 0) continue;
     folders.push({ name: file, type: "folder", fileCount, items: [] });
   }
 
@@ -184,9 +192,14 @@ function normalizePagination({ offset, limit } = {}) {
  * than surfaced to the picker as a half-populated row.
  * @param {string} folderName - The name of the folder to get the documents from.
  * @param {{offset?: number|string, limit?: number|string}} pagination - `limit: "all"` returns every document.
+ * @param {Set<string>|null} [visibleDocpaths=null] - When set, restricts results to these normalized docpaths.
  * @returns {Promise<{folder: string, documents: any[], totalCount: number, hasMore: boolean, code: number, error: string}>}
  */
-async function getDocumentsByFolder(folderName = "", pagination = {}) {
+async function getDocumentsByFolder(
+  folderName = "",
+  pagination = {},
+  visibleDocpaths = null
+) {
   const { offset, limit } = normalizePagination(pagination);
   if (!folderName) {
     return {
@@ -218,6 +231,11 @@ async function getDocumentsByFolder(folderName = "", pagination = {}) {
   const allJsonFiles = fs
     .readdirSync(folderPath)
     .filter((f) => path.extname(f) === ".json")
+    .filter((f) =>
+      visibleDocpaths instanceof Set
+        ? visibleDocpaths.has(normalizeDocpath(`${folderName}/${f}`))
+        : true
+    )
     .sort();
   const totalCount = allJsonFiles.length;
   const paginatedFiles = allJsonFiles.slice(offset, offset + limit);
@@ -527,15 +545,21 @@ async function getWatchedDocumentFilenames(filenames = []) {
  * `folder-a/report.json` and `folder-b/myreport.json` cannot be told apart by
  * suffix matching.
  * @param {string[]} docpaths - `folder/file.json` paths, as stored on the workspace
+ * @param {Set<string>|null} [visibleDocpaths=null] - When set, restricts results to these normalized docpaths.
  * @returns {Promise<Array<object & {docpath: string}>>}
  */
-async function getDocumentsByDocPaths(docpaths = []) {
+async function getDocumentsByDocPaths(docpaths = [], visibleDocpaths = null) {
   if (!docpaths.length) return [];
   const liveSyncAvailable = await DocumentSyncQueue.enabled();
   const results = [];
   const filenames = {};
 
   for (const docpath of docpaths) {
+    if (
+      visibleDocpaths instanceof Set &&
+      !visibleDocpaths.has(normalizeDocpath(docpath))
+    )
+      continue;
     const fullPath = path.resolve(documentsPath, normalizePath(docpath));
     if (!fs.existsSync(fullPath) || !isWithin(documentsPath, fullPath))
       continue;
@@ -660,12 +684,14 @@ function _rgContentSearch(rgPath, searchTerm) {
  * every filename in-process, which is exactly the full-directory scan lazy
  * loading exists to avoid. Only the files ripgrep actually returns are read.
  * @param {string} searchTerm
+ * @param {Set<string>|null} [visibleDocpaths=null] - When set, restricts matches to these normalized docpaths.
  * @returns {Promise<Array<{name: string, type: 'folder', items: any[]}>>} matches grouped by folder
  */
-async function searchDocuments(searchTerm = "") {
+async function searchDocuments(searchTerm = "", visibleDocpaths = null) {
   const term = searchTerm?.trim();
   if (!term) return [];
   if (!fs.existsSync(documentsPath)) return [];
+  if (visibleDocpaths instanceof Set && visibleDocpaths.size === 0) return [];
 
   let rgPath = null;
   try {
@@ -682,9 +708,23 @@ async function searchDocuments(searchTerm = "") {
     _rgContentSearch(rgPath, term),
   ]);
 
-  const hits = [...new Set([...fileHits, ...contentHits])]
-    .sort()
-    .slice(0, SEARCH_MAX_RESULTS);
+  const rawHits = [...new Set([...fileHits, ...contentHits])].sort();
+  // Filter to visible docpaths before slicing so hidden hits cannot consume
+  // the SEARCH_MAX_RESULTS cap or be parsed from disk.
+  const hits = (
+    visibleDocpaths instanceof Set
+      ? rawHits.filter((absPath) => {
+          if (!isWithin(documentsPath, absPath)) return false;
+          const folderPath = path.dirname(absPath);
+          if (path.resolve(folderPath, "..") !== path.resolve(documentsPath))
+            return false;
+          const key = normalizeDocpath(
+            `${path.basename(folderPath)}/${path.basename(absPath)}`
+          );
+          return visibleDocpaths.has(key);
+        })
+      : rawHits
+  ).slice(0, SEARCH_MAX_RESULTS);
   if (hits.length === 0) return [];
 
   // Group hits by their storage folder. Anything that is not exactly one

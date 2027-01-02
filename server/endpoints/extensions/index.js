@@ -1,4 +1,6 @@
+const path = require("path");
 const { Telemetry } = require("../../models/telemetry");
+const { DocumentUpload } = require("../../models/documentUploads");
 const { CollectorApi } = require("../../utils/collectorApi");
 const {
   flexPermissionValid,
@@ -8,6 +10,39 @@ const { validatedRequest } = require("../../utils/middleware/validatedRequest");
 const {
   isSupportedRepoProvider,
 } = require("../../utils/middleware/isSupportedRepoProviders");
+
+async function recordExtensionUploads(responseFromProcessor, userId) {
+  if (!userId || !responseFromProcessor?.success) return;
+
+  if (
+    Array.isArray(responseFromProcessor.documents) &&
+    responseFromProcessor.documents.length > 0
+  ) {
+    await DocumentUpload.recordMany(
+      responseFromProcessor.documents.map((doc) => doc?.location),
+      userId
+    );
+    return;
+  }
+
+  const data = responseFromProcessor.data;
+  if (Array.isArray(data?.docpaths) && data.docpaths.length > 0) {
+    await DocumentUpload.recordMany(data.docpaths, userId);
+    return;
+  }
+
+  if (Array.isArray(data) && data.length > 0) {
+    const locations = data.map((item) => item?.location).filter(Boolean);
+    if (locations.length > 0) {
+      await DocumentUpload.recordMany(locations, userId);
+      return;
+    }
+  }
+
+  if (typeof data?.destination === "string" && data.destination.trim()) {
+    await DocumentUpload.recordFolder(path.basename(data.destination), userId);
+  }
+}
 
 function extensionEndpoints(app) {
   if (!app) return;
@@ -52,6 +87,10 @@ function extensionEndpoints(app) {
             method: "POST",
             body: request.body,
           });
+        await recordExtensionUploads(
+          responseFromProcessor,
+          response.locals?.user?.id
+        );
         await Telemetry.sendTelemetry("extension_invoked", {
           type: `${repo_platform}_repo`,
         });
@@ -74,6 +113,10 @@ function extensionEndpoints(app) {
             method: "POST",
             body: request.body,
           });
+        await recordExtensionUploads(
+          responseFromProcessor,
+          response.locals?.user?.id
+        );
         await Telemetry.sendTelemetry("extension_invoked", {
           type: "youtube_transcript",
         });
@@ -96,6 +139,10 @@ function extensionEndpoints(app) {
             method: "POST",
             body: request.body,
           });
+        await recordExtensionUploads(
+          responseFromProcessor,
+          response.locals?.user?.id
+        );
         await Telemetry.sendTelemetry("extension_invoked", {
           type: "confluence",
         });
@@ -117,6 +164,10 @@ function extensionEndpoints(app) {
             method: "POST",
             body: request.body,
           });
+        await recordExtensionUploads(
+          responseFromProcessor,
+          response.locals?.user?.id
+        );
         await Telemetry.sendTelemetry("extension_invoked", {
           type: "website_depth",
         });
@@ -138,6 +189,10 @@ function extensionEndpoints(app) {
             method: "POST",
             body: request.body,
           });
+        await recordExtensionUploads(
+          responseFromProcessor,
+          response.locals?.user?.id
+        );
         await Telemetry.sendTelemetry("extension_invoked", {
           type: "drupalwiki",
         });
@@ -160,6 +215,10 @@ function extensionEndpoints(app) {
             method: "POST",
             body: request.body,
           });
+        await recordExtensionUploads(
+          responseFromProcessor,
+          response.locals?.user?.id
+        );
         await Telemetry.sendTelemetry("extension_invoked", {
           type: "obsidian_vault",
         });
@@ -182,6 +241,10 @@ function extensionEndpoints(app) {
             method: "POST",
             body: request.body,
           });
+        await recordExtensionUploads(
+          responseFromProcessor,
+          response.locals?.user?.id
+        );
         await Telemetry.sendTelemetry("extension_invoked", {
           type: "paperless_ngx",
         });

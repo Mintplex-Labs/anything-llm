@@ -227,8 +227,12 @@ describe("route access", () => {
         .flat()
         .flatMap(({ accessGuard }) => accessGuard.permissions ?? [])
     );
-    // Reaching every workspace is also checked in the workspace model.
-    expect([...used].sort()).toEqual([...ALL_PERMISSIONS].sort());
+    // Reaching every workspace is also checked in the workspace model, and
+    // seeing every document in the library is checked in document handlers.
+    const checkedInHandlers = [PERMISSIONS.documentsViewAll];
+    expect([...new Set([...used, ...checkedInHandlers])].sort()).toEqual(
+      [...ALL_PERMISSIONS].sort()
+    );
   });
 });
 
@@ -254,6 +258,7 @@ describe("permissions", () => {
       "workspaces.members",
       "documents.attach",
       "documents.manage",
+      "documents.viewAll",
       "users.manage",
       "invites.manage",
       "chats.viewAll",

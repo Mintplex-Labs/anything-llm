@@ -7,6 +7,7 @@ const {
 const { moveProcessedDocsToFolder } = require("../utils/files");
 const { Workspace } = require("../models/workspace");
 const { Document } = require("../models/documents");
+const { DocumentUpload } = require("../models/documentUploads");
 const { DocumentVectors } = require("../models/vectors");
 const { WorkspaceChats } = require("../models/workspaceChats");
 const { User } = require("../models/user");
@@ -170,6 +171,10 @@ function workspaceEndpoints(app) {
         // When the upload is part of a folder upload, move the processed
         // documents from their default location into the target folder.
         if (!!folderName) moveProcessedDocsToFolder(documents, folderName);
+        await DocumentUpload.recordMany(
+          documents.map((doc) => doc.location),
+          response.locals?.user?.id
+        );
 
         Collector.log(
           `Document ${originalname} uploaded processed and successfully. It is now available in documents.`
@@ -211,11 +216,19 @@ function workspaceEndpoints(app) {
           return;
         }
 
-        const { success, reason } = await Collector.processLink(link);
+        const {
+          success,
+          reason,
+          documents = [],
+        } = await Collector.processLink(link);
         if (!success) {
           response.status(500).json({ success: false, error: reason }).end();
           return;
         }
+        await DocumentUpload.recordMany(
+          documents.map((doc) => doc.location),
+          response.locals?.user?.id
+        );
 
         Collector.log(
           `Link ${link} uploaded processed and successfully. It is now available in documents.`
@@ -249,6 +262,24 @@ function workspaceEndpoints(app) {
         if (!currWorkspace) {
           response.sendStatus(400).end();
           return;
+        }
+
+        if (multiUserMode(response) && adds.length > 0) {
+          const visibleDocpaths = await DocumentUpload.visibleDocpathsFor(user);
+          if (visibleDocpaths instanceof Set) {
+            const forbidden = adds.some(
+              (docpath) =>
+                !visibleDocpaths.has(DocumentUpload.normalizeDocpath(docpath))
+            );
+            if (forbidden) {
+              response.status(403).json({
+                workspace: currWorkspace,
+                message:
+                  "You can only embed documents you uploaded or that are already in your workspaces.",
+              });
+              return;
+            }
+          }
         }
 
         await Document.removeDocuments(
@@ -934,6 +965,10 @@ function workspaceEndpoints(app) {
         );
 
         const document = documents[0];
+        await DocumentUpload.record(
+          document.location,
+          response.locals?.user?.id
+        );
         const { failedToEmbed = [], errors = [] } = await Document.addDocuments(
           currWorkspace,
           [document.location],
@@ -975,6 +1010,17 @@ function workspaceEndpoints(app) {
 
         if (!currWorkspace || !body.documentLocation)
           return response.sendStatus(400).end();
+
+        if (
+          multiUserMode(response) &&
+          DocumentUpload.isScoped(user) &&
+          !(await DocumentUpload.canManageAll(user, [body.documentLocation]))
+        ) {
+          return response.status(403).json({
+            success: false,
+            message: "You can only delete documents you uploaded.",
+          });
+        }
 
         // Will delete the document from the entire system + wil unembed it.
         await purgeDocument(body.documentLocation);

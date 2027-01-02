@@ -24,6 +24,8 @@ export const PERMISSIONS = Object.freeze({
   documentsAttach: "documents.attach",
   /** Upload, embed, organize and remove documents, and use data connectors. */
   documentsManage: "documents.manage",
+  /** See and manage every document in the library. */
+  documentsViewAll: "documents.viewAll",
   /** Create, edit, suspend and delete users. */
   usersManage: "users.manage",
   /** Create and deactivate invites. */
@@ -192,6 +194,11 @@ export const PERMISSION_DETAILS = [
     group: "workspace",
     permission: PERMISSIONS.documentsManage,
     key: "documentsManage",
+  },
+  {
+    group: "workspace",
+    permission: PERMISSIONS.documentsViewAll,
+    key: "documentsViewAll",
   },
   {
     group: "workspace",

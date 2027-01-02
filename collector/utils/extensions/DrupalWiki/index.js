@@ -80,6 +80,7 @@ async function loadAndStoreSpaces(
     data: {
       spaceIds,
       destination: drupalWiki.storagePath,
+      docpaths: drupalWiki.storedDocpaths,
     },
   };
 }

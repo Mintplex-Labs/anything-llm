@@ -8,6 +8,7 @@ const {
   documentsPath,
 } = require(".");
 const { Document } = require("../../models/documents");
+const { DocumentUpload } = require("../../models/documentUploads");
 const { Workspace } = require("../../models/workspace");
 
 /**
@@ -53,6 +54,7 @@ async function purgeDocuments(filenames = []) {
   for (const workspace of workspaces) {
     await Document.removeDocuments(workspace, valid);
   }
+  await DocumentUpload.delete(valid);
   return;
 }
 
@@ -101,6 +103,7 @@ async function purgeFolder(folderName = null) {
   }
 
   fs.rmSync(subFolderPath, { recursive: true }); // Delete target document-folder and source files.
+  await DocumentUpload.deleteByFolder(subFolder);
 
   return;
 }

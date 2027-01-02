@@ -273,9 +273,20 @@ export default function Directory({
       })
     );
     try {
-      if (toRemove.length > 0) await System.deleteDocuments(toRemove);
-      for (const folderName of foldersToRemove)
-        await System.deleteFolder(folderName);
+      const failedDeletes = [];
+      if (toRemove.length > 0) {
+        const deleted = await System.deleteDocuments(toRemove);
+        if (!deleted) failedDeletes.push(...toRemove);
+      }
+      for (const folderName of foldersToRemove) {
+        const deleted = await System.deleteFolder(folderName);
+        if (!deleted) failedDeletes.push(folderName);
+      }
+      if (failedDeletes.length > 0) {
+        showToast("Failed to delete one or more selected items.", "error");
+        await refresh();
+        return;
+      }
       removeFiles(
         selected.map((file) => file.id),
         { deleted: true }

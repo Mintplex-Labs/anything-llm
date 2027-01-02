@@ -2366,6 +2366,11 @@ const TRANSLATIONS = {
         description:
           "Subir e incrustar documentos en la base de conocimiento de un espacio de trabajo, eliminarlos y usar conectores de datos. La biblioteca de documentos es compartida, así que este rol ve todos los documentos subidos en la instancia.",
       },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
+      },
       usersManage: {
         title: "Gestionar usuarios",
         description:

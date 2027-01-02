@@ -214,7 +214,12 @@ const TRANSLATIONS = {
       documentsManage: {
         title: "Manage workspace documents",
         description:
-          "Upload and embed documents into a workspace's knowledge base, remove them and use data connectors. The document library is shared, so this role sees every uploaded document on the instance.",
+          "Upload and embed documents into a workspace's knowledge base, remove them and use data connectors. Without See all library documents, this role only sees documents it uploaded or that are embedded in its workspaces.",
+      },
+      documentsViewAll: {
+        title: "See all library documents",
+        description:
+          "See, search, move and delete every document in the instance's shared document library. Without this, a role that manages documents only sees its own uploads and documents in its workspaces.",
       },
       usersManage: {
         title: "Manage users",
