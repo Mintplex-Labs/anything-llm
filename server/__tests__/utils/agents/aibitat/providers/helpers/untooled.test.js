@@ -232,3 +232,63 @@ describe("UnTooled: validFuncCall with non-object arguments", () => {
     }
   );
 });
+
+describe("UnTooled: stream response uuid correlation", () => {
+  class MixinProvider extends InheritMultiple([Provider, UnTooled]) {
+    model = "test-model";
+    providerLog() {}
+    watchTokenLimit() {}
+  }
+
+  async function* chunkStream(chunks) {
+    for (const content of chunks) {
+      yield { choices: [{ delta: { content } }] };
+    }
+  }
+
+  it("returns the same uuid emitted on fullTextResponse when streamingFunctionCall returns plain text", async () => {
+    const provider = new MixinProvider();
+    const events = [];
+    const listDocs = {
+      name: "list-docs",
+      description: "List documents",
+      parameters: { type: "object", properties: {} },
+    };
+
+    const result = await provider.stream(
+      [{ role: "user", content: "hi" }],
+      [listDocs],
+      async () => chunkStream(["Hello from agent"]),
+      (type, data) => events.push({ type, data })
+    );
+
+    const fullTextEvent = events.find(
+      (e) => e.data?.type === "fullTextResponse"
+    );
+    expect(fullTextEvent).toBeDefined();
+    expect(fullTextEvent.data.uuid).toBeTruthy();
+    expect(result.uuid).toBe(fullTextEvent.data.uuid);
+    expect(result.textResponse).toBe("Hello from agent");
+  });
+
+  it("returns the same uuid emitted on textResponseChunk during fallback chat completion", async () => {
+    const provider = new MixinProvider();
+    const events = [];
+
+    const result = await provider.stream(
+      [{ role: "user", content: "hi" }],
+      [],
+      async () => chunkStream(["Hello ", "world"]),
+      (type, data) => events.push({ type, data })
+    );
+
+    const chunkEvents = events.filter(
+      (e) => e.data?.type === "textResponseChunk"
+    );
+    expect(chunkEvents).toHaveLength(2);
+    expect(chunkEvents[0].data.uuid).toBeTruthy();
+    expect(chunkEvents[1].data.uuid).toBe(chunkEvents[0].data.uuid);
+    expect(result.uuid).toBe(chunkEvents[0].data.uuid);
+    expect(result.textResponse).toBe("Hello world");
+  });
+});
