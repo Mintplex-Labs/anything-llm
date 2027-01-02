@@ -143,7 +143,7 @@ function slimReasoning(apiJson = {}) {
  */
 function normalizeBedrockId(modelId = "") {
   return modelId
-    .replace(/^(us|eu|ap|apac|jp|au|global)\./, "")
+    .replace(/^(us-gov|us|eu|ap|apac|jp|au|ca|in|global)\./, "")
     .replace(/-v\d+(:\d+)?$/, "");
 }
 
