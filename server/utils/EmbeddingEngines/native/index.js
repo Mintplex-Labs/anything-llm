@@ -245,10 +245,34 @@ class NativeEmbedder {
    */
   async embedTextInput(textInput) {
     textInput = this.#applyQueryPrefix(textInput);
-    const result = await this.embedChunks(
+    // Query embedding is a single short input and runs on the latency-critical
+    // chat path, so keep it in-process instead of queueing behind document
+    // embedding jobs in the compute worker.
+    const result = await this.#embedChunksLocally(
       Array.isArray(textInput) ? textInput : [textInput]
     );
     return result?.[0] || [];
+  }
+
+  /**
+   * Embed chunks of text. When called from the main server process, inference
+   * is delegated to a long-lived child process so the main event loop keeps
+   * serving chats and other requests.
+   * @param {string[]} textChunks
+   * @returns {Promise<number[][]|null>}
+   */
+  async embedChunks(textChunks = []) {
+    const {
+      canOffloadEmbeddings,
+      embedChunksInWorker,
+    } = require("../../EmbeddingWorkerManager");
+    if (canOffloadEmbeddings()) {
+      const progress = global.__embeddingProgress
+        ? { ...global.__embeddingProgress }
+        : null;
+      return await embedChunksInWorker(textChunks, progress);
+    }
+    return await this.#embedChunksLocally(textChunks);
   }
 
   // If you are thinking you want to edit this function - you probably don't.
@@ -262,7 +286,7 @@ class NativeEmbedder {
   // This seems repeatable for all document sizes.
   // While this does take a while, it is zero set up and is 100% free and on-instance.
   // It still may crash depending on other elements at play - so no promises it works under all conditions.
-  async embedChunks(textChunks = []) {
+  async #embedChunksLocally(textChunks = []) {
     const tmpFilePath = this.#tempfilePath();
     const chunks = toChunks(textChunks, this.maxConcurrentChunks);
     const chunkLen = chunks.length;
