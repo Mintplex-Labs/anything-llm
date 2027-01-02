@@ -1,6 +1,13 @@
 const ignore = require("ignore");
 const { isBinaryPath } = require("../../../binaryFiles");
 
+/**
+ * The contents API returns at most this many entries for a directory and has no
+ * pagination, so a listing of exactly this size is very likely to be truncated.
+ * https://docs.github.com/en/rest/repos/contents#get-repository-content
+ */
+const CONTENTS_API_DIRECTORY_LIMIT = 1000;
+
 const UnknownHandling = {
   Ignore: "ignore",
   Warn: "warn",
@@ -134,9 +141,9 @@ class GithubRepoLoader {
       ({ name }) => name === ".gitmodules"
     )?.[0];
     if (gitmodulesFile) {
-      const gitmodulesContent = await this.fetchFileContent({
-        download_url: gitmodulesFile.download_url,
-      });
+      // The whole entry is passed so an entry that came from the git trees API,
+      // which has no download_url, is still readable.
+      const gitmodulesContent = await this.fetchFileContent(gitmodulesFile);
       this.submoduleInfos = await this.parseGitmodules(gitmodulesContent);
     } else {
       this.submoduleInfos = [];
@@ -438,6 +445,7 @@ class GithubRepoLoader {
 
   /**
    * Lists a directory through the contents API. A file path gives a single entry.
+   * Directories the contents API truncates are relisted through the git trees API.
    * @param {string} path
    * @returns {Promise<Object[]>}
    */
@@ -447,7 +455,7 @@ class GithubRepoLoader {
     }/contents/${encodeURIComponent(path)}?ref=${encodeURIComponent(
       this.branch
     )}`;
-    return this.caller.call(async () => {
+    const entries = await this.caller.call(async () => {
       this.log(`Fetching ${url}`);
       const response = await fetch(url, { headers: this.headers });
       const data = await response.json();
@@ -464,18 +472,118 @@ class GithubRepoLoader {
         return [data];
       }
     });
+
+    // Done outside the call above so two truncated directories cannot deadlock
+    // each other against the caller's concurrency limit.
+    if (entries.length < CONTENTS_API_DIRECTORY_LIMIT) return entries;
+    this.log(
+      `Directory ${
+        path || "/"
+      } came back with the contents API maximum of ${CONTENTS_API_DIRECTORY_LIMIT} entries - relisting it through the git trees API.`
+    );
+    return this.#fetchDirectoryFromTree(path, entries);
   }
 
   /**
-   * @param {{download_url: string}} file
+   * Relists one directory through the git trees API, which is not capped at 1000
+   * entries, and appends whatever the contents API listing was missing. The contents
+   * API entries are kept as they are so their download_url is still used - only the
+   * entries past the cap have to be read through the git blobs API. Falls back to the
+   * truncated contents API listing if the tree cannot be read.
+   * @param {string} path
+   * @param {Object[]} contentsApiEntries - the possibly truncated contents API listing
+   * @returns {Promise<Object[]>}
+   */
+  async #fetchDirectoryFromTree(path, contentsApiEntries) {
+    const treeish = `${encodePathSegments(this.branch)}${
+      path ? `:${encodePathSegments(path)}` : ""
+    }`;
+    const url = `${this.apiUrl}/repos/${this.owner}/${this.repo}/git/trees/${treeish}`;
+    let tree = null;
+    try {
+      tree = await this.caller.call(async () => {
+        this.log(`Fetching ${url}`);
+        const response = await fetch(url, { headers: this.headers });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(
+            `Unable to list repository directory: ${
+              response.status
+            } ${JSON.stringify(data)}`
+          );
+        }
+        return data;
+      });
+    } catch (error) {
+      this.handleError(
+        `Failed to list directory through the git trees API: ${path}, ${error}`
+      );
+      return contentsApiEntries;
+    }
+
+    if (!Array.isArray(tree?.tree)) {
+      console.warn(
+        `[GitHub Loader]: Tree response for ${
+          path || "/"
+        } held no tree - files past the first ${CONTENTS_API_DIRECTORY_LIMIT} will be missing.`
+      );
+      return contentsApiEntries;
+    }
+    if (tree.truncated) {
+      console.warn(
+        `[GitHub Loader]: Tree response for ${
+          path || "/"
+        } was truncated by the server - some files will still be missing.`
+      );
+    }
+
+    const listed = new Set(contentsApiEntries.map((entry) => entry.path));
+    const missing = tree.tree
+      .map((object) => ({
+        name: object.path,
+        path: path ? `${path}/${object.path}` : object.path,
+        sha: object.sha,
+        size: object.size ?? 0,
+        // A tree object is either a directory or something the contents API would
+        // have listed as a file - submodules and symlinks included, which downstream
+        // skips on size or reads as text exactly as it does through the contents API.
+        type: object.type === "tree" ? "dir" : "file",
+        // Tree objects carry no download_url - fetchFileContent falls back to git_url.
+        download_url: null,
+        git_url: object.url,
+      }))
+      .filter((entry) => !listed.has(entry.path));
+    this.log(
+      `Found ${missing.length} entries in ${
+        path || "/"
+      } that the contents API did not return.`
+    );
+    return [...contentsApiEntries, ...missing];
+  }
+
+  /**
+   * @param {{download_url: ?string, git_url: ?string}} file
    * @returns {Promise<string>}
    */
   async fetchFileContent(file) {
     return this.caller.call(async () => {
-      this.log(`Fetching ${file.download_url}`);
-      const response = await fetch(file.download_url, {
-        headers: this.headers,
+      // Entries that came from the git trees API have no download_url, so their
+      // blob is read through the git blobs API instead.
+      const url = file.download_url || file.git_url;
+      this.log(`Fetching ${url}`);
+      const response = await fetch(url, {
+        headers: file.download_url
+          ? this.headers
+          : { ...this.headers, Accept: "application/vnd.github.raw" },
       });
+      // Without this a rate limit or permission error body would be stored as the
+      // file's text. fetchFileContentWrapper turns the throw into a warning and an
+      // empty document, which the caller skips.
+      if (!response.ok) {
+        throw new Error(
+          `Unable to fetch file content: ${response.status} ${url}`
+        );
+      }
       return response.text();
     });
   }
@@ -506,6 +614,15 @@ class GithubRepoLoader {
       console.log(message);
     }
   }
+}
+
+/**
+ * Encodes a path or ref for use inside a URL path, keeping the separators intact.
+ * @param {string} value
+ * @returns {string}
+ */
+function encodePathSegments(value) {
+  return String(value).split("/").map(encodeURIComponent).join("/");
 }
 
 /**
