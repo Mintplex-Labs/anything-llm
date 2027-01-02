@@ -192,6 +192,161 @@ function isNativeEmbedder() {
   return !engine || engine === "native";
 }
 
+// Long-lived worker for native embedChunks() calls made from the main server
+// process. Requests are queued and processed one at a time so memory use stays
+// bounded, and the worker is respawned on demand after an unexpected exit.
+/** @type {null | { worker: import("child_process").ChildProcess, jobId: string, bg: object, failed: boolean }} */
+let computeWorker = null;
+/** @type {Promise<{ worker: import("child_process").ChildProcess, jobId: string, bg: object, failed: boolean }> | null} */
+let computeWorkerSpawn = null;
+/** @type {null | { id: number, resolve: Function, reject: Function }} */
+let activeComputeJob = null;
+/** @type {Array<{ textChunks: string[], progress: object|null, resolve: Function, reject: Function }>} */
+const computeQueue = [];
+let computeJobSeq = 0;
+
+/**
+ * Native embedChunks() calls can be offloaded to the compute worker only from
+ * the main server process, and only once BackgroundService has been booted.
+ * Worker processes already run outside the main event loop and compute inline.
+ * @returns {boolean}
+ */
+function canOffloadEmbeddings() {
+  if (typeof process.send === "function") return false;
+  const { BackgroundService } = require("./BackgroundWorkers");
+  return !!new BackgroundService().bree;
+}
+
+function onComputeWorkerMessage(msg) {
+  if (!msg || typeof msg !== "object") return;
+  if (msg.type === "chunk_progress") {
+    emitProgress(msg.workspaceSlug, msg);
+    return;
+  }
+  if (!activeComputeJob || msg.id !== activeComputeJob.id) return;
+
+  if (msg.type === "embed_chunks_result") {
+    const job = activeComputeJob;
+    activeComputeJob = null;
+    job.resolve(msg.embeddings);
+    pumpComputeQueue();
+    return;
+  }
+
+  if (msg.type === "embed_chunks_error") {
+    const job = activeComputeJob;
+    activeComputeJob = null;
+    job.reject(new Error(msg.error || "Failed to embed chunks"));
+    pumpComputeQueue();
+  }
+}
+
+function failComputeWorker(entry, error) {
+  if (entry.failed) return;
+  entry.failed = true;
+  if (computeWorker === entry) computeWorker = null;
+  entry.bg.removeJob(entry.jobId).catch(() => {});
+
+  if (activeComputeJob) {
+    const job = activeComputeJob;
+    activeComputeJob = null;
+    job.reject(error);
+  }
+  while (computeQueue.length > 0) {
+    computeQueue.shift().reject(error);
+  }
+}
+
+async function spawnComputeWorker() {
+  const { BackgroundService } = require("./BackgroundWorkers");
+  const bg = new BackgroundService();
+  const scriptPath = path.resolve(bg.jobsRoot, "embedding-compute-worker.js");
+  const { worker, jobId } = await bg.spawnWorker(scriptPath);
+  const entry = { worker, jobId, bg, failed: false };
+
+  worker.on("message", onComputeWorkerMessage);
+  worker.on("exit", (code) => {
+    failComputeWorker(
+      entry,
+      new Error(
+        `Embedding compute worker exited unexpectedly (code ${code ?? "unknown"})`
+      )
+    );
+  });
+  worker.on("error", (err) => {
+    console.error(
+      "[EmbeddingWorkerManager] Compute worker error:",
+      err.message
+    );
+    failComputeWorker(entry, err);
+  });
+
+  computeWorker = entry;
+  return entry;
+}
+
+async function pumpComputeQueue() {
+  if (activeComputeJob || computeWorkerSpawn || computeQueue.length === 0)
+    return;
+
+  const job = computeQueue.shift();
+  let entry = computeWorker;
+  if (!entry) {
+    computeWorkerSpawn = spawnComputeWorker();
+    try {
+      entry = await computeWorkerSpawn;
+    } catch (error) {
+      job.reject(error);
+      while (computeQueue.length > 0) computeQueue.shift().reject(error);
+      return;
+    } finally {
+      computeWorkerSpawn = null;
+    }
+  }
+
+  if (entry.failed || computeWorker !== entry) {
+    job.reject(new Error("Embedding compute worker exited before dispatch"));
+    pumpComputeQueue();
+    return;
+  }
+
+  const id = ++computeJobSeq;
+  activeComputeJob = { id, resolve: job.resolve, reject: job.reject };
+  try {
+    entry.worker.send(
+      {
+        type: "embed_chunks",
+        id,
+        textChunks: job.textChunks,
+        progress: job.progress,
+      },
+      (error) => {
+        if (!error) return;
+        console.error(
+          "[EmbeddingWorkerManager] Failed to send compute job:",
+          error.message
+        );
+        failComputeWorker(entry, error);
+      }
+    );
+  } catch (error) {
+    failComputeWorker(entry, error);
+  }
+}
+
+/**
+ * Run native embedChunks() in the embedding compute worker.
+ * @param {string[]} textChunks
+ * @param {object|null} progress
+ * @returns {Promise<number[][]|null>}
+ */
+function embedChunksInWorker(textChunks = [], progress = null) {
+  return new Promise((resolve, reject) => {
+    computeQueue.push({ textChunks, progress, resolve, reject });
+    pumpComputeQueue();
+  });
+}
+
 module.exports = {
   emitProgress,
   addSSEConnection,
@@ -199,4 +354,6 @@ module.exports = {
   embedFiles,
   removeQueuedFile,
   isNativeEmbedder,
+  canOffloadEmbeddings,
+  embedChunksInWorker,
 };
