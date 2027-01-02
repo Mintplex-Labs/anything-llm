@@ -141,9 +141,9 @@ class GithubRepoLoader {
       ({ name }) => name === ".gitmodules"
     )?.[0];
     if (gitmodulesFile) {
-      const gitmodulesContent = await this.fetchFileContent({
-        download_url: gitmodulesFile.download_url,
-      });
+      // The whole entry is passed so an entry that came from the git trees API,
+      // which has no download_url, is still readable.
+      const gitmodulesContent = await this.fetchFileContent(gitmodulesFile);
       this.submoduleInfos = await this.parseGitmodules(gitmodulesContent);
     } else {
       this.submoduleInfos = [];
@@ -486,8 +486,10 @@ class GithubRepoLoader {
 
   /**
    * Relists one directory through the git trees API, which is not capped at 1000
-   * entries, and maps it back to the shape the contents API returns. Falls back to
-   * the truncated contents API listing if the tree cannot be read.
+   * entries, and appends whatever the contents API listing was missing. The contents
+   * API entries are kept as they are so their download_url is still used - only the
+   * entries past the cap have to be read through the git blobs API. Falls back to the
+   * truncated contents API listing if the tree cannot be read.
    * @param {string} path
    * @param {Object[]} contentsApiEntries - the possibly truncated contents API listing
    * @returns {Promise<Object[]>}
@@ -519,24 +521,44 @@ class GithubRepoLoader {
       return contentsApiEntries;
     }
 
-    if (!Array.isArray(tree?.tree)) return contentsApiEntries;
+    if (!Array.isArray(tree?.tree)) {
+      console.warn(
+        `[GitHub Loader]: Tree response for ${
+          path || "/"
+        } held no tree - files past the first ${CONTENTS_API_DIRECTORY_LIMIT} will be missing.`
+      );
+      return contentsApiEntries;
+    }
     if (tree.truncated) {
       console.warn(
         `[GitHub Loader]: Tree response for ${
           path || "/"
-        } was truncated by the server - some files will be missing.`
+        } was truncated by the server - some files will still be missing.`
       );
     }
-    return tree.tree.map((object) => ({
-      name: object.path,
-      path: path ? `${path}/${object.path}` : object.path,
-      sha: object.sha,
-      size: object.size ?? 0,
-      type: treeObjectType(object),
-      // Tree objects carry no download_url - fetchFileContent falls back to git_url.
-      download_url: null,
-      git_url: object.url,
-    }));
+
+    const listed = new Set(contentsApiEntries.map((entry) => entry.path));
+    const missing = tree.tree
+      .map((object) => ({
+        name: object.path,
+        path: path ? `${path}/${object.path}` : object.path,
+        sha: object.sha,
+        size: object.size ?? 0,
+        // A tree object is either a directory or something the contents API would
+        // have listed as a file - submodules and symlinks included, which downstream
+        // skips on size or reads as text exactly as it does through the contents API.
+        type: object.type === "tree" ? "dir" : "file",
+        // Tree objects carry no download_url - fetchFileContent falls back to git_url.
+        download_url: null,
+        git_url: object.url,
+      }))
+      .filter((entry) => !listed.has(entry.path));
+    this.log(
+      `Found ${missing.length} entries in ${
+        path || "/"
+      } that the contents API did not return.`
+    );
+    return [...contentsApiEntries, ...missing];
   }
 
   /**
@@ -547,13 +569,21 @@ class GithubRepoLoader {
     return this.caller.call(async () => {
       // Entries that came from the git trees API have no download_url, so their
       // blob is read through the git blobs API instead.
-      const url = file.download_url ?? file.git_url;
+      const url = file.download_url || file.git_url;
       this.log(`Fetching ${url}`);
       const response = await fetch(url, {
         headers: file.download_url
           ? this.headers
           : { ...this.headers, Accept: "application/vnd.github.raw" },
       });
+      // Without this a rate limit or permission error body would be stored as the
+      // file's text. fetchFileContentWrapper turns the throw into a warning and an
+      // empty document, which the caller skips.
+      if (!response.ok) {
+        throw new Error(
+          `Unable to fetch file content: ${response.status} ${url}`
+        );
+      }
       return response.text();
     });
   }
@@ -593,18 +623,6 @@ class GithubRepoLoader {
  */
 function encodePathSegments(value) {
   return String(value).split("/").map(encodeURIComponent).join("/");
-}
-
-/**
- * Maps a git tree object onto the `type` the contents API would have reported.
- * @param {{type: string, mode: string}} object
- * @returns {"dir"|"submodule"|"symlink"|"file"}
- */
-function treeObjectType(object) {
-  if (object.type === "tree") return "dir";
-  if (object.type === "commit") return "submodule";
-  if (object.mode === "120000") return "symlink";
-  return "file";
 }
 
 /**

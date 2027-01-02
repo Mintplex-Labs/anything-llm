@@ -961,13 +961,16 @@ describe("GithubRepoLoader contents API directory limit", () => {
     });
   };
 
-  const contentsEntry = (name) => ({
+  /** A contents API listing entry, whose `path` is the full path from the repo root. */
+  const contentsEntry = (path) => ({
+    name: path.split("/").pop(),
     type: "file",
-    path: name,
-    size: name.length,
-    download_url: `https://raw.example.com/${name}`,
+    path,
+    size: path.length,
+    download_url: `https://raw.example.com/${path}`,
   });
 
+  /** A git tree object, whose `path` is only the entry's own name. */
   const blobEntry = (name) => ({
     path: name,
     mode: "100644",
@@ -977,20 +980,43 @@ describe("GithubRepoLoader contents API directory limit", () => {
     url: `https://api.github.com/repos/org/repo/git/blobs/sha-${name}`,
   });
 
+  const names = (count, prefix = "") =>
+    Array.from({ length: count }, (_, i) => `${prefix}file-${i}.md`);
+
   /**
-   * Fake API where the repository root holds `listed` entries through the contents
-   * API and `tree` objects through the git trees API.
+   * Fake API where `listed` is what the contents API returns for `dir`, and `tree`
+   * is what the git trees API returns for it. Everything under `download_url` comes
+   * back as "raw <path>" and everything from the blobs API as "blob <sha>".
    */
-  const mockApi = ({ listed, tree, treeResponse }) =>
+  const mockApi = ({
+    listed,
+    tree,
+    dir = "",
+    treeResponse,
+    blobStatus = 200,
+  }) =>
     jest.spyOn(global, "fetch").mockImplementation(async (url) => {
       const { pathname } = new URL(url);
-      if (pathname.includes("/contents/")) return jsonResponse(listed);
+      if (pathname.includes("/contents/"))
+        return jsonResponse(
+          pathname.endsWith(`/contents/${encodeURIComponent(dir)}`)
+            ? listed
+            : []
+        );
       if (pathname.includes("/git/trees/"))
         return treeResponse ?? jsonResponse({ tree, truncated: false });
       if (pathname.includes("/git/blobs/"))
-        return { ok: true, status: 200, text: async () => `blob ${pathname}` };
-      return { ok: true, status: 200, text: async () => "raw download" };
+        return blobStatus === 200
+          ? {
+              ok: true,
+              status: 200,
+              text: async () => `blob ${pathname.split("/").pop()}`,
+            }
+          : errorResponse(blobStatus);
+      return { ok: true, status: 200, text: async () => `raw ${pathname}` };
     });
+
+  const sources = (docs) => docs.map((doc) => doc.metadata.source);
 
   test("a listing below the limit is used as-is and no tree is requested", async () => {
     const fetchMock = mockApi({
@@ -1000,105 +1026,172 @@ describe("GithubRepoLoader contents API directory limit", () => {
 
     const docs = await actualLoader().load();
 
-    expect(docs.map((doc) => doc.metadata.source)).toEqual([
-      "README.md",
-      "LICENSE",
-    ]);
+    expect(sources(docs)).toEqual(["README.md", "LICENSE"]);
     expect(
       requestedUrls(fetchMock).some((url) => url.includes("/git/trees/"))
     ).toBe(false);
   });
 
-  test("a directory truncated at 1000 entries is relisted through the git trees API", async () => {
-    const names = Array.from({ length: 1002 }, (_, i) => `file-${i}.md`);
+  test("a directory truncated at 1000 entries is completed from the git trees API", async () => {
+    const all = names(1002);
     const fetchMock = mockApi({
-      listed: names.slice(0, 1000).map(contentsEntry),
-      tree: names.map(blobEntry),
+      listed: all.slice(0, 1000).map(contentsEntry),
+      tree: all.map(blobEntry),
     });
 
     const docs = await actualLoader().load();
 
     expect(docs).toHaveLength(1002);
-    expect(docs.map((doc) => doc.metadata.source)).toEqual(names);
+    expect(sources(docs)).toEqual(all);
     expect(requestedUrls(fetchMock)).toContain(
       "https://api.github.com/repos/org/repo/git/trees/main"
     );
   });
 
-  test("files found through the tree are read from the git blobs API", async () => {
-    const names = Array.from({ length: 1000 }, (_, i) => `file-${i}.md`);
+  test("only the entries past the cap are read through the git blobs API", async () => {
+    const all = names(1002);
     const fetchMock = mockApi({
-      listed: names.map(contentsEntry),
-      tree: [blobEntry("only.md")],
+      listed: all.slice(0, 1000).map(contentsEntry),
+      tree: all.map(blobEntry),
     });
 
     const docs = await actualLoader().load();
 
-    expect(docs).toEqual([
-      {
-        pageContent: "blob /repos/org/repo/git/blobs/sha-only.md",
-        metadata: {
-          source: "only.md",
-          repository: "https://github.com/org/repo",
-          branch: "main",
-        },
-      },
-    ]);
-    const blobCall = fetchMock.mock.calls.find(([url]) =>
+    const blobCalls = fetchMock.mock.calls.filter(([url]) =>
       url.includes("/git/blobs/")
     );
-    expect(blobCall[1].headers.Accept).toBe("application/vnd.github.raw");
+    expect(blobCalls).toHaveLength(2);
+    expect(blobCalls[0][1].headers.Accept).toBe("application/vnd.github.raw");
+    expect(docs[0].pageContent).toBe("raw /file-0.md");
+    expect(docs[1001].pageContent).toBe("blob sha-file-1001.md");
   });
 
-  test("subdirectories found through the tree are walked", async () => {
-    const names = Array.from({ length: 1000 }, (_, i) => `file-${i}.md`);
-    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
-      const { pathname } = new URL(url);
-      if (pathname.endsWith("/contents/"))
-        return jsonResponse(names.map(contentsEntry));
-      if (pathname.includes("/contents/"))
-        return jsonResponse([contentsEntry("docs/nested.md")]);
-      if (pathname.includes("/git/trees/"))
-        return jsonResponse({
-          tree: [{ ...blobEntry("docs"), type: "tree", mode: "040000" }],
-          truncated: false,
-        });
-      return { ok: true, status: 200, text: async () => "nested" };
+  test("a truncated subdirectory is relisted with its own path in the treeish", async () => {
+    const all = names(1002, "big/");
+    const fetchMock = jest
+      .spyOn(global, "fetch")
+      .mockImplementation(async (url) => {
+        const { pathname } = new URL(url);
+        if (pathname.endsWith("/contents/"))
+          return jsonResponse([
+            { name: "big", type: "dir", path: "big", size: 0 },
+          ]);
+        if (pathname.includes("/contents/"))
+          return jsonResponse(all.slice(0, 1000).map(contentsEntry));
+        if (pathname.includes("/git/trees/"))
+          return jsonResponse({
+            tree: all.map((path) => blobEntry(path.split("/").pop())),
+            truncated: false,
+          });
+        if (pathname.includes("/git/blobs/"))
+          return { ok: true, status: 200, text: async () => "blob" };
+        return { ok: true, status: 200, text: async () => "raw" };
+      });
+
+    const docs = await actualLoader().load();
+
+    expect(sources(docs)).toEqual(all);
+    expect(requestedUrls(fetchMock)).toContain(
+      "https://api.github.com/repos/org/repo/git/trees/main:big"
+    );
+  });
+
+  test.each([
+    ["fix/#141405", "fix/%23141405"],
+    ["release+1", "release%2B1"],
+  ])(
+    "the whole branch name %s survives in the treeish",
+    async (branch, encoded) => {
+      const all = names(1001);
+      const fetchMock = mockApi({
+        listed: all.slice(0, 1000).map(contentsEntry),
+        tree: all.map(blobEntry),
+      });
+
+      await actualLoader({ branch }).load();
+
+      expect(requestedUrls(fetchMock)).toContain(
+        `https://api.github.com/repos/org/repo/git/trees/${encoded}`
+      );
+    }
+  );
+
+  test("a submodule found through the tree is skipped, not fetched as a file", async () => {
+    const all = names(1000);
+    const fetchMock = mockApi({
+      listed: all.map(contentsEntry),
+      tree: [
+        ...all.map(blobEntry),
+        // A git tree reports a submodule as a commit object with no url and no size.
+        { path: "vendored", mode: "160000", type: "commit", sha: "sha-sub" },
+      ],
     });
 
     const docs = await actualLoader().load();
 
-    expect(docs.map((doc) => doc.metadata.source)).toEqual(["docs/nested.md"]);
+    expect(sources(docs)).toEqual(all);
+    expect(requestedUrls(fetchMock).every((url) => !!url)).toBe(true);
+  });
+
+  test("a blob the API refuses is not stored as the file's content", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    const all = names(1001);
+    mockApi({
+      listed: all.slice(0, 1000).map(contentsEntry),
+      tree: all.map(blobEntry),
+      blobStatus: 403,
+    });
+
+    const docs = await actualLoader().load();
+
+    expect(docs).toHaveLength(1001);
+    expect(docs[1000]).toEqual({
+      pageContent: "",
+      metadata: {
+        source: "file-1000.md",
+        repository: "https://github.com/org/repo",
+        branch: "main",
+      },
+    });
   });
 
   test("the truncated listing is kept when the git trees API fails", async () => {
-    jest.spyOn(console, "warn").mockImplementation(() => {});
-    const names = Array.from({ length: 1000 }, (_, i) => `file-${i}.md`);
-    mockApi({
-      listed: names.map(contentsEntry),
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const all = names(1000);
+    const fetchMock = mockApi({
+      listed: all.map(contentsEntry),
       tree: [],
       treeResponse: errorResponse(404, "Not Found"),
     });
 
     const docs = await actualLoader().load();
 
-    expect(docs.map((doc) => doc.metadata.source)).toEqual(names);
+    expect(sources(docs)).toEqual(all);
+    expect(
+      requestedUrls(fetchMock).some((url) => url.includes("/git/trees/"))
+    ).toBe(true);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "Failed to list directory through the git trees API"
+      )
+    );
   });
 
   test("a server side truncated tree is reported instead of passing silently", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-    const names = Array.from({ length: 1000 }, (_, i) => `file-${i}.md`);
+    const all = names(1001);
     mockApi({
-      listed: names.map(contentsEntry),
-      tree: [blobEntry("only.md")],
+      listed: all.slice(0, 1000).map(contentsEntry),
+      tree: [],
       treeResponse: jsonResponse({
-        tree: [blobEntry("only.md")],
+        tree: all.map(blobEntry),
         truncated: true,
       }),
     });
 
-    await actualLoader().load();
+    const docs = await actualLoader().load();
 
+    expect(docs).toHaveLength(1001);
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("was truncated by the server")
     );
