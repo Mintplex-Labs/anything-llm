@@ -494,6 +494,49 @@ server.connect(new StdioServerTransport());`
   );
 
   it(
+    "restarts and updates a server whose closed client has no transport",
+    async () => {
+      writeMCPConfig(stdioServers("closed"));
+      mcpLayer = new MCPCompatibilityLayer();
+      // Real @modelcontextprotocol/sdk Client clears _transport to undefined on close.
+      const closedClient = {
+        ping: () => Promise.reject(new Error("Not connected")),
+        transport: undefined,
+        close: () => {},
+      };
+      mcpLayer.mcps = { closed: closedClient };
+      mcpLayer.mcpLoadingResults = { closed: { status: "success" } };
+
+      expect(await mcpLayer.toggleServerStatus("closed")).toMatchObject({
+        success: true,
+      });
+      await expect(mcpLayer.mcps["closed"].ping()).resolves.toBeDefined();
+      expect(mcpLayer.mcpLoadingResults["closed"].status).toBe("success");
+
+      // saveServer must also drop a real closed SDK client (transport === undefined) before restarting.
+      const realClosedClient = mcpLayer.mcps["closed"];
+      const firstPid = pidOf("closed");
+      await realClosedClient.close();
+      await waitFor(() => hasExited(firstPid));
+      expect(realClosedClient.transport).toBeUndefined();
+      mcpLayer.mcps["closed"] = realClosedClient;
+      const saved = await mcpLayer.saveServer(
+        "closed",
+        stdioServers("closed").closed,
+        { create: false }
+      );
+      expect(saved).toEqual({
+        success: true,
+        error: null,
+        running: true,
+        startError: null,
+      });
+      await expect(mcpLayer.mcps["closed"].ping()).resolves.toBeDefined();
+    },
+    TIMEOUT
+  );
+
+  it(
     "returns the startup error when restarting a dead server fails",
     async () => {
       writeMCPConfig({
