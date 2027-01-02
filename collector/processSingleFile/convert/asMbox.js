@@ -40,6 +40,7 @@ async function asMbox({
     };
   }
 
+  const fallbackPublished = createdDate(fullFilePath);
   let item = 1;
   const documents = [];
   for (const mail of mails) {
@@ -64,7 +65,7 @@ async function asMbox({
       docSource:
         metadata.docSource || "Mbox message file uploaded by the user.",
       chunkSource: metadata.chunkSource || "",
-      published: createdDate(fullFilePath),
+      published: formatMessagePublished(mail, fallbackPublished),
       wordCount: content.split(" ").length,
       pageContent: content,
       token_count_estimate: tokenizeString(content),
@@ -130,6 +131,49 @@ function messageText(mail) {
   if (mail.text?.trim() && !singlePartHtml) return mail.text;
   if (!mail.html) return "";
   return htmlToText(mail.html, HTML_TO_TEXT_OPTIONS);
+}
+
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+/**
+ * Formats a parsed mail message's Date as an ISO 8601 timestamp preserving the
+ * original numeric timezone offset from the raw Date header when present.
+ * Falls back to `fallback` when the message has no valid date.
+ */
+function formatMessagePublished(mail, fallback) {
+  const date = mail?.date;
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    return fallback;
+  }
+
+  const rawDateLine = (mail.headerLines || []).find(
+    (h) => h?.key?.toLowerCase() === "date"
+  )?.line;
+
+  if (typeof rawDateLine === "string") {
+    // Strip trailing RFC 2822 comments such as "(EDT)" before reading the offset.
+    const cleaned = rawDateLine.replace(/(?:\s*\([^)]*\))+\s*$/, "");
+    const match = cleaned.match(/([+-])(\d{2}):?(\d{2})\s*$/);
+    if (match) {
+      const sign = match[1];
+      const offH = Number(match[2]);
+      const offM = Number(match[3]);
+      if (offH <= 23 && offM <= 59) {
+        const offsetMinutes = (sign === "+" ? 1 : -1) * (offH * 60 + offM);
+        const shifted = new Date(date.getTime() + offsetMinutes * 60 * 1000);
+        return (
+          `${shifted.getUTCFullYear()}-${pad2(shifted.getUTCMonth() + 1)}-${pad2(shifted.getUTCDate())}` +
+          `T${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}:${pad2(shifted.getUTCSeconds())}` +
+          `${sign}${match[2]}:${match[3]}`
+        );
+      }
+    }
+  }
+
+  return date.toISOString();
 }
 
 module.exports = asMbox;
