@@ -34,9 +34,12 @@ class AnythingLLMModelRouter {
    * 4. If sticky expired, fall back to the default model
    *
    * @param {Object} context - { prompt, conversationHistory, conversationTokenCount }
-   * @param {Object} opts - { user, thread }
+   * @param {Object} opts - { user, thread, sessionId }
    */
-  async resolve(context = {}, { user = null, thread = null } = {}) {
+  async resolve(
+    context = {},
+    { user = null, thread = null, sessionId = null } = {}
+  ) {
     const resolved = await this.routerService.resolveRouterForWorkspace(
       this.workspace
     );
@@ -49,7 +52,8 @@ class AnythingLLMModelRouter {
     this._routeKey = this.routerService.routeCacheKey(
       user?.id,
       this.workspace.slug,
-      thread?.slug
+      thread?.slug,
+      sessionId
     );
 
     this.routerService.logRoutingContext(this.router, rules, context);
