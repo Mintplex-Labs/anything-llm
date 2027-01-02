@@ -18,13 +18,15 @@ const { default: slugify } = require("slugify");
  * unit, with `after` set when the currency follows the number, or null.
  */
 function unitOfFormat(format = "") {
+  // Detect scaling before unescaping literals or removing padding characters.
+  if (format.replace(/"[^"]*"|\\.|[_*].|\[[^\]]*\]/g, "").includes("%"))
+    return { percent: true };
+
   const shown = format
     // `_x` pads with the width of x and `*x` repeats x; neither shows x.
     .replace(/\\(.)|[_*]./g, "$1")
     // Keep `[$€-407]` currency tags; drop other brackets (`[$-409]`, `[Red]`, `[>=1000]`).
     .replace(/\[(?!\$[^\]-])[^\]]*\]/g, "");
-  if (shown.replace(/"[^"]*"/g, "").includes("%")) return { percent: true };
-
   const match = /\[\$([^\]-]+)[^\]]*\]|[A-Z]{0,3}\p{Sc}/u.exec(shown);
   const currency = (match?.[1] ?? match?.[0])?.trim();
   if (!currency) return null;
