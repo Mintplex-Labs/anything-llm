@@ -38,6 +38,9 @@ function messageToSpeech(message = "") {
   text = text.replace(/^\s{0,3}>\s?/gm, "");
   text = text.replace(/^\s*[-*+]\s+/gm, "");
   text = text.replace(/^\s*\d+[.)]\s+/gm, "");
+  // Task list checkboxes left at the start of a line once the list
+  // marker is gone, e.g. "- [ ] todo" and "1. [x] done"
+  text = text.replace(/^\s*\[[ xX]\](?:\s+|$)/gm, "");
   text = text.replace(/^\s{0,3}(?:[-*_]\s*){3,}\s*$/gm, " ");
 
   // Bold, italic and strikethrough, longest markers first. Underscores only
