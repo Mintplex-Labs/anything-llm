@@ -12,6 +12,15 @@ later.date.UTC();
 class BackgroundService {
   name = "BackgroundWorkerService";
   static _instance = null;
+
+  /**
+   * Whether the singleton BackgroundService has been booted and can spawn
+   * one-off workers.
+   * @returns {boolean}
+   */
+  static isBooted() {
+    return !!BackgroundService._instance?.bree;
+  }
   documentSyncEnabled = false;
   memoryExtractionEnabled = false;
   #root = path.resolve(__dirname, "../../jobs");

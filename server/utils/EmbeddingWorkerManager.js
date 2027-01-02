@@ -214,7 +214,7 @@ let computeJobSeq = 0;
 function canOffloadEmbeddings() {
   if (typeof process.send === "function") return false;
   const { BackgroundService } = require("./BackgroundWorkers");
-  return !!new BackgroundService().bree;
+  return BackgroundService.isBooted();
 }
 
 function onComputeWorkerMessage(msg) {
