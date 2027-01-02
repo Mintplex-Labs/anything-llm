@@ -543,6 +543,18 @@ describe("ModelPricing", () => {
           { prompt_tokens: 1_000_000 }
         )
       ).toEqual({ inputCost: 3, outputCost: 0, totalCost: 3 });
+      // Every geography prefix the Bedrock provider routes as an
+      // inference profile (see AiProviders/bedrock/endpoints.js)
+      // normalizes to the same unprefixed dataset key.
+      for (const prefix of ["ca", "in", "us-gov"]) {
+        expect(
+          pricing.getCostBreakdown(
+            "bedrock",
+            `${prefix}.anthropic.claude-sonnet-4-5-20250929-v1:0`,
+            { prompt_tokens: 1_000_000 }
+          )
+        ).toEqual({ inputCost: 3, outputCost: 0, totalCost: 3 });
+      }
     });
 
     it("applies long-context tier pricing above the tier threshold", () => {
