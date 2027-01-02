@@ -319,16 +319,17 @@ class MCPHypervisor {
 
     this.log(`Pruning MCP server: ${name}`);
     const mcp = this.mcps[name];
-    if (!mcp.transport) return true;
-    const childProcess = mcp.transport._process;
-    if (childProcess) childProcess.kill("SIGTERM");
     // Set before close(): HTTP transports call onclose synchronously.
     this.mcpLoadingResults[name] = {
       status: "failed",
       message: `Server was stopped manually by the administrator.`,
       manuallyStopped: true,
     };
-    mcp.transport.close();
+    if (mcp.transport) {
+      const childProcess = mcp.transport._process;
+      if (childProcess) childProcess.kill("SIGTERM");
+      mcp.transport.close();
+    }
 
     delete this.mcps[name];
     return true;
