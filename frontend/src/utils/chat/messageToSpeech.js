@@ -78,6 +78,13 @@ export default function messageToSpeech(message = "") {
   text = text.replace(/^\s*[-*+]\s+/gm, "");
   text = text.replace(/^\s*\d+[.)]\s+/gm, "");
 
+  /*
+   * Task list checkboxes left at the start of a line once the list
+   * marker is gone, e.g. "- [ ] todo" and "1. [x] done": drop the
+   * checkbox so "[ ]" is not read aloud.
+   */
+  text = text.replace(/^\s*\[[ xX]\](?:\s+|$)/gm, "");
+
   // Horizontal rules: drop entirely.
   text = text.replace(/^\s{0,3}(?:[-*_]\s*){3,}\s*$/gm, " ");
 

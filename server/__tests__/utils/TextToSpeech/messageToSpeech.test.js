@@ -33,6 +33,13 @@ describe("messageToSpeech", () => {
     ["*trailing space *", "*trailing space *"],
     ["Before\n```js\nconst x = 1;\n```\nAfter", "Before After"],
     ["# Title\n- one\n- two", "Title one two"],
+    ["- [ ] Buy milk\n- [x] Ship it", "Buy milk Ship it"],
+    ["* [X] Done\n+ [ ] Todo", "Done Todo"],
+    ["1. [ ] First\n2. [x] Second", "First Second"],
+    ["  - [ ] Indented task", "Indented task"],
+    ["- [note] keep brackets", "[note] keep brackets"],
+    ["Keep [ ] inline brackets", "Keep [ ] inline brackets"],
+    ["- [] not a checkbox", "[] not a checkbox"],
     ["See [the docs](https://example.com) 🎉", "See the docs"],
     [
       "See [Python](https://en.wikipedia.org/wiki/Python_(programming_language)) now.",
