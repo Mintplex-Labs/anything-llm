@@ -436,12 +436,17 @@ const User = {
       return true;
 
     const { WorkspaceChats } = require("./workspaceChats");
-    const currentChatCount = await WorkspaceChats.count({
-      user_id: user.id,
-      createdAt: {
-        gte: new Date(new Date() - 24 * 60 * 60 * 1000), // 24 hours
+    // A thread fork copies chats with their send time, so each send time
+    // counts once.
+    const currentChatCount = await WorkspaceChats.countDistinct(
+      {
+        user_id: user.id,
+        createdAt: {
+          gte: new Date(new Date() - 24 * 60 * 60 * 1000), // 24 hours
+        },
       },
-    });
+      "createdAt"
+    );
 
     return currentChatCount < user.dailyMessageLimit;
   },
