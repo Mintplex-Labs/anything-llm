@@ -156,13 +156,27 @@ class MCPCompatibilityLayer extends MCPHypervisor {
                         { timeout: mcpLayer.getToolCallTimeout(name) }
                       )
                     );
-                    aibitat.handlerProps.log(
-                      `MCP server: ${name}:${tool.name} completed successfully`,
-                      result
-                    );
-                    aibitat.introspect(
-                      `MCP server: ${name}:${tool.name} completed successfully`
-                    );
+                    // MCP reports tool-level failures as a normal result with
+                    // isError: true, not by throwing. Surface those as failures
+                    // in the activity log and server log while still handing
+                    // the error envelope to the model.
+                    if (result?.isError === true) {
+                      aibitat.handlerProps.log(
+                        `MCP server: ${name}:${tool.name} failed with error:`,
+                        result
+                      );
+                      aibitat.introspect(
+                        `MCP server: ${name}:${tool.name} failed with error:`
+                      );
+                    } else {
+                      aibitat.handlerProps.log(
+                        `MCP server: ${name}:${tool.name} completed successfully`,
+                        result
+                      );
+                      aibitat.introspect(
+                        `MCP server: ${name}:${tool.name} completed successfully`
+                      );
+                    }
                     return MCPCompatibilityLayer.returnMCPResult(result);
                   } catch (error) {
                     aibitat.handlerProps.log(
