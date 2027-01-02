@@ -235,6 +235,26 @@ const WorkspaceChats = {
     }
   },
 
+  /**
+   * Count the distinct values of a field among the chats matching a clause.
+   * @param {object} clause
+   * @param {string} field
+   * @returns {Promise<number>}
+   */
+  countDistinct: async function (clause = {}, field) {
+    try {
+      const rows = await prisma.workspace_chats.findMany({
+        where: clause,
+        distinct: [field],
+        select: { [field]: true },
+      });
+      return rows.length;
+    } catch (error) {
+      console.error(error.message);
+      return 0;
+    }
+  },
+
   whereWithData: async function (
     clause = {},
     limit = null,
