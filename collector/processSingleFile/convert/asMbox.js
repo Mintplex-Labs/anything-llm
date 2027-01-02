@@ -53,6 +53,13 @@ async function asMbox({
     const messageTitle = subject
       ? `${subject}.mbox`
       : `msg_${item}-${filename}`;
+    // mailparser substitutes the current time when a Date header is invalid.
+    const dateHeader = mail.headerLines?.findLast(
+      ({ key }) => key === "date"
+    )?.line;
+    const validDate =
+      dateHeader &&
+      !isNaN(Date.parse(dateHeader.slice(5).replace(/\r?\n[ \t]+/g, " ")));
     const data = {
       id: v4(),
       url: "file://" + fullFilePath,
@@ -64,7 +71,10 @@ async function asMbox({
       docSource:
         metadata.docSource || "Mbox message file uploaded by the user.",
       chunkSource: metadata.chunkSource || "",
-      published: createdDate(fullFilePath),
+      published:
+        validDate && mail.date instanceof Date && !isNaN(mail.date.getTime())
+          ? mail.date.toISOString()
+          : createdDate(fullFilePath),
       wordCount: content.split(" ").length,
       pageContent: content,
       token_count_estimate: tokenizeString(content),
