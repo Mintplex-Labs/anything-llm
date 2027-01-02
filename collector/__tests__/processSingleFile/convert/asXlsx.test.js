@@ -75,6 +75,7 @@ const ACCOUNTING =
 describe("asXlsx cell values", () => {
   test.each([
     ["percentage", 0.125, "0.0%", "12.5%"],
+    ["percentage with a literal percent sign", 0.125, "0.0\\%%", "12.5%"],
     ["percentage above 100", 1.5, "0%", "150%"],
     ["negative percentage", -0.07, "0.00%", "-7%"],
     ["percentage that is shown rounded", 0.33333, "0%", "33.333%"],
@@ -98,6 +99,9 @@ describe("asXlsx cell values", () => {
     ["locale without a currency", 3.5, "[$-10409]#,##0.00", "3.5"],
     ["gap as wide as a euro sign", 3.5, "_-* #,##0.00\\ _€_-", "3.5"],
     ["percent sign that is only text", 12.5, '0.0"%"', "12.5"],
+    ["escaped percent sign", 12.5, "0.0\\%", "12.5"],
+    ["percent sign used for padding", 12.5, "0.0_%", "12.5"],
+    ["percent sign used for repetition", 12.5, "0.0*%", "12.5"],
     ["color in a format", -5, "#,##0;[Red]-#,##0", "-5"],
     ["text cell", "n/a", '"$"#,##0.00', "n/a"],
   ])("adds no unit: %s", async (_, value, format, expected) => {
