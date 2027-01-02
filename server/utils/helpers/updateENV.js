@@ -1182,8 +1182,11 @@ function validAnthropicApiKey(input = "") {
 
 function validLLMExternalBasePath(input = "") {
   try {
-    new URL(input);
-    if (!input.includes("v1")) return "URL must include /v1";
+    const { pathname } = new URL(input);
+    // The /v1 prefix must be a path segment (eg: /v1 or /api/v1). A "v1"
+    // in the hostname, a longer segment like /v10, or the query string
+    // does not put requests under /v1, so they would 404 at run time.
+    if (!pathname.split("/").includes("v1")) return "URL must include /v1";
     if (input.split("").slice(-1)?.[0] === "/")
       return "URL cannot end with a slash";
     return null;
