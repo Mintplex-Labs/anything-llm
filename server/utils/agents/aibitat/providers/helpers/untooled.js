@@ -319,6 +319,7 @@ ${JSON.stringify(def.parameters.properties, null, 4)}\n`;
     // eslint-disable-next-line
     try {
       let completion = { content: "" };
+      let responseUUID = null;
       if (functions.length > 0) {
         const {
           toolCall,
@@ -351,6 +352,7 @@ ${JSON.stringify(def.parameters.properties, null, 4)}\n`;
             `No tool call found in the response - will send as a full text response.`
           );
           completion.content = text;
+          responseUUID = v4();
           eventHandler?.("reportStreamEvent", {
             type: "removeStatusResponse",
             uuid: msgUUID,
@@ -363,7 +365,7 @@ ${JSON.stringify(def.parameters.properties, null, 4)}\n`;
           });
           eventHandler?.("reportStreamEvent", {
             type: "fullTextResponse",
-            uuid: v4(),
+            uuid: responseUUID,
             content: text,
           });
         }
@@ -379,7 +381,7 @@ ${JSON.stringify(def.parameters.properties, null, 4)}\n`;
         this.providerLog(
           "Will assume chat completion without tool call inputs."
         );
-        const msgUUID = v4();
+        responseUUID = v4();
         completion = { content: "" };
         let completionReasoning = "";
         const stream = await chatCallback({
@@ -400,7 +402,7 @@ ${JSON.stringify(def.parameters.properties, null, 4)}\n`;
             completion.content += choice.delta.content;
             eventHandler?.("reportStreamEvent", {
               type: "textResponseChunk",
-              uuid: msgUUID,
+              uuid: responseUUID,
               content: choice.delta.content,
             });
           }
@@ -417,6 +419,7 @@ ${JSON.stringify(def.parameters.properties, null, 4)}\n`;
       return {
         textResponse: completion.content,
         cost: 0,
+        uuid: responseUUID,
       };
     } catch (error) {
       throw error;
