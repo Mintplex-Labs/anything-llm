@@ -719,7 +719,7 @@ function humanFileSize(bytes, si = false, dp = 1) {
  * @param {Object[]} [opts.attachments] - Attachments array
  * @param {Object|null} [opts.chatHistoryOverride] - Pre-fetched chat history
  * @param {number|null} [opts.messageCountOverride] - Override for message count
- * @param {string|null} [opts.apiSessionId] - API session scope
+ * @param {string|null} [opts.apiSessionId] - API or embed session scope
  * @param {number|string|null} [opts.temperature] - Per-request temperature override (defaults to the workspace setting)
  * @returns {Promise<{connector: BaseLLMProvider, routingMetadata: Object|null, prefetchedContext: Object|null}>}
  */
@@ -785,7 +785,7 @@ async function resolveProviderConnector({
       conversationMessageCount: ctx.conversationMessageCount,
       attachments,
     },
-    { user, thread }
+    { user, thread, sessionId: apiSessionId }
   );
 
   return {

@@ -327,6 +327,7 @@ async function resolveLLMConnectorForEmbed({
         chatHistoryOverride: embedHistory,
         // +1 to include the current in-flight message to ensure routing rules are evaluated against the real total.
         messageCountOverride: embedMessageCount + 1,
+        apiSessionId: sessionId,
       });
 
     return {

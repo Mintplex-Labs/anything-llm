@@ -324,7 +324,11 @@ class EphemeralAgentHandler extends AgentHandler {
         conversationMessageCount: ctx.conversationMessageCount,
         attachments: this.#attachments || [],
       },
-      { user, thread: this.#threadId ? { id: this.#threadId } : null }
+      {
+        user,
+        thread: this.#threadId ? { id: this.#threadId } : null,
+        sessionId: this.#sessionId,
+      }
     );
 
     this.provider = router.resolvedRoute.provider;

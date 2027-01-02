@@ -125,14 +125,16 @@ class ModelRouterService {
   // ─────────────────────────────────────────────────────────────────────────────
 
   /**
-   * Build a cache key from user/workspace/thread identifiers.
+   * Build a cache key from user/workspace/thread/session identifiers.
    * @param {number|null} userId
    * @param {string} workspaceSlug
    * @param {string|null} threadSlug
+   * @param {string|null} [sessionId] - API or embed session, which has no thread of its own
    * @returns {string}
    */
-  routeCacheKey(userId, workspaceSlug, threadSlug) {
-    return `${userId || 0}:${workspaceSlug}:${threadSlug || "default"}`;
+  routeCacheKey(userId, workspaceSlug, threadSlug, sessionId = null) {
+    const key = `${userId || 0}:${workspaceSlug}:${threadSlug || "default"}`;
+    return sessionId ? `${key}:${sessionId}` : key;
   }
 
   /**
